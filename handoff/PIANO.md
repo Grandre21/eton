@@ -110,10 +110,10 @@ centro di controllo di gestione»
 | **direzione grafica** | A-sinapsi, B-libro-mastro, C-strumento, D-combinata (raccomandata dal consenso) in `handoff/direzione-visiva/` | coordinatore, subagent | misure | PARZIALE — le quattro provate nel browser integrato dal disco da live-testing: A, B, C verdi alla seconda prova (7 punti × 2 larghezze), D verde alla seconda prova dopo 2 difetti corretti. Prototipo dell'app intera `prototipo-app.html`; prove di Rosa, 66 anni, una variante per volta in `prova-utenti/esito-A…D.md` (voti A 6/7/6, B 6/7/6, C 7/7/7, D 6/6/7); giudice tech-advisor: D con tre correzioni da C, confidenza media; semplificazione in `handoff/analisi-2026-12-06/semplificazione.md`. D corretta approvata dall'utente; guida scritta, verifica: ls G:/Sviluppo/Eton/docs/direzione-visiva.* → G:/Sviluppo/Eton/docs/direzione-visiva.md (e `.html`, aperta nel browser integrato: variante d, selettore nascosto, console senza errori); le quattro pagine singole in `storico/handoff/direzione-visiva/` |
 | **check-up** | sicurezza e qualità per zone | coordinatore, workflow | — | PARZIALE — `handoff/check-up/2026-12-06/rapporto.md`: 33/33 rilievi verificati, 3 di sicurezza (1 alto = S1), 30 semplificazioni; copertura di sicurezza parziale su Services, Pages, Shared |
 | **consenso** | 4 voci: strada, direzione grafica, AI/Drive/Keep, chiusura del codice e console | coordinatore, workflow | check-up, analisi | PARZIALE — `handoff/consenso-2026-12-06/esito.md`: accordo sull'impianto alla tornata 3 su 4 voci su 4, 48 agenti; decisioni all'utente |
-| **01-inviti-sicuri** (lotto 1) | S1 + S3 + vincolo foto profilo + funzione `delete_my_account()` in una migrazione; script per DBeaver; app sugli inviti | `--bg` in `.unita/01-inviti-sicuri` | — | IN CORSO — lanciata 2026-12-07 |
+| **01-inviti-sicuri** (lotto 1) | S1 + S3 + vincolo foto profilo + funzione `delete_my_account()` in una migrazione; script per DBeaver; app sugli inviti | `--bg` in `.unita/01-inviti-sicuri` | — | FATTO — unita su main; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 486 passed, 0 skipped (database non toccato: script `docs/sql/2026-12-07_inviti-sicuri_in_produzione-supabase.sql` e `supabase/verifica-rls.sql` sezioni 14-18 da lanciare dall'utente; §7 su SpaceDetail alla sessione con l'utente) |
 | **02-informativa-account** (lotto 1) | pagina informativa, link «Segnala un problema», «Elimina l'account» nel Profilo | `--bg` in `.unita/02-informativa-account` | contratto `delete_my_account()` dalla 01 | FATTO — unita su main; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 462 passed, 0 skipped (§7 alla sessione con l'utente: sei punti in `SCOSTAMENTI` del resoconto; segnaposto email e titolare da ratificare) |
-| **03-grafica-base** (lotto 2) | variabili di `app.css` sulla guida D, testi ≥12px, etichetta unica, navigazione, sfondo neurale 3D | `--bg` | lotto 1 unito, build e test verdi su main | PIANIFICATA — mandato scritto |
-| **04-semplificazioni** (lotto 2) | voci 1, 2a-b, 6, 8, 10 di `semplificazione.md` nelle pagine | `--bg` | come la 03, insieme a lei a file disgiunti | PIANIFICATA — mandato scritto |
+| **03-grafica-base** (lotto 2) | variabili di `app.css` sulla guida D, testi ≥12px, etichetta unica, navigazione, sfondo neurale 3D | `--bg` | lotto 1 unito, build e test verdi su main | IN CORSO — lanciata 2026-12-07 |
+| **04-semplificazioni** (lotto 2) | voci 1, 2a-b, 6, 8, 10 di `semplificazione.md` nelle pagine | `--bg` | come la 03, insieme a lei a file disgiunti | IN CORSO — lanciata 2026-12-07 |
 | **lotto 3** | pannello d'inserimento con attesa visibile (drawer), «Salva» fisso, «+ Segna spesa», invito con condivisione, azioni distruttive staccate (voci 3, 4, 5, 7) | `--bg` | lotto 2 unito | PIANIFICATA — mandato da scrivere |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
@@ -129,7 +129,7 @@ dice se la lista di oggi cambia quell'ordine.
 ## PROSSIMA AZIONE
 
 controllo contesto 2026-12-06 23:40: delegato prove d'uso a live-testing e giudizio a tech-advisor; resoconti tenuti brevi in `prova-utenti/esito-*.md`
-AL LAVORO: 01-inviti-sicuri (job bd9046e6) — non spegnere il PC. Rete armata. 02 unita, job chiuso.
+2026-12-07 lotto 1 unito: build verde e test 486/486 su main. Lotto 2 lanciato.
 2026-12-07 00:25 lotto 1 lanciato (base 32c29fa). Prossimo: mandati del lotto 2 (03-grafica-base, 04-semplificazioni)
 mentre corre il lotto 1; ai resoconti: perimetro, unione in fila, build e test su main, poi lotto 2.
 (storico) 2026-12-06 guida grafica approvata (D) e scritta in `docs/direzione-visiva.md` e `.html`.
@@ -158,6 +158,14 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
   03-residui, 04-correzioni-budget): toglierli è cancellare cartelle non create stanotte, serve il tuo sì.
 - ASPETTA L'UTENTE: l'indirizzo email per le segnalazioni e i dati del titolare per l'informativa (oggi segnaposto).
 - ASPETTA L'UTENTE: backup pianificato — se serve un servizio o uno strumento esterno la scelta è tua.
+- ASPETTA L'UTENTE (dall'unità 01): lanciare in DBeaver `docs/sql/2026-12-07_inviti-sicuri_in_produzione-supabase.sql`
+  (nome della connessione supposto, da correggere) insieme alla pubblicazione dell'app nuova: la colonna
+  `spaces.invite_code` sparisce e l'app vecchia nasconderebbe la scheda del codice. Prima, sul Supabase locale,
+  `supabase/verifica-rls.sql` sezioni 14-18.
+- ASPETTA L'UTENTE (dall'unità 01, S5): una foto profilo può puntare a qualunque server https, e chi la mette vede IP e
+  orario di chi apre lo spazio. Proposta: ammettere solo `https://*.googleusercontent.com/`. Cambia il contratto: tua scelta.
+- Parcheggiato dall'unità 01: query su `pg_constraint` (FK verso `auth.users`) nello script di verifica; difetto
+  preesistente «codice di sei caratteri» in `Pages/Benvenuto.razor` (sono 8): al lotto 3.
 - (chiuso 2026-12-07) spec di prodotto riga «Pronti a invitare» e memoria del piano allineate dopo la voce A; analisi
   di sicurezza corretta sui permessi del flusso di pubblicazione (`deploy.yml:9-11`).
 
