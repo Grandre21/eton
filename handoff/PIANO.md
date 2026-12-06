@@ -111,7 +111,7 @@ centro di controllo di gestione»
 | **check-up** | sicurezza e qualità per zone | coordinatore, workflow | — | PARZIALE — `handoff/check-up/2026-12-06/rapporto.md`: 33/33 rilievi verificati, 3 di sicurezza (1 alto = S1), 30 semplificazioni; copertura di sicurezza parziale su Services, Pages, Shared |
 | **consenso** | 4 voci: strada, direzione grafica, AI/Drive/Keep, chiusura del codice e console | coordinatore, workflow | check-up, analisi | PARZIALE — `handoff/consenso-2026-12-06/esito.md`: accordo sull'impianto alla tornata 3 su 4 voci su 4, 48 agenti; decisioni all'utente |
 | **01-inviti-sicuri** (lotto 1) | S1 + S3 + vincolo foto profilo + funzione `delete_my_account()` in una migrazione; script per DBeaver; app sugli inviti | `--bg` in `.unita/01-inviti-sicuri` | — | IN CORSO — lanciata 2026-12-07 |
-| **02-informativa-account** (lotto 1) | pagina informativa, link «Segnala un problema», «Elimina l'account» nel Profilo | `--bg` in `.unita/02-informativa-account` | contratto `delete_my_account()` dalla 01 | IN CORSO — lanciata 2026-12-07 |
+| **02-informativa-account** (lotto 1) | pagina informativa, link «Segnala un problema», «Elimina l'account» nel Profilo | `--bg` in `.unita/02-informativa-account` | contratto `delete_my_account()` dalla 01 | FATTO — unita su main; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 462 passed, 0 skipped (§7 alla sessione con l'utente: sei punti in `SCOSTAMENTI` del resoconto; segnaposto email e titolare da ratificare) |
 | **03-grafica-base** (lotto 2) | variabili di `app.css` sulla guida D, testi ≥12px, etichetta unica, navigazione, sfondo neurale 3D | `--bg` | lotto 1 unito, build e test verdi su main | PIANIFICATA — mandato scritto |
 | **04-semplificazioni** (lotto 2) | voci 1, 2a-b, 6, 8, 10 di `semplificazione.md` nelle pagine | `--bg` | come la 03, insieme a lei a file disgiunti | PIANIFICATA — mandato scritto |
 | **lotto 3** | pannello d'inserimento con attesa visibile (drawer), «Salva» fisso, «+ Segna spesa», invito con condivisione, azioni distruttive staccate (voci 3, 4, 5, 7) | `--bg` | lotto 2 unito | PIANIFICATA — mandato da scrivere |
@@ -129,7 +129,7 @@ dice se la lista di oggi cambia quell'ordine.
 ## PROSSIMA AZIONE
 
 controllo contesto 2026-12-06 23:40: delegato prove d'uso a live-testing e giudizio a tech-advisor; resoconti tenuti brevi in `prova-utenti/esito-*.md`
-AL LAVORO: 01-inviti-sicuri (job bd9046e6), 02-informativa-account (job 0ba966ce) — non spegnere il PC. Reti armate.
+AL LAVORO: 01-inviti-sicuri (job bd9046e6) — non spegnere il PC. Rete armata. 02 unita, job chiuso.
 2026-12-07 00:25 lotto 1 lanciato (base 32c29fa). Prossimo: mandati del lotto 2 (03-grafica-base, 04-semplificazioni)
 mentre corre il lotto 1; ai resoconti: perimetro, unione in fila, build e test su main, poi lotto 2.
 (storico) 2026-12-06 guida grafica approvata (D) e scritta in `docs/direzione-visiva.md` e `.html`.
