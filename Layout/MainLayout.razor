@@ -1,6 +1,11 @@
 @inherits LayoutComponentBase
 @inject NavigationManager Navigation
 
+@* Lo sfondo sta PRIMA di AuthRedirect, così si vede anche mentre la sessione si risolve. È fisso
+   dietro il contenuto e non intercetta i clic. Non ha parametri, quindi non si ridisegna a ogni
+   navigazione: il perché è nel commento su EAttiva in Shared/Navigazione.razor. *@
+<SfondoNeurale />
+
 @* AuthRedirect AVVOLGE il contenuto invece di stargli accanto: finché la sessione non è risolta,
    qui dentro non si renderizza nulla — quindi nessuna pagina privata può interrogare il database
    prima di sapere se c'è qualcuno. Il perché per esteso sta in Shared/AuthRedirect.razor. *@

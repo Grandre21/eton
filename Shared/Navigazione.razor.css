@@ -1,8 +1,8 @@
-/* I due link esistono solo dove c'è la barra laterale: 64rem è lo stesso punto di rottura della
+/* I due link esistono solo dove c'è la barra laterale: 900px è lo stesso punto di rottura della
    media query di wwwroot/css/app.css che mostra la barra a sinistra e .nav-piede. */
 .nav-note { display: none; }
 
-@media (min-width: 64rem) {
+@media (min-width: 900px) {
     .nav-note {
         display: flex;
         flex-wrap: wrap;

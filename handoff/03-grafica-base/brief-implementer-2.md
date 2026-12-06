@@ -1,0 +1,5 @@
+Brief B — sfondo neurale 3D (implementer, giro 2, in parallelo al giro 1)
+
+SPECIFICA-UI: guida approvata il 2026-12-06 | docs/direzione-visiva.md §5; codice di riferimento handoff/direzione-visiva/prototipo-app.html:984-1119 e :153. WCAG 2.1 AA (canvas decorativo, aria-hidden, non intercetta i clic). Niente prefers-reduced-motion.
+FILE: nuovi Shared/SfondoNeurale.razor (rispecchia Shared/GrafoSpazio.razor:1-76: import dinamico "./js/sfondo-neurale.js", avvia(tela), ferma in DisposeAsync, Diagnostica.ErroreGestito nei catch), Shared/SfondoNeurale.razor.css (.sfondo-neurale fixed, inset 0, z-index -1, pointer-events none, opacity var(--neurale-intensita), transition opacity 600ms var(--curva-dissolvenza)), wwwroot/js/sfondo-neurale.js (export avvia(tela) → { ferma() }, porto fedele della funzione N con tutte le costanti, tinte da --neurale-tinta/--neurale-impulso, ferma toglie rAF e i quattro ascoltatori e impedisce il riavvio); Layout/MainLayout.razor: <SfondoNeurale /> prima di <AuthRedirect>.
+NON TOCCARE: app.css, index.html, Pages/, Services/, Models/, altri file di Shared/. Nessun tipo C# nuovo, nessuna libreria, nessun refactor di grafo-spazio.js.

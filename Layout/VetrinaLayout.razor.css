@@ -10,4 +10,10 @@
        serve anche allo spazio che avanza sotto il piede su schermi molto alti, e al
        rimbalzo dello scorrimento sui telefoni. */
     background: var(--sfondo);
+    /* La guida visiva D (titoli serif a peso 400) vale per l'app. La vetrina — Benvenuto e
+       Privacy — resta in Inter, a peso 700, finché non lo decide l'utente: le due variabili
+       sono quelle dei ruoli di :root, e ridichiararle qui basta, perché i titoli le
+       ereditano da questo contenitore. */
+    --f-titolo: var(--prosa);
+    --p-titolo: 700;
 }
