@@ -1,0 +1,53 @@
+@page "/privacy"
+@layout VetrinaLayout
+
+<PageTitle>Informativa sulla privacy — Eton</PageTitle>
+
+@* Fuori da MainLayout, con la stessa vetrina di Pages/Benvenuto.razor: MainLayout monta
+   AuthRedirect, che rimbalza chi non è entrato, e l'informativa deve poter essere letta prima di
+   decidere di entrare. Per lo stesso motivo la pagina non inietta servizi e non legge nulla a
+   runtime: è testo fisso.
+
+   I fatti del testo vengono dal codice: la sessione nella memoria del browser da
+   Services/BrowserSessionHandler.cs, lo spazio in uso da Services/SpaceStateService.cs, il codice
+   di verifica dell'accesso da Services/PkceStore.cs, i dati scritti dall'utente dalle tabelle di
+   supabase/migrations/. I segnaposto fra parentesi quadre (titolare, email, regione, data, copie di
+   sicurezza) li completa il proprietario prima del rilascio. *@
+
+<article class="informativa">
+    <a href="" class="torna">← Torna a Eton</a>
+
+    <h1>Informativa sulla privacy</h1>
+
+    <p class="bozza" role="note"><strong>Bozza — da completare prima del rilascio.</strong> Le parti fra parentesi quadre mancano ancora.</p>
+
+    <h2>Chi tiene i dati</h2>
+    <p>Eton è tenuto da <mark class="segnaposto">[TITOLARE]</mark>. Per qualunque domanda su questi dati scrivi a <mark class="segnaposto">[EMAIL]</mark>.</p>
+
+    <h2>Quali dati tiene Eton</h2>
+    <ul>
+        <li>Dal tuo account Google: nome, indirizzo email e l'indirizzo della foto del profilo. Eton non riceve la tua password di Google.</li>
+        <li>Ciò che scrivi tu: gli spazi e chi ne fa parte, le note, le collezioni con i loro elementi, i voti e le recensioni, le spese, le spese ricorrenti e i budget.</li>
+        <li>Sul tuo dispositivo, nella memoria del browser: la sessione d'accesso, lo spazio che stavi usando, e per pochi istanti durante l'accesso un codice di verifica. Si cancellano quando premi “Esci”.</li>
+    </ul>
+
+    <h2>Dove stanno</h2>
+    <p>I dati che scrivi e il tuo account stanno nel database di Supabase, il servizio che Eton usa per l'accesso e per salvare i dati (server in <mark class="segnaposto">[REGIONE]</mark>). L'accesso passa da Google: Google sa che hai usato il tuo account per entrare in Eton. Il sito è pubblicato su GitHub Pages.</p>
+
+    <h2>Chi li vede</h2>
+    <p>Ciò che scrivi nel tuo spazio personale lo vedi solo tu. Ciò che scrivi in uno spazio condiviso lo vedono i membri di quello spazio, insieme al tuo nome e alla tua foto. La tua email non la vede nessun altro membro.</p>
+
+    <h2>Cosa Eton non fa</h2>
+    <p>Nessuna pubblicità, nessuno strumento di statistica o di tracciamento, nessuna vendita di dati. I caratteri del sito sono serviti da Eton stesso, non da servizi esterni.</p>
+
+    <h2>Per quanto tempo</h2>
+    <p>Finché tieni l'account. Le copie di sicurezza del database: <mark class="segnaposto">[DA COMPLETARE: se esistono e per quanto restano]</mark>.</p>
+
+    <h2>Come cancellarli</h2>
+    <p>Un dato alla volta: lo elimini dall'app, dove l'hai scritto. Tutto insieme: Profilo → “Elimina l'account”. Cancella l'account e i tuoi dati, e non si annulla. Per tutto il resto (una copia dei tuoi dati, una correzione) scrivi a <mark class="segnaposto">[EMAIL]</mark>.</p>
+
+    <h2>Segnalare un problema</h2>
+    <p>Se qualcosa non funziona: <a href="@Contatti.MailtoSegnalazione">Segnala un problema</a> (si apre la tua email con l'oggetto già scritto).</p>
+
+    <p class="aggiornato">Ultimo aggiornamento: <mark class="segnaposto">[DATA]</mark>.</p>
+</article>

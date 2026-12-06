@@ -1,0 +1,64 @@
+.informativa {
+    max-width: 42rem;
+    margin-inline: auto;
+    padding: var(--s7) 1.25rem var(--s8);
+    color: var(--testo);
+    font-size: var(--t-base);
+    line-height: 1.6;
+}
+
+h1 {
+    font-size: var(--t-2xl);
+    line-height: 1.08;
+    letter-spacing: -.02em;
+    font-weight: 600;
+    margin: var(--s5) 0 var(--s4);
+    padding-bottom: var(--s4);
+    border-bottom: 1px solid var(--bordo-forte);
+}
+
+h2 {
+    font-size: var(--t-lg);
+    font-weight: 600;
+    margin: var(--s6) 0 var(--s2);
+}
+
+p, li { color: var(--testo-tenue); }
+
+ul { padding-left: 1.25rem; }
+
+li + li { margin-top: var(--s2); }
+
+.bozza {
+    /* Valori del «Riquadro di conferma distruttiva» di docs/direzione-visiva.md (sezione 1):
+       --errore-bordo/--errore-sfondo di app.css sono colori diversi e restano fino alla tranche grafica del lotto 2. */
+    border: 1px solid rgba(255, 155, 155, .35);
+    background: rgba(255, 155, 155, .05);
+    color: var(--testo);
+    padding: var(--s3) var(--s4);
+    font-size: var(--t-md);
+}
+
+.segnaposto {
+    background: transparent;
+    color: var(--errore);
+    font-family: var(--mono);
+    font-size: .95em;
+}
+
+.torna, p a {
+    color: var(--accento);
+}
+
+.torna {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tocco);
+    font-size: var(--t-md);
+}
+
+.aggiornato {
+    font-size: var(--t-sm);
+    color: var(--testo-fioco);
+    margin-top: var(--s7);
+}

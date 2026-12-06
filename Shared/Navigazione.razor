@@ -13,6 +13,8 @@
    nasconderli in CSS costa una riga, mentre renderli condizionalmente in C# vorrebbe dire
    conoscere la larghezza della finestra dentro l'applicazione, cioè interrogare il browser e
    ridisegnare a ogni ridimensionamento per ottenere quello che una media query fa da sola.
+   Vale anche per la riga dei due link «Privacy» e «Segnala un problema» (nav-note): c'è solo
+   nella forma larga, come marchio e piede; sul telefono gli stessi due link stanno nel Profilo.
 
    Il Profilo non è fra queste cinque: ci si arriva poche volte l'anno, e quando capita è quasi
    sempre per uscire (v. il commento nel catch di OnInitializedAsync in Pages/Profile.razor: senza
@@ -50,6 +52,11 @@
             <span class="icona"><Icona Nome="persona" /></span>
             <span class="solo-lettori">Profilo</span>
         </a>
+    </div>
+
+    <div class="nav-note">
+        <a href="privacy">Privacy</a>
+        <a href="@Contatti.MailtoSegnalazione">Segnala un problema</a>
     </div>
 </nav>
 

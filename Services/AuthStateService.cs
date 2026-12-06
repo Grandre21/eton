@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 
 namespace Eton.Services;
@@ -73,11 +74,55 @@ public class AuthStateService
     /// spazio, il cui contatore di generazione è un campo di istanza e non attraversa le schede: è una
     /// proprietà del modello a più schede, che l'ordine di queste righe non può chiudere.
     /// </summary>
-    public async Task LogoutAsync()
+    /// <returns><c>true</c> se la sessione locale è sparita (lo legge <see cref="EliminaAccountAsync"/>).</returns>
+    public async Task<bool> LogoutAsync()
     {
         var uscito = await _supabase.SignOutAsync();
         _spazi.Dimentica();
         _profilo.Dimentica();
         _navigation.NavigateTo("benvenuto", forceLoad: !uscito, replace: true);
+        return uscito;
+    }
+
+    /// <summary>
+    /// Cancella l'account con <c>public.delete_my_account()</c> e poi esce come <see cref="LogoutAsync"/>.
+    /// <c>true</c> = account cancellato e sessione locale chiusa; <c>false</c> = cancellato ma la
+    /// sessione locale non si è lasciata azzerare (la navigazione allora ricarica la pagina, come in
+    /// <see cref="LogoutAsync"/>); un'eccezione = account NON cancellato.
+    /// La funzione SQL è dell'unità 01-inviti-sicuri e può rifiutare con un messaggio scritto per chi
+    /// legge (per esempio: si è proprietari di uno spazio condiviso con altri membri): l'eccezione
+    /// non si cattura qui, la pagina decide cosa mostrare, anche tramite <see cref="MessaggioRifiuto"/>.
+    /// </summary>
+    public async Task<bool> EliminaAccountAsync()
+    {
+        var client = await _supabase.GetClientAsync();
+        await client.Rpc<object?>("delete_my_account", new Dictionary<string, object>());
+        return await LogoutAsync();
+    }
+
+    /// <summary>
+    /// Il testo di un rifiuto della funzione SQL, se è scritto per l'utente: solo <c>P0001</c>
+    /// (<c>raise exception</c>) lo è. Gli altri codici portano testo tecnico (SQLSTATE, tabelle,
+    /// GRANT) che non va mostrato — v. il commento di Pages/CollectionDetail.razor:245-249.
+    /// </summary>
+    public static string? MessaggioRifiuto(string? corpo)
+    {
+        if (string.IsNullOrWhiteSpace(corpo)) return null;
+        try
+        {
+            using var documento = JsonDocument.Parse(corpo);
+            var radice = documento.RootElement;
+            if (radice.ValueKind != JsonValueKind.Object) return null;
+            if (Testo(radice, "code") != "P0001") return null;
+            var testo = Testo(radice, "message");
+            return string.IsNullOrWhiteSpace(testo) ? null : testo;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+
+        static string? Testo(JsonElement oggetto, string nome)
+            => oggetto.TryGetProperty(nome, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
     }
 }
