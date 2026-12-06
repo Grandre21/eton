@@ -48,7 +48,7 @@ set local request.jwt.claims = :'claims_alice';
 select public.create_space('Vaping al buio') as condiviso \gset
 commit;
 
-select invite_code as codice from public.spaces where id = :'condiviso' \gset
+select code as codice from public.space_invites where space_id = :'condiviso' \gset
 
 begin;
 set local role authenticated;

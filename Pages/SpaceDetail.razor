@@ -13,8 +13,8 @@
    dove altrimenti non ci sarebbe niente a dire su quale pagina si è finiti.
 
    L'aiuto dice solo ciò che lo schermo non dice già: chi può fare cosa dentro uno spazio condiviso,
-   che il codice invito non ha scadenza né revoca, e che uscire non porta via quello che si è
-   scritto. Non ripete la scheda del codice invito ("Chi ha questo codice può entrare"), né quella
+   che il codice invito lo vede solo il proprietario e cambia a ogni uscita, e che uscire non porta
+   via quello che si è scritto. Non ripete la scheda del codice invito ("Chi ha questo codice può entrare"), né quella
    dell'eliminazione ("Sparisce per tutti i membri"), né l'uscita ("Smetterai di vederne il
    contenuto"): sono tre frasi già visibili qui sotto.
 
@@ -29,7 +29,7 @@
     <Aiuto>
         <p>Chi entra non si limita a guardare: qualunque membro può aggiungere note, collezioni e spese. Modificare e cancellare, invece, ognuno lo fa solo su ciò che ha scritto lui — tranne il proprietario dello spazio, che può correggere e cancellare anche il lavoro degli altri.</p>
         <p>Le recensioni fanno eccezione: sono opinioni, e restano di chi le ha scritte. Nemmeno il proprietario può correggerle o cancellarle.</p>
-        <p>Il codice invito non scade e non si può cambiare: chi l'ha avuto una volta può rientrare quando vuole, anche dopo che l'hai rimosso da qui.</p>
+        <p>Il codice invito lo vede solo il proprietario. Cambia da solo ogni volta che qualcuno esce o viene rimosso, e il proprietario può cambiarlo quando vuole: chi aveva quello vecchio non entra più.</p>
         <p>Se esci da uno spazio, quello che ci hai scritto resta dentro e gli altri continuano a vederlo: te ne vai tu, non il tuo lavoro.</p>
     </Aiuto>
 </TestataPagina>
@@ -75,15 +75,26 @@ else
         </div>
     }
 
-    @if (!string.IsNullOrEmpty(spazio.InviteCode))
+    @if (sonoProprietario && !spazio.IsPersonal)
     {
         <div class="scheda">
             <h2>Codice invito</h2>
-            <p class="testo-tenue">Chi ha questo codice può entrare. Dallo solo a chi vuoi dentro.</p>
-            <div class="campo">
-                <code class="codice-grande">@spazio.InviteCode</code>
-                <button class="btn" @onclick="Copia">@(copiato ? "Copiato" : "Copia")</button>
-            </div>
+            <p class="testo-tenue">Chi ha questo codice può entrare. Lo vedi solo tu: dallo solo a chi vuoi dentro. Cambia da solo ogni volta che qualcuno esce o viene rimosso.</p>
+            @if (!string.IsNullOrEmpty(codice))
+            {
+                <div class="campo">
+                    <code class="codice-grande">@codice</code>
+                    <button class="btn" @onclick="Copia" disabled="@occupato">@(copiato ? "Copiato" : "Copia")</button>
+                    <button class="btn" @onclick="CambiaCodice" disabled="@occupato">Cambia codice</button>
+                </div>
+            }
+            else
+            {
+                <p class="testo-tenue">Il codice non è disponibile in questo momento. Ricarica la pagina, oppure creane uno nuovo.</p>
+                <div class="azioni">
+                    <button class="btn" @onclick="CambiaCodice" disabled="@occupato">Cambia codice</button>
+                </div>
+            }
         </div>
     }
 
@@ -137,7 +148,7 @@ else
             else
             {
                 <h2>Esci dallo spazio</h2>
-                <p class="testo-tenue">Smetterai di vederne il contenuto. Puoi rientrare col codice.</p>
+                <p class="testo-tenue">Smetterai di vederne il contenuto. Per rientrare ti servirà un codice nuovo da chi possiede lo spazio.</p>
                 <button class="btn rosso" @onclick="Esci" disabled="@occupato">Esci</button>
             }
         </div>
@@ -153,7 +164,7 @@ else
     private bool sonoProprietario;
     private bool caricato, occupato, copiato, confermaRichiesta;
     private string nome = "";
-    private string? errore, avviso;
+    private string? errore, avviso, codice;
     private int generazione;
 
     // Ripiego identico a quello che il <PageTitle> aveva prima in linea: la testata sta fuori dalla
@@ -176,6 +187,7 @@ else
 
         caricato = false;
         errore = avviso = null;
+        codice = null;
         confermaRichiesta = copiato = false;
         membri = [];
 
@@ -193,6 +205,13 @@ else
             {
                 nome = spazio.Name;
                 sonoProprietario = spazio.OwnerId == utenteCorrente;
+
+                if (sonoProprietario && !spazio.IsPersonal)
+                {
+                    var codiceLetto = await CodiceONullaAsync();
+                    if (mia != generazione) return;
+                    codice = codiceLetto;
+                }
 
                 var elenco = await Repository.MembriAsync(Id);
                 if (mia != generazione) return;
@@ -261,12 +280,17 @@ else
         finally { occupato = false; }
     }
 
+    // Stessa guardia `generazione` di OnParametersSetAsync: dopo ogni await, se la pagina è passata
+    // a un altro spazio, qui non si scrive più nulla.
     private async Task Rimuovi(Membro m)
     {
+        var mia = generazione;
         occupato = true; errore = avviso = null;
         try
         {
-            if (!await Repository.EsciAsync(Id, m.UtenteId))
+            var rimosso = await Repository.EsciAsync(Id, m.UtenteId);
+            if (mia != generazione) return;
+            if (!rimosso)
             {
                 // Delle tre condizioni di space_members_delete due sono già escluse dal markup —
                 // il pulsante "Rimuovi" vive dentro @if (sonoProprietario && !m.EProprietario) —
@@ -278,19 +302,32 @@ else
                 return;
             }
 
+            // Il trigger ha già cambiato il codice: quello a schermo è morto, meglio «non disponibile»
+            // che un codice che non funziona più con accanto «Copia».
+            codice = null;
+            copiato = false;
+
             try
             {
-                membri = await Repository.MembriAsync(Id);
+                var elenco = await Repository.MembriAsync(Id);
+                if (mia != generazione) return;
+                membri = elenco;
             }
             catch (Exception ex)
             {
+                if (mia != generazione) return;
                 Diagnostica.ErroreGestito($"[Spazi] Rilettura dei membri fallita: {ex.Message}");
             }
 
-            avviso = $"{m.Nome} non fa più parte dello spazio.";
+            var codiceLetto = await CodiceONullaAsync();
+            if (mia != generazione) return;
+            codice = codiceLetto;
+
+            avviso = $"{m.Nome} non fa più parte dello spazio. Il codice invito è cambiato: a chi deve entrare da adesso dai quello nuovo.";
         }
         catch (Exception ex)
         {
+            if (mia != generazione) return;
             // Nessuna promessa sullo stato: SpaceRepository.EsciAsync fa DUE chiamate di rete —
             // la DELETE e la rilettura di conferma — quindi l'eccezione può scoppiare DOPO una
             // rimozione riuscita. Dire "è ancora nello spazio" sarebbe falso in un caso
@@ -382,7 +419,7 @@ else
     {
         try
         {
-            await JS.InvokeVoidAsync("navigator.clipboard.writeText", spazio!.InviteCode);
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", codice);
             copiato = true;
         }
         catch
@@ -391,6 +428,41 @@ else
             // clipboard non è disponibile, ma il codice resta leggibile a schermo. Chi ha premuto
             // "Copia" deve però sapere che non è successo niente, altrimenti incolla il vuoto.
             avviso = "Copia non riuscita: seleziona il codice a mano.";
+        }
+    }
+
+    // Stessa guardia `generazione` di OnParametersSetAsync.
+    private async Task CambiaCodice()
+    {
+        var mia = generazione;
+        occupato = true; errore = avviso = null;
+        try
+        {
+            var nuovo = await Repository.CambiaCodiceAsync(Id);
+            if (mia != generazione) return;
+            codice = nuovo;
+            copiato = false;
+            avviso = "Codice cambiato: quello di prima non funziona più.";
+        }
+        catch (Exception ex)
+        {
+            if (mia != generazione) return;
+            // Nessuna promessa sullo stato: la risposta può perdersi dopo un cambio riuscito, e
+            // dire "il codice è ancora quello di prima" sarebbe falso in un caso raggiungibile.
+            Diagnostica.ErroreGestito($"[Spazi] Cambio del codice invito non riuscito: {ex.Message}");
+            errore = "Non è stato possibile cambiare il codice: il database ha rifiutato la richiesta, oppure non è stato raggiunto. Ricarica la pagina per vedere qual è il codice adesso.";
+        }
+        finally { occupato = false; }
+    }
+
+    // La pagina resta usabile anche senza codice: la scheda lo dice e offre di cambiarlo.
+    private async Task<string?> CodiceONullaAsync()
+    {
+        try { return await Repository.CodiceInvitoAsync(Id); }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Spazi] Lettura del codice invito non riuscita: {ex.Message}");
+            return null;
         }
     }
 

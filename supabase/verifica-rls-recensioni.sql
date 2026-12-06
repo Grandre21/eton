@@ -36,7 +36,7 @@ select public.create_space('Vaping') as condiviso \gset
 commit;
 
 -- Il codice va letto da fuori RLS: Bruno non puo vedere lo spazio finche non ne fa parte.
-select invite_code as codice from public.spaces where id = :'condiviso' \gset
+select code as codice from public.space_invites where space_id = :'condiviso' \gset
 
 begin;
 set local role authenticated;
