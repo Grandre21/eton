@@ -1,7 +1,11 @@
-# Coda — notte autonoma del 2026-12-06
+# Coda — notte autonoma del 2026-12-07 (goal «pronti a invitare», poi grafica)
 
 Si rilegge a ogni resoconto e dopo una compaction. La coda del goal 2.5 è in
 `storico/handoff/2026-11-20-CODA-budget-2.5.md`.
 
-Nessuna unità in coda: le unità aspettano la riga `.unita/` in `.git\info\exclude` e l'obiettivo del goal, che scrive
-l'utente (candidati in `handoff/PIANO.md`, «CANDIDATI PER IL PROSSIMO GOAL»).
+Avviate (lotto 1, insieme, a file disgiunti):
+1. 01-inviti-sicuri — `handoff/01-inviti-sicuri/mandato.md`
+2. 02-informativa-account — `handoff/02-informativa-account/mandato.md`
+
+In coda (lotto 2, dopo l'unione del lotto 1 e build e test verdi su main):
+3. 03-grafica-tranche-1 — mandato da scrivere mentre corre il lotto 1.

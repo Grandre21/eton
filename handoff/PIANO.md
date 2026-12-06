@@ -91,6 +91,13 @@ centro di controllo di gestione»
 - 2026-12-06 nella guida `docs/direzione-visiva.md` `--t-xs` vale 12px, non gli 11px del prototipo approvato (regola
   «nessun testo sotto i 12px» dalla prova con utenti inesperti) — **da ratificare**. Raccomandazione: confermare.
   Annullare: `--t-xs` torna 11px nella guida.
+- 2026-12-07 00:07 utente (chat): «allora io direi di fare tutto in sequenza secondo tua raccomandazione, lavora in modo
+  /autonomo io torno per le 3 di notte, hai completa gestione del lavoro, chiudi tutti i punti aperti che non
+  richiedono me» — `handoff/NOTTE` scade 2026-12-07T03:00, `modo: autonomo`. Letto come: voce A del consenso sì
+  (prima «pronti a invitare», poi la grafica sulla guida D con le semplificazioni, poi chiusura del codice e trasloco);
+  voce B «al rilascio», come la raccomandazione; l'obiettivo del goal è questa frase, nella sequenza qui sopra —
+  **da ratificare**. Raccomandazione: confermare. Restano all'utente: lo script SQL da lanciare in DBeaver, il backup
+  se serve un servizio esterno, gli account Cloudflare e il repository privato.
 - 2026-12-06 le copie di prova `prova-utenti/prova-A…D.html` partono ciascuna sulla propria variante (riga 2 e 941):
   identiche, il browser integrato non le ricaricava e lo stato restava sporco fra una prova e l'altra.
 
@@ -103,7 +110,11 @@ centro di controllo di gestione»
 | **direzione grafica** | A-sinapsi, B-libro-mastro, C-strumento, D-combinata (raccomandata dal consenso) in `handoff/direzione-visiva/` | coordinatore, subagent | misure | PARZIALE — le quattro provate nel browser integrato dal disco da live-testing: A, B, C verdi alla seconda prova (7 punti × 2 larghezze), D verde alla seconda prova dopo 2 difetti corretti. Prototipo dell'app intera `prototipo-app.html`; prove di Rosa, 66 anni, una variante per volta in `prova-utenti/esito-A…D.md` (voti A 6/7/6, B 6/7/6, C 7/7/7, D 6/6/7); giudice tech-advisor: D con tre correzioni da C, confidenza media; semplificazione in `handoff/analisi-2026-12-06/semplificazione.md`. D corretta approvata dall'utente; guida scritta, verifica: ls G:/Sviluppo/Eton/docs/direzione-visiva.* → G:/Sviluppo/Eton/docs/direzione-visiva.md (e `.html`, aperta nel browser integrato: variante d, selettore nascosto, console senza errori); le quattro pagine singole in `storico/handoff/direzione-visiva/` |
 | **check-up** | sicurezza e qualità per zone | coordinatore, workflow | — | PARZIALE — `handoff/check-up/2026-12-06/rapporto.md`: 33/33 rilievi verificati, 3 di sicurezza (1 alto = S1), 30 semplificazioni; copertura di sicurezza parziale su Services, Pages, Shared |
 | **consenso** | 4 voci: strada, direzione grafica, AI/Drive/Keep, chiusura del codice e console | coordinatore, workflow | check-up, analisi | PARZIALE — `handoff/consenso-2026-12-06/esito.md`: accordo sull'impianto alla tornata 3 su 4 voci su 4, 48 agenti; decisioni all'utente |
-| **unità di implementazione** | secondo il consenso, primo goal «pronti a invitare» (S1+S3 in una migrazione, backup, informativa, email); cruscotto, drawer, spunte e console al goal grafico dopo | `--bg` in `.unita` | riga `.unita/`, sì dell'utente alla strada, obiettivo scritto dall'utente | BLOCKED — manca la riga `.unita/` (negata di notte) e il goal lo scrive l'utente |
+| **01-inviti-sicuri** (lotto 1) | S1 + S3 + vincolo foto profilo + funzione `delete_my_account()` in una migrazione; script per DBeaver; app sugli inviti | `--bg` in `.unita/01-inviti-sicuri` | — | IN CORSO — lanciata 2026-12-07 |
+| **02-informativa-account** (lotto 1) | pagina informativa, link «Segnala un problema», «Elimina l'account» nel Profilo | `--bg` in `.unita/02-informativa-account` | contratto `delete_my_account()` dalla 01 | IN CORSO — lanciata 2026-12-07 |
+| **03-grafica-tranche-1** (lotto 2) | variabili di `app.css` sulla guida D, etichette, tasto «+ Segna spesa», confronto in Home, navigazione; semplificazioni piccole | `--bg` | lotto 1 unito, build e test verdi su main | PIANIFICATA |
+| **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
+| **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
 
 ## RAZIONALE
 
