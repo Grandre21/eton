@@ -85,9 +85,12 @@ centro di controllo di gestione»
   un'analisi di semplificazione va in `handoff/analisi-2026-12-06/semplificazione.md`.
 - 2026-12-06 variante grafica: D (base B, libro mastro) con tre correzioni prese da C — confronto col mese scorso in
   forma corta con la freccia, etichette di sezione in minuscolo a 13-14 px, un'etichetta sola per blocco — scelta da
-  tech-advisor sulle quattro prove di Rosa, che non distinguono gli impianti; poggia sul consenso — **da ratificare**.
-  Raccomandazione: l'utente vede D corretta nel prototipo prima che diventi la guida. Annullare: si sceglie un'altra
-  variante, nulla è ancora nell'app.
+  tech-advisor sulle quattro prove di Rosa, che non distinguono gli impianti; poggia sul consenso — ratificata
+  2026-12-06: utente (chat): «Sì, va bene D». D diventa `docs/direzione-visiva.html` e `.md`; le quattro direzioni di
+  una pagina vanno in `storico/`.
+- 2026-12-06 nella guida `docs/direzione-visiva.md` `--t-xs` vale 12px, non gli 11px del prototipo approvato (regola
+  «nessun testo sotto i 12px» dalla prova con utenti inesperti) — **da ratificare**. Raccomandazione: confermare.
+  Annullare: `--t-xs` torna 11px nella guida.
 - 2026-12-06 le copie di prova `prova-utenti/prova-A…D.html` partono ciascuna sulla propria variante (riga 2 e 941):
   identiche, il browser integrato non le ricaricava e lo stato restava sporco fra una prova e l'altra.
 
@@ -97,7 +100,7 @@ centro di controllo di gestione»
 |---|---|---|---|---|
 | **misure dei riferimenti** | ui-recon su Copilot Money, Lunch Money, Monarch | coordinatore, subagent | — | PARZIALE — tre misure in `handoff/direzione-visiva/misure/`; i grafici dei tre siti sono immagini, misurati solo a occhio |
 | **analisi** | prodotto e guadagno; prestazioni, capienza, chiusura del codice, sicurezza | coordinatore, tech-advisor | — | PARZIALE — `handoff/analisi-2026-12-06/prodotto.md` e `prestazioni-costi-sicurezza.md`; pareri, con fatti marcati «verificato» o «a memoria» |
-| **direzione grafica** | A-sinapsi, B-libro-mastro, C-strumento, D-combinata (raccomandata dal consenso) in `handoff/direzione-visiva/` | coordinatore, subagent | misure | PARZIALE — le quattro provate nel browser integrato dal disco da live-testing: A, B, C verdi alla seconda prova (7 punti × 2 larghezze), D verde alla seconda prova dopo 2 difetti corretti. Prototipo dell'app intera `prototipo-app.html`; prove di Rosa, 66 anni, una variante per volta in `prova-utenti/esito-A…D.md` (voti A 6/7/6, B 6/7/6, C 7/7/7, D 6/6/7); giudice tech-advisor: D con tre correzioni da C, confidenza media; semplificazione in `handoff/analisi-2026-12-06/semplificazione.md`. Manca: D corretta nel prototipo, vista dall'utente, poi `docs/direzione-visiva.*` |
+| **direzione grafica** | A-sinapsi, B-libro-mastro, C-strumento, D-combinata (raccomandata dal consenso) in `handoff/direzione-visiva/` | coordinatore, subagent | misure | PARZIALE — le quattro provate nel browser integrato dal disco da live-testing: A, B, C verdi alla seconda prova (7 punti × 2 larghezze), D verde alla seconda prova dopo 2 difetti corretti. Prototipo dell'app intera `prototipo-app.html`; prove di Rosa, 66 anni, una variante per volta in `prova-utenti/esito-A…D.md` (voti A 6/7/6, B 6/7/6, C 7/7/7, D 6/6/7); giudice tech-advisor: D con tre correzioni da C, confidenza media; semplificazione in `handoff/analisi-2026-12-06/semplificazione.md`. D corretta approvata dall'utente; guida scritta, verifica: ls G:/Sviluppo/Eton/docs/direzione-visiva.* → G:/Sviluppo/Eton/docs/direzione-visiva.md (e `.html`, aperta nel browser integrato: variante d, selettore nascosto, console senza errori); le quattro pagine singole in `storico/handoff/direzione-visiva/` |
 | **check-up** | sicurezza e qualità per zone | coordinatore, workflow | — | PARZIALE — `handoff/check-up/2026-12-06/rapporto.md`: 33/33 rilievi verificati, 3 di sicurezza (1 alto = S1), 30 semplificazioni; copertura di sicurezza parziale su Services, Pages, Shared |
 | **consenso** | 4 voci: strada, direzione grafica, AI/Drive/Keep, chiusura del codice e console | coordinatore, workflow | check-up, analisi | PARZIALE — `handoff/consenso-2026-12-06/esito.md`: accordo sull'impianto alla tornata 3 su 4 voci su 4, 48 agenti; decisioni all'utente |
 | **unità di implementazione** | secondo il consenso, primo goal «pronti a invitare» (S1+S3 in una migrazione, backup, informativa, email); cruscotto, drawer, spunte e console al goal grafico dopo | `--bg` in `.unita` | riga `.unita/`, sì dell'utente alla strada, obiettivo scritto dall'utente | BLOCKED — manca la riga `.unita/` (negata di notte) e il goal lo scrive l'utente |
@@ -113,9 +116,9 @@ dice se la lista di oggi cambia quell'ordine.
 ## PROSSIMA AZIONE
 
 controllo contesto 2026-12-06 23:40: delegato prove d'uso a live-testing e giudizio a tech-advisor; resoconti tenuti brevi in `prova-utenti/esito-*.md`
-2026-12-06 23:40 prove degli agenti-utenti fatte (quattro varianti, una per volta) e giudicate: D con tre correzioni
-da C; semplificazione scritta. Prossimo: applicare le tre correzioni a D nel prototipo (subagent), farlo vedere
-all'utente; poi scheda della strada, obiettivo del primo goal, ratifiche in una scheda.
+2026-12-06 guida grafica approvata (D) e scritta in `docs/direzione-visiva.md` e `.html`. Prossimo: scheda della
+strada (voci A e B del consenso), obiettivo del primo goal scritto dall'utente, ratifiche in una scheda.
+(storico) 2026-12-06 23:40 prove degli agenti-utenti fatte e giudicate: D con tre correzioni da C.
 (storico) 2026-12-06 22:20 notte fatta fin dove arriva senza l'utente: misure, analisi, quattro direzioni provate, check-up,
 consenso. Nessuna unità di codice: manca la riga `.unita/` e, secondo il consenso, il goal successivo lo sceglie
 l'utente. Al rientro (03:00): togliere `handoff/NOTTE`, resoconto in forma fissa, poi in quest'ordine (1) l'utente
@@ -127,7 +130,8 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
 
 1. «Pronti a invitare» (raccomandato dal consenso): S1 e S3 in una migrazione da lanciare in DBeaver, più backup,
    informativa ed email per le segnalazioni.
-2. Guida grafica e prima tranche: la direzione scelta diventa `docs/direzione-visiva.md`; poi drawer con attesa
+2. Prima tranche grafica sulla guida approvata `docs/direzione-visiva.md` (scritta il 2026-12-06), con le
+   semplificazioni di `handoff/analisi-2026-12-06/semplificazione.md`: drawer con attesa
    visibile, spunte nelle note, cruscotto.
 3. Trasloco: repository privato e pubblicazione su Cloudflare Pages (cambia l'indirizzo dell'app).
 
