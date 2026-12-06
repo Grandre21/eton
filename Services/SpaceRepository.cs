@@ -62,6 +62,25 @@ public class SpaceRepository
         return LeggiIdRpc(risposta);
     }
 
+    /// <summary>Il codice invito dello spazio; null se non ne sei il proprietario o se lo spazio è
+    /// personale: il database non distingue i due casi, di proposito.</summary>
+    public async Task<string?> CodiceInvitoAsync(Guid spazioId)
+    {
+        var client = await _supabase.GetClientAsync();
+        var risposta = await client.Rpc<string?>("invite_code_of", new Dictionary<string, object> { ["p_space"] = spazioId.ToString() });
+        return LeggiTestoRpc(risposta);
+    }
+
+    /// <summary>Sostituisce il codice invito con uno nuovo e lo restituisce. Lancia se non sei il
+    /// proprietario: il database rifiuta.</summary>
+    public async Task<string> CambiaCodiceAsync(Guid spazioId)
+    {
+        var client = await _supabase.GetClientAsync();
+        var risposta = await client.Rpc<string?>("rotate_invite_code", new Dictionary<string, object> { ["p_space"] = spazioId.ToString() });
+        return LeggiTestoRpc(risposta)
+            ?? throw new InvalidOperationException("Il database non ha restituito il codice nuovo.");
+    }
+
     /// <summary>Rinomina. Restituisce false se il database non ha cambiato nulla — cioè se la RLS
     /// ha stabilito che non sei il proprietario. Non lancia: il rifiuto è una risposta, non un guasto.</summary>
     public async Task<bool> RinominaAsync(Guid spazioId, string nome)
@@ -122,7 +141,7 @@ public class SpaceRepository
                 perId.TryGetValue(m.UserId, out var p) && !string.IsNullOrWhiteSpace(p.DisplayName)
                     ? p.DisplayName!
                     : "utente",
-                perId.TryGetValue(m.UserId, out var q) ? q.AvatarUrl : null,
+                perId.TryGetValue(m.UserId, out var q) ? AvatarAmmesso(q.AvatarUrl) : null,
                 m.UserId == spazio.OwnerId))
             .ToList();
     }
@@ -144,6 +163,22 @@ public class SpaceRepository
     }
 
     /// <summary>
+    /// Lo stesso vincolo di <c>profiles_avatar_url_forma</c> nel database, ripetuto qui perché il
+    /// dato arriva da un altro utente e il database di produzione può non avere ancora la
+    /// migrazione: scarta ciò che non è https (http, javascript:, data:, relativi) e gli indirizzi
+    /// oltre 2000 caratteri. NON limita il server: un membro può ancora indicare un'immagine https
+    /// su un server suo, e a contattarlo è il browser di chi apre lo spazio (S5 di
+    /// docs/superpowers/specs/2026-11-12-analisi-sicurezza.md, ancora aperto).
+    /// </summary>
+    internal static string? AvatarAmmesso(string? url)
+        => url is not null
+           && url.Length <= 2000
+           && Uri.TryCreate(url, UriKind.Absolute, out var u)
+           && u.Scheme == Uri.UriSchemeHttps
+            ? url
+            : null;
+
+    /// <summary>
     /// Estrae l'uuid restituito da una funzione RPC. Il <c>Trim('"')</c> è ridondante — la
     /// libreria passa la risposta per <c>JsonConvert.DeserializeObject&lt;string&gt;</c>, che le
     /// virgolette le ha già tolte — ma costa nulla e copre il caso in cui una versione futura
@@ -151,4 +186,9 @@ public class SpaceRepository
     /// </summary>
     private static Guid? LeggiIdRpc(string? risposta)
         => Guid.TryParse(risposta?.Trim('"'), out var id) ? id : null;
+
+    /// <summary>Come <see cref="LeggiIdRpc"/> (stesso <c>Trim('"')</c>, stessa ragione), ma per un
+    /// testo: null se la risposta è null o vuota.</summary>
+    private static string? LeggiTestoRpc(string? risposta)
+        => risposta?.Trim('"') is { Length: > 0 } testo ? testo : null;
 }

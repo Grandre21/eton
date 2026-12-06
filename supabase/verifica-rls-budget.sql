@@ -49,7 +49,7 @@ set local request.jwt.claims = :'claims_alice';
 select public.create_space('Budget condivisi') as condiviso \gset
 commit;
 -- Fuori RLS: Bruno non legge il codice prima di entrare.
-select invite_code as codice from public.spaces where id = :'condiviso' \gset
+select code as codice from public.space_invites where space_id = :'condiviso' \gset
 
 \echo '=== Bruno entra (atteso: uno spazio) ==='
 begin;

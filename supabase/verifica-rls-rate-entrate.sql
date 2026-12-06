@@ -44,7 +44,7 @@ set local request.jwt.claims = :'claims_alice';
 select public.create_space('Rate ed entrate condivise') as condiviso \gset
 commit;
 -- Fuori RLS: Bruno non puo' leggere il codice prima di essere membro.
-select invite_code as codice from public.spaces where id = :'condiviso' \gset
+select code as codice from public.space_invites where space_id = :'condiviso' \gset
 begin;
 set local role authenticated;
 set local request.jwt.claims = :'claims_bruno';

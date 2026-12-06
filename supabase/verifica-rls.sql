@@ -30,6 +30,7 @@
 -- I claims restano qui per riusare le identita anche eseguendo lo script da standard input.
 \set claims_alice '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}'
 \set claims_bruno '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}'
+\set claims_carla '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated"}'
 
 \echo '=== 1. Dove sta pgcrypto ==='
 select extname, extnamespace::regnamespace as schema from pg_extension where extname = 'pgcrypto';
@@ -54,7 +55,7 @@ insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, c
 values ('11111111-1111-1111-1111-111111111111','00000000-0000-0000-0000-000000000000','authenticated','authenticated','alice@esempio.it','{"full_name":"Alice"}'::jsonb, now(), now()),
        ('22222222-2222-2222-2222-222222222222','00000000-0000-0000-0000-000000000000','authenticated','authenticated','bruno@esempio.it','{"full_name":"Bruno"}'::jsonb, now(), now());
 
-select p.display_name, s.name, s.is_personal, s.invite_code is null as senza_codice,
+select p.display_name, s.name, s.is_personal, not exists (select 1 from space_invites i where i.space_id = s.id) as senza_codice,
        (select count(*) from space_members m where m.space_id = s.id) as membri
 from profiles p join spaces s on s.owner_id = p.id order by p.display_name;
 
@@ -82,7 +83,7 @@ insert into spaces (name, owner_id, is_personal) values ('Abusivo','22222222-222
 commit;
 
 \echo '=== 8. Catturo il codice invito di Alice (come postgres: Bruno non lo vedrebbe) ==='
-select invite_code as codice from spaces where name = 'Svapo con gli amici' \gset
+select i.code as codice from space_invites i join spaces s on s.id = i.space_id where s.name = 'Svapo con gli amici' \gset
 \echo 'codice catturato:' :codice
 
 \echo '=== 9. BRUNO entra col codice: ora vede 2 spazi e 2 profili ==='
@@ -159,6 +160,179 @@ set local role authenticated;
 set local request.jwt.claims = :'claims_bruno';
 select count(*) as spazi_visti_da_bruno_finale from spaces;
 select count(*) as profili_visti_da_bruno_finale from profiles;
+commit;
+
+\echo '=== 14. Privilegi della migrazione inviti sicuri ==='
+\echo '--- authenticated non legge space_invites (atteso: f); la colonna invite_code non esiste piu in spaces (atteso: 0) ---'
+select has_table_privilege('authenticated','public.space_invites','SELECT') as auth_legge_inviti,
+       (select count(*) from information_schema.columns
+         where table_schema = 'public' and table_name = 'spaces' and column_name = 'invite_code') as colonne_invite_code;
+
+\echo '--- EXECUTE di authenticated su invite_code_of, rotate_invite_code, delete_my_account (atteso: t, t, t) ---'
+select has_function_privilege('authenticated','public.invite_code_of(uuid)','EXECUTE')     as auth_invite_code_of,
+       has_function_privilege('authenticated','public.rotate_invite_code(uuid)','EXECUTE') as auth_rotate,
+       has_function_privilege('authenticated','public.delete_my_account()','EXECUTE')      as auth_delete_account;
+
+\echo '--- EXECUTE di anon sulle stesse tre (atteso: f, f, f) ---'
+select has_function_privilege('anon','public.invite_code_of(uuid)','EXECUTE')     as anon_invite_code_of,
+       has_function_privilege('anon','public.rotate_invite_code(uuid)','EXECUTE') as anon_rotate,
+       has_function_privilege('anon','public.delete_my_account()','EXECUTE')      as anon_delete_account;
+
+\echo '=== 15. S1: il codice lo vede e lo cambia solo il proprietario ==='
+select id as spazio_svapo from spaces where name = 'Svapo' \gset
+
+\echo '--- Alice (proprietaria) legge il codice (atteso: un codice di 8 caratteri) ---'
+begin;
+set local role authenticated;
+set local request.jwt.claims = :'claims_alice';
+select public.invite_code_of(:'spazio_svapo') as codice_alice \gset
+commit;
+select :'codice_alice' as codice_letto_da_alice, length(:'codice_alice') as lunghezza;
+
+\echo '--- Bruno entra col codice (atteso: t) ---'
+begin;
+set local role authenticated;
+set local request.jwt.claims = :'claims_bruno';
+select public.join_space(:'codice_alice') is not null as entrato;
+commit;
+
+\echo '--- Bruno (membro, non proprietario) legge il codice (atteso: null, cioe vero in colonna) ---'
+begin;
+set local role authenticated;
+set local request.jwt.claims = :'claims_bruno';
+select public.invite_code_of(:'spazio_svapo') is null as bruno_non_vede_il_codice;
+commit;
+
+\echo '--- Bruno prova a cambiare il codice (atteso: ERRORE 42501) ---'
+begin;
+set local role authenticated;
+set local request.jwt.claims = :'claims_bruno';
+select public.rotate_invite_code(:'spazio_svapo');
+commit;
+
+\echo '=== 16. S3: chi e stato rimosso non scrive piu ==='
+\echo '--- Bruno, ancora membro, scrive una nota nello spazio condiviso (atteso: 1 riga) ---'
+begin;
+set local role authenticated;
+set local request.jwt.claims = :'claims_bruno';
+insert into public.notes (space_id, owner_id, title, body)
+values (:'spazio_svapo', '22222222-2222-2222-2222-222222222222', 'Nota di Bruno', 'Mia')
+returning id, title;
+commit;
+
+\echo '--- Alice rimuove Bruno (atteso: 1 riga) ---'
+begin;
+set local role authenticated;
+set local request.jwt.claims = :'claims_alice';
+with rimossi as (
+    delete from space_members
+    where user_id = '22222222-2222-2222-2222-222222222222' and space_id = :'spazio_svapo'
+    returning 1)
+select count(*) as bruno_rimosso from rimossi;
+commit;
+
+\echo '--- Il codice e cambiato da solo (letto come postgres da space_invites; atteso: t) ---'
+select code as codice_dopo_rimozione from space_invites where space_id = :'spazio_svapo' \gset
+select :'codice_alice' <> :'codice_dopo_rimozione' as codice_cambiato;
+
+\echo '--- Bruno prova a rientrare col vecchio codice (atteso: null, cioe vero in colonna) ---'
+begin;
+set local role authenticated;
+set local request.jwt.claims = :'claims_bruno';
+select public.join_space(:'codice_alice') is null as vecchio_codice_respinto;
+select count(*) as righe_dello_spazio_viste_da_bruno from spaces where id = :'spazio_svapo';
+commit;
+
+\echo '--- Bruno, rimosso, fa UPDATE e DELETE su notes SENZA filtro (atteso: UPDATE 0 e DELETE 0) ---'
+begin;
+set local role authenticated;
+set local request.jwt.claims = :'claims_bruno';
+update public.notes set title = 'x';
+delete from public.notes;
+commit;
+
+\echo '--- La nota e intatta (atteso: 1 riga, titolo Nota di Bruno) ---'
+select title, owner_id from public.notes where space_id = :'spazio_svapo';
+
+\echo '--- Le policy di UPDATE e DELETE delle sette tabelle pretendono is_space_member (atteso: 14 righe, tutte t) ---'
+select tablename, cmd,
+       coalesce(qual like '%is_space_member%', false) as using_ok,
+       case when cmd = 'UPDATE' then coalesce(with_check like '%is_space_member%', false) else true end as check_ok
+from pg_policies
+where schemaname = 'public'
+  and tablename in ('notes','collections','collection_items','expenses','recurring_expenses','category_budgets','reviews')
+  and cmd in ('UPDATE','DELETE')
+order by tablename, cmd;
+
+\echo '--- Alice cambia il codice (atteso: un codice nuovo, diverso dal precedente: t) ---'
+begin;
+set local role authenticated;
+set local request.jwt.claims = :'claims_alice';
+select public.rotate_invite_code(:'spazio_svapo') as codice_ruotato \gset
+commit;
+select :'codice_dopo_rimozione' <> :'codice_ruotato' as codice_diverso, length(:'codice_ruotato') as lunghezza;
+
+\echo '=== 17. Profilo: forma di avatar e nome ==='
+\echo '--- Alice mette un avatar http (atteso: ERRORE check) ---'
+begin;
+set local role authenticated;
+set local request.jwt.claims = :'claims_alice';
+update profiles set avatar_url = 'http://esempio.it/a.png' where id = '11111111-1111-1111-1111-111111111111';
+commit;
+
+\echo '--- Alice mette un avatar https (atteso: UPDATE 1) ---'
+begin;
+set local role authenticated;
+set local request.jwt.claims = :'claims_alice';
+update profiles set avatar_url = 'https://esempio.it/a.png' where id = '11111111-1111-1111-1111-111111111111';
+commit;
+
+\echo '--- Alice mette un nome di 201 caratteri (atteso: ERRORE check) ---'
+begin;
+set local role authenticated;
+set local request.jwt.claims = :'claims_alice';
+update profiles set display_name = repeat('a', 201) where id = '11111111-1111-1111-1111-111111111111';
+commit;
+
+\echo '=== 18. delete_my_account ==='
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+values ('33333333-3333-3333-3333-333333333333','00000000-0000-0000-0000-000000000000','authenticated','authenticated','carla@esempio.it','{"full_name":"Carla"}'::jsonb, now(), now());
+
+begin;
+set local role authenticated;
+set local request.jwt.claims = :'claims_carla';
+select public.create_space('Spazio di Carla') as spazio_carla \gset
+select public.create_space('Carla da sola') as spazio_carla_sola \gset
+select public.invite_code_of(:'spazio_carla') as codice_carla \gset
+commit;
+
+\echo '--- Bruno entra nello spazio di Carla (atteso: t) ---'
+begin;
+set local role authenticated;
+set local request.jwt.claims = :'claims_bruno';
+select public.join_space(:'codice_carla') is not null as entrato;
+commit;
+
+\echo '--- Carla cancella il proprio account (atteso: nessun errore) ---'
+begin;
+set local role authenticated;
+set local request.jwt.claims = :'claims_carla';
+select public.delete_my_account();
+commit;
+
+\echo '--- Come postgres: Carla non c e piu in auth.users ne in profiles ne come proprietaria di spazi (atteso: 0, 0, 0) ---'
+select (select count(*) from auth.users where id = '33333333-3333-3333-3333-333333333333') as utenti,
+       (select count(*) from profiles where id = '33333333-3333-3333-3333-333333333333') as profili,
+       (select count(*) from spaces where owner_id = '33333333-3333-3333-3333-333333333333') as spazi_suoi;
+
+\echo '--- Lo spazio con Bruno esiste ed e passato a Bruno (atteso: t); quello dove Carla era sola non esiste piu (atteso: 0) ---'
+select (select owner_id = '22222222-2222-2222-2222-222222222222' from spaces where id = :'spazio_carla') as passato_a_bruno,
+       (select count(*) from spaces where id = :'spazio_carla_sola') as spazio_da_sola_rimasto;
+
+\echo '--- Anon prova a chiamare delete_my_account (atteso: ERRORE di permesso) ---'
+begin;
+set local role anon;
+select public.delete_my_account();
 commit;
 
 \echo '=== FINE ==='
