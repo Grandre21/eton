@@ -114,7 +114,8 @@ centro di controllo di gestione»
 | **02-informativa-account** (lotto 1) | pagina informativa, link «Segnala un problema», «Elimina l'account» nel Profilo | `--bg` in `.unita/02-informativa-account` | contratto `delete_my_account()` dalla 01 | FATTO — unita su main; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 462 passed, 0 skipped (§7 alla sessione con l'utente: sei punti in `SCOSTAMENTI` del resoconto; segnaposto email e titolare da ratificare) |
 | **03-grafica-base** (lotto 2) | variabili di `app.css` sulla guida D, testi ≥12px, etichetta unica, navigazione, sfondo neurale 3D | `--bg` | lotto 1 unito, build e test verdi su main | IN CORSO — lanciata 2026-12-07 |
 | **04-semplificazioni** (lotto 2) | voci 1, 2a-b, 6, 8, 10 di `semplificazione.md` nelle pagine | `--bg` | come la 03, insieme a lei a file disgiunti | IN CORSO — lanciata 2026-12-07 |
-| **lotto 3** | pannello d'inserimento con attesa visibile (drawer), «Salva» fisso, «+ Segna spesa», invito con condivisione, azioni distruttive staccate (voci 3, 4, 5, 7) | `--bg` | lotto 2 unito | PIANIFICATA — mandato da scrivere |
+| **05-pannello-spesa** (lotto 3) | pannello d'inserimento con attesa visibile, «Salva» fisso, «+ Segna spesa» (voci 4, 5) | `--bg` | lotto 2 unito | PIANIFICATA — mandato scritto |
+| **06-invito-e-cancellazioni** (lotto 3) | «Invita una persona» con condivisione, azioni distruttive staccate, testo del codice in Benvenuto, query FK nello script (voci 3, 7) | `--bg` | lotto 2 unito, insieme alla 05 | PIANIFICATA — mandato scritto |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
 

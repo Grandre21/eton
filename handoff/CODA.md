@@ -3,13 +3,12 @@
 Si rilegge a ogni resoconto e dopo una compaction. La coda del goal 2.5 è in
 `storico/handoff/2026-11-20-CODA-budget-2.5.md`.
 
-Avviate (lotto 1, insieme, a file disgiunti):
-1. 01-inviti-sicuri — `handoff/01-inviti-sicuri/mandato.md`
-2. 02-informativa-account — `handoff/02-informativa-account/mandato.md`
+Fatte e unite: 01-inviti-sicuri, 02-informativa-account (lotto 1).
 
-In coda (lotto 2, dopo l'unione del lotto 1 e build e test verdi su main):
+Avviate (lotto 2, insieme, a file disgiunti):
 3. 03-grafica-base — `handoff/03-grafica-base/mandato.md`
-4. 04-semplificazioni — `handoff/04-semplificazioni/mandato.md` (insieme alla 03, a file disgiunti)
+4. 04-semplificazioni — `handoff/04-semplificazioni/mandato.md`
 
-In coda (lotto 3, dopo l'unione del lotto 2): pannello d'inserimento con attesa visibile, «Salva» fisso, «+ Segna
-spesa», invito con condivisione, azioni distruttive staccate — mandato da scrivere.
+In coda (lotto 3, dopo l'unione del lotto 2 e build e test verdi su main):
+5. 05-pannello-spesa — `handoff/05-pannello-spesa/mandato.md`
+6. 06-invito-e-cancellazioni — `handoff/06-invito-e-cancellazioni/mandato.md`
