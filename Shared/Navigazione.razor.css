@@ -1,0 +1,27 @@
+/* I due link esistono solo dove c'è la barra laterale: 64rem è lo stesso punto di rottura della
+   media query di wwwroot/css/app.css che mostra la barra a sinistra e .nav-piede. */
+.nav-note { display: none; }
+
+@media (min-width: 64rem) {
+    .nav-note {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 var(--s4);
+        padding: var(--s2) var(--s3) var(--s3);
+    }
+
+    .nav-note a {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--tocco);
+        font-size: var(--t-sm);
+        color: var(--testo-fioco);
+        text-decoration: none;
+    }
+
+    .nav-note a:hover,
+    .nav-note a:focus-visible {
+        color: var(--testo);
+        text-decoration: underline;
+    }
+}

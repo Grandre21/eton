@@ -1,4 +1,5 @@
 @page "/profile"
+@using Supabase.Postgrest.Exceptions
 @inject AuthStateService AuthState
 
 <PageTitle>Profilo — Eton</PageTitle>
@@ -6,14 +7,16 @@
 @* Come nelle altre schermate, la testata sta fuori dalla catena @if: il titolo e il "?" restano
    anche durante il caricamento.
 
-   Questa pagina mostra tre cose e basta — nome, email e "Esci" — quindi tutto il resto è
-   invisibile, ed è di quello che parla l'aiuto: da dove arrivano i due dati, chi altri li vede, e
-   che cosa fa davvero "Esci". Nessuno dei tre è deducibile da ciò che è a schermo. *@
+   Questa pagina mostra poco — nome, email, "Esci", due link (informativa e segnalazione) e, in
+   una zona staccata, "Elimina l'account" — quindi tutto il resto è invisibile, ed è di quello che
+   parla l'aiuto: da dove arrivano i due dati, chi altri li vede, e che cosa fanno davvero "Esci"
+   ed "Elimina l'account". Nessuno dei tre è deducibile da ciò che è a schermo. *@
 <TestataPagina Titolo="Profilo">
     <Aiuto>
         <p>Nome ed email arrivano dall'account Google con cui sei entrato: Eton li legge e basta, non ha un posto dove cambiarli.</p>
         <p>Il nome e la foto compaiono agli altri membri degli spazi che condividi, nell'elenco dei membri. Se li cambi su Google, Eton li aggiorna anche per loro — ma non nell'istante in cui li cambi: succede riaprendo Eton, e finché non lo riapri per gli altri resti com'eri. L'email no: non fa parte del profilo che gli altri leggono.</p>
         <p>«Esci» chiude la sessione solo su questo dispositivo: se sei entrato anche dal telefono, lì resti dentro. E non cancella niente — spazi, note, collezioni e spese restano dove sono.</p>
+        <p>«Elimina l'account» invece cancella tutto, su ogni dispositivo, e non si annulla.</p>
     </Aiuto>
 </TestataPagina>
 
@@ -32,16 +35,43 @@ else
     </div>
 
     <div class="azioni">
-        <button class="btn rosso" @onclick="Esci" disabled="@occupato">
+        <button class="btn rosso" @onclick="Esci" disabled="@(occupato || eliminando)">
             @(occupato ? "Esco…" : "Esci")
         </button>
     </div>
+
+    <nav class="profilo-collegamenti" aria-label="Informazioni">
+        <a href="privacy">Informativa sulla privacy</a>
+        <a href="@Contatti.MailtoSegnalazione">Segnala un problema</a>
+    </nav>
+
+    <section class="zona-elimina" aria-labelledby="titolo-elimina">
+        <h2 id="titolo-elimina">Elimina l'account</h2>
+        <p class="testo-tenue">Cancella per sempre il tuo account e i tuoi dati da Eton.</p>
+        @if (!string.IsNullOrEmpty(erroreElimina))
+        {
+            <div class="errore" role="alert">@erroreElimina</div>
+        }
+        <div class="azioni">
+            <ConfermaAzione Etichetta="Elimina l'account"
+                            EtichettaConferma="@(eliminando ? "Elimino…" : "Sì, elimina l'account")"
+                            Occupato="@(eliminando || occupato)"
+                            Chiave="@("account")"
+                            OnConferma="Elimina">
+                <Avvertenza>
+                    <p class="conferma-elimina" role="alert">Eliminando l'account cancelli per sempre il tuo spazio personale con tutto ciò che contiene — note, collezioni, voti, spese e budget — e ciò che hai scritto negli spazi condivisi. Non si può annullare.</p>
+                </Avvertenza>
+            </ConfermaAzione>
+        </div>
+    </section>
 }
 
 @code {
     private string? nome, email;
     private bool caricato;
     private bool occupato;
+    private bool eliminando;
+    private string? erroreElimina;
 
     protected override async Task OnInitializedAsync()
     {
@@ -66,5 +96,31 @@ else
     {
         occupato = true;
         await AuthState.LogoutAsync();
+    }
+
+    // Su successo `eliminando` resta vero: la navigazione verso «benvenuto» è già partita, e
+    // riabilitare i pulsanti permetterebbe un secondo clic su un account che non c'è più. Il
+    // rifiuto leggibile (P0001) e ogni altro errore lasciano l'account dov'era e riaprono il pulsante.
+    private async Task Elimina()
+    {
+        if (eliminando) return;
+        eliminando = true;
+        erroreElimina = null;
+        try
+        {
+            await AuthState.EliminaAccountAsync();
+        }
+        catch (PostgrestException ex) when (AuthStateService.MessaggioRifiuto(ex.Content) is { } leggibile)
+        {
+            Diagnostica.ErroreGestito($"[Profilo] Eliminazione dell'account rifiutata: {ex.Message}");
+            erroreElimina = leggibile;
+            eliminando = false;
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Profilo] Eliminazione dell'account non riuscita: {ex.Message}");
+            erroreElimina = "Non è stato possibile eliminare l'account: può essere la connessione. Il tuo account e i tuoi dati sono ancora qui. Riprova fra un momento.";
+            eliminando = false;
+        }
     }
 }

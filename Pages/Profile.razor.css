@@ -1,0 +1,52 @@
+/* I due link e la zona dell'eliminazione stanno sotto «Esci» e ne sono staccati: l'azione che non
+   si annulla ha una zona sua, con un filetto sopra, e non una fila condivisa con le altre. */
+.profilo-collegamenti {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s5);
+    margin-top: var(--s5);
+}
+
+.profilo-collegamenti a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tocco);
+    font-size: var(--t-md);
+    color: var(--accento);
+    text-decoration: underline;
+}
+
+.zona-elimina {
+    margin-top: var(--s7);
+    padding-top: var(--s5);
+    border-top: 1px solid var(--bordo-forte);
+}
+
+.zona-elimina h2 {
+    font-size: var(--t-lg);
+    font-weight: 600;
+    margin: 0 0 var(--s2);
+    color: var(--testo);
+}
+
+/* Il <p> sta nel markup di questa pagina anche se lo rende ConfermaAzione: porta l'attributo di
+   scope di Profile, quindi non serve ::deep. */
+.conferma-elimina {
+    flex-basis: 100%;
+    margin: 0 0 var(--s2);
+    padding: var(--s3) var(--s4);
+    /* Valori del «Riquadro di conferma distruttiva» di docs/direzione-visiva.md (sezione 1):
+       --errore-bordo/--errore-sfondo di app.css sono colori diversi e restano fino alla tranche grafica del lotto 2. */
+    border: 1px solid rgba(255, 155, 155, .35);
+    background: rgba(255, 155, 155, .05);
+    color: var(--testo);
+    font-size: var(--t-md);
+    border-radius: 0;
+}
+
+/* Il pulsante è reso da ConfermaAzione, fuori dallo scope di questa pagina: ::deep. La regola
+   globale (.azioni .azione-distruttiva) lo spinge a destra per allontanarlo da «Salva»; qui non
+   c'è un «Salva» e la zona è già propria. */
+.zona-elimina .azioni ::deep .azione-distruttiva {
+    margin-left: 0;
+}
