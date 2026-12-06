@@ -114,6 +114,11 @@ else
                     <p class="spiega">@rate rate da @Denaro.Testo(CalcoliRicorrenti.ImportoRata(totale, rate)) €, l'ultima prende i centesimi avanzati.</p>
                 }
             }
+            @* Solo a piano partito: prima, «Numero di rate» si può ancora cambiare e questa riga, che legge il piano salvato, contraddirebbe il paragrafo sopra. *@
+            @if (Bloccato && CalcoliRicorrenti.Stato(conflitto ?? regola!, DateTime.Today) is { } statoPiano)
+            {
+                <p class="spiega">@statoPiano.Pagate pagate su @statoPiano.Rate · Ultima rata: <span class="dato">@Testi.DataSola(statoPiano.Ultima)</span> · @(statoPiano.Restano == 1 ? "ne resta" : "ne restano") @statoPiano.Restano</p>
+            }
         }
         else
         {

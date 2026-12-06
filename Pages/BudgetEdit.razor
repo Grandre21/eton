@@ -58,9 +58,22 @@ else
                         @onclick="() => categoria = c" disabled="@occupato">@c</button>
             }
         </fieldset>
+        // Le categorie non disponibili, con la regola di CalcoliBudget.CategorieDisponibili: un budget aperto la toglie dall'elenco.
+        var aperti = budgetDelloSpazio.Where(b => b.EndsOn is null && !disponibili.Contains(b.Category)).ToList();
+        @if (aperti.Count > 0)
+        {
+            <p class="spiega">Le categorie che hanno già un budget non sono nell'elenco: puoi cambiarne l'importo.</p>
+            <p class="spiega">
+                @for (var i = 0; i < aperti.Count; i++)
+                {
+                    if (i > 0) { <text> · </text> }
+                    <a href="expenses/budgets/@aperti[i].Id">Modifica il budget di @aperti[i].Category</a>
+                }
+            </p>
+        }
         @if (disponibili.Count == 0)
         {
-            <p class="spiega">Ogni categoria ha già un budget.</p>
+            <p class="spiega">Ogni categoria ha già un budget: puoi modificarne uno qui sopra.</p>
         }
         else
         {
@@ -132,6 +145,10 @@ else
     @if (errore is not null)
     {
         <div class="errore" role="alert">@errore</div>
+        @if (esistenteId is { } eid)
+        {
+            <div class="azioni"><a class="btn compatto" href="expenses/budgets/@eid">Modificalo</a></div>
+        }
     }
     @if (avviso is not null)
     {
@@ -179,6 +196,7 @@ else
     private string? errore, avviso;
     private int generazione;
     private Guid? mioId;
+    private Guid? esistenteId;
     private bool Nuova => Id is null;
     private bool PuoIntervenire => Nuova || (budget is not null && Permessi.PuoIntervenire(mioId, budget.CreatedBy, budget.SpaceId, Spazi.Elenco));
     private bool Valido => Denaro.Prova(importoTesto, out _) && (!Nuova || disponibili.Contains(categoria, StringComparer.Ordinal));
@@ -199,6 +217,7 @@ else
         var mia = ++generazione;
         caricato = false;
         errore = avviso = null;
+        esistenteId = null;
         conflitto = budget = null;
         conflittoDaChiusura = false;
         sparita = aperturaFallita = false;
@@ -256,6 +275,7 @@ else
     {
         conflittoDaChiusura = false;
         occupato = true; errore = avviso = null; conflitto = null;
+        esistenteId = null;
         try
         {
             if (!PuoIntervenire || !Valido || !Denaro.Prova(importoTesto, out var importo)) return;
@@ -275,7 +295,10 @@ else
         catch (PostgrestException ex) when (CalcoliBudget.RifiutoPerSovrapposizione(ex.StatusCode, ex.Content))
         {
             Diagnostica.ErroreGestito($"[Budget] Rifiutato per sovrapposizione: {ex.Message}");
-            errore = "C'è già un budget per questa categoria in quei mesi: forse l'ha appena creato qualcun altro. Torna ai budget per vedere com'è adesso.";
+            esistenteId = await CercaEsistenteAsync();
+            errore = esistenteId is null
+                ? "C'è già un budget per questa categoria in quei mesi: forse l'ha appena creato qualcun altro. Torna ai budget per vedere com'è adesso."
+                : $"C'è già un budget per {categoria} in quei mesi: forse l'ha appena creato qualcun altro.";
         }
         catch (Exception ex)
         {
@@ -283,6 +306,24 @@ else
             errore = "Non è stato possibile salvare: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
         }
         finally { occupato = false; }
+    }
+
+    // Dopo un rifiuto per sovrapposizione: il budget che c'è già, per offrire «Modificalo». Un errore qui lascia la frase di prima.
+    private async Task<Guid?> CercaEsistenteAsync()
+    {
+        if (!Nuova || Spazi.Attivo?.Id is not { } spazio) return null;
+        try
+        {
+            var letti = await Repository.ElencaAsync(spazio);
+            var trovato = letti.FirstOrDefault(b => StringComparer.Ordinal.Equals(b.Category, categoria)
+                && (b.EndsOn is null || CalcoliBudget.ValeNelMese(b, Inizio.Year, Inizio.Month)));
+            return trovato?.Id;
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Budget] Rilettura dopo il rifiuto non riuscita: {ex.Message}");
+            return null;
+        }
     }
 
     private async Task SalvaCon(int versione, decimal importo)

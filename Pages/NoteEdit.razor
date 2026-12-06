@@ -2,6 +2,8 @@
 @page "/notes/{Id:guid}"
 @using Eton.Models
 @inherits PaginaEditor
+@implements IAsyncDisposable
+@inject IJSRuntime JSRuntime
 @inject NoteRepository Repository
 @inject SpaceStateService Spazi
 @inject AuthStateService AuthState
@@ -10,7 +12,7 @@
 
 <TestataPagina Titolo="@TitoloSchermata">
     <Aiuto>
-        <p>Il testo si scrive in Markdown: la scheda Anteprima mostra come verrà.</p>
+        <p>Con «Grassetto» e «Casella da spuntare» formatti il testo senza scrivere segni; «Vedi la nota» mostra come verrà. Chi conosce il Markdown può scriverlo a mano.</p>
         <p>Se qualcun altro salva questa nota mentre la stai scrivendo, il salvataggio si ferma e ti fa scegliere fra ricaricare la sua versione e sovrascrivere con la tua.</p>
         <p>Uscendo con modifiche non salvate arriva una domanda: il lavoro in corso non si perde per sbaglio.</p>
     </Aiuto>
@@ -59,8 +61,9 @@ else
            @bind="titolo" @bind:event="oninput" disabled="@(occupato || !PuoIntervenire)" />
 
     <div class="schede-testo">
-        <button type="button" class="@(anteprima ? "" : "attiva")" @onclick="() => anteprima = false">Scrivi</button>
-        <button type="button" class="@(anteprima ? "attiva" : "")" @onclick="() => anteprima = true">Anteprima</button>
+        @* aria-pressed vuole la stringa "true"/"false": v. il commento in Pages/Spese.razor. *@
+        <button type="button" class="@(anteprima ? "" : "attiva")" aria-pressed="@(anteprima ? "false" : "true")" @onclick="() => anteprima = false">Scrivi</button>
+        <button type="button" class="@(anteprima ? "attiva" : "")" aria-pressed="@(anteprima ? "true" : "false")" @onclick="() => anteprima = true">Vedi la nota</button>
     </div>
 
     @if (anteprima)
@@ -74,8 +77,15 @@ else
            È leggermente più severo del database — il browser conta unità UTF-16, Postgres conta
            caratteri, quindi un'emoji vale 2 qui e 1 di là. Sbagliare per eccesso di prudenza va
            bene: non lascia mai passare qualcosa che il database poi rifiuta. *@
-        <textarea class="corpo-nota" maxlength="100000" @bind="corpo" @bind:event="oninput" disabled="@(occupato || !PuoIntervenire)"
-                  placeholder="@("Scrivi in Markdown.\n\n**grassetto**  *corsivo*  # titolo\n- [ ] da fare\n- [x] fatto")"></textarea>
+        @if (PuoIntervenire)
+        {
+            <div class="azioni">
+                <button type="button" class="btn compatto" @onclick="Grassetto" disabled="@occupato">Grassetto</button>
+                <button type="button" class="btn compatto" @onclick="Casella" disabled="@occupato">Casella da spuntare</button>
+            </div>
+        }
+        <textarea @ref="area" class="corpo-nota" maxlength="100000" @bind="corpo" @bind:event="oninput" disabled="@(occupato || !PuoIntervenire)"
+                  placeholder="Scrivi qui la nota. Per una lista da spuntare usa «Casella da spuntare»: con Invio ne aggiungi un'altra."></textarea>
     }
 
     @if (errore is not null)
@@ -133,6 +143,14 @@ else
     private bool caricato, occupato, anteprima, sparita;
     private string? errore, avviso;
     private int generazione;
+
+    // Come in Shared/Griglia.razor: senza il modulo l'editor funziona ancora, si scrive il Markdown
+    // a mano. Il listener di Invio si collega una sola volta, a firstRender, ed è delegato su
+    // document (v. js/note-editor.js). Il nome JSRuntime e non JS perché PaginaEditor ha già una
+    // proprietà privata JS iniettata.
+    private ElementReference area;
+    private IJSObjectReference? modulo;
+    private IJSObjectReference? istanza;
 
     // L'id di chi guarda, come mioId in Pages/SpesaEdit.razor: stesso pattern, GetUserIdAsync() più
     // Guid.TryParse. Letto in OnParametersSetAsync qui sotto e non in OnInitializedAsync come in
@@ -237,6 +255,60 @@ else
         }
 
         caricato = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        try
+        {
+            modulo = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./js/note-editor.js");
+            istanza = await modulo.InvokeAsync<IJSObjectReference>("collega");
+        }
+        catch (Exception ex)
+        {
+            // Senza il modulo l'editor funziona ancora: il guasto si contiene qui.
+            Diagnostica.ErroreGestito($"[Note] Modulo dell'editor non caricato: {ex.Message}");
+        }
+    }
+
+    private async Task Grassetto() => await Applica("grassetto");
+
+    private async Task Casella() => await Applica("casella");
+
+    private async Task Applica(string funzione)
+    {
+        if (modulo is null) return;
+        try
+        {
+            await modulo.InvokeVoidAsync(funzione, area);
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Note] Formattazione non riuscita: {ex.Message}");
+        }
+    }
+
+    // PaginaEditor è già IDisposable: Blazor, se il componente ha anche IAsyncDisposable, chiama solo
+    // questa, quindi la chiusura della classe base si richiama a mano.
+    public async ValueTask DisposeAsync()
+    {
+        base.Dispose();
+        try
+        {
+            if (istanza is not null)
+            {
+                await istanza.InvokeVoidAsync("ferma");
+                await istanza.DisposeAsync();
+            }
+
+            if (modulo is not null) await modulo.DisposeAsync();
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Note] Chiusura dell'editor non riuscita: {ex.Message}");
+        }
     }
 
     private async Task Salva()

@@ -19,8 +19,11 @@ public sealed record SpeseDelPeriodo(IReadOnlyList<Expense> Righe, IReadOnlySet<
 /// Entrate precede Mensili; A rate segue Mensili.</summary>
 public enum GruppoRicorrenti { Entrate, Mensili, ARate, Annuali, OgniNMesi, Terminate }
 
-/// <summary>Lo stato di un piano a rate attivo: il numero della prossima rata, il numero di rate e quanto resta da pagare, prossima compresa.</summary>
-public sealed record StatoPiano(int Prossima, int Rate, decimal Residuo);
+/// <summary>Lo stato di un piano a rate attivo: la prossima rata, il numero di rate, il residuo (prossima compresa), la data dell'ultima rata che il piano segnerà, le rate ancora da segnare (prossima compresa); Pagate = rate già passate.</summary>
+public sealed record StatoPiano(int Prossima, int Rate, decimal Residuo, DateTime Ultima, int Restano)
+{
+    public int Pagate => Prossima - 1;
+}
 
 /// <summary>Un gruppo di regole ordinate con la relativa quota mensile.
 /// <c>TotaleMensile</c> è null per le Terminate, che stanno fuori dai totali.</summary>
@@ -192,14 +195,17 @@ public static class CalcoliRicorrenti
     /// <summary>Il numero della rata nel mese della data, a partire dal mese della prima.</summary>
     public static int NumeroRata(RecurringExpense r, DateTime data) => (data.Year * 12 + data.Month) - (r.StartsOn.Year * 12 + r.StartsOn.Month) + 1;
 
-    /// <summary>La prossima rata e il residuo, prossima compresa; la rata di oggi conta come già pagata.</summary>
+    /// <summary>La prossima rata, il residuo (prossima compresa), la data dell'ultima rata e quante ne restano; la rata di oggi conta come già pagata.</summary>
     public static StatoPiano? Stato(RecurringExpense r, DateTime oggi)
     {
         if (r.Installments is null || Prossima(r, oggi) is not DateTime prossima)
             return null;
         var k = NumeroRata(r, prossima);
         var residuo = r.PlanTotal!.Value - r.Amount * (k - 1);
-        return new StatoPiano(k, r.Installments.Value, residuo);
+        var daQui = Dovuti(r.StartsOn, r.EndsOn, 1, r.DayOfMonth, materializzatoFinoA: null, prossima, FinePiano(r.StartsOn, r.Installments.Value));
+        return daQui.Count == 0
+            ? new StatoPiano(k, r.Installments.Value, residuo, prossima, 1)
+            : new StatoPiano(k, r.Installments.Value, residuo, daQui[^1].Data, daQui.Count);
     }
 
     /// <summary>Partito = almeno una rata segnata, oppure la data della prima è già arrivata.

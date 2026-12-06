@@ -86,7 +86,14 @@ else
                         <li>
                             <span class="nome-categoria">@categoria</span>
                             <span class="barra"><span class="riempimento" style="width: @(s.Quota)%"></span></span>
-                            <span class="quota dato">@(s.Residuo >= 0 ? "restano" : "sforato di") @Denaro.Testo(Math.Abs(s.Residuo))&#160;€</span>
+                            @if (s.Residuo >= 0)
+                            {
+                                <span class="quota dato">restano @Denaro.Testo(s.Residuo)&#160;€</span>
+                            }
+                            else
+                            {
+                                <span class="quota">Hai superato di <span class="dato">@Denaro.Testo(-s.Residuo)&#160;€</span> il limite di <span class="dato">@Denaro.Testo(s.Budget.Amount)&#160;€</span></span>
+                            }
                             <span class="totale-categoria dato">@Denaro.Testo(s.Speso) / @Denaro.Testo(s.Budget.Amount)&#160;€</span>
                             <div class="azioni">
                                 <span class="spiega">@(string.IsNullOrEmpty(s.Budget.Description) ? "" : s.Budget.Description + " · ")@CalcoliBudget.TestoPeriodo(s.Budget.StartsOn, s.Budget.EndsOn)</span>

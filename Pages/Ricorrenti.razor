@@ -99,7 +99,8 @@ else
                                         <span>prossima: <span class="dato">@Testi.DataSola(prossima.Value)</span></span>
                                         @if (CalcoliRicorrenti.Stato(r, oggi) is { } piano)
                                         {
-                                            <span>rata <span class="dato">@piano.Prossima/@piano.Rate</span></span>
+                                            <span><span class="dato">@piano.Pagate</span> pagate su <span class="dato">@piano.Rate</span></span>
+                                            <span>Ultima rata: <span class="dato">@Testi.DataSola(piano.Ultima)</span> · @(piano.Restano == 1 ? "ne resta" : "ne restano") <span class="dato">@piano.Restano</span></span>
                                             <span>residuo <span class="dato">@Denaro.Testo(piano.Residuo)&#160;€</span></span>
                                         }
                                     }
