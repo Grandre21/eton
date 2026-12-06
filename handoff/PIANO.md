@@ -67,13 +67,37 @@ centro di controllo di gestione»
   `handoff/consenso-2026-12-06/` perché lo strumento dei flussi di lavoro legge solo file dentro la cartella del
   progetto — **da ratificare**. Raccomandazione: confermare; si archiviano a lavoro finito.
 
+- 2026-12-06 utente (chat, al rientro, bottone): «Sì, mostramele» — `handoff/NOTTE` tolto, le quattro direzioni
+  aperte nel browser integrato.
+- 2026-12-06 utente (chat, popup «Direzione»): «mi piacciono un po tutte, fai scegliere a degli agenti che provano le
+  varianti e simulano degli utenti inesperti di informatica. inoltre delle direzioni che mi hai dato non posso provare
+  tutta l'applicazione e questa è una critica che ti faccio in generale per le direzioni visive» — la scelta è
+  delegata ad agenti-utenti; segnalazione `~/.claude/segnalazioni/2026-12-06-direzioni-visive-una-pagina-sola.md`.
+- 2026-12-06 utente (chat, popup «Tema neural»): «lo metterei come un elemento di sfondo migliorato con le tue
+  competenze di 3d, non troppo invasivo».
+- 2026-12-06 un prototipo unico dell'app intera (`handoff/direzione-visiva/prototipo-app.html`) con selettore delle
+  varianti A-D e lo sfondo 3D, al posto di quattro prototipi separati; la scelta la dà un giudice (`tech-advisor`)
+  sui resoconti degli agenti-utenti — **da ratificare**. Raccomandazione: confermare.
+
+- 2026-12-06 utente (chat): «ti dico già di aggiungere anche un analisi di come semplificare l'utilizzo
+  dell'applicazione, facendo sempre un bel giro con agenti inesperti, piu rendiamo l'applicazione semplice da usare è
+  meglio è. senza perdere funzionalità ovviamente» — lo stesso giro degli agenti-utenti raccoglie i punti di attrito;
+  un'analisi di semplificazione va in `handoff/analisi-2026-12-06/semplificazione.md`.
+- 2026-12-06 variante grafica: D (base B, libro mastro) con tre correzioni prese da C — confronto col mese scorso in
+  forma corta con la freccia, etichette di sezione in minuscolo a 13-14 px, un'etichetta sola per blocco — scelta da
+  tech-advisor sulle quattro prove di Rosa, che non distinguono gli impianti; poggia sul consenso — **da ratificare**.
+  Raccomandazione: l'utente vede D corretta nel prototipo prima che diventi la guida. Annullare: si sceglie un'altra
+  variante, nulla è ancora nell'app.
+- 2026-12-06 le copie di prova `prova-utenti/prova-A…D.html` partono ciascuna sulla propria variante (riga 2 e 941):
+  identiche, il browser integrato non le ricaricava e lo stato restava sporco fra una prova e l'altra.
+
 ## PARTIZIONE
 
 | Unità | Cosa | Dove | Dipende da | Stato |
 |---|---|---|---|---|
 | **misure dei riferimenti** | ui-recon su Copilot Money, Lunch Money, Monarch | coordinatore, subagent | — | PARZIALE — tre misure in `handoff/direzione-visiva/misure/`; i grafici dei tre siti sono immagini, misurati solo a occhio |
 | **analisi** | prodotto e guadagno; prestazioni, capienza, chiusura del codice, sicurezza | coordinatore, tech-advisor | — | PARZIALE — `handoff/analisi-2026-12-06/prodotto.md` e `prestazioni-costi-sicurezza.md`; pareri, con fatti marcati «verificato» o «a memoria» |
-| **direzione grafica** | A-sinapsi, B-libro-mastro, C-strumento, D-combinata (raccomandata dal consenso) in `handoff/direzione-visiva/` | coordinatore, subagent | misure | PARZIALE — le quattro provate nel browser integrato dal disco da live-testing: A, B, C verdi alla seconda prova (7 punti × 2 larghezze), D verde alla seconda prova dopo 2 difetti corretti; manca la scelta dell'utente, poi `docs/direzione-visiva.md` |
+| **direzione grafica** | A-sinapsi, B-libro-mastro, C-strumento, D-combinata (raccomandata dal consenso) in `handoff/direzione-visiva/` | coordinatore, subagent | misure | PARZIALE — le quattro provate nel browser integrato dal disco da live-testing: A, B, C verdi alla seconda prova (7 punti × 2 larghezze), D verde alla seconda prova dopo 2 difetti corretti. Prototipo dell'app intera `prototipo-app.html`; prove di Rosa, 66 anni, una variante per volta in `prova-utenti/esito-A…D.md` (voti A 6/7/6, B 6/7/6, C 7/7/7, D 6/6/7); giudice tech-advisor: D con tre correzioni da C, confidenza media; semplificazione in `handoff/analisi-2026-12-06/semplificazione.md`. Manca: D corretta nel prototipo, vista dall'utente, poi `docs/direzione-visiva.*` |
 | **check-up** | sicurezza e qualità per zone | coordinatore, workflow | — | PARZIALE — `handoff/check-up/2026-12-06/rapporto.md`: 33/33 rilievi verificati, 3 di sicurezza (1 alto = S1), 30 semplificazioni; copertura di sicurezza parziale su Services, Pages, Shared |
 | **consenso** | 4 voci: strada, direzione grafica, AI/Drive/Keep, chiusura del codice e console | coordinatore, workflow | check-up, analisi | PARZIALE — `handoff/consenso-2026-12-06/esito.md`: accordo sull'impianto alla tornata 3 su 4 voci su 4, 48 agenti; decisioni all'utente |
 | **unità di implementazione** | secondo il consenso, primo goal «pronti a invitare» (S1+S3 in una migrazione, backup, informativa, email); cruscotto, drawer, spunte e console al goal grafico dopo | `--bg` in `.unita` | riga `.unita/`, sì dell'utente alla strada, obiettivo scritto dall'utente | BLOCKED — manca la riga `.unita/` (negata di notte) e il goal lo scrive l'utente |
@@ -88,7 +112,11 @@ dice se la lista di oggi cambia quell'ordine.
 
 ## PROSSIMA AZIONE
 
-2026-12-06 22:20 notte fatta fin dove arriva senza l'utente: misure, analisi, quattro direzioni provate, check-up,
+controllo contesto 2026-12-06 23:40: delegato prove d'uso a live-testing e giudizio a tech-advisor; resoconti tenuti brevi in `prova-utenti/esito-*.md`
+2026-12-06 23:40 prove degli agenti-utenti fatte (quattro varianti, una per volta) e giudicate: D con tre correzioni
+da C; semplificazione scritta. Prossimo: applicare le tre correzioni a D nel prototipo (subagent), farlo vedere
+all'utente; poi scheda della strada, obiettivo del primo goal, ratifiche in una scheda.
+(storico) 2026-12-06 22:20 notte fatta fin dove arriva senza l'utente: misure, analisi, quattro direzioni provate, check-up,
 consenso. Nessuna unità di codice: manca la riga `.unita/` e, secondo il consenso, il goal successivo lo sceglie
 l'utente. Al rientro (03:00): togliere `handoff/NOTTE`, resoconto in forma fissa, poi in quest'ordine (1) l'utente
 clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di `handoff/consenso-2026-12-06/esito.md`);
@@ -105,8 +133,8 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
 
 ## APERTO
 
-- ASPETTA L'UTENTE: serve la riga `.unita/` in `.git\info\exclude` di Eton (comando dato in chat il 2026-12-06):
-  senza, nessuna unità `--bg` può partire.
+- (chiusa 2026-12-06) riga `.unita/` aggiunta in `.git\info\exclude` al rientro dell'utente, col suo sì;
+  `git check-ignore -q .unita/01-prova` → esito 0.
 - `handoff/CHIUSURA.md` e `handoff/05-log-errori/` sono del goal 2.5 e del lavoro sui log: da portare in `storico/`
   col sì dell'utente (non creati in questa sessione).
 - Fuori da Eton, gesti dell'utente: `~/.claude` ha 7 commit locali non pubblicati e modifiche non committate da 2
