@@ -60,7 +60,8 @@ di Supabase non esiste.
 
 - **S1-S8 sono tutti aperti.** Dopo il 12 novembre c'è una sola migrazione, sul budget. Il codice d'invito è ancora
   mostrato a ogni membro (`Pages/SpaceDetail.razor:78,84`). Nessuna politica di contenuto in `wwwroot/index.html`.
-  Permessi di scrittura su tutto il workflow (`.github/workflows/deploy.yml:8-11`). File di debug fra quelli tenuti
+  Permessi del workflow: `contents: read`, `pages: write`, `id-token: write` (`.github/workflows/deploy.yml:9-11`;
+  corretto il 2026-12-07 dal consenso, voce 01 punto 13: non è «scrittura su tutto»). File di debug fra quelli tenuti
   offline (`wwwroot/service-worker.published.js:25`).
 - Prima del rilascio, in ordine: S1 (l'espulso rientra); S4 (un account qualunque ferma l'app a tutti); S3 nella stessa
   migrazione; S2 con S5 (politica di contenuto, che su Cloudflare diventa un'intestazione vera); S6 e file di debug col

@@ -112,7 +112,9 @@ centro di controllo di gestione»
 | **consenso** | 4 voci: strada, direzione grafica, AI/Drive/Keep, chiusura del codice e console | coordinatore, workflow | check-up, analisi | PARZIALE — `handoff/consenso-2026-12-06/esito.md`: accordo sull'impianto alla tornata 3 su 4 voci su 4, 48 agenti; decisioni all'utente |
 | **01-inviti-sicuri** (lotto 1) | S1 + S3 + vincolo foto profilo + funzione `delete_my_account()` in una migrazione; script per DBeaver; app sugli inviti | `--bg` in `.unita/01-inviti-sicuri` | — | IN CORSO — lanciata 2026-12-07 |
 | **02-informativa-account** (lotto 1) | pagina informativa, link «Segnala un problema», «Elimina l'account» nel Profilo | `--bg` in `.unita/02-informativa-account` | contratto `delete_my_account()` dalla 01 | IN CORSO — lanciata 2026-12-07 |
-| **03-grafica-tranche-1** (lotto 2) | variabili di `app.css` sulla guida D, etichette, tasto «+ Segna spesa», confronto in Home, navigazione; semplificazioni piccole | `--bg` | lotto 1 unito, build e test verdi su main | PIANIFICATA |
+| **03-grafica-base** (lotto 2) | variabili di `app.css` sulla guida D, testi ≥12px, etichetta unica, navigazione, sfondo neurale 3D | `--bg` | lotto 1 unito, build e test verdi su main | PIANIFICATA — mandato scritto |
+| **04-semplificazioni** (lotto 2) | voci 1, 2a-b, 6, 8, 10 di `semplificazione.md` nelle pagine | `--bg` | come la 03, insieme a lei a file disgiunti | PIANIFICATA — mandato scritto |
+| **lotto 3** | pannello d'inserimento con attesa visibile (drawer), «Salva» fisso, «+ Segna spesa», invito con condivisione, azioni distruttive staccate (voci 3, 4, 5, 7) | `--bg` | lotto 2 unito | PIANIFICATA — mandato da scrivere |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
 
@@ -127,8 +129,10 @@ dice se la lista di oggi cambia quell'ordine.
 ## PROSSIMA AZIONE
 
 controllo contesto 2026-12-06 23:40: delegato prove d'uso a live-testing e giudizio a tech-advisor; resoconti tenuti brevi in `prova-utenti/esito-*.md`
-2026-12-06 guida grafica approvata (D) e scritta in `docs/direzione-visiva.md` e `.html`. Prossimo: scheda della
-strada (voci A e B del consenso), obiettivo del primo goal scritto dall'utente, ratifiche in una scheda.
+AL LAVORO: 01-inviti-sicuri (job bd9046e6), 02-informativa-account (job 0ba966ce) — non spegnere il PC. Reti armate.
+2026-12-07 00:25 lotto 1 lanciato (base 32c29fa). Prossimo: mandati del lotto 2 (03-grafica-base, 04-semplificazioni)
+mentre corre il lotto 1; ai resoconti: perimetro, unione in fila, build e test su main, poi lotto 2.
+(storico) 2026-12-06 guida grafica approvata (D) e scritta in `docs/direzione-visiva.md` e `.html`.
 (storico) 2026-12-06 23:40 prove degli agenti-utenti fatte e giudicate: D con tre correzioni da C.
 (storico) 2026-12-06 22:20 notte fatta fin dove arriva senza l'utente: misure, analisi, quattro direzioni provate, check-up,
 consenso. Nessuna unità di codice: manca la riga `.unita/` e, secondo il consenso, il goal successivo lo sceglie
@@ -147,6 +151,15 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
 3. Trasloco: repository privato e pubblicazione su Cloudflare Pages (cambia l'indirizzo dell'app).
 
 ## APERTO
+
+- ASPETTA L'UTENTE: il progetto non ha un `CLAUDE.md` alla radice con le righe `ACCOUNT AGENTE:` e `DB SVILUPPO:`
+  (`Glob` del 2026-12-07): senza, le prove nel browser con login e le prove sul database le fa la sessione con te.
+- ASPETTA L'UTENTE: quattro worktree vecchi del goal 2.5 in `G:\Sviluppo\wt-Eton\` (01-migrazione, 02-budget,
+  03-residui, 04-correzioni-budget): toglierli è cancellare cartelle non create stanotte, serve il tuo sì.
+- ASPETTA L'UTENTE: l'indirizzo email per le segnalazioni e i dati del titolare per l'informativa (oggi segnaposto).
+- ASPETTA L'UTENTE: backup pianificato — se serve un servizio o uno strumento esterno la scelta è tua.
+- (chiuso 2026-12-07) spec di prodotto riga «Pronti a invitare» e memoria del piano allineate dopo la voce A; analisi
+  di sicurezza corretta sui permessi del flusso di pubblicazione (`deploy.yml:9-11`).
 
 - (chiusa 2026-12-06) riga `.unita/` aggiunta in `.git\info\exclude` al rientro dell'utente, col suo sì;
   `git check-ignore -q .unita/01-prova` → esito 0.
