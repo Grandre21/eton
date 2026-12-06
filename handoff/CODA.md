@@ -1,14 +1,7 @@
-# Coda delle side session — fase 2.5
+# Coda — notte autonoma del 2026-12-06
 
-Si rilegge a ogni `COMPLETATO` e dopo una compaction. Chi scrive va in fila: si apre la voce successiva solo a
-quella prima completata.
+Si rilegge a ogni resoconto e dopo una compaction. La coda del goal 2.5 è in
+`storico/handoff/2026-11-20-CODA-budget-2.5.md`.
 
-si ferma alla voce successiva, che resta proposta, quando il turno non lo apre l'utente (l'app rifiuta l'avvio)
-
-1. 01-migrazione-periodo — mandato `handoff/01-migrazione-periodo/mandato.md` — COMPLETATO 6b0f857, archiviata
-2. 02-residui — mandato `handoff/02-residui/mandato.md` — COMPLETATO 7d5ad61
-3. GATE migrazione — SUPERATO 2026-11-20
-4. 03-budget-periodo — COMPLETATO bced3ea, archiviata
-5. prova del capo con salvataggio — fatta 2026-11-20, due difetti
-5b. 04-correzioni-periodo — mandato `handoff/04-correzioni-periodo/mandato.md`, COMPLETATO d6b8030
-6. sessione di chiusura del goal 2.5
+Nessuna unità in coda: le unità aspettano la riga `.unita/` in `.git\info\exclude` e l'obiettivo del goal, che scrive
+l'utente (candidati in `handoff/PIANO.md`, «CANDIDATI PER IL PROSSIMO GOAL»).

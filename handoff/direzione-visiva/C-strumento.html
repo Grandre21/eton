@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Eton · Direzione C · Strumento</title>
+<style>
+:root{
+  /* Colori — fondo nero pieno; blu dove si preme, verde dove si constata; errore; tre livelli di testo; vetro e anelli */
+  --c-bg:#000;
+  --c-press:#4c8dff;
+  --c-on-press:#04122e;
+  --c-ok:#b6f36a;
+  --c-err:#ff9b9b;
+  --c-text:#f2f2f2;
+  --c-text-2:#a1a1a1;
+  --c-text-3:#8a8a8a;
+  --c-glass:rgba(18,18,18,.72);
+  --c-ring:rgba(255,255,255,.10);
+  --c-track:rgba(255,255,255,.08);
+  --c-bar-past:rgba(255,255,255,.22);
+  --c-hover:rgba(255,255,255,.04);
+  --c-press-soft:rgba(76,141,255,.14);
+  --c-ok-soft:rgba(182,243,106,.12);
+  --c-scrim:rgba(0,0,0,.55);
+
+  /* Caratteri — Inter per testo e cifre, Plex Mono per date e valori tecnici, poi quelli di sistema */
+  --font-sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-mono:"Plex Mono","IBM Plex Mono",ui-monospace,"Cascadia Mono","SF Mono",Consolas,monospace;
+  --fw-regular:400;
+  --fw-medium:500;
+  --fw-semibold:600;
+  --track-figure:-.02em;
+
+  /* Scala dei testi — cifre grandi in 600, etichette 12-13px in 500 */
+  --fs-display:48px;
+  --fs-figure:32px;
+  --fs-headline:28px;
+  --fs-title:17px;
+  --fs-input:16px;
+  --fs-body:15px;
+  --fs-label:13px;
+  --fs-micro:12px;
+  --lh-tight:1.05;
+  --lh-body:1.45;
+
+  /* Spazi — passo di 4px; il bersaglio tattile minimo è 48px */
+  --s-1:4px;
+  --s-2:8px;
+  --s-3:12px;
+  --s-4:16px;
+  --s-5:24px;
+  --s-6:32px;
+  --s-7:48px;
+  --tap:48px;
+
+  /* Raggi — schede 20, campi 12, chip 8, barre 4, azioni a pillola */
+  --r-card:20px;
+  --r-field:12px;
+  --r-chip:8px;
+  --r-bar:4px;
+  --r-pill:999px;
+
+  /* Ombre — anello sottile da 0.5px e ombra a due strati; fuoco blu */
+  --sh-ring:0 0 0 .5px rgba(255,255,255,.10);
+  --sh-card:0 0 0 .5px rgba(255,255,255,.10), inset 0 .5px 0 rgba(255,255,255,.06), 0 1px 2px rgba(0,0,0,.55), 0 18px 40px -10px rgba(0,0,0,.7);
+  --sh-focus:0 0 0 2px var(--c-bg), 0 0 0 4px var(--c-press);
+  --blur-glass:blur(24px) saturate(140%);
+
+  /* Durate e curve — una famiglia sola: fade per opacità e colore, move per gli spostamenti */
+  --ease-fade:cubic-bezier(.25,1,.5,1);
+  --ease-move:cubic-bezier(.16,1,.3,1);
+  --d-hover:200ms;
+  --d-in:700ms;
+  --d-drawer:560ms;
+  --d-ring:900ms;
+  --stagger:80ms;
+  --rise:8px;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;background:var(--c-bg);overflow-x:clip}
+body{color:var(--c-text);font-family:var(--font-sans);font-size:var(--fs-body);line-height:var(--lh-body);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+h1,h2,p,ul,ol{margin:0}
+ul,ol{list-style:none;padding:0}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--font-mono)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Ingressi: salgono di 8px, scalini da 80ms */
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+@keyframes rise-in{from{transform:translateY(var(--rise))}to{transform:none}}
+.in{animation:fade-in var(--d-in) var(--ease-fade) calc(var(--i,0)*var(--stagger)) both, rise-in var(--d-in) var(--ease-move) calc(var(--i,0)*var(--stagger)) both}
+
+.page{max-width:1180px;margin:0 auto;padding:var(--s-5) var(--s-4) var(--s-7)}
+
+/* Testata */
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--s-4)}
+.kicker{font-family:var(--font-mono);font-size:var(--fs-micro);color:var(--c-text-3);letter-spacing:.04em}
+.top h1{font-size:var(--fs-headline);font-weight:var(--fw-semibold);letter-spacing:var(--track-figure);line-height:1.15;margin-top:var(--s-1)}
+.top p{color:var(--c-text-2);max-width:52ch;margin-top:var(--s-1)}
+
+/* Pulsanti a pillola */
+.btn{min-height:var(--tap);padding:0 22px;border:0;border-radius:var(--r-pill);font:inherit;font-weight:var(--fw-semibold);display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);cursor:pointer;
+  transition:filter var(--d-hover) var(--ease-fade), transform var(--d-hover) var(--ease-move), box-shadow var(--d-hover) var(--ease-fade)}
+.btn svg{width:18px;height:18px}
+.btn-primary{background:var(--c-press);color:var(--c-on-press);box-shadow:0 6px 20px -6px rgba(76,141,255,.55)}
+.btn-primary:hover{filter:brightness(1.08)}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible,.alert:focus-visible,.icon-btn:focus-visible{outline:none;box-shadow:var(--sh-focus)}
+.btn[disabled]{cursor:progress;filter:saturate(.85)}
+
+/* Disposizione: una colonna, due da 1024px */
+.layout{display:grid;gap:var(--s-4);margin-top:var(--s-5)}
+.side{display:grid;gap:var(--s-4);align-content:start}
+@media (min-width:1024px){
+  .page{padding:var(--s-6) var(--s-6) var(--s-7)}
+  .layout{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:var(--s-5);align-items:start}
+  .tokens{grid-column:1/-1}
+}
+
+/* Cruscotto con la rete neurale nel fondo */
+.dash{position:relative;display:grid;gap:var(--s-4);isolation:isolate}
+.dash canvas{position:absolute;inset:-16px;width:calc(100% + 32px);height:calc(100% + 32px);z-index:-1;pointer-events:none}
+
+/* Schede in vetro scuro */
+.card{background:var(--c-glass);-webkit-backdrop-filter:var(--blur-glass);backdrop-filter:var(--blur-glass);border-radius:var(--r-card);box-shadow:var(--sh-card);padding:20px}
+@media (min-width:600px){.card{padding:var(--s-5)}}
+.card-head{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-3);margin-bottom:var(--s-3)}
+.h{font-size:var(--fs-title);font-weight:var(--fw-semibold);letter-spacing:-.01em}
+.label{font-size:var(--fs-label);font-weight:var(--fw-medium);color:var(--c-text-2)}
+.micro{font-size:var(--fs-micro);font-weight:var(--fw-medium);color:var(--c-text-3)}
+
+/* Cifra del mese */
+.hero{display:grid;gap:var(--s-5)}
+@media (min-width:600px){.hero{grid-template-columns:minmax(0,1fr) minmax(210px,250px);align-items:end}}
+.figure{font-size:var(--fs-display);font-weight:var(--fw-semibold);letter-spacing:var(--track-figure);line-height:var(--lh-tight);font-variant-numeric:tabular-nums;margin:var(--s-2) 0 var(--s-3)}
+.figure small{font-size:.5em;font-weight:var(--fw-medium);color:var(--c-text-2);margin-left:6px;letter-spacing:0}
+.delta{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-label);font-weight:var(--fw-medium);padding:6px 12px 6px 8px;border-radius:var(--r-pill);font-variant-numeric:tabular-nums;color:var(--c-ok);background:var(--c-ok-soft);transition:color var(--d-hover) var(--ease-fade),background-color var(--d-hover) var(--ease-fade)}
+.delta svg{width:14px;height:14px;transition:transform var(--d-in) var(--ease-move)}
+.delta.up{color:var(--c-text-2);background:var(--c-hover)}
+.delta.up svg{transform:rotate(180deg)}
+.delta .vs{color:var(--c-text-2)}
+
+/* Grafico dei 6 mesi */
+.plot{position:relative;height:112px;display:flex;align-items:stretch;justify-content:space-between;padding-top:22px}
+.col{position:relative;flex:1;display:flex;align-items:flex-end;justify-content:center}
+.bar{width:12px;height:var(--h);border-radius:var(--r-bar) var(--r-bar) 0 0;background:var(--c-bar-past);transform:scaleY(0);transform-origin:bottom;
+  transition:transform var(--d-ring) var(--ease-move) calc(300ms + var(--j)*var(--stagger)), background-color var(--d-hover) var(--ease-fade)}
+.ready .bar{transform:scaleY(1)}
+.col.now .bar{background:var(--c-press)}
+.col:hover .bar{background:rgba(255,255,255,.34)}
+.col.now:hover .bar{background:var(--c-press)}
+.v{position:absolute;bottom:calc(var(--h) + 6px);font-family:var(--font-mono);font-size:var(--fs-micro);color:var(--c-text);font-variant-numeric:tabular-nums;opacity:0;transition:opacity var(--d-hover) var(--ease-fade)}
+.col.now .v,.col:hover .v{opacity:1}
+.col:hover ~ .col.now .v{opacity:0}
+.avg{position:absolute;left:0;right:0;bottom:var(--h);border-top:1px dashed rgba(255,255,255,.14)}
+.avg-key{display:flex;align-items:center;gap:6px;margin-top:6px;font-family:var(--font-mono);font-size:11px;color:var(--c-text-3)}
+.avg-key i{width:16px;border-top:1px dashed rgba(255,255,255,.3)}
+.months{display:flex;justify-content:space-between;margin-top:var(--s-2)}
+.months span{flex:1;text-align:center;font-family:var(--font-mono);font-size:var(--fs-micro);color:var(--c-text-3)}
+.months span.now{color:var(--c-text)}
+
+/* Avvisi */
+.count{font-size:var(--fs-micro);font-weight:var(--fw-medium);color:var(--c-ok)}
+.count.none{color:var(--c-text-3)}
+.alerts{display:grid;gap:2px}
+.alert{width:calc(100% + 20px);margin:0 -10px;min-height:var(--tap);display:grid;grid-template-columns:36px minmax(0,1fr) 12px;align-items:center;gap:var(--s-3);padding:6px 10px;
+  background:none;border:0;border-radius:var(--r-field);color:var(--c-text);font:inherit;text-align:left;cursor:pointer;transition:background-color var(--d-hover) var(--ease-fade)}
+.alert:hover{background:var(--c-hover)}
+.alert b{font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+.ico{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.03);box-shadow:var(--sh-ring);color:var(--c-text-2)}
+.ico svg{width:18px;height:18px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--c-ok);opacity:0;transform:scale(.4);transition:opacity var(--d-hover) var(--ease-fade), transform var(--d-in) var(--ease-move)}
+@keyframes breathe{0%,100%{box-shadow:0 0 0 0 rgba(182,243,106,.35)}50%{box-shadow:0 0 0 5px rgba(182,243,106,0)}}
+.alert.is-new .dot{opacity:1;transform:none;animation:breathe 2400ms var(--ease-fade) infinite}
+.alert.is-new .ico{color:var(--c-ok)}
+
+/* Budget ad anello */
+.budgets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-5) var(--s-3)}
+@media (min-width:560px){.budgets{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.budget{display:grid;justify-items:center;text-align:center;gap:6px}
+.ring{position:relative;width:76px;height:76px}
+.ring svg{width:76px;height:76px;transform:rotate(-90deg)}
+.ring .track{stroke:var(--c-track)}
+.ring .arc{stroke:var(--c-text-3);stroke-linecap:round;transition:stroke-dashoffset var(--d-ring) var(--ease-move)}
+.ring .arc.hot{stroke:var(--c-press)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-weight:var(--fw-semibold);letter-spacing:var(--track-figure);font-variant-numeric:tabular-nums}
+.b-name{font-size:var(--fs-label);font-weight:var(--fw-medium);color:var(--c-text);margin-top:var(--s-1)}
+.b-left{font-size:var(--fs-label);font-weight:var(--fw-medium);color:var(--c-ok);font-variant-numeric:tabular-nums}
+.b-of{font-size:var(--fs-micro);color:var(--c-text-3);font-variant-numeric:tabular-nums}
+
+/* Registro */
+.ledger{display:grid}
+.row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:var(--s-3);align-items:center;min-height:58px;padding:8px 10px;margin:0 -10px;border-radius:var(--r-field);
+  box-shadow:inset 0 .5px 0 rgba(255,255,255,.07);transition:background-color var(--d-hover) var(--ease-fade)}
+.row:first-child{box-shadow:none}
+.row:hover{background:var(--c-hover)}
+.r-date{display:grid;line-height:1.15;font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.r-date b{font-size:var(--fs-body);font-weight:var(--fw-medium)}
+.r-date span{font-size:var(--fs-micro);color:var(--c-text-3)}
+.r-main{min-width:0;display:grid;gap:3px}
+.r-desc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:var(--fs-micro);font-weight:var(--fw-medium);color:var(--c-text-3)}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:var(--r-chip);box-shadow:var(--sh-ring);color:var(--c-text-2);font-variant-numeric:tabular-nums}
+.chip svg{width:12px;height:12px}
+.r-amt{font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap}
+.r-amt.plus{color:var(--c-ok)}
+@keyframes fresh{0%{background-color:var(--c-ok-soft);box-shadow:inset 2px 0 0 var(--c-ok)}100%{background-color:transparent;box-shadow:inset 0 0 0 transparent}}
+.row.fresh{animation:fade-in var(--d-in) var(--ease-fade) both, rise-in var(--d-in) var(--ease-move) both, fresh 1800ms var(--ease-fade) 200ms both}
+.ledger-foot{margin-top:var(--s-3);display:flex;justify-content:space-between;gap:var(--s-3);flex-wrap:wrap}
+
+/* Nota */
+.note p{color:var(--c-text-2);margin-bottom:var(--s-2)}
+.note strong{color:var(--c-text);font-weight:var(--fw-semibold)}
+.check{display:grid;grid-template-columns:22px 1fr;align-items:center;gap:var(--s-3);min-height:var(--tap);cursor:pointer;position:relative}
+.check input{position:absolute;opacity:0;width:var(--tap);height:var(--tap);margin:0;left:-13px;cursor:pointer}
+.box{width:22px;height:22px;border-radius:7px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22);display:grid;place-items:center;color:var(--c-on-press);
+  transition:background-color var(--d-hover) var(--ease-fade), box-shadow var(--d-hover) var(--ease-fade)}
+.box svg{width:14px;height:14px;opacity:0;transform:scale(.6);transition:opacity var(--d-hover) var(--ease-fade), transform var(--d-hover) var(--ease-move)}
+.check input:checked + .box{background:var(--c-ok);box-shadow:none}
+.check input:checked + .box svg{opacity:1;transform:none}
+.check input:focus-visible + .box{box-shadow:var(--sh-focus)}
+.check .t{transition:color var(--d-hover) var(--ease-fade);text-decoration:line-through;text-decoration-color:transparent}
+.check input:checked ~ .t{color:var(--c-text-3);text-decoration-color:var(--c-text-3)}
+
+/* Tavola dei token */
+.tok-grid{display:grid;gap:var(--s-5)}
+@media (min-width:1024px){.tok-grid{grid-template-columns:1.3fr 1.2fr 1fr}}
+.tok-grid h3{font-size:var(--fs-label);font-weight:var(--fw-medium);color:var(--c-text-2);margin:0 0 var(--s-2)}
+.sw-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--s-2) var(--s-3)}
+.sw{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:center;min-height:var(--tap)}
+.sw i{width:36px;height:36px;border-radius:10px;box-shadow:var(--sh-ring)}
+.tk{display:grid;line-height:1.3;min-width:0}
+.tk code{font-family:var(--font-mono);font-size:var(--fs-micro);color:var(--c-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk span{font-family:var(--font-mono);font-size:11.5px;color:var(--c-text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ts{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:var(--s-3);padding:6px 0;box-shadow:inset 0 -.5px 0 rgba(255,255,255,.07)}
+.ts .s{font-weight:var(--fw-semibold);letter-spacing:var(--track-figure);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;line-height:1.15}
+.rd-list{display:flex;flex-wrap:wrap;gap:var(--s-4)}
+.rd{display:grid;gap:6px;justify-items:start}
+.rd i{width:64px;height:48px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.motion{margin-top:var(--s-4);display:grid;gap:var(--s-1)}
+
+/* Drawer di inserimento: dal basso a 390px, da destra da 900px */
+.scrim{position:fixed;inset:0;z-index:20;background:var(--c-scrim);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;visibility:hidden;
+  transition:opacity 400ms var(--ease-fade), visibility 0s linear 400ms}
+.drawer{position:fixed;z-index:21;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;padding:var(--s-3) 20px calc(20px + env(safe-area-inset-bottom));
+  background:rgba(18,18,18,.86);-webkit-backdrop-filter:var(--blur-glass);backdrop-filter:var(--blur-glass);border-radius:var(--r-card) var(--r-card) 0 0;box-shadow:var(--sh-card);
+  transform:translateY(100%);visibility:hidden;transition:transform var(--d-drawer) var(--ease-move), visibility 0s linear var(--d-drawer)}
+.open .scrim{opacity:1;visibility:visible;transition-delay:0s}
+.open .drawer{transform:none;visibility:visible;transition-delay:0s}
+@media (min-width:900px){
+  .drawer{left:auto;top:12px;right:12px;bottom:12px;width:min(420px,calc(100vw - 48px));max-height:none;border-radius:var(--r-card);padding:var(--s-5);transform:translateX(calc(100% + 24px))}
+  .grab{display:none}
+}
+.grab{width:40px;height:4px;border-radius:var(--r-pill);background:rgba(255,255,255,.18);margin:0 auto var(--s-3)}
+.dr-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--s-4)}
+.icon-btn{width:var(--tap);height:var(--tap);margin-right:-10px;border:0;border-radius:var(--r-pill);background:none;color:var(--c-text-2);display:grid;place-items:center;cursor:pointer;transition:background-color var(--d-hover) var(--ease-fade),color var(--d-hover) var(--ease-fade)}
+.icon-btn:hover{background:var(--c-hover);color:var(--c-text)}
+.icon-btn svg{width:20px;height:20px}
+form{display:grid;gap:var(--s-4)}
+.field{display:grid;gap:6px;border:0;margin:0;padding:0;min-width:0}
+.field legend{padding:0;margin-bottom:6px}
+.inp{width:100%;min-height:var(--tap);padding:0 14px;border:0;border-radius:var(--r-field);background:rgba(255,255,255,.04);box-shadow:var(--sh-ring);color:var(--c-text);
+  font:inherit;font-size:var(--fs-input);color-scheme:dark;transition:box-shadow var(--d-hover) var(--ease-fade), background-color var(--d-hover) var(--ease-fade)}
+.inp::placeholder{color:var(--c-text-3)}
+.inp:focus{outline:none;box-shadow:0 0 0 1.5px var(--c-press);background:rgba(76,141,255,.06)}
+.amt{position:relative}
+.amt .inp{min-height:64px;font-size:var(--fs-figure);font-weight:var(--fw-semibold);letter-spacing:var(--track-figure);font-variant-numeric:tabular-nums;padding-right:44px}
+.amt span{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:20px;color:var(--c-text-2);pointer-events:none}
+.amt.bad .inp{box-shadow:0 0 0 1.5px var(--c-err)}
+.err{font-size:var(--fs-label);color:var(--c-err);min-height:0}
+.err:empty{display:none}
+.cats{display:flex;flex-wrap:wrap;gap:var(--s-2)}
+.cat{position:relative}
+.cat input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.cat span{display:inline-flex;align-items:center;min-height:var(--tap);padding:0 16px;border-radius:var(--r-pill);box-shadow:var(--sh-ring);font-size:14px;font-weight:var(--fw-medium);color:var(--c-text-2);
+  transition:background-color var(--d-hover) var(--ease-fade), color var(--d-hover) var(--ease-fade), box-shadow var(--d-hover) var(--ease-fade)}
+.cat:hover span{color:var(--c-text)}
+.cat input:checked + span{background:var(--c-press-soft);color:var(--c-text);box-shadow:inset 0 0 0 1px var(--c-press)}
+.cat input:focus-visible + span{box-shadow:var(--sh-focus)}
+.btn-save{width:100%;margin-top:var(--s-2)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{display:none;width:16px;height:16px;border-radius:50%;border:2px solid rgba(4,18,46,.25);border-top-color:var(--c-on-press);animation:spin 800ms var(--ease-move) infinite}
+.busy .spin{display:inline-block}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="top">
+    <div class="in">
+      <div class="kicker">ETON · DIREZIONE C</div>
+      <h1>Strumento</h1>
+      <p>Un quadro strumenti di precisione: vetro scuro, anelli che si riempiono, una rete che respira sotto le cifre.</p>
+    </div>
+    <button class="btn btn-primary in" id="open" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      Registra una spesa
+    </button>
+  </header>
+
+  <main class="layout">
+
+    <!-- CRUSCOTTO -->
+    <section class="dash" aria-label="Cruscotto">
+      <canvas id="net" aria-hidden="true"></canvas>
+
+      <article class="card in">
+        <div class="hero">
+          <div>
+            <div class="label">Spesa di dicembre · al 6</div>
+            <div class="figure"><span id="tot">1.127,40</span><small>€</small></div>
+            <span class="delta" id="delta">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+              <span id="delta-t">−48 € · −4%</span><span class="vs">rispetto a novembre</span>
+            </span>
+          </div>
+          <div class="chart" role="img" aria-label="Spesa degli ultimi 6 mesi: luglio 1.240 €, agosto 1.390 €, settembre 1.085 €, ottobre 1.210 €, novembre 1.175 €, dicembre 1.127 €">
+            <div class="label" style="margin-bottom:4px">Ultimi 6 mesi</div>
+            <div class="plot">
+              <div class="avg" style="--h:calc(87% - 19px)"></div>
+              <div class="col" style="--h:89%;--j:0"><span class="v">1.240</span><div class="bar"></div></div>
+              <div class="col" style="--h:100%;--j:1"><span class="v">1.390</span><div class="bar"></div></div>
+              <div class="col" style="--h:78%;--j:2"><span class="v">1.085</span><div class="bar"></div></div>
+              <div class="col" style="--h:87%;--j:3"><span class="v">1.210</span><div class="bar"></div></div>
+              <div class="col" style="--h:85%;--j:4"><span class="v">1.175</span><div class="bar"></div></div>
+              <div class="col now" style="--h:81%;--j:5"><span class="v" id="bar-v">1.127</span><div class="bar"></div></div>
+            </div>
+            <div class="months"><span>lug</span><span>ago</span><span>set</span><span>ott</span><span>nov</span><span class="now">dic</span></div>
+            <div class="avg-key"><i aria-hidden="true"></i>media 1.205</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card in">
+        <div class="card-head"><h2 class="h">Avvisi</h2><span class="count" id="count">1 nuovo</span></div>
+        <ul class="alerts">
+          <li><button class="alert is-new" type="button" aria-label="Nuovo avviso: ultima rata della lavatrice il 18 dicembre">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+            <span>Ultima rata della lavatrice: <b>18 dicembre</b></span><span class="dot"></span></button></li>
+          <li><button class="alert" type="button">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/></svg></span>
+            <span>Budget Spesa alimentare all'<b>82%</b></span><span class="dot"></span></button></li>
+          <li><button class="alert" type="button">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l6 6 4-4 8 8"/><path d="M21 11v6h-6"/></svg></span>
+            <span>Questo mese hai speso meno di novembre</span><span class="dot"></span></button></li>
+        </ul>
+      </article>
+
+      <article class="card in">
+        <div class="card-head"><h2 class="h">Budget di dicembre</h2><span class="micro">25 giorni alla fine</span></div>
+        <div class="budgets">
+          <div class="budget">
+            <div class="ring"><svg viewBox="0 0 76 76"><circle class="track" cx="38" cy="38" r="30" fill="none" stroke-width="6"/><circle class="arc" data-spent=".82" cx="38" cy="38" r="30" fill="none" stroke-width="6" stroke-dasharray="188.5" stroke-dashoffset="188.5"/></svg><b>82%</b></div>
+            <div class="b-name">Spesa alimentare</div><div class="b-left">rimasti 36 €</div><div class="b-of">164 di 200 €</div>
+          </div>
+          <div class="budget">
+            <div class="ring"><svg viewBox="0 0 76 76"><circle class="track" cx="38" cy="38" r="30" fill="none" stroke-width="6"/><circle class="arc" data-spent=".64" cx="38" cy="38" r="30" fill="none" stroke-width="6" stroke-dasharray="188.5" stroke-dashoffset="188.5"/></svg><b>64%</b></div>
+            <div class="b-name">Casa</div><div class="b-left">rimasti 54 €</div><div class="b-of">96 di 150 €</div>
+          </div>
+          <div class="budget">
+            <div class="ring"><svg viewBox="0 0 76 76"><circle class="track" cx="38" cy="38" r="30" fill="none" stroke-width="6"/><circle class="arc" data-spent=".39" cx="38" cy="38" r="30" fill="none" stroke-width="6" stroke-dasharray="188.5" stroke-dashoffset="188.5"/></svg><b>39%</b></div>
+            <div class="b-name">Svago</div><div class="b-left">rimasti 73 €</div><div class="b-of">47 di 120 €</div>
+          </div>
+          <div class="budget">
+            <div class="ring"><svg viewBox="0 0 76 76"><circle class="track" cx="38" cy="38" r="30" fill="none" stroke-width="6"/><circle class="arc" data-spent=".76" cx="38" cy="38" r="30" fill="none" stroke-width="6" stroke-dasharray="188.5" stroke-dashoffset="188.5"/></svg><b>76%</b></div>
+            <div class="b-name">Trasporti</div><div class="b-left">rimasti 19 €</div><div class="b-of">61 di 80 €</div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <div class="side">
+      <!-- REGISTRO -->
+      <section class="card in" aria-label="Registro del mese">
+        <div class="card-head"><h2 class="h">Registro di dicembre</h2><span class="micro" id="shown">9 movimenti</span></div>
+        <ol class="ledger" id="ledger">
+          <li class="row"><time class="r-date" datetime="2026-12-05"><b>05</b><span>dic</span></time><div class="r-main"><span class="r-desc">Esselunga, spesa della settimana</span><span class="r-meta">Spesa alimentare</span></div><span class="r-amt">−68,40 €</span></li>
+          <li class="row"><time class="r-date" datetime="2026-12-05"><b>05</b><span>dic</span></time><div class="r-main"><span class="r-desc">Libreria Feltrinelli</span><span class="r-meta">Svago</span></div><span class="r-amt">−24,50 €</span></li>
+          <li class="row"><time class="r-date" datetime="2026-12-04"><b>04</b><span>dic</span></time><div class="r-main"><span class="r-desc">Stipendio di dicembre</span><span class="r-meta">Entrata</span></div><span class="r-amt plus">+2.150,00 €</span></li>
+          <li class="row"><time class="r-date" datetime="2026-12-03"><b>03</b><span>dic</span></time><div class="r-main"><span class="r-desc">Lavatrice Bosch</span><span class="r-meta">Casa <span class="chip">rata 11/12</span></span></div><span class="r-amt">−54,90 €</span></li>
+          <li class="row"><time class="r-date" datetime="2026-12-03"><b>03</b><span>dic</span></time><div class="r-main"><span class="r-desc">Netflix</span><span class="r-meta">Svago</span></div><span class="r-amt">−13,99 €</span></li>
+          <li class="row"><time class="r-date" datetime="2026-12-02"><b>02</b><span>dic</span></time><div class="r-main"><span class="r-desc">Rifornimento Q8, via Emilia</span><span class="r-meta">Trasporti</span></div><span class="r-amt">−52,00 €</span></li>
+          <li class="row"><time class="r-date" datetime="2026-12-02"><b>02</b><span>dic</span></time><div class="r-main"><span class="r-desc">Farmacia comunale</span><span class="r-meta">Salute</span></div><span class="r-amt">−18,60 €</span></li>
+          <li class="row"><time class="r-date" datetime="2026-12-01"><b>01</b><span>dic</span></time><div class="r-main"><span class="r-desc">Affitto</span><span class="r-meta">Abitazione <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg>ricorrente</span></span></div><span class="r-amt">−650,00 €</span></li>
+          <li class="row"><time class="r-date" datetime="2026-12-01"><b>01</b><span>dic</span></time><div class="r-main"><span class="r-desc">Bar Centrale, colazione</span><span class="r-meta">Svago</span></div><span class="r-amt">−4,20 €</span></li>
+        </ol>
+        <div class="ledger-foot"><span class="micro">Uscite mostrate <span class="num" id="out-sum">886,59 €</span></span><span class="micro">Entrate <span class="num" style="color:var(--c-ok)">2.150,00 €</span></span></div>
+      </section>
+
+      <!-- NOTA -->
+      <section class="card note in" aria-label="Nota">
+        <div class="card-head"><h2 class="h">Prima delle feste</h2><span class="micro">nota condivisa</span></div>
+        <p>Il <strong>regalo per la nonna</strong> lo dividiamo in tre: segnate la quota quando arriva.</p>
+        <label class="check"><input type="checkbox" checked><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span class="t">Prenotare il ristorante per il 24</span></label>
+        <label class="check"><input type="checkbox"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span class="t">Bonifico della quota regalo a Marta</span></label>
+        <label class="check"><input type="checkbox"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span class="t">Controllare l'addebito dell'assicurazione auto</span></label>
+      </section>
+    </div>
+
+    <!-- TOKEN -->
+    <section class="card tokens in" aria-label="Tavola dei token">
+      <div class="card-head"><h2 class="h">Token</h2><span class="micro">valori letti da :root</span></div>
+      <div class="tok-grid">
+        <div><h3>Colori</h3><div class="sw-list" id="tk-c"></div></div>
+        <div><h3>Scala dei testi</h3><div id="tk-t"></div></div>
+        <div><h3>Raggi</h3><div class="rd-list" id="tk-r"></div>
+          <div class="motion" id="tk-m"></div></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- DRAWER -->
+<div id="sheet">
+  <div class="scrim" id="scrim"></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-t">
+    <div class="grab"></div>
+    <div class="dr-head"><h2 class="h" id="dr-t">Nuova spesa</h2>
+      <button class="icon-btn" id="close" type="button" aria-label="Chiudi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <form id="form" novalidate>
+      <label class="field"><span class="label">Importo</span><span class="amt" id="amt-w"><input class="inp" id="f-amt" inputmode="decimal" placeholder="0,00" autocomplete="off"><span>€</span></span></label>
+      <p class="err" id="f-err" role="alert"></p>
+      <label class="field"><span class="label">Descrizione</span><input class="inp" id="f-desc" placeholder="Es. Panificio Rossi" autocomplete="off"></label>
+      <fieldset class="field"><legend class="label">Categoria</legend><div class="cats">
+        <label class="cat"><input type="radio" name="cat" value="Spesa alimentare" checked><span>Spesa alimentare</span></label>
+        <label class="cat"><input type="radio" name="cat" value="Casa"><span>Casa</span></label>
+        <label class="cat"><input type="radio" name="cat" value="Svago"><span>Svago</span></label>
+        <label class="cat"><input type="radio" name="cat" value="Trasporti"><span>Trasporti</span></label>
+        <label class="cat"><input type="radio" name="cat" value="Salute"><span>Salute</span></label>
+      </div></fieldset>
+      <label class="field"><span class="label">Data</span><input class="inp" type="date" id="f-date" value="2026-12-06"></label>
+      <button class="btn btn-primary btn-save" id="save" type="submit"><span class="spin" aria-hidden="true"></span><span id="save-t">Salva</span></button>
+    </form>
+  </aside>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), root=getComputedStyle(document.documentElement);
+const fmt=v=>{const[i,d]=Math.abs(v).toFixed(2).split('.');return i.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+d};
+
+/* Ingressi a scalini, anelli e barre */
+document.querySelectorAll('.in').forEach((e,i)=>e.style.setProperty('--i',Math.min(i,8)));
+requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.add('ready')));
+/* l'anello mostra la quota spesa: tenue fino al 75%, blu sopra */
+document.querySelectorAll('.arc').forEach(a=>a.classList.toggle('hot',+a.dataset.spent>.75));
+setTimeout(()=>document.querySelectorAll('.arc').forEach(a=>a.style.strokeDashoffset=188.5*(1-a.dataset.spent)),450);
+
+/* Rete neurale nel fondo del cruscotto */
+const cv=$('#net'),cx=cv.getContext('2d'),dash=$('.dash');let W=0,H=0,nodes=[],edges=[],ptr=null,pulses=[],last=0;
+function build(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);
+  nodes=[];const g=104;for(let y=g/2;y<H;y+=g)for(let x=g/2;x<W;x+=g){const bx=x+(Math.random()-.5)*g*.8,by=y+(Math.random()-.5)*g*.8;nodes.push({bx,by,x:bx,y:by,p:Math.random()*6.3,nb:[]})}
+  const seen=new Set();edges=[];nodes.forEach((a,i)=>nodes.map((b,j)=>[j,(a.bx-b.bx)**2+(a.by-b.by)**2]).filter(u=>u[0]!==i).sort((u,v)=>u[1]-v[1]).slice(0,3).forEach(([j])=>{
+    const k=i<j?i+'-'+j:j+'-'+i;a.nb.push(nodes[j]);nodes[j].nb.push(a);if(!seen.has(k)){seen.add(k);edges.push([a,nodes[j]])}}));pulses=[]}
+function pulseFrom(el){if(!nodes.length)return;const r=el.getBoundingClientRect(),c=cv.getBoundingClientRect(),px=r.left+r.width/2-c.left,py=r.top+r.height/2-c.top;
+  let n=nodes.reduce((m,b)=>Math.hypot(b.x-px,b.y-py)<Math.hypot(m.x-px,m.y-py)?b:m),path=[n];
+  for(let k=0;k<6;k++){const o=n.nb.filter(b=>!path.includes(b));if(!o.length)break;n=o[Math.random()*o.length|0];path.push(n)}pulses.push({path,s:0,t:0})}
+function frame(t){const dt=Math.min(t-last,50);last=t;cx.clearRect(0,0,W,H);
+  for(const n of nodes){let tx=n.bx+Math.sin(t*.0003+n.p)*6,ty=n.by+Math.cos(t*.00025+n.p)*6;
+    if(ptr){const dx=ptr.x-n.bx,dy=ptr.y-n.by,d=Math.hypot(dx,dy)||1;if(d<220){const f=(1-d/220)*22;tx+=dx/d*f;ty+=dy/d*f}}
+    n.x+=(tx-n.x)*.03;n.y+=(ty-n.y)*.03}
+  cx.lineWidth=1;for(const[a,b]of edges){let al=.07;if(ptr){const d=Math.hypot((a.x+b.x)/2-ptr.x,(a.y+b.y)/2-ptr.y);if(d<220)al+=.07*(1-d/220)}
+    cx.strokeStyle=`rgba(160,190,255,${al})`;cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke()}
+  cx.fillStyle='rgba(242,242,242,.15)';for(const n of nodes){cx.beginPath();cx.arc(n.x,n.y,1.3,0,6.3);cx.fill()}
+  pulses=pulses.filter(p=>{const a=p.path[p.s],b=p.path[p.s+1];if(!b)return false;p.t+=dt/(Math.hypot(b.x-a.x,b.y-a.y)*9);
+    if(p.t>=1){p.s++;p.t=0;return true}const x=a.x+(b.x-a.x)*p.t,y=a.y+(b.y-a.y)*p.t;
+    cx.strokeStyle='rgba(182,243,106,.28)';cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(x,y);cx.stroke();
+    cx.shadowColor='#b6f36a';cx.shadowBlur=10;cx.fillStyle='rgba(182,243,106,.6)';cx.beginPath();cx.arc(x,y,2,0,6.3);cx.fill();cx.shadowBlur=0;return true});
+  requestAnimationFrame(frame)}
+new ResizeObserver(build).observe(dash);requestAnimationFrame(frame);
+const setPtr=e=>{const r=cv.getBoundingClientRect();ptr={x:e.clientX-r.left,y:e.clientY-r.top}};
+dash.addEventListener('pointermove',setPtr);dash.addEventListener('pointerdown',setPtr);dash.addEventListener('pointerleave',()=>ptr=null);
+
+/* Avvisi nuovi: un impulso corre lungo la rete finché non si leggono */
+const firePulse=()=>{const a=$('.alert.is-new');if(a)pulseFrom(a.querySelector('.ico'))};
+setTimeout(firePulse,1400);setInterval(firePulse,6000);
+document.querySelectorAll('.alert').forEach(a=>a.addEventListener('click',()=>{a.classList.remove('is-new');
+  const n=document.querySelectorAll('.alert.is-new').length,c=$('#count');c.textContent=n?n+' nuov'+(n>1?'i':'o'):'tutti letti';c.classList.toggle('none',!n)}));
+
+/* Drawer e salvataggio */
+const sheet=$('#sheet'),amt=$('#f-amt'),err=$('#f-err'),save=$('#save');let busy=false,opener=null;
+function openD(){opener=document.activeElement;sheet.classList.add('open');document.body.style.overflow='hidden';setTimeout(()=>amt.focus(),120)}
+function closeD(){if(busy)return;sheet.classList.remove('open');document.body.style.overflow='';opener&&opener.focus()}
+$('#open').onclick=openD;$('#close').onclick=closeD;$('#scrim').onclick=closeD;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.classList.contains('open'))closeD()});
+/* piè del registro: somma delle uscite nelle righe */
+function sumOut(){let c=0;document.querySelectorAll('#ledger .r-amt:not(.plus)').forEach(e=>{c+=Math.round(parseFloat(e.textContent.replace(/[^\d,]/g,'').replace(',','.'))*100)});
+  $('#out-sum').textContent=fmt(c/100)+' €'}
+sumOut();
+let total=1127.40;const NOV=1175.40,MESI=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+$('#form').addEventListener('submit',e=>{e.preventDefault();if(busy)return;
+  const v=parseFloat(amt.value.replace(/\./g,'').replace(',','.'));
+  if(!(v>0)){err.textContent='Scrivi un importo maggiore di zero.';$('#amt-w').classList.add('bad');amt.focus();return}
+  err.textContent='';$('#amt-w').classList.remove('bad');busy=true;save.disabled=true;save.classList.add('busy');$('#save-t').textContent='Salvo…';
+  setTimeout(()=>{const desc=$('#f-desc').value.trim()||'Spesa',cat=document.querySelector('[name=cat]:checked').value,d=new Date(($('#f-date').value||'2026-12-06')+'T00:00');
+    const li=document.createElement('li');li.className='row fresh';
+    li.innerHTML='<time class="r-date"><b></b><span></span></time><div class="r-main"><span class="r-desc"></span><span class="r-meta"></span></div><span class="r-amt"></span>';
+    li.querySelector('b').textContent=String(d.getDate()).padStart(2,'0');li.querySelector('.r-date span').textContent=MESI[d.getMonth()];
+    li.querySelector('.r-desc').textContent=desc;li.querySelector('.r-meta').textContent=cat;li.querySelector('.r-amt').textContent='−'+fmt(v)+' €';
+    busy=false;save.disabled=false;save.classList.remove('busy');$('#save-t').textContent='Salva';closeD();
+    $('#ledger').prepend(li);sumOut();total+=v;$('#tot').textContent=fmt(total);$('#bar-v').textContent=fmt(total).split(',')[0];
+    const diff=total-NOV,s=diff>0?'+':'−';$('#delta-t').textContent=s+Math.round(Math.abs(diff))+' € · '+s+Math.round(Math.abs(diff)/NOV*100)+'%';$('#delta').classList.toggle('up',diff>0);
+    $('#shown').textContent=$('#ledger').children.length+' movimenti';$('#form').reset();$('#f-date').value='2026-12-06';setTimeout(()=>pulseFrom($('#tot')),300)},1200)});
+
+/* Tavola dei token, letta dalle variabili */
+const val=n=>root.getPropertyValue(n).trim();
+$('#tk-c').innerHTML=['--c-bg','--c-press','--c-on-press','--c-ok','--c-err','--c-text','--c-text-2','--c-text-3','--c-glass','--c-ring','--c-bar-past','--c-ok-soft']
+  .map(n=>`<div class="sw"><i style="background:var(${n})"></i><span class="tk"><code>${n}</code><span>${val(n)}</span></span></div>`).join('');
+$('#tk-t').innerHTML=['--fs-display','--fs-figure','--fs-headline','--fs-title','--fs-body','--fs-label','--fs-micro']
+  .map(n=>`<div class="ts"><span class="s" style="font-size:var(${n})">1.127,40 €</span><span class="tk"><code>${n}</code><span>${val(n)}</span></span></div>`).join('');
+$('#tk-r').innerHTML=['--r-card','--r-field','--r-chip','--r-bar','--r-pill']
+  .map(n=>`<div class="rd"><i style="border-radius:var(${n})"></i><span class="tk"><code>${n}</code><span>${val(n)}</span></span></div>`).join('');
+$('#tk-m').innerHTML=['--ease-fade','--ease-move','--d-hover','--d-in','--stagger','--sh-ring']
+  .map(n=>`<span class="tk"><code>${n}</code><span>${val(n)}</span></span>`).join('');
+</script>
+</body>
+</html>
