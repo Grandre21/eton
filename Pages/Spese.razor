@@ -239,6 +239,10 @@ else
             <div class="testa-registro">
                 <span>@Testi.Conteggio(speseDelMese.Count, "movimento", "movimenti")</span>
             </div>
+            @if (speseDelMese.Any(s => !previste.Contains(s.Id)))
+            {
+                <p class="spiega">Tocca una spesa per modificarla.</p>
+            }
 
             <ul class="registro elenco-spese">
                 @foreach (var s in speseDelMese)

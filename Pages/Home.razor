@@ -140,6 +140,27 @@ else
                 {
                     <span class="cime">Per categoria: @cime</span>
                 }
+                var mesePrima = NomeMesePrima();
+                <span class="confronto">
+                    @if (riepilogoSpese.VariazionePercentuale is not { } variazione)
+                    {
+                        <span class="confronto-frase">Il mese scorso non hai segnato spese: niente da confrontare.</span>
+                    }
+                    else if (variazione == 0)
+                    {
+                        <span class="confronto-frase">Hai speso come a @mesePrima.</span>
+                    }
+                    else
+                    {
+                        var d = riepilogoSpese.Totale - riepilogoSpese.TotalePrecedente;
+                        <span class="confronto-corto @(d < 0 ? "sceso" : "salito")">
+                            <span class="freccia" aria-hidden="true">↓</span>
+                            <strong>@Math.Abs(variazione)%</strong> <span class="sep">·</span> @Denaro.Testo(Math.Abs(d))&#160;€ su @mesePrima
+                        </span>
+                        <span class="confronto-frase">Hai speso @Denaro.Testo(Math.Abs(d))&#160;€ @(d < 0 ? "in meno" : "in più") di @mesePrima.</span>
+                        <span class="confronto-nota">confronto col totale di @mesePrima</span>
+                    }
+                </span>
             }
         </a>
     }
@@ -418,7 +439,8 @@ else
                 var ultimoDelMese = primoDelMese.AddMonths(1).AddDays(-1);
 
                 // Percorso unico di lettura (v. ExpenseRepository.ElencaConPrevisteAsync), le previste scadute contano nel totale.
-                var speseDelMese = (await ExpenseRepository.ElencaConPrevisteAsync(spazio.Id, primoDelMese, ultimoDelMese)).Righe;
+                // Si leggono due mesi, da quello prima: PerMese ne ricava il confronto col mese scorso.
+                var speseDelMese = (await ExpenseRepository.ElencaConPrevisteAsync(spazio.Id, primoDelMese.AddMonths(-1), ultimoDelMese)).Righe;
                 if (mia != generazione) return;
 
                 riepilogoSpese = CalcoliSpese.PerMese(speseDelMese, oggi.Year, oggi.Month);
@@ -439,6 +461,8 @@ else
             if (mia == generazione) caricato = true;
         }
     }
+
+    private static string NomeMesePrima() => CalcoliSpese.NomeMese(DateTime.Today.AddMonths(-1).Month);
 
     // "Spesa 38% · Trasporti 22%": le prime due categorie del mese, già in ordine di quota
     // decrescente (v. CalcoliSpese.PerMese). Stringa vuota se non ce ne sono, così il markup può

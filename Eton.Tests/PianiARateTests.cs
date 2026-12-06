@@ -98,6 +98,37 @@ public class PianiARateTests
     }
 
     [Fact]
+    public void Stato_ultima_rata_e_quante_restano()
+    {
+        var r = Regola(new DateTime(2026, 10, 15));
+        var stato = CalcoliRicorrenti.Stato(r, new DateTime(2026, 10, 20));
+        Assert.NotNull(stato);
+        Assert.Equal(1, stato.Pagate);
+        Assert.Equal(2, stato.Restano);
+        Assert.Equal(new DateTime(2026, 12, 15), stato.Ultima);
+
+        r = Regola(new DateTime(2026, 8, 18));
+        r.DayOfMonth = 18;
+        r.Installments = 10;
+        r.PlanTotal = 1000m;
+        r.Amount = 100m;
+        r.EndsOn = r.StartsOn.AddMonths(9);
+        stato = CalcoliRicorrenti.Stato(r, new DateTime(2026, 11, 20));
+        Assert.NotNull(stato);
+        Assert.Equal(5, stato.Prossima);
+        Assert.Equal(4, stato.Pagate);
+        Assert.Equal(6, stato.Restano);
+        Assert.Equal(new DateTime(2027, 5, 18), stato.Ultima);
+
+        r.EndsOn = new DateTime(2027, 1, 31);
+        stato = CalcoliRicorrenti.Stato(r, new DateTime(2026, 11, 20));
+        Assert.NotNull(stato);
+        Assert.Equal(4, stato.Pagate);
+        Assert.Equal(2, stato.Restano);
+        Assert.Equal(new DateTime(2027, 1, 18), stato.Ultima);
+    }
+
+    [Fact]
     public void PianoPartito()
     {
         var oggi = new DateTime(2026, 10, 20);
