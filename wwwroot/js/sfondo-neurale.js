@@ -3,21 +3,27 @@
 //
 // 160 nodi in un volume ellissoidale, proiezione prospettica, nebbia con la
 // profondità, rotazione lentissima della camera, parallasse col puntatore (o
-// inclinazione e scroll su touch), impulsi rari in luce additiva. Densità dei
+// inclinazione e scroll su touch), impulsi rari in source-over. Densità dei
 // pixel al massimo 1,5; 30 fotogrammi al secondo; fermo a scheda nascosta. I
 // collegamenti si cercano una volta sola con una griglia spaziale: si guardano
 // le 27 celle vicine, non tutte le coppie.
 //
-// È la funzione N di handoff/direzione-visiva/prototipo-app.html (righe
-// 984-1119), portata senza cambiare la logica né un valore: la direzione visiva
-// approvata è quella, e uno scostamento qui è un errore, non una rifinitura.
-// Cambiano solo la forma (let/const, funzioni interne) e la possibilità di
-// fermarla, che nel prototipo non serviva perché la pagina non veniva mai
-// smontata.
+// La logica è quella della funzione N di handoff/direzione-visiva/prototipo-app.html
+// (righe 984-1119). Dal 2026-12-07 (unità 09, richiesta dell'utente di uno sfondo
+// più visibile) cambiano i valori di disegno di fili, nodi e impulsi, e gli
+// impulsi non sono più in luce additiva. Cambiano anche la forma (let/const,
+// funzioni interne) e la possibilità di fermarla, che nel prototipo non serviva
+// perché la pagina non veniva mai smontata.
+//
+// Il tetto: in source-over ogni pixel del canvas è una media pesata dei colori
+// disegnati e del trasparente, e la luminanza è convessa nei canali sRGB; se ogni
+// colore pieno per l'intensità sta sotto il tetto (L ≤ 0,0176, il testo fioco a
+// 4,5:1), ci sta ogni pixel. La luce additiva somma i colori e lo romperebbe. I
+// numeri sono nel commento di app.css.
 //
 // Intensità e tinte stanno nel foglio di stile, non qui: --neurale-intensita
-// (opacità del canvas, al massimo .18), --neurale-tinta (nodi e fili),
-// --neurale-impulso (impulsi).
+// (opacità del canvas, .24: il tetto è il contrasto, v. app.css), --neurale-tinta
+// (nodi e fili), --neurale-impulso (impulsi).
 // =============================================================================
 
 /**
@@ -34,8 +40,9 @@ export function avvia(tela) {
     const nodi = [], archi = [];
     let impulsi = [];
     // Il ripiego è il colore atteso: uno sfondo con la tinta di riserva è un difetto estetico,
-    // uno che lancia è un'applicazione senza sfondo.
-    let tinta = [76, 141, 255], luce = [182, 243, 106];
+    // uno che lancia è un'applicazione senza sfondo. Deve restare uguale alle variabili di app.css,
+    // perché anche il ripiego sta sotto il tetto di luminanza.
+    let tinta = [76, 141, 255], luce = [114, 152, 66];
     const par = { x: 0, y: 0, tx: 0, ty: 0 };
     const QUANTI = 160, DIST = .5, CAM = 3.5, MAXGRADO = 4;
     // Seme fisso: la rete è sempre la stessa, a ogni caricamento.
@@ -129,7 +136,7 @@ export function avvia(tela) {
             n.sx = W / 2 + x1 * s;
             n.sy = H / 2 + y1 * s;
             n.k = Math.max(.06, Math.min(1, 1 - (prof - 1.9) / 3.4));    // nebbia: lontano = tenue
-            n.r = (.5 + 1.7 * n.k) * (CAM / prof);
+            n.r = (.7 + 1.8 * n.k) * (CAM / prof);
         }
         cx.setTransform(dpr, 0, 0, dpr, 0, 0);
         cx.globalCompositeOperation = "source-over";
@@ -140,11 +147,11 @@ export function avvia(tela) {
             const p = nodi[archi[i][0]], q = nodi[archi[i][1]];
             fasce[Math.min(3, Math.floor(Math.min(p.k, q.k) * 4))].push(p, q);
         }
-        cx.lineWidth = 1;
+        cx.lineWidth = 1.25;
         for (let i = 0; i < 4; i++) {
             const l = fasce[i];
             if (!l.length) continue;
-            cx.strokeStyle = rgba(tinta, .1 + i * .18);
+            cx.strokeStyle = rgba(tinta, .3 + i * .23);
             cx.beginPath();
             for (let j = 0; j < l.length; j += 2) {
                 cx.moveTo(l[j].sx, l[j].sy);
@@ -154,18 +161,17 @@ export function avvia(tela) {
         }
         for (let i = 0; i < nodi.length; i++) {
             const n = nodi[i];
-            cx.fillStyle = rgba(tinta, .2 + .8 * n.k);
+            cx.fillStyle = rgba(tinta, .45 + .55 * n.k);
             cx.beginPath();
             cx.arc(n.sx, n.sy, n.r, 0, 6.283);
             cx.fill();
         }
-        // impulsi rari, in luce additiva
+        // impulsi rari, in source-over: la luce additiva romperebbe il tetto di luminanza
         attesa -= dt;
         if (attesa <= 0 && impulsi.length < 3 && archi.length) {
             impulsi.push({ a: archi[Math.floor(caso() * archi.length)], u: 0, v: .5 + caso() * .35, inv: caso() < .5 });
             attesa = 1.8 + caso() * 2.8;
         }
-        cx.globalCompositeOperation = "lighter";
         impulsi = impulsi.filter(m => {
             m.u += dt * m.v;
             if (m.u >= 1) return false;
@@ -173,14 +179,14 @@ export function avvia(tela) {
             const px = A.sx + (B.sx - A.sx) * m.u, py = A.sy + (B.sy - A.sy) * m.u, k = (A.k + B.k) / 2;
             const sfuma = Math.sin(m.u * Math.PI);
             cx.strokeStyle = rgba(luce, .55 * sfuma * k + .1);
-            cx.lineWidth = 1.2;
+            cx.lineWidth = 1.5;
             cx.beginPath();
             cx.moveTo(A.sx, A.sy);
             cx.lineTo(px, py);
             cx.stroke();
-            const r = 4 + 9 * k, g = cx.createRadialGradient(px, py, 0, px, py, r);
+            const r = 6 + 12 * k, g = cx.createRadialGradient(px, py, 0, px, py, r);
             g.addColorStop(0, rgba(luce, .95 * sfuma));
-            g.addColorStop(.4, rgba(luce, .3 * sfuma));
+            g.addColorStop(.45, rgba(luce, .45 * sfuma));
             g.addColorStop(1, rgba(luce, 0));
             cx.fillStyle = g;
             cx.beginPath();
@@ -188,7 +194,6 @@ export function avvia(tela) {
             cx.fill();
             return true;
         });
-        cx.globalCompositeOperation = "source-over";
     }
 
     function riprendi() {

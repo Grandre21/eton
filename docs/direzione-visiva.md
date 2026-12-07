@@ -205,15 +205,17 @@ Solo sotto 900px, in Home e Spese: 56×56, fondo `#4c8dff`, icona 24px `#04122e`
 | Nebbia | lontano = tenue (fattore da .06 a 1) | `:1057` |
 | Fotogrammi | 30 al secondo (scarta i fotogrammi a meno di 32ms) | `:1042` |
 | Densità dei pixel massima | 1.5 | `:1032` |
-| Intensità (opacità del canvas) in D | `.12` (`--neurale-intensita`; tetto dichiarato .18) | `:139`, `:991` |
+| Intensità (opacità del canvas) in D | `.24` (`--neurale-intensita`) | `:139`, `:991`; Eton `wwwroot/css/app.css:287-289` |
 | Tinta di nodi e fili in D | `#4c8dff` (`--neurale-tinta`) | `:139` |
-| Colore degli impulsi in D | `#b6f36a` (`--neurale-impulso`) | `:139` |
-| Impulsi | al massimo 3 insieme, uno ogni 1.8–4.6 s (primo dopo 1.4 s), in luce additiva (`lighter`) | `:996`, `:1084-1088` |
-| Fili | quattro fasce di profondità, opacità `.1 + fascia × .18` | `:1064-1076` |
+| Colore degli impulsi in D | `#729842` (`--neurale-impulso`) | `:139`; Eton `wwwroot/css/app.css:287-289` |
+| Impulsi | al massimo 3 insieme, uno ogni 1.8–4.6 s (primo dopo 1.4 s), in source-over | `:996`, `:1084-1088`; Eton `wwwroot/js/sfondo-neurale.js:39`, `:169-196` |
+| Fili | quattro fasce di profondità, opacità `.3 + fascia × .23`, spessore 1.25 | `:1064-1076`; Eton `wwwroot/js/sfondo-neurale.js:144-161` |
 | Parallasse | col puntatore del mouse; su telefono con l'inclinazione e lo scorrimento | `:1046`, `:1109-1116` |
 | Fermo | a scheda nascosta | `:1105-1107` |
 | Cambio d'intensità | dissolvenza 600ms | `:153` |
 | Seme | `20261206` (rete sempre uguale) | `:1001` |
+
+**Deroga al prototipo (decisa 2026-12-07, unità 09, da ratificare):** su richiesta dell'utente, che sull'app pubblicata vedeva appena lo sfondo, i valori di disegno di Eton non sono quelli del prototipo. Prototipo: intensità .12 con tetto .18; impulso `#b6f36a` in luce additiva (`lighter`); fili `.1 + fascia × .18`, spessore 1; nodi con alpha `.2 + .8k` e raggio `.5 + 1.7k`; bagliore dell'impulso con r `4 + 9k` e stop .4/.3; scia dell'impulso spessa 1.2. Eton: i valori della tabella, più nodi con alpha `.45 + .55k` e raggio `.7 + 1.8k` (`wwwroot/js/sfondo-neurale.js:139`, `:164`), bagliore con r `6 + 12k` e stop .45/.45, scia spessa 1.5. Perché: il tetto è la luminanza del fondo per il testo fioco, che deve restare a 4,5:1 (commento del blocco «sfondo neurale» di `wwwroot/css/app.css`). Annullare: rimettere quei valori in `wwwroot/css/app.css` e in `wwwroot/js/sfondo-neurale.js`, sapendo che con intensità sopra .24 o con la luce additiva il testo fioco sul fondo scende sotto 4,5:1.
 
 Le superfici delle sezioni sono nere piene (`--sch-sfondo:#000`): la rete si vede solo nei margini, mai sotto le cifre (`:244`).
 
@@ -243,7 +245,7 @@ Le superfici delle sezioni sono nere piene (`--sch-sfondo:#000`): la rete si ved
 1. **Nessun testo da leggere sotto i 12px.** (Nel prototipo `--t-xs` è 11px; nella guida 12px: vedi la deroga nella sezione 3.)
 2. **Un'etichetta sola per blocco:** la sezione ha il titolo e, se serve, il meta; l'etichetta sopra il titolo di sezione non c'è (`:252`).
 3. **Le azioni distruttive stanno staccate da «Salva»**, in una zona propria con filetto e 24px sopra, e chiedono conferma in un riquadro a parte (`:577-580`).
-4. **Niente neon né bagliori colorati.** Il riferimento SLY ottiene la luce con la luce additiva su nero pieno, non con aloni. Le sole luci colorate ammesse sono quelle che D già definisce: il filo scelto o puntato (`:496-498`), la barra del budget legato (`:386`), il pallino «nuovo» (`:328`), gli impulsi dello sfondo (`:1088`). Non se ne aggiungono altre; niente vetro (`--sch-filtro`, `--drw-filtro`, `--nav-filtro` tutti `none`).
+4. **Niente neon né bagliori colorati.** Il riferimento SLY ottiene la luce con la luce additiva su nero pieno, non con aloni. Le sole luci colorate ammesse sono quelle che D già definisce: il filo scelto o puntato (`:496-498`), la barra del budget legato (`:386`), il pallino «nuovo» (`:328`), gli impulsi dello sfondo (`:1088`; in Eton dal 2026-12-07 sono in source-over, non in luce additiva: vedi la deroga nella sezione 5). Non se ne aggiungono altre; niente vetro (`--sch-filtro`, `--drw-filtro`, `--nav-filtro` tutti `none`).
 5. **Contrasto del testo almeno 4,5:1.** Il grigio più tenue, `#8a8a8a`, misura 6,08:1 su nero (`wwwroot/css/app.css:108`).
 6. **Bersagli toccabili almeno 44px**; il prototipo usa 48px (`--tocco`, `:36`).
 7. **Blu = premere, verde = constatare.** Il blu non segna valori, il verde non segna azioni (`:24-28`).

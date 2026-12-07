@@ -269,10 +269,24 @@
     /* --- sfondo neurale ---
        Li legge il componente che disegna la rete (un altro lavoro): intensità è
        l'opacità del canvas, tinta è il colore di nodi e fili, impulso quello dei
-       segnali che li attraversano. */
-    --neurale-intensita: .12;
+       segnali che li attraversano. L'intensità era .12 fino al 2026-12-07, quando
+       sull'app pubblicata lo sfondo si vedeva appena; la visibilità ora viene da
+       fili e nodi più pieni nel disegno, non dall'opacità del canvas.
+       Il tetto è la luminanza: con il solo compositing source-over ogni pixel del
+       canvas è una media pesata dei colori disegnati e del trasparente, e la
+       luminanza WCAG è convessa nei canali sRGB, quindi se ogni colore pieno per
+       l'intensità sta sotto il tetto, ci sta ogni pixel, qualunque sia la
+       sovrapposizione. Il tetto è L ≤ 0,0176, cioè --testo-fioco #8a8a8a a
+       4,5:1 almeno sul pixel più chiaro dello sfondo. Per questo il disegno non
+       usa la luce additiva ("lighter"): somma i colori e rompe il tetto.
+       Con .24 il blu pieno diventa (18, 34, 61): --testo-fioco sta a 4,60:1 e
+       --testo-tenue a 6,15:1. Il verde #729842 per .24 diventa (27, 36, 16):
+       --testo-fioco sta a 4,63:1. Alzare l'intensità sopra .24, o schiarire la
+       tinta o l'impulso, rompe il contrasto del testo fioco che sta sul fondo
+       (per esempio .testa-registro e gli occhielli della vetrina). */
+    --neurale-intensita: .24;
     --neurale-tinta: #4c8dff;
-    --neurale-impulso: #b6f36a;
+    --neurale-impulso: #729842;
 
     /* --- navigazione e veli ---
        Barra nera piena e opaca; i veli sono il bianco appena acceso che segnala il
