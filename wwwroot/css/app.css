@@ -2848,3 +2848,224 @@ button.pastiglia {
    Attributo e non classe perché Blazor riscrive l'attributo class delle ancore dinamiche.
    Resa provvisoria, la rifà la 2.1-bis. */
 [data-tutorial-evidenziato] { outline: 3px solid var(--accento); outline-offset: 4px; }
+
+/* ------------------------------------------- pannello «Segna una spesa» --- */
+
+/* Il pannello (Shared/PannelloSpesa.razor) sta sempre nel DOM e si apre con la classe .aperto:
+   chiuso è fuori schermo, nascosto con visibility — ritardata della durata dell'uscita, così
+   l'animazione si vede — e inerte per il codice. Valori: guida visiva §4 e §6. Velo 40 e pannello
+   41 stanno sopra la barra di navigazione (20) e il banner dell'app (30). */
+.velo-pannello {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(0, 0, 0, .72);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--durata-pannello) var(--curva-dissolvenza);
+}
+
+.velo-pannello.aperto { opacity: 1; pointer-events: auto; }
+
+.pannello-spesa {
+    position: fixed;
+    z-index: 41;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--superficie);
+    border-top: 1px solid var(--bordo-forte);
+    border-radius: 16px 16px 0 0;
+    box-shadow: none;
+    padding: var(--s3) var(--s4) 0;
+    transform: translateY(100%);
+    visibility: hidden;
+    transition: transform var(--durata-pannello) var(--curva-moto), visibility 0s linear var(--durata-pannello);
+}
+
+.pannello-spesa.aperto {
+    transform: none;
+    visibility: visible;
+    transition: transform var(--durata-pannello) var(--curva-moto), visibility 0s;
+}
+
+.pannello-spesa .maniglia {
+    width: 44px;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .22);
+    margin: 0 auto var(--s3);
+    flex: none;
+}
+
+.pannello-testa {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s3);
+    margin-bottom: var(--s5);
+    flex: none;
+}
+
+.pannello-testa > div { flex: 1; min-width: 0; }
+
+.pannello-etichetta {
+    font: var(--p-etichetta) var(--t-etichetta)/1.3 var(--f-etichetta);
+    color: var(--col-etichetta);
+    margin: 0;
+}
+
+.pannello-testa h2 {
+    margin: var(--s1) 0 0;
+    font: var(--p-titolo) var(--t-titolo-sezione)/1.15 var(--f-titolo);
+    letter-spacing: var(--sp-titolo);
+}
+
+/* Scorre il corpo, non il pannello: è ciò che tiene «Salva» sempre a vista. */
+.pannello-corpo {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 0;
+    padding: 0 0 var(--s4);
+    border: 0;
+    min-width: 0;
+}
+
+.pannello-piede {
+    flex: none;
+    padding: var(--s3) 0 calc(var(--s4) + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--bordo);
+    background: var(--superficie);
+}
+
+.btn.pieno { width: 100%; }
+
+/* La rotella compare solo sul pulsante occupato, accanto alla scritta «Salvo…». */
+.ruota {
+    display: none;
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid rgba(4, 18, 46, .3);
+    border-top-color: var(--su-accento);
+    border-radius: 50%;
+    animation: ruota 900ms linear infinite;
+}
+
+.occupato .ruota { display: inline-block; }
+
+@keyframes ruota { to { transform: rotate(360deg); } }
+
+/* «Si ripete o è a rate?»: una riga chiusa sotto i campi, che si apre per scegliere come segnare. */
+.si-ripete { border-top: 1px solid var(--bordo); margin-top: var(--s4); }
+
+.si-ripete summary {
+    min-height: var(--tocco);
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    font-weight: 500;
+}
+
+.scelta-forma { border: 0; padding: 0; margin: 0 0 var(--s3); }
+
+.scelta {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: var(--s3);
+    align-items: start;
+    min-height: var(--tocco);
+    padding: var(--s3) 0;
+    cursor: pointer;
+}
+
+.scelta input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accento); }
+.scelta .titolo { display: block; font-weight: 500; }
+.scelta .spiega { display: block; margin-top: 2px; }
+
+/* Il tasto fisso, solo sotto 900px: da lì il pannello si apre dalla testata. Con la scritta e non
+   solo l'icona, quindi largo quanto serve. */
+.tasto-segna {
+    position: fixed;
+    z-index: 21;
+    right: var(--s4);
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    min-height: 56px;
+    padding: 0 var(--s5);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+    border: 0;
+    border-radius: var(--raggio);
+    background: var(--accento);
+    color: var(--su-accento);
+    font: 600 var(--t-md)/1 var(--prosa);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .6);
+    cursor: pointer;
+}
+
+.tasto-segna span { font-size: 24px; line-height: 1; }
+.tasto-segna:focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; }
+
+/* Spazio in fondo perché il tasto non copra l'ultima riga. */
+.app-layout.con-tasto-segna { padding-bottom: calc(76px + 56px + var(--s5) + env(safe-area-inset-bottom)); }
+
+/* Il pulsante della testata esiste solo da 900px; sotto c'è il tasto fisso. */
+.segna-largo { display: none; }
+
+/* La regione resta nel DOM per il lettore di schermo; l'avviso dentro nasce a ogni salvataggio
+   (@key) e entra e esce da solo con l'animazione: nessun timer in C#. */
+.avviso-scomparsa {
+    position: fixed;
+    z-index: 50;
+    left: 50%;
+    bottom: calc(128px + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 32px);
+    pointer-events: none;
+    padding: var(--s3) var(--s4);
+    background: var(--superficie-alta);
+    border: 1px solid var(--bordo-forte);
+    border-radius: var(--raggio-s);
+    color: var(--testo);
+    font-size: var(--t-sm);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .7);
+    animation: avviso-entra var(--durata-ingresso) var(--curva-moto) both,
+               avviso-esce var(--durata-passaggio) var(--curva-dissolvenza) 2800ms forwards;
+}
+
+@keyframes avviso-entra {
+    from { opacity: 0; transform: translate(-50%, 12px); }
+    to   { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@keyframes avviso-esce {
+    to { opacity: 0; transform: translate(-50%, 12px); }
+}
+
+.avviso-scomparsa b { color: var(--secondario); font-weight: 500; }
+
+@media (min-width: 900px) {
+    .pannello-spesa {
+        left: auto;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(440px, calc(100vw - 48px));
+        max-height: none;
+        border-top: 0;
+        border-left: 1px solid var(--bordo-forte);
+        border-radius: 0;
+        padding: 64px var(--s5) 0;
+        transform: translateX(calc(100% + 4px));
+    }
+
+    .pannello-spesa .maniglia { display: none; }
+    .pannello-piede { padding-bottom: var(--s6); }
+    .tasto-segna { display: none; }
+    .app-layout.con-tasto-segna { padding-bottom: var(--s7); }
+    .avviso-scomparsa { bottom: var(--s5); left: calc(50% + var(--barra) / 2); }
+    .segna-largo { display: inline-flex; }
+}

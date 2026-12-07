@@ -1,5 +1,7 @@
 @inherits LayoutComponentBase
+@implements IDisposable
 @inject NavigationManager Navigation
+@inject SpaceStateService Spazi
 
 @* Lo sfondo sta PRIMA di AuthRedirect, così si vede anche mentre la sessione si risolve. È fisso
    dietro il contenuto e non intercetta i clic. Non ha parametri, quindi non si ridisegna a ogni
@@ -10,18 +12,27 @@
    qui dentro non si renderizza nulla — quindi nessuna pagina privata può interrogare il database
    prima di sapere se c'è qualcuno. Il perché per esteso sta in Shared/AuthRedirect.razor. *@
 <AuthRedirect>
+  @* Il pannello «Segna una spesa» è uno solo, qui, e passa alle pagine come valore a cascata: la
+     Home e le Spese lo aprono dalla loro testata, il tasto fisso qui sotto dal telefono. IsFixed
+     perché l'oggetto è creato una volta e non cambia mai: sono i suoi eventi a dire cosa succede. *@
+  <CascadingValue Value="pannello" IsFixed="true">
     @* La navigazione precede il contenuto nel markup, e non è indifferente: sul telefono è disegnata
        in fondo allo schermo, ma chi usa un lettore di schermo o il tasto Tab la incontra per prima,
        che è l'ordine giusto — prima si sa dove si può andare, poi si legge dove si è. La posizione
-       sullo schermo la decide il CSS. *@
-    <Navigazione />
+       sullo schermo la decide il CSS.
+
+       Il div attorno serve solo a renderla inerte mentre il pannello è aperto, e non cambia la
+       disposizione: la barra è position: fixed (.nav-app in app.css). *@
+    <div inert="@pannello.Aperto">
+        <Navigazione />
+    </div>
 
     @* Due contenitori e non uno: quello esterno lascia libera la colonna della barra su schermo largo,
        quello interno centra il contenuto nello spazio rimasto e gli dà una larghezza leggibile. Una
        sola scatola non può fare entrambe le cose, perché il margine sinistro servirebbe insieme a
        'margin-inline: auto' e il secondo annullerebbe il primo. *@
-    <div class="area-contenuto">
-        <main class="app-layout">
+    <div class="area-contenuto" inert="@pannello.Aperto">
+        <main class="app-layout @(ConTastoSegna ? "con-tasto-segna" : null)">
             @* 'pagina-entra' anima l'ingresso della pagina al cambio di rotta. L'animazione CSS parte
                solo su un elemento APPENA INSERITO nel DOM: un aggiornamento del contenuto dello
                stesso nodo non la fa ripartire. '@key="PercorsoSenzaQuery()"' è il meccanismo che lo
@@ -47,9 +58,39 @@
             </div>
         </main>
     </div>
+
+    @if (ConTastoSegna)
+    {
+        <button type="button" class="tasto-segna" @ref="tastoSegna" @onclick="() => pannello.Apri(tastoSegna)" inert="@pannello.Aperto"><span aria-hidden="true">+</span> Segna spesa</button>
+    }
+    <PannelloSpesa Stato="pannello" />
+  </CascadingValue>
 </AuthRedirect>
 
 @code {
+    private readonly SegnaSpesa pannello = new();
+    private ElementReference tastoSegna;
+
+    // Il tasto compare solo dove si segna una spesa — Home e Spese — e solo quando c'è uno spazio
+    // attivo, che si carica dopo il primo disegno: per questo il layout ascolta anche Spazi.Cambiato.
+    private bool ConTastoSegna => Spazi.Attivo is not null && PercorsoSenzaQuery() is "" or "expenses";
+
+    protected override void OnInitialized()
+    {
+        pannello.Cambiato += Ridisegna;
+        Spazi.Cambiato += Ridisegna;
+    }
+
+    // Gli eventi arrivano da fuori dal ciclo di rendering del layout: senza InvokeAsync il lavoro
+    // partirebbe sul thread sbagliato.
+    private void Ridisegna() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        pannello.Cambiato -= Ridisegna;
+        Spazi.Cambiato -= Ridisegna;
+    }
+
     // Solo il percorso, senza query string né frammento: se la chiave includesse la query, un
     // cambio di filtro o di parametro sulla STESSA pagina ricreerebbe il nodo — perdendo lo stato
     // dei componenti figli e rigiocando l'animazione dove non c'è stato nessun cambio di pagina.

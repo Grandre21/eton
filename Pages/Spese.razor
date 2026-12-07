@@ -11,7 +11,15 @@
 <PageTitle>Spese — Eton</PageTitle>
 
 <TestataPagina Titolo="Spese">
+    <Azione>
+        @* Da 900px il pannello si apre da qui; sotto, dal tasto fisso del layout (v. Layout/MainLayout.razor). *@
+        @if (Spazi.Attivo is not null)
+        {
+            <button type="button" class="btn primario compatto segna-largo" @ref="pulsanteSegna" @onclick="() => Pannello.Apri(pulsanteSegna)"><span aria-hidden="true">+</span> Segna spesa</button>
+        }
+    </Azione>
     <Aiuto>
+        <p>«+ Segna spesa» apre il pannello per segnare una spesa o un'entrata; da «Si ripete o è a rate?» la fai diventare ricorrente o un piano a rate.</p>
         <p>Sotto il saldo, «Da spendere nei budget» somma quanto resta nei budget del mese; non entra nel saldo.</p>
         <p>Un'entrata — lo stipendio, un rimborso — si segna scegliendo «Entrata». Non entra nel totale delle spese né nelle categorie: conta nelle entrate e nel saldo del mese.</p>
         <p>Il riepilogo conta solo il mese che stai guardando: cambiando mese cambiano il totale e le categorie.</p>
@@ -58,110 +66,10 @@ else
         <p class="spiega">Le spese di questo spazio le vedono tutti i membri. Può modificarle e cancellarle chi le ha pagate, o chi possiede lo spazio.</p>
     }
 
-    @* Il modulo sta in cima e sempre aperto, senza nessuna navigazione per arrivarci: il requisito
-       da cui nasce questa pagina è la parola "comodamente", e un tocco in più per segnare una
-       spesa è esattamente ciò che fa abbandonare l'abitudine dopo una settimana. Il markup dei
-       campi ricalca Pages/SpesaEdit.razor: gli stili sono scritti contro quelle classi. *@
-    <section class="modulo-spesa">
-        @* aria-pressed vuole la stringa "true"/"false": un bool verrebbe reso come attributo vuoto o assente, e il lettore di schermo non direbbe quale pastiglia è scelta. *@
-        <fieldset class="scelta-categoria">
-            <legend class="etichetta-campo">Tipo</legend>
-            @foreach (var tipo in new[] { TipoMovimento.Spesa, TipoMovimento.Entrata })
-            {
-                <button type="button" class="pastiglia @(tipo == nuovoTipo ? "accesa" : "")"
-                        aria-pressed="@(tipo == nuovoTipo ? "true" : "false")" @onclick="() => ScegliTipo(tipo)" disabled="@occupato">@TipoMovimento.Testo(tipo)</button>
-            }
-        </fieldset>
-        @* Con «a rate» il modulo ha più figli dei tre della griglia, e prende la colonna unica dell'editor delle ricorrenti (app.css, .campi-ricorrente). *@
-        <div class="campi-spesa @(aRate ? "campi-ricorrente" : null)">
-            <label class="campo">
-                <span class="etichetta-campo">@(aRate ? "Totale" : "Importo")</span>
-                <input class="importo-spesa dato" type="text" inputmode="decimal" autofocus
-                       placeholder="0,00" @bind="nuovoImporto" @bind:event="oninput" disabled="@occupato" @ref="campoImporto" />
-            </label>
-            @if (Testi.MessaggioImporto(Denaro.Verifica(nuovoImporto, out _)) is string erroreImporto)
-            {
-                <p class="errore-campo">@erroreImporto</p>
-            }
-
-            <label class="campo">
-                <span class="etichetta-campo">Descrizione</span>
-                <input class="descrizione-spesa" type="text" maxlength="@(aRate ? CalcoliRicorrenti.DescrizioneMassimaPiano : 200)" placeholder="Per cosa?"
-                       @bind="nuovaDescrizione" @bind:event="oninput" disabled="@occupato" />
-            </label>
-            @if (aRate && nuovaDescrizione.Trim().Length > CalcoliRicorrenti.DescrizioneMassimaPiano)
-            {
-                <p class="errore-campo">Per un piano la descrizione sta in @CalcoliRicorrenti.DescrizioneMassimaPiano caratteri: il resto serve a «rata k/N».</p>
-            }
-
-            <label class="campo">
-                <span class="etichetta-campo">@(aRate ? "Prima rata" : "Quando")</span>
-                @* min/max sono solo un aiuto del browser: né Blazor né il browser li fanno rispettare
-                   in tutti i percorsi (si può digitare a mano nei segmenti dell'anno). La guardia vera
-                   è DataRagionevole, in @code. *@
-                <input class="data-spesa dato" type="date" min="2000-01-01" max="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")"
-                       @bind="nuovaData" disabled="@occupato" />
-            </label>
-            @if (nuovaData is null)
-            {
-                <p class="errore-campo">Manca la data della spesa.</p>
-            }
-            else if (!DataRagionevole)
-            {
-                <p class="errore-campo">L'anno non è verosimile: dev'essere fra il 2000 e l'anno prossimo.</p>
-            }
-            @if (nuovoTipo == TipoMovimento.Spesa)
-            {
-                <label class="interruttore">
-                    <input type="checkbox" @bind="aRate" disabled="@occupato" />
-                    <span class="testi">
-                        <span class="titolo">A rate</span>
-                        <span class="spiega">Diventa un piano fra le ricorrenti: una rata al mese dalla data qui sopra, e l'ultima prende i centesimi avanzati.</span>
-                    </span>
-                </label>
-                @if (aRate)
-                {
-                    <label class="campo">
-                        <span class="etichetta-campo">Numero di rate</span>
-                        <select @bind="numeroRate" disabled="@occupato">
-                            @for (var n = 2; n <= 60; n++)
-                            {
-                                <option value="@n">@n</option>
-                            }
-                        </select>
-                    </label>
-                    @if (Denaro.Prova(nuovoImporto, out var totale))
-                    {
-                        @if (!CalcoliRicorrenti.RataValida(totale, numeroRate))
-                        {
-                            <p class="errore-campo">Diviso in @numeroRate rate fa meno di un centesimo a rata.</p>
-                        }
-                        else
-                        {
-                            <p class="spiega">@numeroRate rate da @Denaro.Testo(CalcoliRicorrenti.ImportoRata(totale, numeroRate)) €</p>
-                        }
-                    }
-                }
-            }
-        </div>
-
-        <fieldset class="scelta-categoria">
-            <legend class="etichetta-campo">Categoria</legend>
-            @foreach (var c in CategorieSpesa.Di(nuovoTipo))
-            {
-                <button type="button" class="pastiglia @(c == nuovaCategoria ? "accesa" : "")"
-                        aria-pressed="@(c == nuovaCategoria ? "true" : "false")" @onclick="() => nuovaCategoria = c" disabled="@occupato">@c</button>
-            }
-        </fieldset>
-
-        <div class="azioni">
-            <button class="btn primario @(occupato ? "occupato" : "")" @onclick="Segna" disabled="@(occupato || !ModuloValido || rileggoMese)">Segna</button>
-        </div>
-        @if (avvisoPiano is not null)
-        {
-            <div class="avviso" role="status">@avvisoPiano <a href="expenses/recurring">Vai alle ricorrenti</a></div>
-        }
-    </section>
+    @if (avvisoPiano is not null)
+    {
+        <div class="avviso" role="status">@avvisoPiano <a href="expenses/recurring">Vai alle ricorrenti</a></div>
+    }
 
     @if (datiNonLetti)
     {
@@ -293,81 +201,42 @@ else
     // Gli Id delle righe previste: ricorrenti scadute non ancora scritte, contate nel totale, senza collegamento.
     private IReadOnlySet<Guid> previste = new HashSet<Guid>();
     private IReadOnlyList<Membro> membri = [];
-    private bool occupato;
 
-    // Vero mentre la pagina sta rileggendo dati che ha GIÀ — segnare una spesa, rileggere dopo un
-    // errore, cambiare mese con le frecce — a differenza di 'caricato', che è falso solo quando non
-    // c'è ancora niente da mostrare (primo montaggio, cambio di spazio) e per cui è giusto svuotare
-    // tutto. Qui non è giusto: il modulo per segnare una spesa non ha nulla a che vedere con quale
-    // lettura è in corso, e non deve sparire da sotto le dita di chi ci sta scrivendo. Il riepilogo
-    // resta a schermo anche lui: solo l'elenco delle spese, più sotto, cede il posto a <Scheletro>.
-    // Usato anche per disabilitare Segna, Riprova e le due frecce mentre una lettura è in volo, v.
-    // il markup e il commento su Carica().
+    // Vero mentre la pagina sta rileggendo dati che ha GIÀ — dopo aver segnato una spesa dal
+    // pannello, rileggere dopo un errore, cambiare mese con le frecce — a differenza di 'caricato',
+    // che è falso solo quando non c'è ancora niente da mostrare (primo montaggio, cambio di spazio)
+    // e per cui è giusto svuotare tutto. Qui non è giusto: il riepilogo resta a schermo, e solo
+    // l'elenco delle spese, più sotto, cede il posto a <Scheletro>.
+    // Usato anche per disabilitare Riprova e le due frecce mentre una lettura è in volo, v.
+    // il markup e il commento su RileggiMese.
     private bool rileggoMese;
 
-    // L'id di chi guarda, letto una volta sola all'apertura della pagina: serve sia a Segna(), per
-    // valorizzare paid_by, sia a Pagante(), per decidere se il nome del pagante va scritto o no
-    // accanto a una riga. Se il parsing fallisce resta null, e Pagante() finisce col mostrare
+    // L'id di chi guarda, letto una volta sola all'apertura della pagina: serve a Pagante(), per
+    // decidere se il nome del pagante va scritto o no accanto a una riga. Se il parsing fallisce resta null, e Pagante() finisce col mostrare
     // sempre il nome: un fallimento di questo genere non è un buco di sicurezza, la riga in più è
     // solo rumore.
     private Guid? mioId;
 
-    private string nuovoImporto = "";
-    private bool aRate;
-    private int numeroRate = 3;
     private string? avvisoPiano;
     // Lo spazio in cui il piano dell'avviso è nato: Leggi toglie l'avviso appena a schermo c'è un altro spazio.
     private Guid? spazioDelPiano;
-    // Il fuoco si rimette dopo il render, non in Segna(): durante il salvataggio il campo
-    // è disabilitato e FocusAsync non fa nulla. Senza, il fuoco finisce su body e i tasti
-    // della spesa successiva si perdono.
-    private ElementReference campoImporto;
-    private bool rimettiFuocoImporto;
-    private string nuovaDescrizione = "";
-    private string nuovaCategoria = CategorieSpesa.Elenco[0];
-    private string nuovoTipo = TipoMovimento.Spesa;
+
+    // Il pannello «Segna una spesa» è uno solo e sta nel layout (Shared/PannelloSpesa.razor): qui si
+    // apre e si ascolta l'esito.
+    [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
+    private ElementReference pulsanteSegna;
 
     // arrivo dal budget: /expenses?categoria=X
     [SupplyParameterFromQuery(Name = "categoria")] public string? Categoria { get; set; }
     private string? ultimaCategoria;
     private bool daBudget;
+    private bool apriDaBudget;
     private decimal? daSpendere;
 
-    private void ScegliTipo(string tipo)
-    {
-        if (tipo == nuovoTipo) return;
-        nuovoTipo = tipo;
-        if (tipo == TipoMovimento.Entrata) aRate = false;
-        // Solo al cambio di tipo: tornando a Spesa da un budget si riprende la sua categoria, non la prima dell'elenco.
-        if (tipo == TipoMovimento.Spesa && daBudget) nuovaCategoria = Categoria!;
-        if (!CategorieSpesa.Conosciuta(nuovaCategoria, tipo)) nuovaCategoria = CategorieSpesa.Di(tipo)[0];
-    }
-
-    // DateTime? e non DateTime: con un tipo non annullabile lo stato "vuoto" non è rappresentabile,
-    // e il binder di Blazor lo contrabbanda dentro un valore legale. Verificato decompilando
-    // Microsoft.AspNetCore.Components 9.0.7: quando la conversione fallisce e il valore grezzo è la
-    // stringa vuota (la "x" che Chrome mostra su un <input type="date">), il codice generato non
-    // lascia il campo invariato — chiama setter(default(T)), cioè 0001-01-01. La colonna spent_on
-    // non ha vincoli di intervallo: quella data entra nel database senza errori, e sparisce da ogni
-    // riepilogo mensile perché l'anno 1 non ne intercetta nessuno. Con DateTime? il vuoto diventa
-    // null, uno stato che si può controllare invece di uno che si insinua.
-    private DateTime? nuovaData = DateTime.Today;
-
-    // Guardia di ragionevolezza, non di validazione del dominio: non impedisce una spesa vera fuori
-    // da questo intervallo (nessuno ne segnerebbe una), impedisce che un anno digitato a mano nei
-    // segmenti dell'<input type="date"> — "0001" si scrive senza passare dalla "x" che svuota il
-    // campo — diventi una spesa silenziosamente invisibile in ogni riepilogo mensile. Il limite è
-    // arbitrario apposta.
-    private bool DataRagionevole => nuovaData is { } d && d.Year >= 2000 && d.Year <= DateTime.Today.Year + 1;
-
-    private bool ModuloValido => Denaro.Prova(nuovoImporto, out var importo) && !string.IsNullOrWhiteSpace(nuovaDescrizione) && DataRagionevole
-        && (!aRate || CalcoliRicorrenti.RataValida(importo, numeroRate))
-        && (!aRate || nuovaDescrizione.Trim().Length <= CalcoliRicorrenti.DescrizioneMassimaPiano);
-
-    // L'id dell'ultima spesa creata da Segna() in questa sessione della pagina, per darle il lampo
+    // L'id dell'ultima spesa creata dal pannello in questa sessione della pagina, per darle il lampo
     // verde di riga-nuova nel registro qui sotto. Azzerato in Riprova, MesePrecedente,
     // MeseSuccessivo e SuCambioSpazio — cioè a ogni punto che rifà un giro di Carica() diverso da
-    // quello innescato da Segna() stessa: senza, allontanarsi dal mese della spesa e tornarci
+    // quello innescato dal salvataggio stesso: senza, allontanarsi dal mese della spesa e tornarci
     // farebbe sparire e poi ricomparire la classe riga-nuova fra un render e l'altro, e Blazor
     // rifarebbe partire l'animazione CSS una seconda volta — il "lampo che si ripete" da evitare.
     private Guid? ultimaSpesaCreataId;
@@ -381,7 +250,16 @@ else
     protected override async Task OnInitializedAsync()
     {
         if (Guid.TryParse(await AuthState.GetUserIdAsync(), out var id)) mioId = id;
+        // Prima di base: la lettura del mese parte lì dentro, e un salvataggio che finisce mentre
+        // la pagina si sta ancora aprendo non deve andare perso.
+        Pannello.Segnata += SuSegnata;
         await base.OnInitializedAsync();
+    }
+
+    public override void Dispose()
+    {
+        Pannello.Segnata -= SuSegnata;
+        base.Dispose();
     }
 
     protected override void OnParametersSet()
@@ -390,146 +268,99 @@ else
         if (Categoria == ultimaCategoria) return;
         ultimaCategoria = Categoria;
         daBudget = CategorieSpesa.Conosciuta(Categoria, TipoMovimento.Spesa);
-        if (!daBudget) return;
-        nuovoTipo = TipoMovimento.Spesa;
-        aRate = false;
-        nuovaCategoria = Categoria!;
-        nuovaData = DateTime.Today;
+        apriDaBudget = daBudget;
     }
 
+    // Arrivando da «Registra una spesa» di un budget (Pages/Budget.razor) il pannello si apre da
+    // solo con la categoria scelta. Dopo il render e non in OnParametersSet: il pannello sta nel
+    // layout e va aperto quando la pagina è già a schermo e lo spazio è noto.
+    //
+    // Qui riparte anche la rilettura chiesta mentre la pagina caricava ancora (v. RileggiMese): il
+    // pannello vive nel layout e può salvare prima che il primo Carica() sia finito, e la lettura
+    // nuova deve partire dopo, quando la spesa esiste.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (rimettiFuocoImporto && !occupato)
+        if (apriDaBudget && caricato && Spazi.Attivo is not null)
         {
-            rimettiFuocoImporto = false;
-            await campoImporto.FocusAsync();
+            apriDaBudget = false;
+            Pannello.Apri(null, Categoria);
+        }
+
+        if (rileggiAncora && caricato && !rileggoMese)
+        {
+            // Senza il primo ridisegno scheletro e pulsanti spenti non comparirebbero durante la lettura.
+            var rilettura = RileggiMese();
+            StateHasChanged();
+            await rilettura;
+            StateHasChanged();
         }
     }
 
-    // Come SpesaEdit.Crea: pagante letto con AuthState.GetUserIdAsync() e Guid.TryParse, stesso
-    // messaggio se la sessione non è valida (v. Pages/NoteEdit.razor, il ramo in cui Guid.TryParse
-    // fallisce dentro Crea). occupato è
-    // ripristinato in un finally, altrimenti un'eccezione qui lascerebbe i campi disabilitati per
-    // sempre.
-    private async Task Segna()
+    // Il salvataggio avviene nel pannello, non più in questa pagina: qui si rilegge soltanto, dopo
+    // l'avviso Segnata. Un esito può arrivare mentre una lettura è già in volo, partita prima che
+    // la spesa esistesse: RileggiMese lo ricorda e ne fa un'altra.
+    private void SuSegnata(EsitoSegna esito) => _ = InvokeAsync(async () =>
     {
-        occupato = true;
-        // Alzato qui, prima del primo await, e non più avanti — subito prima di Carica() come
-        // sembrerebbe più naturale: è questa posizione a rendere vera la regola per tutti e quattro
-        // i chiamanti di Carica() (v. il commento lì). Se restasse dopo AssicuraCaricatoAsync,
-        // GetUserIdAsync e soprattutto CreaAsync — un vero viaggio di rete — «Riprova» e le due
-        // frecce del mese resterebbero cliccabili per tutta quella finestra: un click lì lancerebbe
-        // una seconda Carica() in corsa con questa. Il costo accettato è che il registro diventa uno
-        // scheletro anche durante CreaAsync, non solo durante la rilettura che segue — poche
-        // centinaia di millisecondi in più — in cambio di un invariante verificabile leggendo quattro
-        // righe invece di ragionare su due flag sovrapposti.
+        // La regola sta in Services/DopoSegna.cs: con una regola si resta qui, per l'avviso.
+        if (DopoSegna.TornaAiBudget(daBudget, esito.Tipo, esito.Regola))
+        {
+            Navigation.NavigateTo("expenses/budgets");
+            return;
+        }
+
+        // Senza una regola l'avviso di un piano precedente si toglie: ogni salvataggio lo azzera.
+        avvisoPiano = esito.Regola ? $"{esito.Titolo}: {esito.Dettaglio}." : null;
+        if (esito.Regola) spazioDelPiano = esito.SpazioId;
+        ultimaSpesaCreataId = esito.Creata?.Id;
+
+        // Il render prima dell'attesa: qui non c'è un gestore di evento che lo faccia al primo await,
+        // e senza il registro non cederebbe il posto allo scheletro né le frecce si spegnerebbero.
+        var rilettura = RileggiMese();
+        StateHasChanged();
+        await rilettura;
+        StateHasChanged();
+    });
+
+    // L'unico punto da cui la pagina rilegge il mese per un'azione di chi la usa: Riprova, le due
+    // frecce e il salvataggio dal pannello. rileggiAncora e non un secondo giro in parallelo: un
+    // esito che arriva mentre una lettura è in volo trova la lettura partita prima che la spesa
+    // esistesse, quindi ne serve una dopo; il flag la chiede senza farne partire due insieme.
+    private bool rileggiAncora;
+
+    private async Task RileggiMese()
+    {
+        // !caricato: il pannello vive nel layout e può salvare mentre la pagina sta ancora caricando
+        // (Carica() iniziale o di un cambio di spazio, che non alzano rileggoMese). Entrarci adesso
+        // lancerebbe due letture in parallelo: si chiede il giro dopo, e OnAfterRenderAsync lo avvia.
+        if (rileggoMese || !caricato)
+        {
+            rileggiAncora = true;
+            return;
+        }
         rileggoMese = true;
-        errore = null;
-        avvisoPiano = null;
         try
         {
-            if (!Denaro.Prova(nuovoImporto, out var importo)) return;
-            if (string.IsNullOrWhiteSpace(nuovaDescrizione)) return;
-            if (!DataRagionevole) return;
-            if (aRate && !CalcoliRicorrenti.RataValida(importo, numeroRate)) return;
-            if (aRate && nuovaDescrizione.Trim().Length > CalcoliRicorrenti.DescrizioneMassimaPiano) return;
-
-            var attivo = await Spazi.AssicuraCaricatoAsync();
-            if (attivo is null)
+            do
             {
-                errore = "Serve uno spazio attivo per segnare una spesa.";
-                return;
+                rileggiAncora = false;
+                await Carica();
             }
-
-            if (!Guid.TryParse(await AuthState.GetUserIdAsync(), out var pagante))
-            {
-                errore = "La sessione non è più valida: esci e rientra.";
-                return;
-            }
-
-            // DataRagionevole, appena sopra, ha già garantito che nuovaData non è null: CreaAsync
-            // vuole un DateTime non annullabile.
-            // Con «a rate» non nasce una spesa ma una regola, e la prima rata la scrive la rilettura del mese.
-            // Si decide prima di if (aRate): quel ramo rimette aRate = false.
-            var tornaAiBudget = DopoSegna.TornaAiBudget(daBudget, nuovoTipo, aRate);
-            if (aRate)
-            {
-                await Ricorrenti.CreaAsync(attivo.Id, pagante, CalcoliRicorrenti.DatiPiano(importo, numeroRate, nuovaDescrizione, nuovaCategoria, nuovaData!.Value));
-                avvisoPiano = $"Piano a rate creato: {numeroRate} rate da {Denaro.Testo(CalcoliRicorrenti.ImportoRata(importo, numeroRate))} €.";
-                spazioDelPiano = attivo.Id;
-                aRate = false;
-                // La data era quella della prima rata, non di una spesa, e la spesa successiva è quasi sempre di oggi.
-                nuovaData = DateTime.Today;
-            }
-            else
-            {
-                var creata = await Repository.CreaAsync(attivo.Id, pagante, importo, nuovaDescrizione, nuovaCategoria, nuovaData!.Value, nuovoTipo);
-                ultimaSpesaCreataId = creata.Id;
-            }
-            // La regola sta in Services/DopoSegna.cs.
-            if (tornaAiBudget)
-            {
-                Navigation.NavigateTo("expenses/budgets");
-                return;
-            }
-
-            // Importo e descrizione si svuotano, data, categoria e tipo restano: chi segna tre spese al
-            // supermercato le segna nello stesso giorno e spesso nella stessa categoria, e
-            // riazzerarle costringerebbe a rimetterle ogni volta; tranne la data dopo un piano a rate, v. sopra.
-            nuovoImporto = "";
-            nuovaDescrizione = "";
-            rimettiFuocoImporto = true;
-
-            await Carica();
-        }
-        catch (Exception ex)
-        {
-            // "Segnare" e non "salvare": è il verbo del pulsante che porta qui.
-            //
-            // La promessa "quello che hai scritto è ancora qui" è vera in ogni ramo raggiungibile, e
-            // non è ovvia perché questo è un modulo di CREAZIONE, che dopo un successo si svuota:
-            // nuovoImporto e nuovaDescrizione si azzerano solo DOPO che CreaAsync è tornata, quindi
-            // ogni percorso che finisce in questo catch li lascia intatti. Data e categoria non si
-            // azzerano mai.
-            Diagnostica.ErroreGestito($"[Spese] Spesa non segnata: {ex.Message}");
-            errore = "Non è stato possibile segnare la spesa: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento.";
+            while (rileggiAncora);
         }
         finally
         {
-            occupato = false;
             rileggoMese = false;
         }
     }
 
-    // Nessun chiamante deve entrare in Carica() (ereditato, Shared/PaginaRegistro.cs) mentre un
-    // altro è in volo. I quattro percorsi da interfaccia — Segna, Riprova, le due frecce del mese —
-    // si escludono a vicenda perché ciascuno alza rileggoMese come ULTIMA ISTRUZIONE SINCRONA PRIMA
-    // DEL PRIMO AWAIT del proprio metodo, e ogni pulsante che li avvia è disabilitato quando
-    // rileggoMese è vero. La posizione è la parte che conta: un flag alzato a metà metodo, dopo un
-    // await, lascerebbe gli altri pulsanti cliccabili per tutta la durata della chiamata di rete che
-    // precede — è esattamente l'errore corretto in Segna(), v. il commento lì.
-    //
-    // SuCambioSpazio (Shared/PaginaRegistro.cs) si esclude con due guardie separate, non una sola:
-    // "if (inCaricamento) return;" — la prima delle due guardie in cima a PaginaRegistro.SuCambioSpazio —
-    // che copre la finestra in cui Carica() è già in volo, e "if (ScartaCambioSpazio()) return;",
-    // la seconda, che chiama
-    // l'override qui sotto — quindi in pratica rileggoMese — e copre la finestra in cui un chiamante
-    // l'ha già annunciata ma non l'ha ancora avviata. Chi aggiunge un quinto chiamante deve
-    // procurarsi una delle due esclusioni, rispettando la stessa regola di posizione: due Carica() in
-    // parallelo scrivono sugli stessi campi (riepilogo, speseDelMese, membri — di questa pagina — ed
-    // errore, datiNonLetti, spazioMostrato — ereditati da PaginaRegistro), e vince l'ultima risposta
-    // di rete invece dell'ultima azione dell'utente.
-    //
-    // rileggoMese in più, non solo inCaricamento: quel flag copre solo la finestra in cui Carica() è
-    // già in volo, ma Segna() lo alza PRIMA di Carica(), mentre attraversa AssicuraCaricatoAsync,
-    // GetUserIdAsync e CreaAsync — un vero viaggio di rete durante il quale inCaricamento è ancora
-    // falso. Senza questo controllo, un cambio di spazio in quella finestra passerebbe la guardia e
-    // partirebbe qui una seconda Carica() in corsa con quella che Segna() sta per lanciare.
-    // Rinunciare non perde l'evento: Carica() cattura lo spazio attivo dentro il proprio ciclo, a
-    // ogni giro (v. la variabile 'partenza' catturata in cima al ciclo di PaginaRegistro.Carica),
-    // quindi la Carica() che il percorso in corso
-    // lancerà comunque legge già lo spazio nuovo al primo giro — è la stessa logica per cui quel
-    // ciclo esiste, estesa a questa seconda finestra.
+    // Riprova, le due frecce e la rilettura dopo un salvataggio dal pannello passano tutti da RileggiMese,
+    // che alza rileggoMese come ultima istruzione sincrona prima di entrare in Carica(): da lì in poi è
+    // inCaricamento (Shared/PaginaRegistro.cs) a scartare un cambio di spazio, e questa guardia oggi non
+    // aggiunge una finestra in più. Resta per tenere la stessa convenzione di Pages/SpeseTabella.razor e
+    // Pages/Budget.razor, che rimandano a questo commento e alzano il loro flag prima del primo await: chi
+    // aggiunge un percorso che fa un await prima di Carica() deve alzare rileggoMese prima di quell'await.
+    // rileggoMese serve anche al markup (scheletro, pulsanti spenti) e a mettere in coda una rilettura
+    // chiesta mentre un'altra è in volo (rileggiAncora).
     protected override bool ScartaCambioSpazio() => rileggoMese;
 
     protected override void PrimaDiRicaricare() => ultimaSpesaCreataId = null;
@@ -602,23 +433,14 @@ else
         }
     }
 
-    // Riprova() non usa quella ereditata: qui rileggere è uno dei quattro percorsi che alzano
-    // rileggoMese (v. il commento sopra ScartaCambioSpazio) e non caricato, così il modulo per
-    // segnare una spesa e il riepilogo del mese restano a schermo invece di sparire sotto uno
-    // <Scheletro>. L'override è deliberato, non una svista: non va "semplificato" verso quello
-    // ereditato.
+    // Riprova() non usa quella ereditata: qui rileggere passa da RileggiMese, che alza rileggoMese
+    // (v. il commento sopra PrimaDiRicaricare) e non caricato, così il riepilogo del mese resta a
+    // schermo invece di sparire sotto uno <Scheletro>. L'override è deliberato, non una svista: non
+    // va "semplificato" verso quello ereditato.
     protected override async Task Riprova()
     {
         ultimaSpesaCreataId = null;
-        rileggoMese = true;
-        try
-        {
-            await Carica();
-        }
-        finally
-        {
-            rileggoMese = false;
-        }
+        await RileggiMese();
     }
 
     // rileggoMese e non caricato: v. il commento sul campo. CaricaUnGiro azzera comunque riepilogo a
@@ -633,30 +455,14 @@ else
     {
         if (mese == 1) { anno--; mese = 12; } else { mese--; }
         ultimaSpesaCreataId = null;
-        rileggoMese = true;
-        try
-        {
-            await Carica();
-        }
-        finally
-        {
-            rileggoMese = false;
-        }
+        await RileggiMese();
     }
 
     private async Task MeseSuccessivo()
     {
         if (mese == 12) { anno++; mese = 1; } else { mese++; }
         ultimaSpesaCreataId = null;
-        rileggoMese = true;
-        try
-        {
-            await Carica();
-        }
-        finally
-        {
-            rileggoMese = false;
-        }
+        await RileggiMese();
     }
 
     // La frase sotto il totale: il segno lo decide CalcoliSpese.PerMese, che confronta il totale di

@@ -1,0 +1,417 @@
+@using Eton.Models
+@implements IDisposable
+@inject ExpenseRepository Repository
+@inject RecurringExpenseRepository Ricorrenti
+@inject SpaceStateService Spazi
+@inject AuthStateService AuthState
+@inject NavigationManager Navigation
+
+@* Il pannello sta sempre nel DOM, chiuso con la classe e con inert, e non viene montato all'apertura:
+   senza un elemento già presente, l'uscita non avrebbe niente da animare, e il modulo perderebbe
+   quello che la persona ha scritto a ogni chiusura. Il markup dei campi ricalca quello che stava in
+   Pages/Spese.razor, e gli stili sono scritti contro quelle classi. *@
+<div class="velo-pannello @(Stato.Aperto ? "aperto" : null)" @onclick="ChiudiSeLibero"></div>
+<aside class="pannello-spesa @(Stato.Aperto ? "aperto" : null)" role="dialog" aria-modal="true"
+       aria-labelledby="pannello-spesa-titolo" inert="@(!Stato.Aperto)" @onkeydown="Tasto">
+    <div class="maniglia" aria-hidden="true"></div>
+    <div class="pannello-testa">
+        <div>
+            <p class="pannello-etichetta">@(Spazi.Attivo is { } s ? $"In {s.Name}" : "Nuova voce")</p>
+            <h2 id="pannello-spesa-titolo">@(nuovoTipo == TipoMovimento.Entrata ? "Segna un'entrata" : "Segna una spesa")</h2>
+        </div>
+        <button type="button" class="btn compatto" @onclick="ChiudiSeLibero" disabled="@occupato">Chiudi</button>
+    </div>
+    <fieldset class="pannello-corpo" disabled="@occupato">
+        @* aria-pressed vuole la stringa "true"/"false": un bool verrebbe reso come attributo vuoto o assente, e il lettore di schermo non direbbe quale pastiglia è scelta. *@
+        <fieldset class="scelta-categoria">
+            <legend class="etichetta-campo">Tipo</legend>
+            @foreach (var tipo in new[] { TipoMovimento.Spesa, TipoMovimento.Entrata })
+            {
+                <button type="button" class="pastiglia @(tipo == nuovoTipo ? "accesa" : "")"
+                        aria-pressed="@(tipo == nuovoTipo ? "true" : "false")" @onclick="() => ScegliTipo(tipo)">@TipoMovimento.Testo(tipo)</button>
+            }
+        </fieldset>
+        @* Colonna unica a ogni larghezza (campi-ricorrente, app.css): il pannello è stretto anche su schermo largo, e la griglia a due colonne di .campi-spesa non ci sta. *@
+        <div class="campi-spesa campi-ricorrente">
+            <label class="campo">
+                <span class="etichetta-campo">@(forma == FormaSpesa.ARate ? "Totale" : "Importo")</span>
+                @* Niente autofocus: il fuoco lo mette il codice all'apertura (OnAfterRenderAsync), perché il pannello è sempre nel DOM e autofocus scatterebbe una volta sola, al caricamento della pagina. *@
+                <input class="importo-spesa dato" type="text" inputmode="decimal"
+                       placeholder="0,00" @bind="nuovoImporto" @bind:event="oninput" @ref="campoImporto" />
+            </label>
+            @if (Testi.MessaggioImporto(Denaro.Verifica(nuovoImporto, out _)) is string erroreImporto)
+            {
+                <p class="errore-campo">@erroreImporto</p>
+            }
+
+            <label class="campo">
+                <span class="etichetta-campo">Descrizione</span>
+                <input class="descrizione-spesa" type="text" maxlength="@(forma == FormaSpesa.ARate ? CalcoliRicorrenti.DescrizioneMassimaPiano : 200)" placeholder="Per cosa?"
+                       @bind="nuovaDescrizione" @bind:event="oninput" />
+            </label>
+            @if (forma == FormaSpesa.ARate && nuovaDescrizione.Trim().Length > CalcoliRicorrenti.DescrizioneMassimaPiano)
+            {
+                <p class="errore-campo">Per un piano la descrizione sta in @CalcoliRicorrenti.DescrizioneMassimaPiano caratteri: il resto serve a «rata k/N».</p>
+            }
+
+            <fieldset class="scelta-categoria">
+                <legend class="etichetta-campo">Categoria</legend>
+                @foreach (var c in CategorieSpesa.Di(nuovoTipo))
+                {
+                    <button type="button" class="pastiglia @(c == nuovaCategoria ? "accesa" : "")"
+                            aria-pressed="@(c == nuovaCategoria ? "true" : "false")" @onclick="() => nuovaCategoria = c">@c</button>
+                }
+            </fieldset>
+
+            <label class="campo">
+                <span class="etichetta-campo">@(forma == FormaSpesa.ARate ? "Prima rata" : forma == FormaSpesa.Ricorrente ? "Dal" : "Quando")</span>
+                @* min/max sono solo un aiuto del browser: né Blazor né il browser li fanno rispettare
+                   in tutti i percorsi (si può digitare a mano nei segmenti dell'anno). La guardia vera
+                   è DataRagionevole, in @code. *@
+                <input class="data-spesa dato" type="date" min="2000-01-01" max="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")"
+                       @bind="nuovaData" />
+            </label>
+            @if (nuovaData is null)
+            {
+                <p class="errore-campo">Manca la data della spesa.</p>
+            }
+            else if (!DataRagionevole)
+            {
+                <p class="errore-campo">L'anno non è verosimile: dev'essere fra il 2000 e l'anno prossimo.</p>
+            }
+        </div>
+
+        @* open legato a «forma != UnaVolta» e non a uno stato proprio: Blazor riscrive l'attributo solo
+           quando il valore cambia, quindi l'apertura a mano della persona resta finché non sceglie,
+           e il ritorno a «Una volta sola» dopo un salvataggio richiude la riga. *@
+        <details class="si-ripete" open="@(forma != FormaSpesa.UnaVolta)">
+            <summary>Si ripete o è a rate?</summary>
+            <fieldset class="scelta-forma">
+                <legend class="etichetta-campo">Come la segni</legend>
+                <label class="scelta">
+                    <input type="radio" name="forma-spesa" checked="@(forma == FormaSpesa.UnaVolta)" @onchange="() => ScegliForma(FormaSpesa.UnaVolta)" />
+                    <span class="testi"><span class="titolo">Una volta sola</span></span>
+                </label>
+                <label class="scelta">
+                    <input type="radio" name="forma-spesa" checked="@(forma == FormaSpesa.Ricorrente)" @onchange="() => ScegliForma(FormaSpesa.Ricorrente)" />
+                    <span class="testi">
+                        <span class="titolo">Ricorrente</span>
+                        <span class="spiega">Si ripete ogni mese, o con la cadenza che scegli.</span>
+                    </span>
+                </label>
+                @if (nuovoTipo == TipoMovimento.Spesa)
+                {
+                    <label class="scelta">
+                        <input type="radio" name="forma-spesa" checked="@(forma == FormaSpesa.ARate)" @onchange="() => ScegliForma(FormaSpesa.ARate)" />
+                        <span class="testi">
+                            <span class="titolo">A rate</span>
+                            <span class="spiega">La paghi in più volte: una rata al mese.</span>
+                        </span>
+                    </label>
+                }
+            </fieldset>
+            @if (forma == FormaSpesa.Ricorrente)
+            {
+                <label class="campo">
+                    <span class="etichetta-campo">Ogni quanto</span>
+                    <select @bind="ogniMesi">
+                        <option value="1">ogni mese</option>
+                        <option value="2">ogni 2 mesi</option>
+                        <option value="3">ogni 3 mesi</option>
+                        <option value="6">ogni 6 mesi</option>
+                        <option value="12">ogni anno</option>
+                    </select>
+                </label>
+                @if (DataRagionevole)
+                {
+                    <p class="spiega">@CalcoliRicorrenti.Cadenza(ogniMesi, nuovaData!.Value.Day, nuovaData.Value)</p>
+                }
+            }
+            @if (forma == FormaSpesa.ARate)
+            {
+                <label class="campo">
+                    <span class="etichetta-campo">Numero di rate</span>
+                    <select @bind="numeroRate">
+                        @for (var n = 2; n <= 60; n++)
+                        {
+                            <option value="@n">@n</option>
+                        }
+                    </select>
+                </label>
+                @if (Denaro.Prova(nuovoImporto, out var totale))
+                {
+                    @if (!CalcoliRicorrenti.RataValida(totale, numeroRate))
+                    {
+                        <p class="errore-campo">Diviso in @numeroRate rate fa meno di un centesimo a rata.</p>
+                    }
+                    else
+                    {
+                        <p class="spiega">@numeroRate rate da @Denaro.Testo(CalcoliRicorrenti.ImportoRata(totale, numeroRate))&#160;€</p>
+                    }
+                }
+            }
+            @if (forma != FormaSpesa.UnaVolta && nuovaData is { } d && d.Date < DateTime.Today)
+            {
+                <p class="spiega">La data è già passata: i mesi trascorsi si segnano da soli. Controlla che sia quella giusta.</p>
+            }
+        </details>
+    </fieldset>
+    <div class="pannello-piede">
+        @if (errore is not null)
+        {
+            <div class="errore" role="alert">@errore</div>
+        }
+        <button type="button" class="btn primario pieno @(occupato ? "occupato" : null)" aria-busy="@(occupato ? "true" : null)"
+                @onclick="Salva" disabled="@(occupato || !ModuloValido)">
+            <span class="ruota" aria-hidden="true"></span>@(occupato ? "Salvo…" : "Salva")
+        </button>
+    </div>
+</aside>
+<div class="regione-avviso" role="status" aria-live="polite">
+    @if (avviso is not null)
+    {
+        <div class="avviso-scomparsa" @key="avvisoNumero"><b>@avviso.Titolo</b>: @avviso.Dettaglio</div>
+    }
+</div>
+
+@code {
+    /// <summary>Lo stato condiviso con chi apre il pannello: lo crea MainLayout e lo passa alle pagine come CascadingValue.</summary>
+    [Parameter, EditorRequired] public SegnaSpesa Stato { get; set; } = default!;
+
+    private string nuovoImporto = "";
+    private string nuovaDescrizione = "";
+    private string nuovaCategoria = CategorieSpesa.Elenco[0];
+    private string nuovoTipo = TipoMovimento.Spesa;
+    private FormaSpesa forma = FormaSpesa.UnaVolta;
+    private int numeroRate = 3;
+    private int ogniMesi = 1;
+    private bool occupato;
+    private string? errore;
+
+    // La categoria con cui si è arrivati da un budget (/expenses?categoria=X), o null. Serve a ScegliTipo:
+    // tornando a Spesa da Entrata si riprende quella, non la prima dell'elenco.
+    private string? categoriaDaBudget;
+
+    // Il pannello era aperto al render precedente: distingue l'apertura e la chiusura dallo stato fermo.
+    private bool eraAperto;
+
+    // Il fuoco si mette dopo il render e non in SuCambiato: a quel punto il pannello è ancora inerte e
+    // nascosto, e FocusAsync non farebbe nulla.
+    private bool mettiFuocoImporto;
+    private ElementReference campoImporto;
+
+    private EsitoSegna? avviso;
+    private int avvisoNumero;
+
+    // DateTime? e non DateTime: con un tipo non annullabile lo stato "vuoto" non è rappresentabile,
+    // e il binder di Blazor lo contrabbanda dentro un valore legale. Verificato decompilando
+    // Microsoft.AspNetCore.Components 9.0.7: quando la conversione fallisce e il valore grezzo è la
+    // stringa vuota (la "x" che Chrome mostra su un <input type="date">), il codice generato non
+    // lascia il campo invariato — chiama setter(default(T)), cioè 0001-01-01. La colonna spent_on
+    // non ha vincoli di intervallo: quella data entra nel database senza errori, e sparisce da ogni
+    // riepilogo mensile perché l'anno 1 non ne intercetta nessuno. Con DateTime? il vuoto diventa
+    // null, uno stato che si può controllare invece di uno che si insinua.
+    private DateTime? nuovaData = DateTime.Today;
+
+    // Guardia di ragionevolezza, non di validazione del dominio: non impedisce una spesa vera fuori
+    // da questo intervallo (nessuno ne segnerebbe una), impedisce che un anno digitato a mano nei
+    // segmenti dell'<input type="date"> — "0001" si scrive senza passare dalla "x" che svuota il
+    // campo — diventi una spesa silenziosamente invisibile in ogni riepilogo mensile. Il limite è
+    // arbitrario apposta.
+    private bool DataRagionevole => nuovaData is { } d && d.Year >= 2000 && d.Year <= DateTime.Today.Year + 1;
+
+    private bool ModuloValido => Denaro.Prova(nuovoImporto, out var importo) && !string.IsNullOrWhiteSpace(nuovaDescrizione) && DataRagionevole
+        && (forma != FormaSpesa.ARate || CalcoliRicorrenti.RataValida(importo, numeroRate))
+        && (forma != FormaSpesa.ARate || nuovaDescrizione.Trim().Length <= CalcoliRicorrenti.DescrizioneMassimaPiano);
+
+    protected override void OnInitialized()
+    {
+        Stato.Cambiato += SuCambiato;
+        Navigation.LocationChanged += SuNavigazione;
+        // Se il pannello è già aperto quando questo componente nasce, è un'apertura come le altre.
+        AllApertura();
+    }
+
+    // L'evento arriva da fuori dal ciclo di rendering di questo componente (il layout, una pagina):
+    // senza InvokeAsync il lavoro partirebbe sul thread sbagliato.
+    private void SuCambiato() => _ = InvokeAsync(() =>
+    {
+        AllApertura();
+        StateHasChanged();
+    });
+
+    // Solo al passaggio da chiuso ad aperto. Il resto del modulo resta com'era: chiudere per
+    // sbaglio non deve far perdere quello che si è scritto.
+    private void AllApertura()
+    {
+        if (!Stato.Aperto || eraAperto) return;
+
+        errore = null;
+        if (Stato.Categoria is { } c && CategorieSpesa.Conosciuta(c, TipoMovimento.Spesa))
+        {
+            nuovoTipo = TipoMovimento.Spesa;
+            forma = FormaSpesa.UnaVolta;
+            nuovaCategoria = c;
+            categoriaDaBudget = c;
+        }
+        else
+        {
+            categoriaDaBudget = null;
+        }
+        mettiFuocoImporto = true;
+    }
+
+    // Un cambio di pagina — anche il tasto Indietro del browser — chiude il pannello, che altrimenti
+    // resterebbe sopra la pagina nuova.
+    // Chiuso durante il salvataggio, un errore finirebbe in un pannello chiuso e verrebbe azzerato alla
+    // riapertura: resta aperto e si chiude da sé se il salvataggio riesce.
+    private void SuNavigazione(object? mittente, LocationChangedEventArgs e) => _ = InvokeAsync(() =>
+    {
+        if (!occupato) Stato.Chiudi();
+    });
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (mettiFuocoImporto && Stato.Aperto)
+        {
+            mettiFuocoImporto = false;
+            await campoImporto.FocusAsync();
+        }
+
+        if (eraAperto && !Stato.Aperto && Stato.Invocante is { } invocante)
+        {
+            // L'invocante può non esserci più (la pagina è cambiata) o essere nascosto a questa
+            // larghezza: in entrambi i casi il fuoco resta dov'è, e non è un errore da mostrare.
+            try
+            {
+                await invocante.FocusAsync();
+            }
+            catch (JSException)
+            {
+            }
+        }
+
+        eraAperto = Stato.Aperto;
+    }
+
+    private void Tasto(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") ChiudiSeLibero();
+    }
+
+    // Durante il salvataggio il pannello non si chiude: chiuderlo lascerebbe la persona senza sapere come è andata.
+    private void ChiudiSeLibero()
+    {
+        if (!occupato) Stato.Chiudi();
+    }
+
+    private void ScegliForma(FormaSpesa f) => forma = f;
+
+    private void ScegliTipo(string tipo)
+    {
+        if (tipo == nuovoTipo) return;
+        nuovoTipo = tipo;
+        // Un'entrata può ripetersi, ma non si paga a rate.
+        if (tipo == TipoMovimento.Entrata && forma == FormaSpesa.ARate) forma = FormaSpesa.UnaVolta;
+        // Solo al cambio di tipo: tornando a Spesa da un budget si riprende la sua categoria, non la prima dell'elenco.
+        if (tipo == TipoMovimento.Spesa && categoriaDaBudget is not null) nuovaCategoria = categoriaDaBudget;
+        if (!CategorieSpesa.Conosciuta(nuovaCategoria, tipo)) nuovaCategoria = CategorieSpesa.Di(tipo)[0];
+    }
+
+    // Pagante letto con AuthState.GetUserIdAsync() e Guid.TryParse, stesso messaggio se la sessione
+    // non è valida, come SpesaEdit.Crea. occupato è ripristinato in un finally, altrimenti
+    // un'eccezione qui lascerebbe i campi disabilitati per sempre.
+    private async Task Salva()
+    {
+        // Il secondo clic: il pulsante è già disabilitato, ma un secondo evento può arrivare prima del render che lo spegne.
+        // ModuloValido ha già detto che l'importo si legge: Prova qui serve solo a ottenerlo.
+        if (occupato || !ModuloValido || !Denaro.Prova(nuovoImporto, out var importo)) return;
+        occupato = true;
+        errore = null;
+        try
+        {
+            var attivo = await Spazi.AssicuraCaricatoAsync();
+            if (attivo is null)
+            {
+                errore = "Serve uno spazio attivo per segnare una spesa.";
+                return;
+            }
+
+            if (!Guid.TryParse(await AuthState.GetUserIdAsync(), out var pagante))
+            {
+                errore = "La sessione non è più valida: esci e rientra.";
+                return;
+            }
+
+            // DataRagionevole, appena sopra, ha già garantito che nuovaData non è null: CreaAsync
+            // vuole un DateTime non annullabile.
+            // Con «a rate» e con «ricorrente» non nasce una spesa ma una regola, e la prima occorrenza la scrive la rilettura del mese.
+            EsitoSegna esito;
+            switch (forma)
+            {
+                case FormaSpesa.ARate:
+                    await Ricorrenti.CreaAsync(attivo.Id, pagante, CalcoliRicorrenti.DatiPiano(importo, numeroRate, nuovaDescrizione, nuovaCategoria, nuovaData!.Value));
+                    esito = EsitoSegna.Piano(attivo.Id, importo, numeroRate);
+                    break;
+                case FormaSpesa.Ricorrente:
+                    var dal = nuovaData!.Value;
+                    // Il 31 vale «ultimo giorno del mese», come in Pages/RicorrenteEdit.razor: Day va bene così.
+                    var dati = new DatiRegola(importo, nuovaDescrizione, nuovaCategoria, ogniMesi, dal.Day, dal, Kind: nuovoTipo);
+                    await Ricorrenti.CreaAsync(attivo.Id, pagante, dati);
+                    esito = EsitoSegna.Ricorrente(attivo.Id, nuovoTipo, dati);
+                    break;
+                default:
+                    var creata = await Repository.CreaAsync(attivo.Id, pagante, importo, nuovaDescrizione, nuovaCategoria, nuovaData!.Value, nuovoTipo);
+                    esito = EsitoSegna.Singola(attivo.Id, creata);
+                    break;
+            }
+
+            // Importo e descrizione si svuotano, data, categoria e tipo restano: chi segna tre spese al
+            // supermercato le segna nello stesso giorno e spesso nella stessa categoria, e
+            // riazzerarle costringerebbe a rimetterle ogni volta; tranne la data dopo una regola:
+            // era quella della prima occorrenza, non di una spesa, e la spesa successiva è quasi sempre di oggi.
+            nuovoImporto = "";
+            nuovaDescrizione = "";
+            if (forma != FormaSpesa.UnaVolta) nuovaData = DateTime.Today;
+            forma = FormaSpesa.UnaVolta;
+            ogniMesi = 1;
+            MostraAvviso(esito);
+            Stato.Chiudi();
+            Stato.Annuncia(esito);
+        }
+        catch (Exception ex)
+        {
+            // "Segnare" e non "salvare": è il verbo del pulsante che porta qui.
+            //
+            // La promessa "quello che hai scritto è ancora qui" è vera in ogni ramo raggiungibile, e
+            // non è ovvia perché questo è un modulo di CREAZIONE, che dopo un successo si svuota:
+            // nuovoImporto e nuovaDescrizione si azzerano solo DOPO che CreaAsync è tornata, quindi
+            // ogni percorso che finisce in questo catch li lascia intatti. Data e categoria non si
+            // azzerano mai.
+            Diagnostica.ErroreGestito($"[Spese] Spesa non segnata: {ex.Message}");
+            errore = "Non è stato possibile segnare la spesa: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento.";
+        }
+        finally
+        {
+            occupato = false;
+            // Durante il salvataggio il fieldset disabilita il campo che aveva il fuoco, che cade su body:
+            // il resto è inerte e Esc, ascoltato sull'<aside>, non arriverebbe. Dopo un esito riuscito il
+            // pannello è già chiuso e il fuoco spetta all'invocante.
+            if (Stato.Aperto) mettiFuocoImporto = true;
+        }
+    }
+
+    // Un avviso solo, che si rimpiazza: la @key ricrea il nodo a ogni avviso, quindi l'animazione CSS
+    // (che lo fa entrare e uscire da sola) riparte da capo e un avviso nuovo non eredita la fine del vecchio.
+    private void MostraAvviso(EsitoSegna esito)
+    {
+        avviso = esito;
+        avvisoNumero++;
+    }
+
+    public void Dispose()
+    {
+        Stato.Cambiato -= SuCambiato;
+        Navigation.LocationChanged -= SuNavigazione;
+    }
+}
