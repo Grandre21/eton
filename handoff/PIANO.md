@@ -115,7 +115,7 @@ centro di controllo di gestione»
 | **03-grafica-base** (lotto 2) | variabili di `app.css` sulla guida D, testi ≥12px, etichetta unica, navigazione, sfondo neurale 3D | `--bg` | lotto 1 unito, build e test verdi su main | FATTO — unita su main; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 487 passed, 0 skipped (§7 alla sessione con l'utente: otto schermate in `SCOSTAMENTI`; sette scelte da ratificare nel resoconto) |
 | **04-semplificazioni** (lotto 2) | voci 1, 2a-b, 6, 8, 10 di `semplificazione.md` nelle pagine | `--bg` | come la 03, insieme a lei a file disgiunti | FATTO — unita su main; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 487 passed, 0 skipped (voce 6 non applicabile; §7 alla sessione con l'utente) |
 | **05-pannello-spesa** (lotto 3) | pannello d'inserimento con attesa visibile, «Salva» fisso, «+ Segna spesa» (voci 4, 5) | `--bg` | lotto 2 unito | FATTO — unita su main 2026-12-07 01:35; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 496 passed, 0 skipped — 6.4s — root: G:/Sviluppo/Eton (con la 06; §7 alla sessione con l'utente; sette scelte da ratificare nel resoconto) |
-| **07-limiti-campi** (lotto 4) | resto di S4: tetti di dimensione sulle colonne scrivibili senza tetto, numero massimo di spazi per persona, script per DBeaver | `--bg` | lotto 3 unito | IN CORSO — lanciata 2026-12-07 |
+| **07-limiti-campi** (lotto 4) | resto di S4: tetti di dimensione sulle colonne scrivibili senza tetto, numero massimo di spazi per persona, script per DBeaver | `--bg` | lotto 3 unito | FATTO — unita su main 2026-12-07 01:52; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 508 passed, 0 skipped — 4.8s — root: G:/Sviluppo/Eton (database non toccato: migrazione, sezione 20 di `verifica-rls.sql` e `docs/sql/2026-12-07_limiti-campi_in_produzione-supabase.sql` da lanciare dall'utente; quattro scelte da ratificare nel resoconto) |
 | **06-invito-e-cancellazioni** (lotto 3) | «Invita una persona» con condivisione, azioni distruttive staccate, testo del codice in Benvenuto, query FK nello script (voci 3, 7) | `--bg` | lotto 2 unito, insieme alla 05 | FATTO — unita su main 2026-12-07 01:21; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 490 passed, 0 skipped — 5.4s — root: G:/Sviluppo/Eton |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
@@ -131,7 +131,11 @@ dice se la lista di oggi cambia quell'ordine.
 ## PROSSIMA AZIONE
 
 controllo contesto 2026-12-07 01:23: nulla
-2026-12-07 01:40 lotto 3 unito: build verde e test 496/496 su main. Lotto 4 lanciato (07-limiti-campi): S4 è
+2026-12-07 01:53 lotto 4 unito: build verde e test 508/508 su main. Il codice che si chiude senza l'utente è finito;
+nessun lotto nuovo. Al rientro (03:00): togliere `handoff/NOTTE`, resoconto, scheda unica delle ratifiche (notte del 6
+e del 7, resoconti 01-07), poi passi dell'utente: script SQL in locale e in produzione, §7 nel browser, email e
+titolare, backup, trasloco, push.
+(storico) 2026-12-07 01:40 lotto 3 unito: build verde e test 496/496 su main. Lotto 4 lanciato (07-limiti-campi): S4 è
 «prima del rilascio» (`handoff/analisi-2026-12-06/prestazioni-costi-sicurezza.md:66`) e non chiede l'utente se non per
 lanciare lo script; il trasloco resta all'utente (account esterni), se ne prepara la guida al rientro.
 (storico) 2026-12-07 01:23 06 unita su main: build e test verdi (490). Si aspetta la 05.
@@ -175,6 +179,12 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
   `wwwroot/js/note-editor.js` (perimetro allargato); voce 6 non applicabile (in Home non c'è riga budget, in Spese
   nessun «Filtro attivo»); confronto col mese in Home con `Pages/Home.razor.css` nuovo e nota vera «confronto col
   totale di <mese>» (la guida diceva «allo stesso giorno»: cambiare il calcolo è tua scelta).
+- ASPETTA L'UTENTE (dall'unità 07): sul Supabase locale `supabase db reset` e la sezione 20 di `verifica-rls.sql`
+  (conferma anche il testo reale dell'errore di un vincolo); poi in DBeaver
+  `docs/sql/2026-12-07_limiti-campi_in_produzione-supabase.sql`, dopo quello dell'unità 01.
+- Parcheggiato: in `supabase/migrations/20261207010000_limiti_campi.sql` manca il commento «la funzione del vincolo
+  non si modifica mai: se cambia, funzione e vincolo nuovi» (risposta del capo arrivata dopo l'implementer). Una riga,
+  prima che la migrazione vada in produzione.
 - 2026-12-07 risposta del capo all'unità 07 (da ratificare): tetto sugli elementi di `collections.fields` con un CHECK
   che chiama una funzione `sql immutable` che legge solo il suo argomento e non si modifica più; il client riconosce il
   rifiuto dal nome del vincolo, con un messaggio generico di ripiego (doc-checker: la doc non mostra il corpo

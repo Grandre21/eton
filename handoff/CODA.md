@@ -16,3 +16,5 @@ In coda (lotto 3, dopo l'unione del lotto 2 e build e test verdi su main):
 Lotto 3 fatto e unito (05, 06), test 496 su main.
 Avviata (lotto 4):
 7. 07-limiti-campi — `handoff/07-limiti-campi/mandato.md`
+
+Lotto 4 fatto e unito (07), test 508 su main. Nessun lotto in coda.
