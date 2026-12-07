@@ -175,6 +175,10 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
   `wwwroot/js/note-editor.js` (perimetro allargato); voce 6 non applicabile (in Home non c'è riga budget, in Spese
   nessun «Filtro attivo»); confronto col mese in Home con `Pages/Home.razor.css` nuovo e nota vera «confronto col
   totale di <mese>» (la guida diceva «allo stesso giorno»: cambiare il calcolo è tua scelta).
+- 2026-12-07 risposta del capo all'unità 07 (da ratificare): tetto sugli elementi di `collections.fields` con un CHECK
+  che chiama una funzione `sql immutable` che legge solo il suo argomento e non si modifica più; il client riconosce il
+  rifiuto dal nome del vincolo, con un messaggio generico di ripiego (doc-checker: la doc non mostra il corpo
+  dell'errore per un CHECK, `docs.postgrest.org/en/v12/references/errors.html`).
 - 2026-12-07 risposta del capo all'unità 06: perimetro allargato a `Shared/ConfermaAzione.razor.css` (zona di
   eliminazione con parametri facoltativi; senza parametri il componente resta com'è) e `Pages/Spaces.razor.css`.
 - Parcheggiato dall'unità 01: query su `pg_constraint` (FK verso `auth.users`) nello script di verifica; difetto
