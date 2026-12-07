@@ -114,7 +114,8 @@ centro di controllo di gestione»
 | **02-informativa-account** (lotto 1) | pagina informativa, link «Segnala un problema», «Elimina l'account» nel Profilo | `--bg` in `.unita/02-informativa-account` | contratto `delete_my_account()` dalla 01 | FATTO — unita su main; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 462 passed, 0 skipped (§7 alla sessione con l'utente: sei punti in `SCOSTAMENTI` del resoconto; segnaposto email e titolare da ratificare) |
 | **03-grafica-base** (lotto 2) | variabili di `app.css` sulla guida D, testi ≥12px, etichetta unica, navigazione, sfondo neurale 3D | `--bg` | lotto 1 unito, build e test verdi su main | FATTO — unita su main; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 487 passed, 0 skipped (§7 alla sessione con l'utente: otto schermate in `SCOSTAMENTI`; sette scelte da ratificare nel resoconto) |
 | **04-semplificazioni** (lotto 2) | voci 1, 2a-b, 6, 8, 10 di `semplificazione.md` nelle pagine | `--bg` | come la 03, insieme a lei a file disgiunti | FATTO — unita su main; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 487 passed, 0 skipped (voce 6 non applicabile; §7 alla sessione con l'utente) |
-| **05-pannello-spesa** (lotto 3) | pannello d'inserimento con attesa visibile, «Salva» fisso, «+ Segna spesa» (voci 4, 5) | `--bg` | lotto 2 unito | IN CORSO — lanciata 2026-12-07 |
+| **05-pannello-spesa** (lotto 3) | pannello d'inserimento con attesa visibile, «Salva» fisso, «+ Segna spesa» (voci 4, 5) | `--bg` | lotto 2 unito | FATTO — unita su main 2026-12-07 01:35; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 496 passed, 0 skipped — 6.4s — root: G:/Sviluppo/Eton (con la 06; §7 alla sessione con l'utente; sette scelte da ratificare nel resoconto) |
+| **07-limiti-campi** (lotto 4) | resto di S4: tetti di dimensione sulle colonne scrivibili senza tetto, numero massimo di spazi per persona, script per DBeaver | `--bg` | lotto 3 unito | IN CORSO — lanciata 2026-12-07 |
 | **06-invito-e-cancellazioni** (lotto 3) | «Invita una persona» con condivisione, azioni distruttive staccate, testo del codice in Benvenuto, query FK nello script (voci 3, 7) | `--bg` | lotto 2 unito, insieme alla 05 | FATTO — unita su main 2026-12-07 01:21; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 490 passed, 0 skipped — 5.4s — root: G:/Sviluppo/Eton |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
@@ -130,7 +131,10 @@ dice se la lista di oggi cambia quell'ordine.
 ## PROSSIMA AZIONE
 
 controllo contesto 2026-12-07 01:23: nulla
-2026-12-07 01:23 06 unita su main: build e test verdi (490). Si aspetta la 05.
+2026-12-07 01:40 lotto 3 unito: build verde e test 496/496 su main. Lotto 4 lanciato (07-limiti-campi): S4 è
+«prima del rilascio» (`handoff/analisi-2026-12-06/prestazioni-costi-sicurezza.md:66`) e non chiede l'utente se non per
+lanciare lo script; il trasloco resta all'utente (account esterni), se ne prepara la guida al rientro.
+(storico) 2026-12-07 01:23 06 unita su main: build e test verdi (490). Si aspetta la 05.
 2026-12-07 01:05 lotto 2 unito: build verde e test 487/487 su main. Lotto 3 lanciato (05, 06).
 (storico) 2026-12-07 lotto 1 unito: build verde e test 486/486 su main.
 2026-12-07 00:25 lotto 1 lanciato (base 32c29fa). Prossimo: mandati del lotto 2 (03-grafica-base, 04-semplificazioni)

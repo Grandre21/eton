@@ -12,3 +12,7 @@ Avviate (lotto 2, insieme, a file disgiunti):
 In coda (lotto 3, dopo l'unione del lotto 2 e build e test verdi su main):
 5. 05-pannello-spesa — `handoff/05-pannello-spesa/mandato.md`
 6. 06-invito-e-cancellazioni — `handoff/06-invito-e-cancellazioni/mandato.md`
+
+Lotto 3 fatto e unito (05, 06), test 496 su main.
+Avviata (lotto 4):
+7. 07-limiti-campi — `handoff/07-limiti-campi/mandato.md`
