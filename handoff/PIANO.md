@@ -45,6 +45,9 @@ centro di controllo di gestione»
 
 ## DECISIONI
 
+- 2026-12-07 utente (chat): «saltiamo questi test ora, mi va bene cosi, sembra funzionare tutto, poi se trovo bug me
+  li segno io» — §7 delle unità 01-08 chiuso dall'utente dopo le prove di aggiornamento e pannello spesa sull'app
+  pubblicata; nota: «lo sfondo si vede veramente poco».
 - 2026-12-07 utente (chat, popup «Ratifiche»): «Ratifico tutte» — ratificate le scelte della notte del 6 e del 7 e
   i DA RATIFICARE dei resoconti 01-07, come raccomandati.
 - 2026-12-07 utente (chat, popup «Foto profilo», dopo il parere di tech-advisor): «Sì, solo foto Google» — S5:
