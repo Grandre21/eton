@@ -115,7 +115,7 @@ centro di controllo di gestione»
 | **03-grafica-base** (lotto 2) | variabili di `app.css` sulla guida D, testi ≥12px, etichetta unica, navigazione, sfondo neurale 3D | `--bg` | lotto 1 unito, build e test verdi su main | FATTO — unita su main; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 487 passed, 0 skipped (§7 alla sessione con l'utente: otto schermate in `SCOSTAMENTI`; sette scelte da ratificare nel resoconto) |
 | **04-semplificazioni** (lotto 2) | voci 1, 2a-b, 6, 8, 10 di `semplificazione.md` nelle pagine | `--bg` | come la 03, insieme a lei a file disgiunti | FATTO — unita su main; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 487 passed, 0 skipped (voce 6 non applicabile; §7 alla sessione con l'utente) |
 | **05-pannello-spesa** (lotto 3) | pannello d'inserimento con attesa visibile, «Salva» fisso, «+ Segna spesa» (voci 4, 5) | `--bg` | lotto 2 unito | IN CORSO — lanciata 2026-12-07 |
-| **06-invito-e-cancellazioni** (lotto 3) | «Invita una persona» con condivisione, azioni distruttive staccate, testo del codice in Benvenuto, query FK nello script (voci 3, 7) | `--bg` | lotto 2 unito, insieme alla 05 | IN CORSO — lanciata 2026-12-07 |
+| **06-invito-e-cancellazioni** (lotto 3) | «Invita una persona» con condivisione, azioni distruttive staccate, testo del codice in Benvenuto, query FK nello script (voci 3, 7) | `--bg` | lotto 2 unito, insieme alla 05 | FATTO — unita su main 2026-12-07 01:21; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 490 passed, 0 skipped — 5.4s — root: G:/Sviluppo/Eton |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
 
@@ -129,7 +129,8 @@ dice se la lista di oggi cambia quell'ordine.
 
 ## PROSSIMA AZIONE
 
-controllo contesto 2026-12-06 23:40: delegato prove d'uso a live-testing e giudizio a tech-advisor; resoconti tenuti brevi in `prova-utenti/esito-*.md`
+controllo contesto 2026-12-07 01:23: nulla
+2026-12-07 01:23 06 unita su main: build e test verdi (490). Si aspetta la 05.
 2026-12-07 01:05 lotto 2 unito: build verde e test 487/487 su main. Lotto 3 lanciato (05, 06).
 (storico) 2026-12-07 lotto 1 unito: build verde e test 486/486 su main.
 2026-12-07 00:25 lotto 1 lanciato (base 32c29fa). Prossimo: mandati del lotto 2 (03-grafica-base, 04-semplificazioni)
@@ -170,6 +171,8 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
   `wwwroot/js/note-editor.js` (perimetro allargato); voce 6 non applicabile (in Home non c'è riga budget, in Spese
   nessun «Filtro attivo»); confronto col mese in Home con `Pages/Home.razor.css` nuovo e nota vera «confronto col
   totale di <mese>» (la guida diceva «allo stesso giorno»: cambiare il calcolo è tua scelta).
+- 2026-12-07 risposta del capo all'unità 06: perimetro allargato a `Shared/ConfermaAzione.razor.css` (zona di
+  eliminazione con parametri facoltativi; senza parametri il componente resta com'è) e `Pages/Spaces.razor.css`.
 - Parcheggiato dall'unità 01: query su `pg_constraint` (FK verso `auth.users`) nello script di verifica; difetto
   preesistente «codice di sei caratteri» in `Pages/Benvenuto.razor` (sono 8): al lotto 3.
 - (chiuso 2026-12-07) spec di prodotto riga «Pronti a invitare» e memoria del piano allineate dopo la voce A; analisi
