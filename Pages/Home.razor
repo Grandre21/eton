@@ -56,6 +56,13 @@
    garantiva non nullo, Spazi.Attivo può ancora essere null, e TitoloSchermata è il ripiego che
    evita il NullReferenceException. *@
 <TestataPagina Titolo="@TitoloSchermata">
+    <Azione>
+        @* Da 900px il pannello si apre da qui; sotto, dal tasto fisso del layout (v. Layout/MainLayout.razor). *@
+        @if (Spazi.Attivo is not null)
+        {
+            <button type="button" class="btn primario compatto segna-largo" @ref="pulsanteSegna" @onclick="() => Pannello.Apri(pulsanteSegna)"><span aria-hidden="true">+</span> Segna spesa</button>
+        }
+    </Azione>
     <Aiuto>
         <p>Ogni cosa in Eton sta dentro uno spazio: note, collezioni e spese appartengono a quello attivo, e cambiandolo cambia tutto quello che vedi.</p>
         <p>Lo spazio personale lo vedi solo tu. Gli altri si condividono con un codice invito, e chi entra vede tutto quello che contengono.</p>
@@ -285,6 +292,9 @@ else
     private string? errore;
     private int generazione;
 
+    // Contatore della sola lettura del totale del mese: v. il commento su SuSegnata.
+    private int generazioneStriscia;
+
     // Vero quando i dettagli non si sono potuti leggere. Serve al markup per non affermare cose
     // che non sa: azzerare membri/note prima di leggere evita di mostrare quelli dello spazio
     // precedente, ma "0 membri" e "Ancora nessuna nota" sono affermazioni precise su uno spazio di
@@ -307,9 +317,15 @@ else
     // Pages/SpaceDetail.razor.
     private string TitoloSchermata => Spazi.Attivo?.Name ?? "Spazio";
 
+    // Il pannello «Segna una spesa» è uno solo e sta nel layout (Shared/PannelloSpesa.razor): qui si
+    // apre e si ascolta l'esito.
+    [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
+    private ElementReference pulsanteSegna;
+
     protected override async Task OnInitializedAsync()
     {
         Spazi.Cambiato += SpazioCambiato;
+        Pannello.Segnata += SuSegnata;
         await Carica();
     }
 
@@ -434,16 +450,12 @@ else
             // errore da mostrare — ma va detto in console, altrimenti resta invisibile.
             try
             {
-                var oggi = DateTime.Today;
-                var primoDelMese = new DateTime(oggi.Year, oggi.Month, 1);
-                var ultimoDelMese = primoDelMese.AddMonths(1).AddDays(-1);
+                var miaStriscia = ++generazioneStriscia;
+                var riepilogo = await LeggiRiepilogo(spazio.Id);
+                // Il return passa dal finally qui sotto, che alza 'caricato' se questa lettura è ancora la corrente.
+                if (mia != generazione || miaStriscia != generazioneStriscia) return;
 
-                // Percorso unico di lettura (v. ExpenseRepository.ElencaConPrevisteAsync), le previste scadute contano nel totale.
-                // Si leggono due mesi, da quello prima: PerMese ne ricava il confronto col mese scorso.
-                var speseDelMese = (await ExpenseRepository.ElencaConPrevisteAsync(spazio.Id, primoDelMese.AddMonths(-1), ultimoDelMese)).Righe;
-                if (mia != generazione) return;
-
-                riepilogoSpese = CalcoliSpese.PerMese(speseDelMese, oggi.Year, oggi.Month);
+                riepilogoSpese = riepilogo;
             }
             catch (Exception ex)
             {
@@ -461,6 +473,46 @@ else
             if (mia == generazione) caricato = true;
         }
     }
+
+    // Le spese del mese in corso con quello prima, per la striscia. Estratta perché la leggono due
+    // percorsi: la lettura completa dei dettagli e la rilettura dopo che il pannello ha segnato una spesa.
+    private async Task<RiepilogoMese> LeggiRiepilogo(Guid spazioId)
+    {
+        var oggi = DateTime.Today;
+        var primoDelMese = new DateTime(oggi.Year, oggi.Month, 1);
+        var ultimoDelMese = primoDelMese.AddMonths(1).AddDays(-1);
+
+        // Percorso unico di lettura (v. ExpenseRepository.ElencaConPrevisteAsync), le previste scadute contano nel totale.
+        // Si leggono due mesi, da quello prima: PerMese ne ricava il confronto col mese scorso.
+        var speseDelMese = (await ExpenseRepository.ElencaConPrevisteAsync(spazioId, primoDelMese.AddMonths(-1), ultimoDelMese)).Righe;
+        return CalcoliSpese.PerMese(speseDelMese, oggi.Year, oggi.Month);
+    }
+
+    // Il pannello ha segnato qualcosa: si rilegge solo la striscia, non note e collezioni. Non
+    // incrementa 'generazione': annullerebbe un CaricaDettagli in volo, il cui finally alza
+    // 'caricato' solo se mia == generazione, e la Home resterebbe su «Caricamento…». Per la striscia
+    // c'è un contatore suo: vince la lettura del totale partita per ultima, qualunque sia il percorso
+    // (questo o CaricaDettagli), perché ha letto dopo che la spesa esisteva.
+    private void SuSegnata(EsitoSegna esito) => _ = InvokeAsync(async () =>
+    {
+        var spazio = Spazi.Attivo;
+        if (spazio is null || spazio.Id != spazioMostrato || esito.SpazioId != spazio.Id) return;
+
+        var mia = generazione;
+        var miaStriscia = ++generazioneStriscia;
+        try
+        {
+            var riepilogo = await LeggiRiepilogo(spazio.Id);
+            if (mia != generazione || miaStriscia != generazioneStriscia) return;
+
+            riepilogoSpese = riepilogo;
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Home] Totale del mese non riletto: {ex.Message}");
+        }
+        StateHasChanged();
+    });
 
     private static string NomeMesePrima() => CalcoliSpese.NomeMese(DateTime.Today.AddMonths(-1).Month);
 
@@ -509,5 +561,9 @@ else
         });
     }
 
-    public void Dispose() => Spazi.Cambiato -= SpazioCambiato;
+    public void Dispose()
+    {
+        Spazi.Cambiato -= SpazioCambiato;
+        Pannello.Segnata -= SuSegnata;
+    }
 }
