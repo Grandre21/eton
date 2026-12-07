@@ -197,6 +197,7 @@ else
     private int anno = DateTime.Now.Year;
     private int mese = DateTime.Now.Month;
     private RiepilogoMese riepilogo = new(0, [], 0, null);
+    private bool confrontoAlGiorno;
     private IReadOnlyList<Expense> speseDelMese = [];
     // Gli Id delle righe previste: ricorrenti scadute non ancora scritte, contate nel totale, senza collegamento.
     private IReadOnlySet<Guid> previste = new HashSet<Guid>();
@@ -370,6 +371,7 @@ else
         daSpendere = null;
         if (attivo.Id != spazioDelPiano) avvisoPiano = null;
         riepilogo = new RiepilogoMese(0, [], 0, null);
+        confrontoAlGiorno = false;
         speseDelMese = [];
         previste = new HashSet<Guid>();
         membri = [];
@@ -389,9 +391,14 @@ else
             // query risparmia un viaggio di rete (v. ExpenseRepository.ElencaConPrevisteAsync).
             // Le previste scadute entrano nel totale, le in arrivo (periodo.InArrivo) qui non
             // servono perché il registro non va oltre il mese corrente.
+            // Un mese passato è chiuso e si confronta col totale del mese prima; quello in corso
+            // si confronta con il mese prima fino allo stesso giorno.
             var periodo = await Repository.ElencaConPrevisteAsync(attivo.Id, da, a);
             var spese = periodo.Righe;
-            riepilogo = CalcoliSpese.PerMese(spese, anno, mese);
+            var oggi = DateTime.Now;
+            int? finoAlGiorno = anno == oggi.Year && mese == oggi.Month ? oggi.Day : null;
+            riepilogo = CalcoliSpese.PerMese(spese, anno, mese, finoAlGiorno);
+            confrontoAlGiorno = finoAlGiorno is not null;
             speseDelMese = spese.Where(s => s.SpentOn.Year == anno && s.SpentOn.Month == mese).ToList();
             previste = periodo.Previste;
         }
@@ -472,17 +479,21 @@ else
     // la stessa distinzione che qui sopra fa datiNonLetti fra "non c'è niente" e "non ho potuto
     // leggere niente" — ereditato da PaginaRegistro, non più un campo di questa pagina — e vanno
     // detti diversi.
+    // Nel mese in corso il confronto è con il mese scorso fino allo stesso giorno (v. Leggi), e il
+    // testo lo dice; per un mese passato resta il confronto col totale. Usa lo stesso stato del
+    // calcolo (confrontoAlGiorno), non rilegge l'orologio.
     private string TestoConfronto()
     {
         if (riepilogo.VariazionePercentuale is not { } variazione)
-            return "Nessuna spesa il mese scorso.";
+            return confrontoAlGiorno ? "Nessuna spesa il mese scorso fino a questo giorno." : "Nessuna spesa il mese scorso.";
 
         if (variazione == 0)
-            return "Come il mese scorso.";
+            return confrontoAlGiorno ? "Come il mese scorso allo stesso giorno." : "Come il mese scorso.";
 
+        var quando = confrontoAlGiorno ? " allo stesso giorno" : "";
         return variazione > 0
-            ? $"Il {variazione}% in più del mese scorso."
-            : $"Il {Math.Abs(variazione)}% in meno del mese scorso.";
+            ? $"Il {variazione}% in più del mese scorso{quando}."
+            : $"Il {Math.Abs(variazione)}% in meno del mese scorso{quando}.";
     }
 
     // Separato dalla data perché nel markup quella va in un <span class="dato"> a sé, per renderla

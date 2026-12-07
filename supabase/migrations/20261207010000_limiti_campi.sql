@@ -66,6 +66,7 @@ alter table public.collection_items add constraint collection_items_data_dimensi
 -- ATTENZIONE: non revocare EXECUTE di questa funzione ad authenticated né a public. Il CHECK si
 -- valuta coi privilegi di chi scrive: senza EXECUTE ogni insert e update di collections fallirebbe.
 -- La funzione va creata prima del vincolo che la usa.
+-- Questa funzione non si modifica mai; se cambia, funzione e vincolo nuovi con un nome nuovo.
 create or replace function public.campi_entro_dimensione(p_fields jsonb)
 returns boolean language sql immutable
 set search_path = pg_catalog as $$

@@ -280,11 +280,25 @@ set local request.jwt.claims = :'claims_alice';
 update profiles set avatar_url = 'http://esempio.it/a.png' where id = '11111111-1111-1111-1111-111111111111';
 commit;
 
-\echo '--- Alice mette un avatar https (atteso: UPDATE 1) ---'
+\echo '--- Alice mette un avatar https di un altro sito (atteso: ERRORE check) ---'
 begin;
 set local role authenticated;
 set local request.jwt.claims = :'claims_alice';
 update profiles set avatar_url = 'https://esempio.it/a.png' where id = '11111111-1111-1111-1111-111111111111';
+commit;
+
+\echo '--- Alice mette un avatar https di un sito che finge Google (atteso: ERRORE check) ---'
+begin;
+set local role authenticated;
+set local request.jwt.claims = :'claims_alice';
+update profiles set avatar_url = 'https://lh3.googleusercontent.com.esempio.it/a.png' where id = '11111111-1111-1111-1111-111111111111';
+commit;
+
+\echo '--- Alice mette una foto Google (atteso: UPDATE 1) ---'
+begin;
+set local role authenticated;
+set local request.jwt.claims = :'claims_alice';
+update profiles set avatar_url = 'https://lh3.googleusercontent.com/a/foto=s96-c' where id = '11111111-1111-1111-1111-111111111111';
 commit;
 
 \echo '--- Alice mette un nome di 201 caratteri (atteso: ERRORE check) ---'
@@ -293,6 +307,11 @@ set local role authenticated;
 set local request.jwt.claims = :'claims_alice';
 update profiles set display_name = repeat('a', 201) where id = '11111111-1111-1111-1111-111111111111';
 commit;
+
+\echo '--- Un utente nuovo con una foto non Google: la registrazione passa e la foto resta vuota (atteso: t t) ---'
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+values ('44444444-4444-4444-4444-444444444444','00000000-0000-0000-0000-000000000000','authenticated','authenticated','dario@esempio.it','{"full_name":"Dario","avatar_url":"https://esempio.it/d.png"}'::jsonb, now(), now());
+select count(*) = 1 as profilo_creato, bool_and(avatar_url is null) as foto_vuota from profiles where id = '44444444-4444-4444-4444-444444444444';
 
 \echo '=== 18. delete_my_account ==='
 insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)

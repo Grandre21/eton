@@ -173,6 +173,71 @@ public class CalcoliSpeseTests
         Assert.Equal(0, riepilogo.VariazionePercentuale);
     }
 
+    [Fact]
+    public void Il_confronto_fino_al_giorno_conta_il_mese_prima_solo_fino_a_quel_giorno()
+    {
+        var spese = new[]
+        {
+            Spesa(100m, "Casa", 2026, 8, 10),
+            Spesa(50m, "Casa", 2026, 7, 5),
+            Spesa(50m, "Casa", 2026, 7, 10),
+            Spesa(400m, "Casa", 2026, 7, 11),
+        };
+
+        var riepilogo = CalcoliSpese.PerMese(spese, 2026, 8, 10);
+
+        Assert.Equal(100m, riepilogo.TotalePrecedente);
+        Assert.Equal(0, riepilogo.VariazionePercentuale);
+        Assert.Equal(100m, riepilogo.Totale);
+    }
+
+    [Fact]
+    public void Il_31_su_un_mese_piu_corto_vale_come_ultimo_giorno()
+    {
+        var spese = new[]
+        {
+            Spesa(100m, "Casa", 2026, 3, 31),
+            Spesa(50m, "Casa", 2026, 2, 1),
+            Spesa(50m, "Casa", 2026, 2, 28),
+        };
+
+        var riepilogo = CalcoliSpese.PerMese(spese, 2026, 3, 31);
+
+        Assert.Equal(100m, riepilogo.TotalePrecedente);
+    }
+
+    [Fact]
+    public void Il_confronto_fino_al_giorno_di_gennaio_guarda_dicembre_dell_anno_prima()
+    {
+        var spese = new[]
+        {
+            Spesa(100m, "Casa", 2026, 1, 15),
+            Spesa(80m, "Casa", 2025, 12, 15),
+            Spesa(500m, "Casa", 2025, 12, 16),
+        };
+
+        var riepilogo = CalcoliSpese.PerMese(spese, 2026, 1, 15);
+
+        Assert.Equal(80m, riepilogo.TotalePrecedente);
+        Assert.Equal(25, riepilogo.VariazionePercentuale);
+    }
+
+    [Fact]
+    public void Senza_giorno_il_confronto_resta_sul_totale_del_mese_prima()
+    {
+        var spese = new[]
+        {
+            Spesa(100m, "Casa", 2026, 8, 10),
+            Spesa(50m, "Casa", 2026, 7, 5),
+            Spesa(50m, "Casa", 2026, 7, 10),
+            Spesa(400m, "Casa", 2026, 7, 11),
+        };
+
+        var riepilogo = CalcoliSpese.PerMese(spese, 2026, 8);
+
+        Assert.Equal(500m, riepilogo.TotalePrecedente);
+    }
+
     // ---------- NomeMese ----------
 
     [Fact]

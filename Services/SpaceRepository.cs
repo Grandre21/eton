@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Eton.Models;
 using Supabase.Postgrest;
 
@@ -162,21 +163,19 @@ public class SpaceRepository
         return rimaste.Models.Count == 0;
     }
 
+    private static readonly Regex FotoGoogle = new(@"^https://lh[0-9]+\.googleusercontent\.com/");
+
     /// <summary>
     /// Lo stesso vincolo di <c>profiles_avatar_url_forma</c> nel database, ripetuto qui perché il
     /// dato arriva da un altro utente e il database di produzione può non avere ancora la
-    /// migrazione: scarta ciò che non è https (http, javascript:, data:, relativi) e gli indirizzi
-    /// oltre 2000 caratteri. NON limita il server: un membro può ancora indicare un'immagine https
-    /// su un server suo, e a contattarlo è il browser di chi apre lo spazio (S5 di
-    /// docs/superpowers/specs/2026-11-12-analisi-sicurezza.md, ancora aperto).
+    /// migrazione: ammette solo le foto degli account Google (<c>https://lhN.googleusercontent.com/</c>)
+    /// e scarta tutto il resto, come gli indirizzi oltre 2000 caratteri. Il server da contattare è
+    /// quindi sempre quello di Google, e a nessun membro resta la scelta. <c>[0-9]</c> e non
+    /// <c>\d</c> (in .NET <c>\d</c> accetta anche cifre Unicode, in Postgres no), e nessun
+    /// IgnoreCase (in Postgres <c>~</c> distingue le maiuscole).
     /// </summary>
     internal static string? AvatarAmmesso(string? url)
-        => url is not null
-           && url.Length <= 2000
-           && Uri.TryCreate(url, UriKind.Absolute, out var u)
-           && u.Scheme == Uri.UriSchemeHttps
-            ? url
-            : null;
+        => url is not null && url.Length <= 2000 && FotoGoogle.IsMatch(url) ? url : null;
 
     /// <summary>
     /// Estrae l'uuid restituito da una funzione RPC. Il <c>Trim('"')</c> è ridondante — la

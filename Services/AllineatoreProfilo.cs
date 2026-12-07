@@ -52,7 +52,10 @@ public class AllineatoreProfilo
             if (utente is null || !Guid.TryParse(utente.Id, out var id)) return;
 
             var nome = IdentitaGoogle.NomeDa(utente);
-            var foto = IdentitaGoogle.FotoDa(utente);
+            // Una foto fuori regola il database la rifiuterebbe, e siccome nome e foto partono nella
+            // stessa Update il rifiuto lascerebbe fermo anche il nome a ogni avvio: la si scarta qui
+            // e si scrive null.
+            var foto = SpaceRepository.AvatarAmmesso(IdentitaGoogle.FotoDa(utente));
 
             // Guardia per la sessione rotta, non per i metadati vuoti: con metadati vuoti NomeDa
             // ripiega comunque sull'email, quindi nome non è mai vuoto in quel caso e la scrittura

@@ -62,8 +62,10 @@ public static class CalcoliSpese
     /// motivo per far cadere una pagina che sta solo mostrando un'intestazione.</summary>
     public static string NomeMese(int mese) => mese is >= 1 and <= 12 ? NomiMesi[mese - 1] : "";
 
-    /// <summary>Totale, categorie e confronto col mese precedente (da includere nella raccolta): solo spese; le entrate a parte.</summary>
-    public static RiepilogoMese PerMese(IEnumerable<Expense> spese, int anno, int mese)
+    /// <summary>Totale, categorie e confronto col mese precedente (da includere nella raccolta): solo spese; le entrate a parte.
+    /// Con <paramref name="finoAlGiorno"/> il totale del mese precedente conta solo le spese fino a quel giorno
+    /// (un 31 su un mese più corto vale come il suo ultimo giorno); il mese richiesto non si taglia mai.</summary>
+    public static RiepilogoMese PerMese(IEnumerable<Expense> spese, int anno, int mese, int? finoAlGiorno = null)
     {
         var lista = spese as IReadOnlyCollection<Expense> ?? spese.ToList();
 
@@ -74,8 +76,11 @@ public static class CalcoliSpese
 
         var mesePrecedente = mese == 1 ? 12 : mese - 1;
         var annoPrecedente = mese == 1 ? anno - 1 : anno;
+        var taglio = finoAlGiorno is null
+            ? 31
+            : Math.Clamp(finoAlGiorno.Value, 1, DateTime.DaysInMonth(annoPrecedente, mesePrecedente));
         var totalePrecedente = lista
-            .Where(s => s.SpentOn.Year == annoPrecedente && s.SpentOn.Month == mesePrecedente && s.Kind != TipoMovimento.Entrata)
+            .Where(s => s.SpentOn.Year == annoPrecedente && s.SpentOn.Month == mesePrecedente && s.SpentOn.Day <= taglio && s.Kind != TipoMovimento.Entrata)
             .Sum(s => s.Amount);
 
         int? variazione = totalePrecedente == 0

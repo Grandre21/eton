@@ -151,11 +151,11 @@ else
                 <span class="confronto">
                     @if (riepilogoSpese.VariazionePercentuale is not { } variazione)
                     {
-                        <span class="confronto-frase">Il mese scorso non hai segnato spese: niente da confrontare.</span>
+                        <span class="confronto-frase">Il mese scorso, fino a questo giorno, non avevi segnato spese: niente da confrontare.</span>
                     }
                     else if (variazione == 0)
                     {
-                        <span class="confronto-frase">Hai speso come a @mesePrima.</span>
+                        <span class="confronto-frase">Hai speso come a @mesePrima allo stesso giorno.</span>
                     }
                     else
                     {
@@ -164,8 +164,8 @@ else
                             <span class="freccia" aria-hidden="true">↓</span>
                             <strong>@Math.Abs(variazione)%</strong> <span class="sep">·</span> @Denaro.Testo(Math.Abs(d))&#160;€ su @mesePrima
                         </span>
-                        <span class="confronto-frase">Hai speso @Denaro.Testo(Math.Abs(d))&#160;€ @(d < 0 ? "in meno" : "in più") di @mesePrima.</span>
-                        <span class="confronto-nota">confronto col totale di @mesePrima</span>
+                        <span class="confronto-frase">Hai speso @Denaro.Testo(Math.Abs(d))&#160;€ @(d < 0 ? "in meno" : "in più") di @mesePrima allo stesso giorno.</span>
+                        <span class="confronto-nota">Confronto con @mesePrima allo stesso giorno del mese</span>
                     }
                 </span>
             }
@@ -483,9 +483,9 @@ else
         var ultimoDelMese = primoDelMese.AddMonths(1).AddDays(-1);
 
         // Percorso unico di lettura (v. ExpenseRepository.ElencaConPrevisteAsync), le previste scadute contano nel totale.
-        // Si leggono due mesi, da quello prima: PerMese ne ricava il confronto col mese scorso.
+        // Si leggono due mesi, da quello prima: PerMese ne ricava il confronto col mese scorso allo stesso giorno di oggi.
         var speseDelMese = (await ExpenseRepository.ElencaConPrevisteAsync(spazioId, primoDelMese.AddMonths(-1), ultimoDelMese)).Righe;
-        return CalcoliSpese.PerMese(speseDelMese, oggi.Year, oggi.Month);
+        return CalcoliSpese.PerMese(speseDelMese, oggi.Year, oggi.Month, oggi.Day);
     }
 
     // Il pannello ha segnato qualcosa: si rilegge solo la striscia, non note e collezioni. Non
