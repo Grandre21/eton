@@ -45,6 +45,10 @@ centro di controllo di gestione»
 
 ## DECISIONI
 
+- 2026-12-07 utente (chat, popup «Email», dopo il parere di tech-advisor): «Casella nuova + inoltro» — casella gratuita
+  dedicata con inoltro alla principale, unica per [EMAIL] dell'informativa e `Services/Contatti.cs`; nell'app, dopo,
+  «Scarica una copia dei miei dati» e le segnalazioni interne (voce 14 del consenso). Popup «Comune»: «Nessun comune»
+  — l'informativa dice «Andrea Valente, privato». Da aggiungere all'informativa: base giuridica e reclamo al Garante.
 - 2026-12-07 utente (chat): «saltiamo questi test ora, mi va bene cosi, sembra funzionare tutto, poi se trovo bug me
   li segno io» — §7 delle unità 01-08 chiuso dall'utente dopo le prove di aggiornamento e pannello spesa sull'app
   pubblicata; nota: «lo sfondo si vede veramente poco».
@@ -178,7 +182,11 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
 
 - ASPETTA L'UTENTE: il progetto non ha un `CLAUDE.md` alla radice con le righe `ACCOUNT AGENTE:` e `DB SVILUPPO:`
   (`Glob` del 2026-12-07): senza, le prove nel browser con login e le prove sul database le fa la sessione con te.
-- ASPETTA L'UTENTE: l'indirizzo email per le segnalazioni e i dati del titolare per l'informativa (oggi segnaposto).
+- ASPETTA L'UTENTE (rimandato dall'utente al 2026-12-08: «tutta sta parte tienila da parte che la facciamo domani»):
+  creare la casella Gmail dedicata (finestra in incognito, accounts.google.com/signup, nome neutro tipo
+  `eton.privacy`), impostare l'inoltro alla casella principale e provarlo con un messaggio da un terzo indirizzo; poi
+  l'unità che compila l'informativa («Andrea Valente, privato», regione Irlanda UE, copie manuali cancellate entro
+  30 giorni da confermare, base giuridica, reclamo al Garante, data) e `Services/Contatti.cs`.
 - ASPETTA L'UTENTE: backup pianificato — se serve un servizio o uno strumento esterno la scelta è tua.
 - CHIUSO 2026-12-07: copia di sicurezza della produzione fatta dall'utente (`G:\Sviluppo\backup-eton-2026-12-07.backup`,
   224 kB, schemi public e auth, fuori dal repository); i tre script del 2026-12-07 (inviti, tetti, foto) lanciati
