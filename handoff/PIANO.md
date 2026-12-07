@@ -45,27 +45,35 @@ centro di controllo di gestione»
 
 ## DECISIONI
 
+- 2026-12-07 utente (chat, popup «Ratifiche»): «Ratifico tutte» — ratificate le scelte della notte del 6 e del 7 e
+  i DA RATIFICARE dei resoconti 01-07, come raccomandati.
+- 2026-12-07 utente (chat, popup «Foto profilo», dopo il parere di tech-advisor): «Sì, solo foto Google» — S5:
+  `avatar_url` solo `lhN.googleusercontent.com`, migrazione nuova e terzo script; unità 08.
+- 2026-12-07 utente (chat, popup «Confronto», dopo il parere di tech-advisor): «Allo stesso giorno» — Home e Spese
+  confrontano dal 1 allo stesso giorno del mese scorso, come la guida; unità 08.
+- 2026-12-07 utente (chat, popup «Copie vecchie»): «Sì, toglile» — tolte le quattro copie in `G:\Sviluppo\wt-Eton\`
+  (rami già tutti in main, nessuna modifica non salvata); i rami restano.
 - 2026-12-06 utente (chat, popup «Rientro»): «torno intorno alle 3 di notte» — `handoff/NOTTE` scade
   2026-12-07T03:00, `modo: autonomo`.
 - 2026-12-06 utente (chat, a metà turno, dopo l'annuncio che la riga `.unita/` era stata negata dalla guardia
   notturna): «ti do già il mio si» — il sì non sposta la guardia: la riga resta un gesto dell'utente (comando dato in
   chat).
 - 2026-12-06 i primi due capoversi della lista (descrizione del budget, scelta delle spese, ricorrente o per N mesi)
-  sono il goal 2.5, chiuso e pubblicato il 2026-11-20: non si rifanno — **da ratificare**. Raccomandazione:
+  sono il goal 2.5, chiuso e pubblicato il 2026-11-20: non si rifanno — **ratificata 2026-12-07**. Raccomandazione:
   confermare; se manca qualcosa rispetto a ciò che vedi nell'app, dirlo e diventa un'unità.
 - 2026-12-06 «puoi prendere tranquillamente dei riferimenti da concorrenti» si legge come la scelta dei riferimenti
   lasciata al coordinatore e il sì alla rete verso le loro pagine pubbliche soltanto (passo 3 di
-  `/direzione-grafica`): Copilot Money, Lunch Money, Monarch — **da ratificare**. Raccomandazione: confermare.
+  `/direzione-grafica`): Copilot Money, Lunch Money, Monarch — **ratificata 2026-12-07**. Raccomandazione: confermare.
 - 2026-12-06 ambito della direzione grafica: carattere e tema «neural connection» nel gestionale, tenendo i due
   accenti (blu dove si preme, verde dove si constata), che l'utente aveva tenuto il 2026-08-13 scartando il
-  ripensamento della tavolozza; scala dei testi, cifre, spazi, stati e movimento cambiano — **da ratificare**.
+  ripensamento della tavolozza; scala dei testi, cifre, spazi, stati e movimento cambiano — **ratificata 2026-12-07**.
   Raccomandazione: confermare.
 - 2026-12-06 check-up sulle aree `sicurezza` e `qualita`; `grafica` esclusa perché la guida visiva non c'è ancora
-  (non ci sarebbe niente con cui confrontare) — **da ratificare**. Raccomandazione: confermare; la grafica a codice
+  (non ci sarebbe niente con cui confrontare) — **ratificata 2026-12-07**. Raccomandazione: confermare; la grafica a codice
   si fa dopo l'approvazione della guida.
 - 2026-12-06 gli script `check-up.js` e `consenso.js` sono copiati in `handoff/check-up/2026-12-06/` e
   `handoff/consenso-2026-12-06/` perché lo strumento dei flussi di lavoro legge solo file dentro la cartella del
-  progetto — **da ratificare**. Raccomandazione: confermare; si archiviano a lavoro finito.
+  progetto — **ratificata 2026-12-07**. Raccomandazione: confermare; si archiviano a lavoro finito.
 
 - 2026-12-06 utente (chat, al rientro, bottone): «Sì, mostramele» — `handoff/NOTTE` tolto, le quattro direzioni
   aperte nel browser integrato.
@@ -77,7 +85,7 @@ centro di controllo di gestione»
   competenze di 3d, non troppo invasivo».
 - 2026-12-06 un prototipo unico dell'app intera (`handoff/direzione-visiva/prototipo-app.html`) con selettore delle
   varianti A-D e lo sfondo 3D, al posto di quattro prototipi separati; la scelta la dà un giudice (`tech-advisor`)
-  sui resoconti degli agenti-utenti — **da ratificare**. Raccomandazione: confermare.
+  sui resoconti degli agenti-utenti — **ratificata 2026-12-07**. Raccomandazione: confermare.
 
 - 2026-12-06 utente (chat): «ti dico già di aggiungere anche un analisi di come semplificare l'utilizzo
   dell'applicazione, facendo sempre un bel giro con agenti inesperti, piu rendiamo l'applicazione semplice da usare è
@@ -89,14 +97,14 @@ centro di controllo di gestione»
   2026-12-06: utente (chat): «Sì, va bene D». D diventa `docs/direzione-visiva.html` e `.md`; le quattro direzioni di
   una pagina vanno in `storico/`.
 - 2026-12-06 nella guida `docs/direzione-visiva.md` `--t-xs` vale 12px, non gli 11px del prototipo approvato (regola
-  «nessun testo sotto i 12px» dalla prova con utenti inesperti) — **da ratificare**. Raccomandazione: confermare.
+  «nessun testo sotto i 12px» dalla prova con utenti inesperti) — **ratificata 2026-12-07**. Raccomandazione: confermare.
   Annullare: `--t-xs` torna 11px nella guida.
 - 2026-12-07 00:07 utente (chat): «allora io direi di fare tutto in sequenza secondo tua raccomandazione, lavora in modo
   /autonomo io torno per le 3 di notte, hai completa gestione del lavoro, chiudi tutti i punti aperti che non
   richiedono me» — `handoff/NOTTE` scade 2026-12-07T03:00, `modo: autonomo`. Letto come: voce A del consenso sì
   (prima «pronti a invitare», poi la grafica sulla guida D con le semplificazioni, poi chiusura del codice e trasloco);
   voce B «al rilascio», come la raccomandazione; l'obiettivo del goal è questa frase, nella sequenza qui sopra —
-  **da ratificare**. Raccomandazione: confermare. Restano all'utente: lo script SQL da lanciare in DBeaver, il backup
+  **ratificata 2026-12-07**. Raccomandazione: confermare. Restano all'utente: lo script SQL da lanciare in DBeaver, il backup
   se serve un servizio esterno, gli account Cloudflare e il repository privato.
 - 2026-12-06 le copie di prova `prova-utenti/prova-A…D.html` partono ciascuna sulla propria variante (riga 2 e 941):
   identiche, il browser integrato non le ricaricava e lo stato restava sporco fra una prova e l'altra.
@@ -117,6 +125,7 @@ centro di controllo di gestione»
 | **05-pannello-spesa** (lotto 3) | pannello d'inserimento con attesa visibile, «Salva» fisso, «+ Segna spesa» (voci 4, 5) | `--bg` | lotto 2 unito | FATTO — unita su main 2026-12-07 01:35; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 496 passed, 0 skipped — 6.4s — root: G:/Sviluppo/Eton (con la 06; §7 alla sessione con l'utente; sette scelte da ratificare nel resoconto) |
 | **07-limiti-campi** (lotto 4) | resto di S4: tetti di dimensione sulle colonne scrivibili senza tetto, numero massimo di spazi per persona, script per DBeaver | `--bg` | lotto 3 unito | FATTO — unita su main 2026-12-07 01:52; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 508 passed, 0 skipped — 4.8s — root: G:/Sviluppo/Eton (database non toccato: migrazione, sezione 20 di `verifica-rls.sql` e `docs/sql/2026-12-07_limiti-campi_in_produzione-supabase.sql` da lanciare dall'utente; quattro scelte da ratificare nel resoconto) |
 | **06-invito-e-cancellazioni** (lotto 3) | «Invita una persona» con condivisione, azioni distruttive staccate, testo del codice in Benvenuto, query FK nello script (voci 3, 7) | `--bg` | lotto 2 unito, insieme alla 05 | FATTO — unita su main 2026-12-07 01:21; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 490 passed, 0 skipped — 5.4s — root: G:/Sviluppo/Eton |
+| **08-foto-e-confronto** | S5 foto solo Google (migrazione e terzo script), confronto allo stesso giorno in Home e Spese, commento nei limiti | side session | lotto 4 unito | IN CORSO — aperta 2026-12-07 |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
 
@@ -175,7 +184,7 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
   `supabase/verifica-rls.sql` sezioni 14-18.
 - ASPETTA L'UTENTE (dall'unità 01, S5): una foto profilo può puntare a qualunque server https, e chi la mette vede IP e
   orario di chi apre lo spazio. Proposta: ammettere solo `https://*.googleusercontent.com/`. Cambia il contratto: tua scelta.
-- 2026-12-07 risposte del capo all'unità 04 (da ratificare): editor note con due tasti e un modulo JS nuovo
+- 2026-12-07 risposte del capo all'unità 04 (ratificata 2026-12-07): editor note con due tasti e un modulo JS nuovo
   `wwwroot/js/note-editor.js` (perimetro allargato); voce 6 non applicabile (in Home non c'è riga budget, in Spese
   nessun «Filtro attivo»); confronto col mese in Home con `Pages/Home.razor.css` nuovo e nota vera «confronto col
   totale di <mese>» (la guida diceva «allo stesso giorno»: cambiare il calcolo è tua scelta).
@@ -185,7 +194,7 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
 - Parcheggiato: in `supabase/migrations/20261207010000_limiti_campi.sql` manca il commento «la funzione del vincolo
   non si modifica mai: se cambia, funzione e vincolo nuovi» (risposta del capo arrivata dopo l'implementer). Una riga,
   prima che la migrazione vada in produzione.
-- 2026-12-07 risposta del capo all'unità 07 (da ratificare): tetto sugli elementi di `collections.fields` con un CHECK
+- 2026-12-07 risposta del capo all'unità 07 (ratificata 2026-12-07): tetto sugli elementi di `collections.fields` con un CHECK
   che chiama una funzione `sql immutable` che legge solo il suo argomento e non si modifica più; il client riconosce il
   rifiuto dal nome del vincolo, con un messaggio generico di ripiego (doc-checker: la doc non mostra il corpo
   dell'errore per un CHECK, `docs.postgrest.org/en/v12/references/errors.html`).
