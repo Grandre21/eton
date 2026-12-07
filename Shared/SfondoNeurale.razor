@@ -1,0 +1,84 @@
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+@* Lo sfondo neurale 3D: una rete di nodi e fili che ruota lentissima dietro il contenuto, disegnata
+   su canvas. Il disegno sta in wwwroot/js/sfondo-neurale.js — qui c'è solo il ciclo di vita.
+
+   Nessun parametro: lo sfondo non dipende da nessun dato dell'applicazione, e per questo il
+   componente non viene mai ridisegnato da Blazor dopo il primo render. Intensità e tinte stanno nel
+   foglio di stile, non qui.
+
+   aria-hidden e nessun testo alternativo: è pura decorazione, e un lettore di schermo non ha
+   niente da dire su una rete di punti. *@
+<canvas @ref="tela" class="sfondo-neurale" aria-hidden="true"></canvas>
+
+@code {
+    private ElementReference tela;
+    private IJSObjectReference? modulo;
+    private IJSObjectReference? istanza;
+    private bool eliminato;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // OnAfterRender e non OnInitialized: prima del primo render l'elemento <canvas> non
+        // esiste ancora, e il riferimento passato al JavaScript sarebbe vuoto.
+        if (!firstRender) return;
+
+        try
+        {
+            modulo = await JS.InvokeAsync<IJSObjectReference>("import", "./js/sfondo-neurale.js");
+
+            // Il componente sta nel layout: un redirect lo smonta mentre l'import è ancora in
+            // volo. Senza questi controlli DisposeAsync passerebbe prima che modulo e istanza
+            // esistano, e il ciclo di animazione resterebbe attaccato a un canvas staccato.
+            if (eliminato)
+            {
+                await modulo.DisposeAsync();
+                return;
+            }
+
+            istanza = await modulo.InvokeAsync<IJSObjectReference>("avvia", tela);
+
+            if (eliminato)
+            {
+                await istanza.InvokeVoidAsync("ferma");
+                await istanza.DisposeAsync();
+                await modulo.DisposeAsync();
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            // Uno sfondo non deve poter buttare giù l'applicazione che decora. Se il modulo non si
+            // carica — file mancante, JavaScript disattivato, un browser che non conosce qualcosa
+            // che il disegno usa — resta il nero e tutto il resto funziona.
+            Diagnostica.ErroreGestito($"[Sfondo] Non disegnato: {ex.Message}");
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        eliminato = true;
+
+        // Senza istanza l'avvio è ancora in volo (o non è mai partito): la pulizia la fa
+        // OnAfterRenderAsync appena rientra, vedendo `eliminato`.
+        if (istanza is null) return;
+
+        // ferma() toglie il ciclo di animazione e gli ascoltatori di finestra e documento:
+        // senza, il requestAnimationFrame continuerebbe a girare su un canvas staccato dal
+        // documento per tutta la vita della pagina.
+        try
+        {
+            await istanza.InvokeVoidAsync("ferma");
+            await istanza.DisposeAsync();
+
+            if (modulo is not null) await modulo.DisposeAsync();
+        }
+        catch (Exception ex)
+        {
+            // Smontare un componente non è un'operazione che possa fallire in faccia all'utente:
+            // se il modulo è già sparito (navigazione in corso), non c'è niente da salvare.
+            Diagnostica.ErroreGestito($"[Sfondo] Chiusura non riuscita: {ex.Message}");
+        }
+    }
+}

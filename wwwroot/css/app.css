@@ -27,18 +27,22 @@
    constatato": un ✓ accanto a "non vendiamo i tuoi dati" è verde perché è un
    fatto, e blu suggerirebbe che ci si possa cliccare sopra.
 
-   DUE VOCI TIPOGRAFICHE, E LO STESSO DISCRIMINE. Inter scrive la PROSA: titoli,
-   frasi, etichette di campo, tutto ciò che si legge. Plex Mono scrive i DATI:
-   voti, medie, conteggi, date, codici, micro-etichette. Non è un vezzo da
-   terminale — è la differenza fra i due modi di usare Eton (una nota si scrive,
-   una collezione si giudica) resa visibile senza spiegarla. Il mono su una frase
-   intera è sempre un errore: non è "il font bello", è il font dei numeri.
+   TRE VOCI TIPOGRAFICHE, E LO STESSO DISCRIMINE (guida visiva D, docs/direzione-visiva.md).
+   Inter scrive la PROSA: frasi, etichette di campo, tutto ciò che si legge. Il SERIF
+   di sistema scrive i TITOLI (pagina, sezione, marchio). Plex Mono scrive i DATI:
+   voti, medie, conteggi, date, codici, importi. Non è un vezzo da terminale — è la
+   differenza fra i modi di usare Eton (una nota si scrive, una collezione si giudica)
+   resa visibile senza spiegarla. Il mono su una frase intera è sempre un errore:
+   non è "il font bello", è il font dei numeri. Le famiglie e i ruoli (titolo,
+   etichetta, cifra) stanno in :root: le regole usano il ruolo, non il carattere.
+   Nessun testo da leggere sotto i 12px (--t-xs).
 
-   GERARCHIA DI SUPERFICIE, TRE LIVELLI. Il fondo non ha bordi e ospita quasi
-   tutto. Il livello 1 (.scheda, .registro) è un piano rialzato con un filo di
-   bordo. Il livello 2 (.superficie-alta più ombra tinta) è per ciò che deve
-   staccarsi davvero, ed è raro. Quando ogni cosa è un riquadro, nessuna lo è: la
-   piattezza nasce da lì, non dai colori.
+   GERARCHIA DI SUPERFICIE. Il fondo è nero pieno e ospita quasi tutto. Il registro
+   (.registro) è un piano rialzato con un filo di bordo. Il blocco (.scheda) non è un
+   riquadro: è una sezione ad angoli vivi sul nero, aperta da un filetto in cima.
+   Il livello alto (.superficie-alta più ombra) è per ciò che deve staccarsi davvero,
+   ed è raro. Quando ogni cosa è un riquadro, nessuna lo è: la piattezza nasce da lì,
+   non dai colori.
    ========================================================================= */
 
 /* Inter, in un unico file variabile: un solo woff2 da 48 KB copre tutti i pesi
@@ -59,7 +63,7 @@
 
 /* IBM Plex Mono, due pesi e non uno solo: 400 per i dati minori (date, righe di
    meta) e 600 per quelli che devono farsi leggere da lontano (voti, medie,
-   micro-etichette). A differenza di Inter non è un file variabile, quindi ogni
+   intestazioni di colonna). A differenza di Inter non è un file variabile, quindi ogni
    peso costa un file — due sono il minimo per avere una gerarchia, e il terzo
    non servirebbe a niente che questi due non facciano già.
    Solo il sottoinsieme latino: le accentate italiane stanno tutte in U+00E0-00F9,
@@ -101,17 +105,18 @@
     /* --- testo: tre livelli, non di più. Il quarto livello non si legge --- */
     --testo: #f2f2f2;
     --testo-tenue: #a1a1a1;
-    /* Il fioco scrive le micro-etichette, che stanno a --t-xs (11px): testo piccolo,
-       quindi la soglia da passare resta 4,5:1 piena. Il #6e6e6e di prima non la
-       passava su NESSUNO dei quattro fondi su cui quelle etichette compaiono — 4,12
+    /* Il fioco scrive il testo più piccolo — meta, segnaposto, intestazioni di colonna —
+       che sta a --t-xs (12px): testo piccolo, quindi la soglia da passare resta 4,5:1
+       piena. Il #6e6e6e di prima non la passava su NESSUNO dei quattro fondi su cui
+       quei testi compaiono — 4,12
        su --sfondo, 3,88 su --sfondo-alt, 3,67 su --superficie, 3,38 su
        --superficie-alta. Questo dà 6,08 / 5,73 / 5,43 / 4,99: passa su tutti e
        quattro senza condizioni.
        Non è #808080, che sarebbe stato lo scostamento più piccolo: lì
        --superficie-alta si ferma a 4,36, cioè sotto soglia, e reggerebbe solo alla
-       condizione che nessuna micro-etichetta poggi mai su quel fondo — una
+       condizione che nessun testo fioco poggi mai su quel fondo — una
        condizione che nessuno ha mai verificato e che si romperebbe in silenzio il
-       giorno in cui qualcuno sposta un'etichetta su una superficie in evidenza. */
+       giorno in cui qualcuno sposta un testo su una superficie in evidenza. */
     --testo-fioco: #8a8a8a;
 
     /* --- accento primario: BLU. Azioni, navigazione, stato attivo, fuoco --- */
@@ -131,12 +136,28 @@
     --errore-sfondo: #241416;
     --errore-bordo: #5e2b2e;
 
-    /* --- le due voci ---
+    /* --- le tre voci ---
        Il fallback del mono non è generico: se il woff2 non arriva, ui-monospace
        sceglie il mono di sistema (SF Mono, Cascadia, Menlo) invece del Courier
-       che il browser userebbe per "monospace" nudo. */
+       che il browser userebbe per "monospace" nudo. "IBM Plex Mono" sta prima del
+       ripiego per chi ha il carattere installato col nome intero.
+       Il serif dei titoli non ha file: è un ripiego di sistema (ui-serif, poi
+       Georgia), perché la guida non vuole un carattere in più da scaricare. */
     --prosa: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --mono: "Plex Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+    --mono: "Plex Mono", "IBM Plex Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+    --serif: ui-serif, Georgia, "Times New Roman", serif;
+
+    /* --- ruoli tipografici (guida §2) ---
+       Le regole chiedono il RUOLO e non il carattere: cambiare la voce di tutti i
+       titoli, o il peso di tutte le etichette, è una riga qui. La vetrina ne
+       ridichiara due su .vetrina-layout (v. Layout/VetrinaLayout.razor.css). */
+    --f-titolo: var(--serif);
+    --p-titolo: 400;
+    --sp-titolo: -.02em;
+    --t-titolo-pagina: var(--t-2xl);
+    --t-titolo-sezione: var(--t-xl);
+    --f-etichetta: var(--prosa);
+    --f-num: var(--mono);
 
     /* --- forma ---
        Tre raggi e non due, perché ora le superfici sono annidate: il contenitore
@@ -152,10 +173,20 @@
        molto diffusa che dà profondità. Su fondo nero un'ombra sola o non si vede
        o sembra sporco. */
     --ombra: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 40px -20px rgba(0, 0, 0, .9);
-    /* Per ciò che deve staccarsi davvero: stessa struttura, più un alone tinto
-       dell'accento. È l'alone colorato — non la dimensione dell'ombra — a
-       distinguere una superficie in evidenza da una scheda qualunque. */
-    --ombra-accento: 0 4px 16px rgba(0, 0, 0, .3), 0 12px 48px rgba(76, 141, 255, .18);
+    /* Per ciò che deve staccarsi davvero, come il banner di aggiornamento: un'ombra
+       sola, nera, larga e profonda. Niente alone colorato (guida §7 regola 4): su nero
+       pieno è la profondità a staccare la superficie, non la tinta. Il nome resta
+       perché lo legge #aggiornamento-pwa, la sola regola che lo usa. */
+    --ombra-accento: 0 12px 40px rgba(0, 0, 0, .7);
+
+    /* --- sezioni (guida §3 «--sch-*») ---
+       La forma del blocco .scheda: nero pieno, un filetto in cima e niente altro. */
+    --sch-sfondo: #000;
+    --sch-bordo-alto: 1px solid var(--bordo-forte);
+    --sch-raggio: 0;
+    --sch-ombra: none;
+    --sch-pad: var(--s4) 0 var(--s2);
+    --sch-gap: var(--s7);
 
     /* --- ritmo verticale: si usano questi, non rem sparsi --- */
     --s1: .25rem;
@@ -173,10 +204,11 @@
        un pixel e mezzo, che nessuno vede — e un'interfaccia dove "piccolo" e
        "normale" sembrano uguali non ha gerarchia, ha solo testo. Da --t-base in
        su il rapporto è circa 1,3: ogni gradino è un salto dichiarato.
-       Sotto --t-base restano due soli gradini, ed è voluto: servono per i dati e
-       le micro-etichette, che sono in mono e a corpo piccolo si distinguono già
-       per famiglia prima che per dimensione. */
-    --t-xs: .6875rem;   /* 11px — micro-etichette maiuscole, sempre in mono */
+       Sotto --t-base restano pochi gradini, ed è voluto: servono per i dati, le
+       etichette e le righe di meta. Il più piccolo è 12px e sotto non si scende
+       (guida §7 regola 1): un testo da leggere a 11px, in prova con utenti
+       inesperti, non si legge. */
+    --t-xs: .75rem;     /* 12px — etichette dei campi, meta, barra in basso, intestazioni di colonna */
     --t-sm: .8125rem;   /* 13px — dati secondari, righe di meta */
     --t-md: .9375rem;   /* 15px — testi di servizio: avvisi, errori, corpo nota */
     --t-base: 1rem;     /* 16px — la prosa */
@@ -188,12 +220,12 @@
     /* Sorgente unica del corpo e dell'interlinea del titolo di pagina: le legge
        la regola h1 più sotto (v. il selettore h1 in questo foglio) e il calcolo
        di --riga-titolo dentro .testata, che ne deriva l'altezza di una riga
-       invece di ricopiare i due valori. --corpo-titolo è il primo token di
-       questo foglio che cambia col viewport: viene ridichiarato su :root dentro
-       @media (min-width: 40rem) e su .testata dentro @media (max-width: 26rem).
+       invece di ricopiare i due valori. Il titolo di pagina è 36px a ogni
+       larghezza (--t-titolo-pagina); l'unica ridichiarazione è su .testata dentro
+       @media (max-width: 26rem), che lo porta a --t-xl perché a 360px non si spezzi.
        Chi legge solo :root e non trova questo avvertimento crede che il valore
        sia fisso in ogni fascia di larghezza. */
-    --corpo-titolo: var(--t-2xl);
+    --corpo-titolo: var(--t-titolo-pagina);
     --interlinea-titolo: 1.08;
 
     /* Una curva sola per tutto ciò che si muove. 'ease' parte lenta e finisce lenta, e su
@@ -203,15 +235,61 @@
     --curva: cubic-bezier(.2, .7, .3, 1);
     --transizione: 160ms var(--curva);
 
+    /* --- movimento (guida §6) ---
+       Due curve con due compiti: la dissolvenza per opacità e colori, il moto per gli
+       spostamenti. Le durate hanno un nome per ruolo — passaggio (hover, cambi di stato),
+       ingresso (una voce che arriva, con --passo-ingresso di scalino fra una e l'altra),
+       disegno (barre e grafici), pannello — così un ritmo si cambia in un punto solo.
+       --curva e --transizione sopra restano per le regole che non sono ancora passate a
+       questi nomi. L'app non rispetta prefers-reduced-motion, per scelta del proprietario. */
+    --curva-dissolvenza: cubic-bezier(.25, 1, .5, 1);
+    --durata-passaggio: 200ms;
+
+    /* --- riservati: nessuna regola li legge ancora (guida §2 e §6) ---
+       Sono i ruoli della guida che questo foglio non ha ancora occasione di usare: restano
+       dichiarati perché il nome e il valore siano già decisi quando serviranno. Le tre
+       etichette da 14px sono quelle sopra il titolo di pagina, non .etichetta-piccola.
+       Il moto: --curva-moto è la curva degli spostamenti, le durate quelle di ingresso, di
+       disegno e di pannello, con --passo-ingresso di scalino e --salita di corsa. */
+    --t-etichetta: 14px;
+    --p-etichetta: 500;
+    --sp-etichetta: 0;
+    --col-etichetta: var(--testo-tenue);
+    --f-cifra: var(--mono);
+    --p-cifra: 400;
+    --sp-cifra: -.03em;
+    --p-importo: 400;
+    --curva-moto: cubic-bezier(.16, 1, .3, 1);
+    --durata-ingresso: 380ms;
+    --passo-ingresso: 80ms;
+    --durata-disegno: 900ms;
+    --durata-pannello: 560ms;
+    --salita: 8px;
+
+    /* --- sfondo neurale ---
+       Li legge il componente che disegna la rete (un altro lavoro): intensità è
+       l'opacità del canvas, tinta è il colore di nodi e fili, impulso quello dei
+       segnali che li attraversano. */
+    --neurale-intensita: .12;
+    --neurale-tinta: #4c8dff;
+    --neurale-impulso: #b6f36a;
+
+    /* --- navigazione e veli ---
+       Barra nera piena e opaca; i veli sono il bianco appena acceso che segnala il
+       passaggio del mouse e la voce attiva, più discreto di un fondo pieno. */
+    --nav-sfondo: #000;
+    --velo-passaggio: rgba(255, 255, 255, .04);
+    --velo-attivo: rgba(255, 255, 255, .06);
+
     /* --- la luce ---
-       Aloni tinti dei due accenti, per il linguaggio preso dalla vetrina. Qui però la
-       regola è opposta: la vetrina si guarda una volta e deve colpire, l'app si apre
-       quaranta volte al mese e la stessa luce diventerebbe attrito. Quindi si accende SOLO
-       ciò che è già il centro dell'attenzione della schermata — il voto, la riga che si sta
-       puntando, la voce attiva — e mai una superficie, un bordo o un pulsante qualunque.
-       Il raggio negativo tiene l'alone dentro la sagoma invece di spanderlo attorno: è una
-       cosa che emette, non una cosa con l'ombra colorata. */
-    --luce-accento: 0 0 20px -6px rgba(76, 141, 255, .5);
+       Niente bagliori colorati (guida §7 regola 4): il riferimento ottiene la luce con
+       la luce additiva su nero pieno, non con aloni. --luce-accento è quindi azzerata ma
+       non tolta, e vale «0 0 0 transparent» e non «none»: la legge la regola dei campi a
+       fuoco dentro un elenco di ombre (l'anello del fuoco e questa luce), e un «none» in un elenco
+       renderebbe invalida l'intera dichiarazione. Il verde resta per i soli casi che la guida
+       ammette: il pomello del voto e la barra del budget legato. Il raggio negativo
+       tiene l'alone dentro la sagoma invece di spanderlo attorno. */
+    --luce-accento: 0 0 0 transparent;
     --luce-secondario: 0 0 20px -6px rgba(182, 243, 106, .4);
 
     /* Bersaglio tattile minimo. Sotto i 44px si sbaglia a toccare; 48 è la
@@ -247,19 +325,26 @@
 html, body {
     margin: 0;
     padding: 0;
-    background: var(--sfondo);
     color: var(--testo);
     /* Inter prima, poi i font di sistema: se il woff2 non arriva — offline alla
        primissima visita, o bloccato — la pagina resta leggibile e cambia solo di
        carattere. */
     font-family: var(--prosa);
     font-size: 16px;
-    line-height: 1.55;
+    line-height: 1.5;
     /* Su fondo scuro il testo non antialiasato appare più grasso di quanto
        sia: questo lo riporta al peso giusto su WebKit. */
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
 }
+
+/* Il nero lo dà <html> e non <body>: lo sfondo neurale è un canvas position:fixed con
+   z-index:-1, e un fondo sul body lo coprirebbe — il canvas starebbe fra il fondo di
+   <html> e il contenuto, ma sotto quello del body. Il body resta trasparente perché
+   la rete si veda; le sezioni che non devono lasciarla passare hanno il loro nero
+   pieno (--sch-sfondo). */
+html { background: var(--sfondo); }
+body { background: transparent; }
 
 /* La gutter della barra di scorrimento si riserva SEMPRE, anche dove la pagina non
    scorre. Senza, .app-layout si centra con margin:0 auto in uno spazio
@@ -325,30 +410,27 @@ a, button, select, input, textarea, [role=button] {
 
 /* --------------------------------------------------------- tipografia --- */
 
-/* Due trattamenti opposti, ed è la firma dello stile.
-   I titoli si STRINGONO: a corpo grande le lettere di Inter risultano slegate, e
-   una crenatura negativa le ricompatta in una parola sola invece che in una fila
-   di caratteri allineati. Le micro-etichette si ALLARGANO (v. .etichetta-piccola
-   più sotto): a corpo piccolo e tutto maiuscolo, senza spaziatura le lettere si
-   impastano e la parola diventa una macchia. */
+/* I titoli hanno una voce sola, dai ruoli di :root (guida §2): serif, peso 400,
+   crenatura stretta. Si distinguono dal corpo per famiglia e per misura, non per
+   peso — un serif a 400 e 36px si riconosce senza urlare. Famiglia, peso e
+   spaziatura stanno qui una volta sola; h1, h2 e h3 aggiungono solo il corpo. */
 h1, h2, h3 {
-    letter-spacing: -.02em;
+    font-family: var(--f-titolo);
+    font-weight: var(--p-titolo);
+    letter-spacing: var(--sp-titolo);
     text-wrap: balance;
 }
 
-/* Il titolo di pagina è l'unico elemento a peso 800 di tutta l'applicazione, ed è
-   così che si riconosce senza leggerlo. La crenatura negativa cresce col corpo:
-   a 36px il -.03em di prima lasciava ancora le lettere staccate. */
+/* Il titolo di pagina sta a 36px a ogni larghezza (--t-titolo-pagina): non cresce
+   più sullo schermo largo, e l'ancora del «?» in .testata non ha fasce da seguire. */
 h1 {
     font-size: var(--corpo-titolo);
-    font-weight: 800;
-    letter-spacing: -.035em;
     margin: 0 0 var(--s2);
     line-height: var(--interlinea-titolo);
 }
 
-h2 { font-size: var(--t-lg); font-weight: 650; margin: 0 0 var(--s3); }
-h3 { font-size: var(--t-base); font-weight: 600; margin: 0 0 var(--s2); }
+h2 { font-size: var(--t-lg); margin: 0 0 var(--s3); }
+h3 { font-size: var(--t-base); margin: 0 0 var(--s2); }
 
 a { color: var(--accento); }
 
@@ -391,37 +473,68 @@ p.spiega { margin: 0 0 var(--s3); }
 }
 
 .testo-tenue a:hover { color: var(--accento); text-decoration-color: currentColor; }
-.nome-grande { font-size: var(--t-lg); font-weight: 600; letter-spacing: -.02em; margin: 0 0 var(--s1); }
+.nome-grande {
+    font-family: var(--f-titolo);
+    font-size: var(--t-lg);
+    font-weight: var(--p-titolo);
+    letter-spacing: var(--sp-titolo);
+    margin: 0 0 var(--s1);
+}
 
-/* In mono, e non è indifferente: una micro-etichetta maiuscola spaziata è un
-   segnale di struttura, non una frase, e il mono lo dichiara al primo sguardo.
-   La spaziatura scende da .18em a .12em perché il mono ha già le lettere a passo
-   fisso: sommando le due spaziature la parola si sfilaccia. */
+/* L'etichetta di un campo o di un elenco (guida §4 «Campi»): in prosa, minuscola,
+   tenue, peso 500 a --t-xs con interlinea 1.2. Non è più una micro-etichetta in
+   mono maiuscolo: a 12px un maiuscolo spaziato si legge male, e la guida vuole
+   un'etichetta che sembri una parola e non un codice. Prende la famiglia da
+   --f-etichetta e per il resto tiene i valori scritti qui: i ruoli --t-, --p-,
+   --sp-, --col-etichetta di :root descrivono un'altra cosa, l'etichetta da 14px
+   sopra il titolo di pagina (guida §2), e non questa. */
 /* .etichetta-campo condivide il selettore: nel modulo di modifica è la stessa
-   micro-etichetta sopra un campo invece che sopra un elenco — stesso ruolo,
+   etichetta sopra un campo invece che sopra un elenco — stesso ruolo,
    stesso aspetto, e tenerle separate le avrebbe fatte divergere col tempo. */
 .etichetta-piccola, .etichetta-campo {
     display: block;
-    font-family: var(--mono);
+    font-family: var(--f-etichetta);
     font-size: var(--t-xs);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--testo-tenue);
+    margin-bottom: var(--s2);
+}
+
+/* La vetrina non cambia carattere: gli occhielli (Pages/Benvenuto.razor,
+   class="etichetta-piccola occhiello") restano mono maiuscoli, come erano prima della
+   guida D, finché l'utente non decide sulla vetrina. Il corpo resta --t-xs (12px). */
+.vetrina-layout .etichetta-piccola {
+    font-family: var(--mono);
     font-weight: 600;
     letter-spacing: .12em;
     text-transform: uppercase;
     color: var(--testo-fioco);
-    margin-bottom: var(--s2);
 }
 
 /* Il dato in mezzo alla prosa: date, conteggi, tutto ciò che è un valore e non
    una frase. Una classe sola, così il mono non finisce sparso a mano nelle
-   pagine — dove finirebbe anche su ciò che frase è. */
+   pagine — dove finirebbe anche su ciò che frase è.
+   Il corpo relativo non scende sotto --t-xs: dentro un testo piccolo .95em darebbe
+   meno di 12px (guida §7 regola 1). */
 .dato {
     font-family: var(--mono);
     font-variant-numeric: tabular-nums;
-    font-size: .95em;
+    font-size: max(var(--t-xs), .95em);
     letter-spacing: -.01em;
 }
 
-/* Su un campo, .95em di .dato vince sul font-size della regola base dei campi
+/* Il numero in una riga o in un importo (guida §2 «Numeri in riga e importi»): mono a
+   cifre tabellari, perché le colonne di cifre si leggano in verticale. A differenza
+   di .dato non cambia il corpo: prende quello di chi lo contiene. */
+.num {
+    font-family: var(--f-num);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Su un campo, il corpo relativo di .dato (.95em con pavimento --t-xs) vince sul font-size della regola base dei campi
    (v. il selettore :where(input[type=text], …) più sotto) perché quella vive
    dentro :where() e vale zero: qualunque classe la batte, e .dato è a
    specificità 0-1-0. Il corpo che ne risulta scende sotto i 16px — proprio ciò
@@ -582,21 +695,18 @@ p.spiega { margin: 0 0 var(--s3); }
 /* -------------------------------------------------------- navigazione --- */
 
 /* Una sola barra per due forme. Su telefono è la striscia in fondo allo schermo,
-   dove arriva il pollice; su schermo largo diventa la colonna a sinistra, dove
+   dove arriva il pollice; da 900px diventa la colonna a sinistra, dove
    l'occhio cerca la navigazione. Stesso markup, stesso componente, stesse voci:
    cambia la disposizione, non la struttura — due componenti separati sarebbero
-   due elenchi di voci da tenere allineati a mano. */
+   due elenchi di voci da tenere allineati a mano.
+   Il fondo è nero pieno e opaco, senza vetro: il contenuto che scorre sotto la
+   barra si ferma al suo filetto invece di trasparire (guida §4 «Navigazione»). */
 .nav-app {
     position: fixed;
     left: 0; right: 0; bottom: 0;
     z-index: 20;
     display: flex;
-    background: color-mix(in srgb, var(--superficie) 88%, transparent);
-    /* Il contenuto che scorre sotto la barra si vede sfocato invece che
-       tagliato di netto. Dove non è supportato resta il colore pieno qui sopra,
-       che è comunque quasi opaco: nessuna leggibilità dipende da questo. */
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: var(--nav-sfondo);
     border-top: 1px solid var(--bordo);
     /* Su iPhone la barra di sistema mangia il fondo dello schermo: senza
        questo, l'ultima voce finisce sotto la tacca. Vale 0 dove non serve. */
@@ -615,73 +725,82 @@ p.spiega { margin: 0 0 var(--s3); }
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--s1);
-    min-height: var(--tocco);
-    padding: var(--s2) var(--s1) var(--s3);
+    gap: 3px;
+    min-height: 60px;
+    padding: 0 var(--s1);
     text-decoration: none;
-    color: var(--testo-fioco);
+    color: var(--testo-tenue);
     /* Con cinque voci, a 360px "Collezioni" su una riga sola non ci sta a
        corpo più grande di così. */
     font-size: var(--t-xs);
-    transition: color var(--transizione);
+    transition: color var(--durata-passaggio) var(--curva-dissolvenza);
 }
 
-.nav-app .voce.attiva { color: var(--accento); }
+/* La voce attiva si riconosce anche senza distinguere i colori: il testo passa da
+   tenue a pieno e in cima alla voce compare una riga di 2px. Il colore da solo non
+   basta a chi non lo vede, e la riga e il testo pieno ci sono comunque. */
+.nav-app .voce.attiva {
+    color: var(--testo);
+    box-shadow: inset 0 2px 0 var(--accento);
+}
+
 .nav-app .voce:active { color: var(--testo); }
 
-.nav-app .voce .etichetta { line-height: 1.2; }
+/* Un nome troppo lungo per la sua colonna si tronca con i puntini invece di
+   spingere la voce accanto: con cinque voci su 360px la colonna è stretta. */
+.nav-app .voce .etichetta {
+    line-height: 1.2;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 
 .nav-app .icona {
     display: grid;
     place-items: center;
-    width: 2.4rem;
-    height: 1.75rem;
-    border-radius: var(--raggio-pieno);
-    transition: background var(--transizione);
+    width: 22px;
+    height: 22px;
 }
 
 /* Le icone sono SVG disegnati in Shared/Icona.razor: ereditano il colore dal testo della voce,
    quindi la voce attiva si colora senza una regola dedicata. */
 .icona-svg { display: block; width: 22px; height: 22px; }
 
-/* La voce attiva si riconosce anche senza distinguere i colori: sotto
-   l'icona compare una pastiglia piena. Il colore da solo non basta a chi non
-   lo vede. */
-.nav-app .voce.attiva .icona {
-    background: var(--accento-tenue);
-    box-shadow: var(--luce-accento);
-}
-
 /* ----------------------------------------------------------- superfici --- */
 
+/* Il blocco (guida §3 «--sch-*» e §4 «Blocco»): non è più un riquadro rialzato ma una
+   sezione sul fondo nero, ad angoli vivi e senza bordi laterali, che si apre con un
+   filetto in cima. Il nero pieno copre lo sfondo neurale: le cifre non stanno mai
+   sopra la rete. Tutte le misure sono variabili --sch-* di :root, così la forma del
+   blocco si cambia in un punto solo. */
 .scheda {
-    background: var(--superficie);
-    border: 1px solid var(--bordo);
-    border-radius: var(--raggio-l);
-    padding: var(--s5);
-    margin-bottom: var(--s5);
-    /* Il filo chiaro in cima non è un vezzo: su fondo nero una superficie appena
-       più chiara del fondo non si stacca, e il bordo da solo la fa sembrare un
-       riquadro disegnato invece che un piano rialzato. Una riga di luce sul
-       bordo superiore è come cade la luce su un oggetto vero. */
-    box-shadow: var(--ombra), inset 0 1px 0 rgba(255, 255, 255, .055);
+    background: var(--sch-sfondo);
+    border: 0;
+    border-top: var(--sch-bordo-alto);
+    border-radius: var(--sch-raggio);
+    box-shadow: var(--sch-ombra);
+    padding: var(--sch-pad);
+    margin-bottom: var(--sch-gap);
 }
 
-/* Il titolo di una scheda è un sopratitolo, non un titolo: dice di che cosa è
-   l'elenco che segue, e deve pesare meno del contenuto che introduce. Stesso
-   trattamento di .etichetta-piccola, mono compreso: sono la stessa cosa in due
-   posti diversi, e vederle diverse farebbe sembrare che dicano cose diverse. */
+/* Il titolo del blocco è un titolo vero: serif, corpo di sezione, e non più un
+   sopratitolo in mono maiuscolo. Dice di che cosa è fatta la sezione, e la
+   gerarchia con ciò che contiene la fanno corpo e famiglia, non il colore.
+   Famiglia, peso e spaziatura arrivano dalla regola h1, h2, h3: qui solo corpo,
+   interlinea e margine. */
 .scheda h2 {
-    font-family: var(--mono);
-    font-size: var(--t-xs);
-    font-weight: 600;
-    letter-spacing: .12em;
-    text-transform: uppercase;
-    color: var(--testo-fioco);
-    margin: 0 0 var(--s3);
+    font-size: var(--t-titolo-sezione);
+    line-height: 1.15;
+    margin: 0 0 var(--s4);
 }
 
-.scheda.pericolo { border-color: var(--errore-bordo); }
+/* Un'etichetta sola per blocco (guida §7 regola 2): se sopra il titolo del blocco c'è
+   un'etichetta, il titolo basta e l'etichetta non si mostra: display:none la toglie
+   anche ai lettori di schermo, ed è giusto, perché ripeterebbe ciò che il titolo dice. */
+.scheda > :is(.etichetta-piccola, .etichetta-campo):has(+ h2) { display: none; }
+
+.scheda.pericolo { border-top-color: var(--errore-bordo); }
 
 /* Uno schermo vuoto è un invito ad agire, non un avviso: niente bordo tratteggiato
    attorno al nulla — che disegna una scatola per dire che la scatola è vuota — ma
@@ -920,9 +1039,9 @@ a.btn:not([href]) {
 input:focus, textarea:focus, select:focus {
     outline: none;              /* sostituito dall'anello qui sotto, non tolto */
     border-color: var(--accento);
-    /* L'anello dice dove si sta scrivendo, l'alone lo stacca dal fondo nero: sono due
-       cose diverse e non una sola più marcata. Il campo a fuoco è, per definizione, il
-       centro dell'attenzione della schermata — è il caso in cui la luce spetta. */
+    /* L'anello dice dove si sta scrivendo. La luce colorata dietro di lui non c'è più
+       (--luce-accento vale zero, guida §7 regola 4): resta nell'elenco perché una luce
+       futura si accenda da :root senza toccare questa regola. */
     box-shadow: 0 0 0 3px var(--accento-tenue), var(--luce-accento);
 }
 
@@ -1015,11 +1134,13 @@ label.campo + .azioni, label.campo + .testo-tenue { margin-top: var(--s4); }
     display: flex;
     align-items: flex-start;
     gap: var(--s3);
-    /* Lo stesso margine che oggi separa un <h1> nudo (Note, Collezioni) da ciò
-       che segue: è il margin-bottom di default della regola h1 qui sopra
-       (var(--s2)), e va ripetuto qui perché il prossimo blocco lo azzera —
-       v. .testata h1 subito sotto, stesso problema di .intestazione h1. */
-    margin-bottom: var(--s2);
+    /* La testata chiude con un filetto (guida §4 «Testata di pagina»): --s4 di
+       respiro sopra il filetto e --s5 di stacco da ciò che segue. Lo stacco va
+       dichiarato qui e non lasciato al margine di h1, che il prossimo blocco
+       azzera — v. .testata h1 subito sotto, stesso problema di .intestazione h1. */
+    padding-bottom: var(--s4);
+    border-bottom: 1px solid var(--bordo-forte);
+    margin-bottom: var(--s5);
 
     /* Altezza di UNA riga del titolo: corpo per interlinea, presi entrambi da
        --corpo-titolo e --interlinea-titolo (v. :root). Serve a .aiuto-apri e a
@@ -1027,14 +1148,9 @@ label.campo + .azioni, label.campo + .testo-tenue { margin-top: var(--s4); }
        centro del blocco, e vive qui e non su :root perché una custom property
        non si eredita fra fratelli: .aiuto-apri e .testata-azione non sono
        discendenti di h1, e solo dentro .testata possono leggere questo valore.
-       Prima di questa forma i due valori erano ricopiati a mano qui invece che
-       letti dal token, ed erano divergenti dal giorno in cui è nato il ramo
-       @media (min-width: 40rem) qui sotto nel file, che porta il titolo a
-       --t-3xl senza toccare questo calcolo: il «?» restava tarato sulla riga
-       vecchia, 8,64px più in alto del centro vero. Derivare dai token invece di
-       ricopiarli chiude il difetto perché il calcolo segue il titolo da solo in
-       ogni fascia di larghezza, comprese quelle in cui --corpo-titolo viene
-       ridichiarato. */
+       Derivare dai token invece di ricopiare i due valori fa seguire al calcolo
+       il titolo da solo in ogni fascia di larghezza, comprese quelle in cui
+       --corpo-titolo viene ridichiarato (il ramo max-width: 26rem qui sotto). */
     --riga-titolo: calc(var(--corpo-titolo) * var(--interlinea-titolo));
 }
 
@@ -1500,7 +1616,7 @@ li:last-child > .riga { border-bottom: none; }
    poggia su --superficie nella riga a riposo, su --superficie-alta nella riga in hover e su
    --sfondo nell'intestazione, e un fondo che si stacchi da uno di questi sparisce in un
    altro. Il filo invece non dipende da ciò che ha dietro — --bordo-forte su
-   --superficie-alta dà 1,38:1, più marcato del filo che .scheda usa già ovunque (--bordo su
+   --superficie-alta dà 1,38:1, più marcato del filo che .registro usa già (--bordo su
    --superficie, 1,19:1) — e resta un filo, non una quarta superficie annidata dentro
    .registro → .riga su quaranta pixel.
    Nessun accento: il blu è dove si preme e il verde dove si constata (v. la testata di
@@ -1744,7 +1860,7 @@ li:last-child > .riga { border-bottom: none; }
     border-radius: 5px;
     padding: .1rem .3rem;
     font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
-    font-size: .88em;
+    font-size: max(var(--t-xs), .88em);
 }
 
 .markdown pre {
@@ -2196,7 +2312,7 @@ li:last-child > .riga { border-bottom: none; }
    leggersi come "qui si scrive" senza pesare più di quello che segue, o si
    prende la schermata solo perché arriva per primo. Niente --raggio-l, niente
    --ombra, niente --superficie: quella è la vestizione di un piano rialzato
-   (.scheda, il registro, .riepilogo-mese, tutti allo stesso livello), e usarla
+   (il registro, allo stesso livello di tutto ciò che lo è), e usarla
    anche qui renderebbe il modulo indistinguibile da quello che gli sta appena
    sotto. --sfondo-alt e --raggio sono la stessa coppia di .alla-cieca e
    .schede-testo, più sopra: una superficie che si vede ma non si impone.
@@ -2389,14 +2505,6 @@ button.pastiglia {
 @media (min-width: 40rem) {
     .app-layout { padding: var(--s6) var(--s5); padding-bottom: calc(var(--s8) + var(--s5)); }
 
-    /* Si ridichiara il token e non il font-size di h1, perché così l'ancora del
-       «?» segue: --riga-titolo dentro .testata e .aiuto-apri (v. i rispettivi
-       selettori) leggono --corpo-titolo, quindi salgono a --t-3xl insieme al
-       titolo. Prima di questa forma il salto di corpo a schermo largo lasciava
-       indietro l'ancora di 8,64px su ogni schermata larga: la riga vera saliva
-       a 56,16px e il calcolo restava tarato su 38,88. */
-    :root { --corpo-titolo: var(--t-3xl); }
-
     /* Qui le quattro colonne ci stanno: nome, barra (elastica), quota, totale.
        display:contents leva il <li> dal flusso — i suoi quattro figli finiscono
        direttamente nelle celle della griglia sotto, come se il <li> non
@@ -2446,8 +2554,8 @@ button.pastiglia {
     .campi-spesa .campo:has(.descrizione-spesa) { grid-column: 1 / -1; grid-row: 2; }
 }
 
-/* --- schermo largo: la barra diventa una colonna --- */
-@media (min-width: 64rem) {
+/* --- da 900px: la barra diventa una colonna --- */
+@media (min-width: 900px) {
     .area-contenuto { padding-left: var(--barra); }
 
     .app-layout {
@@ -2474,43 +2582,27 @@ button.pastiglia {
         bottom: 0;
         width: var(--barra);
         flex-direction: column;
-        gap: var(--s2);
-        padding: var(--s5) var(--s3) var(--s4);
-        background: var(--sfondo-alt);
+        gap: var(--s5);
+        padding: var(--s5) var(--s3);
         border-top: none;
         border-right: 1px solid var(--bordo);
-        /* Su schermo largo non c'è niente che scorra sotto la barra: la sfocatura
-           costerebbe un livello di composizione per non mostrare nulla. */
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
     }
 
+    /* Il marchio è un titolo e si scrive come tale: stessa voce dei titoli, corpo del
+       titolo di sezione, senza il quadratino colorato che c'era prima (un gradiente con
+       alone blu: guida §7 regola 4, niente bagliori). */
     .nav-marchio {
         display: flex;
         align-items: center;
-        gap: var(--s3);
-        padding: 0 var(--s3) var(--s5);
-        font-size: var(--t-lg);
-        font-weight: 700;
-        letter-spacing: -.03em;
+        padding: 0 var(--s3);
+        font: var(--p-titolo) var(--t-xl)/1 var(--f-titolo);
+        letter-spacing: var(--sp-titolo);
         color: var(--testo);
-    }
-
-    /* Il punto del marchio: un quadratino con lo stesso gradiente dei due
-       accenti, che è il modo più breve di dire che qui dentro convivono. */
-    .nav-marchio::before {
-        content: "";
-        width: 26px;
-        height: 26px;
-        flex: none;
-        border-radius: 7px;
-        background: linear-gradient(135deg, var(--accento), var(--secondario));
-        box-shadow: 0 4px 14px rgba(76, 141, 255, .35);
     }
 
     .nav-voci {
         flex-direction: column;
-        gap: var(--s1);
+        gap: 2px;
         /* Spinge il piede (il selettore dello spazio) in fondo alla colonna,
            qualunque sia il numero di voci. */
         flex: 1;
@@ -2521,30 +2613,31 @@ button.pastiglia {
         flex-direction: row;
         justify-content: flex-start;
         gap: var(--s3);
-        /* Il pavimento non si ridichiara qui: lo dà già la regola base di
-           .nav-app .voce, e questo blocco cambia la disposizione, non il
-           linguaggio. */
+        /* Qui il pavimento torna --tocco: i 60px della barra in basso servono a una
+           voce impilata, in colonna la voce è una riga e 48px bastano. */
+        min-height: var(--tocco);
         padding: 0 var(--s3);
-        border-radius: var(--raggio-s);
+        /* Resta, anche se a riposo la base darebbe lo stesso 0: la regola globale
+           :focus-visible arrotonda ogni elemento a fuoco, e qui la voce è una riga piena
+           che deve restare squadrata anche col fuoco da tastiera. */
+        border-radius: 0;
         font-size: var(--t-md);
-        font-weight: 500;
-        color: var(--testo-tenue);
-        transition: background var(--transizione), color var(--transizione);
+        transition: background-color var(--durata-passaggio) var(--curva-dissolvenza),
+                    color var(--durata-passaggio) var(--curva-dissolvenza);
     }
 
-    .nav-app .voce:hover { background: var(--superficie); color: var(--testo); }
+    .nav-app .voce:hover { background: var(--velo-passaggio); color: var(--testo); }
 
-    /* Sul telefono la voce attiva si segnala con la pastiglia dietro l'icona;
-       qui la riga intera si accende, e la pastiglia dietro l'icona diventa di
-       troppo — due sfondi sovrapposti sullo stesso elemento. */
+    /* Sul telefono la voce attiva ha la riga in cima; qui la riga sta a sinistra e la
+       voce intera si vela. Si riconosce anche senza colore: testo pieno contro tenue e
+       un velo più chiaro del passaggio del mouse. */
     .nav-app .voce.attiva {
-        background: var(--accento-tenue);
-        color: var(--accento);
+        background: var(--velo-attivo);
+        box-shadow: inset 2px 0 0 var(--accento);
     }
 
-    .nav-app .voce.attiva .icona { background: none; }
-
-    .nav-app .icona { width: 22px; height: 22px; }
+    .nav-app .icona { width: 20px; height: 20px; }
+    .nav-app .icona-svg { width: 20px; height: 20px; }
 
     .nav-piede {
         display: flex;
@@ -2601,7 +2694,7 @@ button.pastiglia {
         transition: background var(--transizione), color var(--transizione);
     }
 
-    .voce-piede:hover { background: var(--superficie); color: var(--testo); }
+    .voce-piede:hover { background: var(--velo-passaggio); color: var(--testo); }
 
     /* Il selettore dello spazio vive in due posti: qui in fondo alla colonna, e
        in cima alla Home per chi sta sul telefono. Su schermo largo quello della
@@ -2612,6 +2705,22 @@ button.pastiglia {
        testata invece che nel piede della colonna — e sparisce insieme a lui. */
     .solo-stretto, .voce-profilo-stretto { display: none; }
 
+    /* Il banner di aggiornamento qui non è più una fascia a tutta larghezza in fondo: la
+       barra è laterale e non c'è più una striscia da scavalcare, quindi si accosta in basso
+       a destra, come una notifica. */
+    #aggiornamento-pwa {
+        /* margin-left:auto al posto di left:auto/right: con max-width dichiarata è ciò che
+           accosta a destra un elemento che ora sta nel flusso invece di essere appeso ai bordi. */
+        margin: 0 var(--s5) 0 auto;
+        bottom: var(--s5);
+        max-width: 26rem;
+    }
+}
+
+/* --- schermo molto largo: due colonne ---
+   Il punto di rottura della barra è più basso (900px, blocco qui sopra): una colonna di
+   navigazione sta già bene su una tavoletta, mentre due colonne di contenuto no. */
+@media (min-width: 64rem) {
     /* Due colonne dove il contenuto è fatto di riquadri indipendenti: sotto i
        1024px questa regola non esiste e le schede restano impilate. */
     .griglia-due {
@@ -2627,16 +2736,6 @@ button.pastiglia {
        sono sezioni con dentro un registro, e la regola scritta sulla scheda le
        avrebbe lasciate fuori proprio nel punto in cui serve. */
     .griglia-due > * { margin-bottom: 0; }
-
-    /* Il banner di aggiornamento su schermo largo non è più una fascia a tutta
-       larghezza in fondo: si accosta in basso a destra, come una notifica. */
-    #aggiornamento-pwa {
-        /* margin-left:auto al posto di left:auto/right: con max-width dichiarata è ciò che
-           accosta a destra un elemento che ora sta nel flusso invece di essere appeso ai bordi. */
-        margin: 0 var(--s5) 0 auto;
-        bottom: var(--s5);
-        max-width: 26rem;
-    }
 }
 
 /* ------------------------------------------- movimento e accessibilità --- */

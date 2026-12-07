@@ -43,7 +43,7 @@ li + li { margin-top: var(--s2); }
     background: transparent;
     color: var(--errore);
     font-family: var(--mono);
-    font-size: .95em;
+    font-size: max(var(--t-xs), .95em);
 }
 
 .torna, p a {
