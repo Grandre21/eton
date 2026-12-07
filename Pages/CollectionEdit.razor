@@ -1,6 +1,7 @@
 @page "/collections/new"
 @page "/collections/{Id:guid}/edit"
 @using Eton.Models
+@using Supabase.Postgrest.Exceptions
 @inherits PaginaEditor
 @inject CollectionRepository Repository
 @inject SpaceStateService Spazi
@@ -620,6 +621,11 @@ else
 
             await SalvaCon(collezione!.Version);
         }
+        catch (PostgrestException ex) when (LimitiCampi.Messaggio(ex.Content) is { } leggibile)
+        {
+            Diagnostica.ErroreGestito($"[Collezione] Salvataggio non riuscito: {ex.Message}");
+            errore = leggibile;
+        }
         catch (Exception ex)
         {
             // v. il commento nel catch di OnParametersSetAsync: il JSON in console, la frase
@@ -726,6 +732,11 @@ else
             var versione = conflitto.Version;
             conflitto = null;
             await SalvaCon(versione);
+        }
+        catch (PostgrestException ex) when (LimitiCampi.Messaggio(ex.Content) is { } leggibile)
+        {
+            Diagnostica.ErroreGestito($"[Collezione] Sovrascrittura non riuscita: {ex.Message}");
+            errore = leggibile;
         }
         catch (Exception ex)
         {

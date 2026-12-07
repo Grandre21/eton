@@ -1,5 +1,6 @@
 @page "/spaces"
 @using Eton.Models
+@using Supabase.Postgrest.Exceptions
 @inject SpaceRepository Repository
 @inject SpaceStateService Spazi
 @inject AuthStateService AuthState
@@ -130,6 +131,11 @@ else
             }
 
             Navigation.NavigateTo($"spaces/{id}");
+        }
+        catch (PostgrestException ex) when (AuthStateService.MessaggioRifiuto(ex.Content) is { } leggibile)
+        {
+            Diagnostica.ErroreGestito($"[Spazi] Creazione dello spazio rifiutata: {ex.Message}");
+            errore = leggibile;
         }
         catch (Exception ex)
         {

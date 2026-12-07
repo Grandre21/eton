@@ -343,4 +343,89 @@ from pg_constraint
 where contype = 'f' and confrelid = 'auth.users'::regclass
 order by 1, 2;
 
+\echo '=== 20. Limiti di dimensione ==='
+select id as spazio_personale_alice from spaces
+ where owner_id = '11111111-1111-1111-1111-111111111111' and is_personal \gset
+
+\echo '--- Alice crea una collezione con un campo normale nel suo spazio personale (atteso: INSERT 1, un id) ---'
+begin;
+set local role authenticated;
+set local request.jwt.claims = :'claims_alice';
+insert into public.collections (space_id, owner_id, name, fields)
+values (:'spazio_personale_alice', '11111111-1111-1111-1111-111111111111', 'Collezione limiti',
+        jsonb_build_array(jsonb_build_object('key', 'nota', 'label', 'Nota', 'type', 'text')))
+returning id as collezione_limiti \gset
+commit;
+select :'collezione_limiti' as collezione_limiti;
+
+\echo '--- Alice mette in fields un elemento con etichetta di 16001 caratteri (atteso: ERRORE check collections_campo_dimensione) ---'
+begin;
+set local role authenticated;
+set local request.jwt.claims = :'claims_alice';
+update public.collections
+   set fields = jsonb_build_array(jsonb_build_object('key', 'nota', 'label', repeat('a', 16001), 'type', 'text'))
+ where id = :'collezione_limiti';
+commit;
+
+\echo '--- Alice inserisce un elemento con un valore di 200000 caratteri (atteso: ERRORE check collection_items_data_dimensione) ---'
+begin;
+set local role authenticated;
+set local request.jwt.claims = :'claims_alice';
+insert into public.collection_items (collection_id, space_id, added_by, name, data)
+values (:'collezione_limiti', :'spazio_personale_alice', '11111111-1111-1111-1111-111111111111', 'Troppo grande',
+        jsonb_build_object('nota', repeat('a', 200000)));
+commit;
+
+\echo '--- Alice inserisce un elemento con data piccola (atteso: INSERT 1) ---'
+begin;
+set local role authenticated;
+set local request.jwt.claims = :'claims_alice';
+insert into public.collection_items (collection_id, space_id, added_by, name, data)
+values (:'collezione_limiti', :'spazio_personale_alice', '11111111-1111-1111-1111-111111111111', 'Piccolo',
+        jsonb_build_object('nota', 'ciao'));
+commit;
+
+\echo '--- Alice rinomina il suo spazio condiviso in una lettera e 100 spazi (atteso: ERRORE check spaces_name_lunghezza) ---'
+begin;
+set local role authenticated;
+set local request.jwt.claims = :'claims_alice';
+update public.spaces set name = 'a' || repeat(' ', 100) where id = :'spazio_svapo';
+commit;
+
+\echo '--- Alice inserisce una spesa con descrizione di una lettera e 300 spazi (atteso: ERRORE check expenses_description_lunghezza) ---'
+begin;
+set local role authenticated;
+set local request.jwt.claims = :'claims_alice';
+insert into public.expenses (space_id, paid_by, amount, description, category, spent_on)
+values (:'spazio_personale_alice', '11111111-1111-1111-1111-111111111111', 10, 'a' || repeat(' ', 300), 'Cibo', current_date);
+commit;
+
+\echo '--- Quanti spazi non personali possiede Alice adesso ---'
+select count(*) as n from spaces
+ where owner_id = '11111111-1111-1111-1111-111111111111' and not is_personal \gset
+select :n as spazi_di_alice_prima;
+
+\echo '--- Alice ne crea fino ad arrivare a 50 (atteso: 50 meno i suoi spazi di prima) ---'
+begin;
+set local role authenticated;
+set local request.jwt.claims = :'claims_alice';
+select count(*) as spazi_creati from (select public.create_space('Riempimento ' || g) from generate_series(1, 50 - :n) g) t;
+commit;
+
+\echo '--- Alice ne crea uno in piu (atteso: ERRORE Puoi avere al massimo 50 spazi tuoi) ---'
+begin;
+set local role authenticated;
+set local request.jwt.claims = :'claims_alice';
+select public.create_space('Il cinquantunesimo');
+commit;
+
+\echo '--- I dieci vincoli nuovi esistono (atteso: 10 righe) ---'
+select conname from pg_constraint
+ where conname in ('spaces_name_lunghezza', 'collections_name_lunghezza', 'collection_items_name_lunghezza',
+                   'expenses_description_lunghezza', 'expenses_category_lunghezza',
+                   'recurring_expenses_description_lunghezza', 'recurring_expenses_category_lunghezza',
+                   'category_budgets_category_lunghezza', 'collection_items_data_dimensione',
+                   'collections_campo_dimensione')
+ order by conname;
+
 \echo '=== FINE ==='
