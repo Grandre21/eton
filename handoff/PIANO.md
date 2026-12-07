@@ -125,7 +125,7 @@ centro di controllo di gestione»
 | **05-pannello-spesa** (lotto 3) | pannello d'inserimento con attesa visibile, «Salva» fisso, «+ Segna spesa» (voci 4, 5) | `--bg` | lotto 2 unito | FATTO — unita su main 2026-12-07 01:35; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 496 passed, 0 skipped — 6.4s — root: G:/Sviluppo/Eton (con la 06; §7 alla sessione con l'utente; sette scelte da ratificare nel resoconto) |
 | **07-limiti-campi** (lotto 4) | resto di S4: tetti di dimensione sulle colonne scrivibili senza tetto, numero massimo di spazi per persona, script per DBeaver | `--bg` | lotto 3 unito | FATTO — unita su main 2026-12-07 01:52; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 508 passed, 0 skipped — 4.8s — root: G:/Sviluppo/Eton (database non toccato: migrazione, sezione 20 di `verifica-rls.sql` e `docs/sql/2026-12-07_limiti-campi_in_produzione-supabase.sql` da lanciare dall'utente; quattro scelte da ratificare nel resoconto) |
 | **06-invito-e-cancellazioni** (lotto 3) | «Invita una persona» con condivisione, azioni distruttive staccate, testo del codice in Benvenuto, query FK nello script (voci 3, 7) | `--bg` | lotto 2 unito, insieme alla 05 | FATTO — unita su main 2026-12-07 01:21; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 490 passed, 0 skipped — 5.4s — root: G:/Sviluppo/Eton |
-| **08-foto-e-confronto** | S5 foto solo Google (migrazione e terzo script), confronto allo stesso giorno in Home e Spese, commento nei limiti | side session | lotto 4 unito | IN CORSO — aperta 2026-12-07 |
+| **08-foto-e-confronto** | S5 foto solo Google (migrazione e terzo script), confronto allo stesso giorno in Home e Spese, commento nei limiti | side session | lotto 4 unito | FATTO — su main 2026-12-07 (eee11b7); verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 520 passed, 0 skipped — 15.0s — root: G:/Sviluppo/Eton (script di produzione lanciato dall'utente; §7 alla sessione con l'utente) |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
 
@@ -174,26 +174,16 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
 
 - ASPETTA L'UTENTE: il progetto non ha un `CLAUDE.md` alla radice con le righe `ACCOUNT AGENTE:` e `DB SVILUPPO:`
   (`Glob` del 2026-12-07): senza, le prove nel browser con login e le prove sul database le fa la sessione con te.
-- ASPETTA L'UTENTE: quattro worktree vecchi del goal 2.5 in `G:\Sviluppo\wt-Eton\` (01-migrazione, 02-budget,
-  03-residui, 04-correzioni-budget): toglierli è cancellare cartelle non create stanotte, serve il tuo sì.
 - ASPETTA L'UTENTE: l'indirizzo email per le segnalazioni e i dati del titolare per l'informativa (oggi segnaposto).
 - ASPETTA L'UTENTE: backup pianificato — se serve un servizio o uno strumento esterno la scelta è tua.
-- ASPETTA L'UTENTE (dall'unità 01): lanciare in DBeaver `docs/sql/2026-12-07_inviti-sicuri_in_produzione-supabase.sql`
-  (nome della connessione supposto, da correggere) insieme alla pubblicazione dell'app nuova: la colonna
-  `spaces.invite_code` sparisce e l'app vecchia nasconderebbe la scheda del codice. Prima, sul Supabase locale,
-  `supabase/verifica-rls.sql` sezioni 14-18.
-- ASPETTA L'UTENTE (dall'unità 01, S5): una foto profilo può puntare a qualunque server https, e chi la mette vede IP e
-  orario di chi apre lo spazio. Proposta: ammettere solo `https://*.googleusercontent.com/`. Cambia il contratto: tua scelta.
+- CHIUSO 2026-12-07: copia di sicurezza della produzione fatta dall'utente (`G:\Sviluppo\backup-eton-2026-12-07.backup`,
+  224 kB, schemi public e auth, fuori dal repository); i tre script del 2026-12-07 (inviti, tetti, foto) lanciati
+  dall'utente nel SQL Editor di Supabase, «Success» ciascuno, foto da svuotare 0; spostati in `storico/docs/sql/`.
+  Prima, sul Supabase locale, `verifica-rls.sql` sezioni 1-20 con gli esiti attesi.
 - 2026-12-07 risposte del capo all'unità 04 (ratificata 2026-12-07): editor note con due tasti e un modulo JS nuovo
   `wwwroot/js/note-editor.js` (perimetro allargato); voce 6 non applicabile (in Home non c'è riga budget, in Spese
   nessun «Filtro attivo»); confronto col mese in Home con `Pages/Home.razor.css` nuovo e nota vera «confronto col
   totale di <mese>» (la guida diceva «allo stesso giorno»: cambiare il calcolo è tua scelta).
-- ASPETTA L'UTENTE (dall'unità 07): sul Supabase locale `supabase db reset` e la sezione 20 di `verifica-rls.sql`
-  (conferma anche il testo reale dell'errore di un vincolo); poi in DBeaver
-  `docs/sql/2026-12-07_limiti-campi_in_produzione-supabase.sql`, dopo quello dell'unità 01.
-- Parcheggiato: in `supabase/migrations/20261207010000_limiti_campi.sql` manca il commento «la funzione del vincolo
-  non si modifica mai: se cambia, funzione e vincolo nuovi» (risposta del capo arrivata dopo l'implementer). Una riga,
-  prima che la migrazione vada in produzione.
 - 2026-12-07 risposta del capo all'unità 07 (ratificata 2026-12-07): tetto sugli elementi di `collections.fields` con un CHECK
   che chiama una funzione `sql immutable` che legge solo il suo argomento e non si modifica più; il client riconosce il
   rifiuto dal nome del vincolo, con un messaggio generico di ripiego (doc-checker: la doc non mostra il corpo
