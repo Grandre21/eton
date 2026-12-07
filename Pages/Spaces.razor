@@ -2,13 +2,14 @@
 @using Eton.Models
 @inject SpaceRepository Repository
 @inject SpaceStateService Spazi
+@inject AuthStateService AuthState
 @inject NavigationManager Navigation
 
 <PageTitle>Spazi — Eton</PageTitle>
 
 <TestataPagina Titolo="I tuoi spazi">
     <Aiuto>
-        <p>Uno spazio si condivide col codice invito, che vede solo chi lo possiede: chi ce l'ha entra e vede tutto quello che contiene. Lo spazio personale non si condivide.</p>
+        <p>Per far entrare qualcuno in uno spazio tuo tocca «Invita una persona»: gli arriva un messaggio con il codice. Se il codice l'hai ricevuto tu, scrivilo in «Ho ricevuto un codice». Lo spazio personale non si condivide.</p>
         <p>Da uno spazio condiviso si può uscire dalla sua pagina: smetti di vederne il contenuto, e per rientrare serve un codice nuovo da chi lo possiede.</p>
     </Aiuto>
 </TestataPagina>
@@ -30,7 +31,8 @@ else
     <ul class="registro elenco-spazi">
         @foreach (var s in Spazi.Elenco)
         {
-            <li>
+            var invitabile = !s.IsPersonal && s.OwnerId == mioId;
+            <li class="@(invitabile ? "con-invito" : null)">
                 <a class="riga riga-spazio" href="spaces/@s.Id">
                     <span class="nome">@s.Name</span>
                     @if (s.IsPersonal)
@@ -42,13 +44,17 @@ else
                         <span class="pastiglia accesa">attivo</span>
                     }
                 </a>
+                @if (invitabile)
+                {
+                    <a class="btn compatto" href="spaces/@s.Id?invita=1" aria-label="@($"Invita una persona in {s.Name}")">Invita una persona</a>
+                }
             </li>
         }
     </ul>
 
     <div class="scheda">
         <h2>Crea uno spazio</h2>
-        <p class="testo-tenue">Ne diventi il proprietario, e ottieni un codice da dare agli altri.</p>
+        <p class="testo-tenue">Ne diventi il proprietario, e poi inviti chi vuoi con «Invita una persona».</p>
         <div class="campo">
             <input type="text" placeholder="Nome dello spazio" maxlength="60"
                    @bind="nuovoNome" @bind:event="oninput" disabled="@occupato" />
@@ -58,8 +64,8 @@ else
     </div>
 
     <div class="scheda">
-        <h2>Entra con un codice</h2>
-        <p class="testo-tenue">Fattelo dare da chi ha creato lo spazio.</p>
+        <h2>Ho ricevuto un codice</h2>
+        <p class="testo-tenue">Scrivi il codice che ti ha mandato chi ti ha invitato.</p>
         <div class="campo">
             <input type="text" placeholder="Codice invito" maxlength="8" class="codice-invito"
                    @bind="codice" @bind:event="oninput" disabled="@occupato" />
@@ -75,12 +81,14 @@ else
     private string? errore;
     private string nuovoNome = "";
     private string codice = "";
+    private Guid? mioId;
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
             await Spazi.AssicuraCaricatoAsync();
+            if (Guid.TryParse(await AuthState.GetUserIdAsync(), out var id)) mioId = id;
         }
         catch (Exception ex)
         {

@@ -1,4 +1,5 @@
 @page "/spaces/{Id:guid}"
+@implements IAsyncDisposable
 @using Eton.Models
 @inject SpaceRepository Repository
 @inject SpaceStateService Spazi
@@ -14,9 +15,9 @@
 
    L'aiuto dice solo ciò che lo schermo non dice già: chi può fare cosa dentro uno spazio condiviso,
    che il codice invito lo vede solo il proprietario e cambia a ogni uscita, e che uscire non porta
-   via quello che si è scritto. Non ripete la scheda del codice invito ("Chi ha questo codice può entrare"), né quella
-   dell'eliminazione ("Sparisce per tutti i membri"), né l'uscita ("Smetterai di vederne il
-   contenuto"): sono tre frasi già visibili qui sotto.
+   via quello che si è scritto. Non ripete la scheda del codice invito ("Con «Invia l'invito» scegli
+   come mandarlo"), né quella dell'eliminazione ("Sparisce per tutti i membri"), né l'uscita
+   ("Smetterai di vederne il contenuto"): sono tre frasi già visibili qui sotto.
 
    L'eccezione delle recensioni non è un dettaglio da omettere per brevità: reviews_update e
    reviews_delete hanno la sola condizione user_id = auth.uid(), senza il ramo is_space_owner che
@@ -29,7 +30,7 @@
     <Aiuto>
         <p>Chi entra non si limita a guardare: qualunque membro può aggiungere note, collezioni e spese. Modificare e cancellare, invece, ognuno lo fa solo su ciò che ha scritto lui — tranne il proprietario dello spazio, che può correggere e cancellare anche il lavoro degli altri.</p>
         <p>Le recensioni fanno eccezione: sono opinioni, e restano di chi le ha scritte. Nemmeno il proprietario può correggerle o cancellarle.</p>
-        <p>Il codice invito lo vede solo il proprietario. Cambia da solo ogni volta che qualcuno esce o viene rimosso, e il proprietario può cambiarlo quando vuole: chi aveva quello vecchio non entra più.</p>
+        <p>Il codice invito lo vede solo il proprietario, che con «Invita una persona» lo manda in un messaggio già scritto. Cambia da solo ogni volta che qualcuno esce o viene rimosso, e il proprietario può cambiarlo quando vuole: chi aveva quello vecchio non entra più.</p>
         <p>Se esci da uno spazio, quello che ci hai scritto resta dentro e gli altri continuano a vederlo: te ne vai tu, non il tuo lavoro.</p>
     </Aiuto>
 </TestataPagina>
@@ -65,6 +66,35 @@ else
 
     @if (sonoProprietario && !spazio.IsPersonal)
     {
+        <div class="azioni">
+            <button type="button" class="@(invitoAperto ? "btn" : "btn primario")" aria-expanded="@(invitoAperto ? "true" : "false")"
+                    aria-controls="scheda-invito" @onclick="() => invitoAperto = !invitoAperto">Invita una persona</button>
+        </div>
+
+        if (invitoAperto)
+        {
+            <div class="scheda scheda-invito" id="scheda-invito">
+                <h2>Codice invito</h2>
+                <p class="testo-tenue">Con «Invia l'invito» scegli come mandarlo — WhatsApp, un messaggio, una email: il testo è già scritto e contiene il codice. «Copia» copia il solo codice. Lo vedi solo tu, e cambia da solo ogni volta che qualcuno esce o viene rimosso.</p>
+                @if (!string.IsNullOrEmpty(codice))
+                {
+                    <div class="campo">
+                        <code class="codice-grande">@codice</code>
+                        <button type="button" class="btn primario" @onclick="InviaInvito" disabled="@(occupato || invioInCorso)">Invia l'invito</button>
+                        <button class="btn" @onclick="Copia" disabled="@occupato">@(copiato ? "Copiato" : "Copia")</button>
+                        <button class="btn" @onclick="CambiaCodice" disabled="@occupato">Cambia codice</button>
+                    </div>
+                }
+                else
+                {
+                    <p class="testo-tenue">Il codice non è disponibile in questo momento. Ricarica la pagina, oppure creane uno nuovo.</p>
+                    <div class="azioni">
+                        <button class="btn" @onclick="CambiaCodice" disabled="@occupato">Cambia codice</button>
+                    </div>
+                }
+            </div>
+        }
+
         <div class="scheda">
             <h2>Rinomina</h2>
             <div class="campo">
@@ -72,29 +102,6 @@ else
                 <button class="btn" @onclick="Rinomina"
                         disabled="@(occupato || string.IsNullOrWhiteSpace(nome) || nome.Trim() == spazio.Name)">Salva</button>
             </div>
-        </div>
-    }
-
-    @if (sonoProprietario && !spazio.IsPersonal)
-    {
-        <div class="scheda">
-            <h2>Codice invito</h2>
-            <p class="testo-tenue">Chi ha questo codice può entrare. Lo vedi solo tu: dallo solo a chi vuoi dentro. Cambia da solo ogni volta che qualcuno esce o viene rimosso.</p>
-            @if (!string.IsNullOrEmpty(codice))
-            {
-                <div class="campo">
-                    <code class="codice-grande">@codice</code>
-                    <button class="btn" @onclick="Copia" disabled="@occupato">@(copiato ? "Copiato" : "Copia")</button>
-                    <button class="btn" @onclick="CambiaCodice" disabled="@occupato">Cambia codice</button>
-                </div>
-            }
-            else
-            {
-                <p class="testo-tenue">Il codice non è disponibile in questo momento. Ricarica la pagina, oppure creane uno nuovo.</p>
-                <div class="azioni">
-                    <button class="btn" @onclick="CambiaCodice" disabled="@occupato">Cambia codice</button>
-                </div>
-            }
         </div>
     }
 
@@ -119,7 +126,9 @@ else
                     }
                     @if (sonoProprietario && !m.EProprietario)
                     {
-                        <button class="btn piccolo" @onclick="() => Rimuovi(m)" disabled="@occupato">Rimuovi</button>
+                        <ConfermaAzione Chiave="@m.UtenteId" Etichetta="Rimuovi" EtichettaConferma="Sì, rimuovi"
+                                        Occupato="@occupato" OnConferma="() => Rimuovi(m)"
+                                        Perdita="@($"Togliendo {m.Nome} dallo spazio non vedrà più niente di quello che contiene, e il codice invito cambierà. Quello che ha scritto resta.")" />
                     }
                 </li>
             }
@@ -128,41 +137,37 @@ else
 
     @if (!spazio.IsPersonal)
     {
-        <div class="scheda pericolo">
-            @if (sonoProprietario)
-            {
-                <h2>Elimina lo spazio</h2>
-                <p class="testo-tenue">Sparisce per tutti i membri, insieme a tutto quello che contiene. Non si torna indietro.</p>
-                @if (confermaRichiesta)
-                {
-                    <div class="azioni">
-                        <button class="btn rosso" @onclick="Elimina" disabled="@occupato">Sì, elimina</button>
-                        <button class="btn" @onclick="() => confermaRichiesta = false" disabled="@occupato">Annulla</button>
-                    </div>
-                }
-                else
-                {
-                    <button class="btn rosso" @onclick="() => confermaRichiesta = true" disabled="@occupato">Elimina</button>
-                }
-            }
-            else
-            {
+        if (sonoProprietario)
+        {
+            <ConfermaAzione Chiave="@Id" Occupato="@occupato" OnConferma="Elimina"
+                            Titolo="Elimina lo spazio"
+                            Spiegazione="Sparisce per tutti i membri, insieme a tutto quello che contiene."
+                            Etichetta="Elimina lo spazio" EtichettaConferma="Sì, elimina lo spazio"
+                            Perdita="@($"Eliminando «{spazio.Name}» cancelli per tutti i membri le note, le collezioni con i voti, le spese, i budget e le ricorrenti che contiene. Non si può annullare.")" />
+        }
+        else
+        {
+            <div class="scheda pericolo">
                 <h2>Esci dallo spazio</h2>
                 <p class="testo-tenue">Smetterai di vederne il contenuto. Per rientrare ti servirà un codice nuovo da chi possiede lo spazio.</p>
                 <button class="btn rosso" @onclick="Esci" disabled="@occupato">Esci</button>
-            }
-        </div>
+            </div>
+        }
     }
 }
 
 @code {
     [Parameter] public Guid Id { get; set; }
 
+    // Arriva da «Invita una persona» nell'elenco degli spazi: la pagina si apre con la scheda già aperta.
+    [SupplyParameterFromQuery(Name = "invita")] public int? Invita { get; set; }
+
     private Space? spazio;
     private IReadOnlyList<Membro> membri = [];
     private Guid utenteCorrente;
     private bool sonoProprietario;
-    private bool caricato, occupato, copiato, confermaRichiesta;
+    private bool caricato, occupato, copiato, invitoAperto, invioInCorso;
+    private IJSObjectReference? modulo;
     private string nome = "";
     private string? errore, avviso, codice;
     private int generazione;
@@ -188,7 +193,8 @@ else
         caricato = false;
         errore = avviso = null;
         codice = null;
-        confermaRichiesta = copiato = false;
+        copiato = false;
+        invitoAperto = Invita == 1;
         membri = [];
 
         try
@@ -412,7 +418,82 @@ else
             Diagnostica.ErroreGestito($"[Spazi] Eliminazione dello spazio non riuscita: {ex.Message}");
             errore = "Non è stato possibile eliminare lo spazio: il database ha rifiutato la cancellazione, oppure non è stato raggiunto. Ricarica la pagina per vedere se lo spazio c'è ancora.";
         }
-        finally { occupato = false; confermaRichiesta = false; }
+        finally { occupato = false; }
+    }
+
+    // Il testo che il proprietario manda a chi invita: dice dove andare, dove toccare e il codice.
+    // Pura e pubblica perché la prova la legge senza montare la pagina.
+    public static string MessaggioInvito(string nomeSpazio, string codice, string indirizzo)
+        => $"Ti invito nello spazio «{nomeSpazio}» su Eton.\n"
+         + $"1. Apri {indirizzo} ed entra con Google.\n"
+         + "2. Apri la pagina Spazi e tocca «Ho ricevuto un codice».\n"
+         + $"3. Scrivi questo codice: {codice}";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        try
+        {
+            modulo = await JS.InvokeAsync<IJSObjectReference>("import", "./js/condividi.js");
+        }
+        catch (Exception ex)
+        {
+            // Senza il modulo la pagina funziona: l'invito si manda a mano, col codice a schermo.
+            Diagnostica.ErroreGestito($"[Spazi] Modulo della condivisione non caricato: {ex.Message}");
+        }
+    }
+
+    // Nessun `occupato` qui: la condivisione non scrive dati e non deve spegnere il resto della
+    // pagina. Si spegne il solo pulsante di invio (`invioInCorso`) finché la condivisione non è
+    // chiusa: un secondo tocco a foglio aperto farebbe rifiutare la seconda `navigator.share`, il
+    // modulo cadrebbe nel ripiego della copia e la pagina direbbe «Qui la condivisione non si apre»
+    // mentre il foglio è ancora aperto. Stessa guardia `generazione` di CambiaCodice.
+    private async Task InviaInvito()
+    {
+        var mia = generazione;
+        const string nonRiuscito = "Non è stato possibile né aprire la condivisione né copiare il messaggio. Manda tu il codice qui sopra a chi vuoi invitare, e digli di toccare «Ho ricevuto un codice» nella pagina Spazi.";
+
+        if (modulo is null || string.IsNullOrEmpty(codice))
+        {
+            avviso = nonRiuscito;
+            return;
+        }
+
+        errore = avviso = null;
+        copiato = false;
+        invioInCorso = true;
+        try
+        {
+            var esito = await modulo.InvokeAsync<string>("condividi", $"Invito a {spazio!.Name}", MessaggioInvito(spazio.Name, codice, Navigation.BaseUri));
+            if (mia != generazione) return;
+            // "condiviso" e "annullato" non dicono niente: la condivisione del telefono ha già
+            // detto tutto, oppure è stata chiusa da chi l'ha aperta.
+            if (esito == "copiato")
+                avviso = "Qui la condivisione non si apre: il messaggio con il codice è stato copiato. Incollalo in WhatsApp, in un SMS o in una email.";
+            else if (esito == "fallito")
+                avviso = nonRiuscito;
+        }
+        catch (Exception ex)
+        {
+            if (mia != generazione) return;
+            Diagnostica.ErroreGestito($"[Spazi] Invio dell'invito non riuscito: {ex.Message}");
+            avviso = nonRiuscito;
+        }
+        finally { invioInCorso = false; }
+    }
+
+    // Blazor chiama solo DisposeAsync quando il componente è IAsyncDisposable: il modulo si rilascia qui.
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (modulo is not null) await modulo.DisposeAsync();
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Spazi] Chiusura del modulo della condivisione non riuscita: {ex.Message}");
+        }
     }
 
     private async Task Copia()

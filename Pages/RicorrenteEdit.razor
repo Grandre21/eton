@@ -267,49 +267,50 @@ else
 
     @if (!Nuova && PuoIntervenire)
     {
-        <section class="scheda">
-            @if (!Piano || Bloccato)
+        @if (!Piano || Bloccato)
+        {
+            var r = conflitto ?? regola!;
+            var attiva = Piano
+                ? CalcoliRicorrenti.Prossima(r, DateTime.Today) is not null
+                : regola!.EndsOn is null;
+            @if (attiva)
             {
-                var r = conflitto ?? regola!;
-                var attiva = Piano
-                    ? CalcoliRicorrenti.Prossima(r, DateTime.Today) is not null
-                    : regola!.EndsOn is null;
-                <h2>Fermare questa @NomeTipo ricorrente</h2>
-                @if (attiva)
-                {
-                    <p class="testo-tenue">Terminandola, da domani non segna più @NomeTipoPlurale. Le @NomeTipoPlurale già segnate restano.</p>
-                    <div class="azioni">
-                        <ConfermaAzione Chiave="@Id" Etichetta="Termina" EtichettaConferma="Sì, termina" Occupato="@(occupato || conflitto is not null)" OnConferma="Termina" />
-                    </div>
-                }
-                else if (Piano)
-                {
-                    <p class="testo-tenue">Concluso il @Testi.DataSola(regola!.EndsOn!.Value): non segna più rate. Le spese già segnate restano.</p>
-                }
-                else
-                {
-                    <p class="testo-tenue">Terminata il @Testi.DataSola(regola!.EndsOn!.Value): dopo quella data non segna più @NomeTipoPlurale. Le @NomeTipoPlurale già segnate restano.</p>
-                }
+                <ConfermaAzione Chiave="@Id" Occupato="@(occupato || conflitto is not null)" OnConferma="Termina"
+                                Titolo="@(Piano ? "Ferma il piano" : $"Termina questa {NomeTipo} ricorrente")"
+                                Spiegazione="@($"Da domani non segna più {NomeTipoPlurale}. Le {NomeTipoPlurale} già segnate restano.")"
+                                Etichetta="@(Piano ? "Ferma il piano" : "Termina")"
+                                EtichettaConferma="@(Piano ? "Sì, ferma il piano" : "Sì, termina")"
+                                Perdita="@(Piano
+                                    ? "Fermando il piano, le rate che mancano non verranno più segnate. Non si può riavviare: servirebbe un piano nuovo."
+                                    : "Non si può riattivare: per riprendere dovrai crearne una nuova.")" />
             }
-            @* MaterializedThrough nullo vuol dire nessuna spesa scritta: ExpenseRepository.MaterializzaAsync
-               alza il watermark solo dopo un upsert riuscito, quindi la pagina lo sa senza interrogare
-               'expenses'. Due casi limite accettati: (a) il watermark non si è avanzato dopo un upsert
-               riuscito -> Elimina offerto ma rifiutato con 23503, e ci pensa il catch di Elimina; (b)
-               l'utente ha cancellato a mano tutte le occorrenze -> Elimina non offerto, anche se
-               riuscirebbe. *@
-            @* Durante un conflitto 'regola' è la versione letta all'apertura e 'conflitto' quella fresca dal server: il watermark si legge dalla più recente. *@
-            @if ((conflitto ?? regola)?.MaterializedThrough is null)
+            else if (Piano)
             {
-                <p class="testo-tenue">Non ha ancora segnato nessuna @NomeTipo, quindi si può anche eliminare.</p>
-                <div class="azioni">
-                    <ConfermaAzione Chiave="@Id" Occupato="@(occupato || conflitto is not null)" OnConferma="Elimina" />
-                </div>
+                <p class="testo-tenue">Concluso il @Testi.DataSola(regola!.EndsOn!.Value): non segna più rate. Le spese già segnate restano.</p>
             }
             else
             {
-                <p class="testo-tenue">Non si può eliminare: ha già segnato delle @NomeTipoPlurale, e cancellarla toglierebbe loro la provenienza. Terminarla basta a fermarla.</p>
+                <p class="testo-tenue">Terminata il @Testi.DataSola(regola!.EndsOn!.Value): dopo quella data non segna più @NomeTipoPlurale. Le @NomeTipoPlurale già segnate restano.</p>
             }
-        </section>
+        }
+        @* MaterializedThrough nullo vuol dire nessuna spesa scritta: ExpenseRepository.MaterializzaAsync
+           alza il watermark solo dopo un upsert riuscito, quindi la pagina lo sa senza interrogare
+           'expenses'. Due casi limite accettati: (a) il watermark non si è avanzato dopo un upsert
+           riuscito -> Elimina offerto ma rifiutato con 23503, e ci pensa il catch di Elimina; (b)
+           l'utente ha cancellato a mano tutte le occorrenze -> Elimina non offerto, anche se
+           riuscirebbe. *@
+        @* Durante un conflitto 'regola' è la versione letta all'apertura e 'conflitto' quella fresca dal server: il watermark si legge dalla più recente. *@
+        @if ((conflitto ?? regola)?.MaterializedThrough is null)
+        {
+            <ConfermaAzione Chiave="@Id" Occupato="@(occupato || conflitto is not null)" OnConferma="Elimina"
+                            Titolo="@(Piano ? "Elimina il piano" : $"Elimina questa {NomeTipo} ricorrente")"
+                            Spiegazione="@($"Non ha ancora segnato nessuna {NomeTipo}, quindi si può anche eliminare.")"
+                            Perdita="Sparisce dall'elenco con tutte le sue impostazioni. Non si può annullare." />
+        }
+        else
+        {
+            <p class="testo-tenue">Non si può eliminare: ha già segnato delle @NomeTipoPlurale, e cancellarla toglierebbe loro la provenienza. Terminarla basta a fermarla.</p>
+        }
     }
 }
 

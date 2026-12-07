@@ -1,0 +1,7 @@
+/* Il filo di separazione passa dalla riga al <li> perché ora la riga ha un fratello (app.css:1455,
+   :1465): il pulsante «Invita una persona» non può stare dentro il link, un pulsante dentro un
+   link non è ammesso. */
+.elenco-spazi li.con-invito { display: flex; align-items: center; gap: var(--s2); padding-right: var(--s4);
+                              border-bottom: 1px solid var(--bordo); }
+.elenco-spazi li.con-invito:last-child { border-bottom: none; }
+.elenco-spazi li.con-invito > .riga { flex: 1; min-width: 0; border-bottom: none; }

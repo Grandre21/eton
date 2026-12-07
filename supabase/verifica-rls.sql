@@ -335,4 +335,12 @@ set local role anon;
 select public.delete_my_account();
 commit;
 
+\echo '=== 19. Chiavi esterne verso auth.users e regola di cancellazione (atteso: nessuna NO ACTION o RESTRICT, che farebbe fallire delete_my_account) ==='
+select conrelid::regclass as tabella, conname as vincolo,
+       case confdeltype when 'a' then 'NO ACTION' when 'r' then 'RESTRICT' when 'c' then 'CASCADE'
+                        when 'n' then 'SET NULL' when 'd' then 'SET DEFAULT' end as alla_cancellazione
+from pg_constraint
+where contype = 'f' and confrelid = 'auth.users'::regclass
+order by 1, 2;
+
 \echo '=== FINE ==='

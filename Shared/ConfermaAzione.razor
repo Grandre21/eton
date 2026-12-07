@@ -4,6 +4,11 @@
 
    Nessun contenitore attorno ai pulsanti: il call-site li mette dentro un <div class="azioni">
    già esistente, accanto a Salva e Chiudi — un wrapper qui romperebbe quel layout flex.
+   Vale finché Titolo è nullo. Con Titolo il componente rende invece la zona propria della guida
+   (docs/direzione-visiva.md, §7 regola 3: l'azione che cancella sta staccata da «Salva», con un
+   filetto sopra): NoteEdit e RicorrenteEdit non hanno un foglio di stile proprio, e la zona del
+   Profilo era scritta solo nel suo CSS. Spiegazione senza Titolo viene ignorata. Perdita è
+   indipendente da Titolo: è la frase del riquadro di conferma, mostrata solo a pulsante armato.
 
    Chiave esiste per un motivo preciso, non per uniformità: le pagine editor (v. il commento su
    'mioId' in Pages/NoteEdit.razor, che dichiara che quella pagina "rilancia il ciclo di vita sulla
@@ -16,10 +21,11 @@
    Occupato, e un azzeramento incondizionato disarmerebbe la conferma nell'istante stesso in cui
    l'utente preme "Sì, elimina".
 
-   Avvertenza è un RenderFragment, non una stringa: CollectionEdit deve mostrare un avviso di più
-   di una frase legato solo al ramo armato ("Eliminando la collezione spariscono anche tutti i suoi
-   elementi."), e un solo call-site su quattro lo usa — un parametro stringa in più per tutti gli
-   altri sarebbe genericità pagata da chi non ne ha bisogno.
+   Due canali per l'avviso del ramo armato, e non sono doppioni. Perdita (stringa) è il «Riquadro di conferma
+   distruttiva» della guida (§1): il <p> lo rende questo componente, perché solo così porta lo scope del suo foglio
+   di stile (.conferma-perdita) — un <p> scritto dal call-site porterebbe lo scope della pagina e resterebbe senza
+   stile. Avvertenza (RenderFragment) resta per il markup libero che non è quel riquadro (CollectionEdit). Se ci
+   sono entrambi, Perdita sta prima.
 
    'azione-distruttiva' è un gancio per il foglio di stile, non un modificatore visivo: .btn e
    .rosso restano e continuano a dare l'aspetto. Serve perché .btn.rosso dentro .azioni non è
@@ -28,18 +34,29 @@
    Pages/CollectionEdit.razor), dove spingere a destra separerebbe scelte gemelle o lascerebbe un
    pulsante solo in fondo alla fila. La classe la porta solo il pulsante distruttivo: 'Annulla' lo
    segue da sé, perché un margin-left auto in flex sposta anche i fratelli che vengono dopo. *@
-@if (confermando)
+@if (Titolo is not null)
 {
-    @Avvertenza
-    <button class="btn rosso azione-distruttiva" @onclick="Conferma" disabled="@Occupato">@EtichettaConferma</button>
-    <button class="btn" @onclick="() => confermando = false" disabled="@Occupato">Annulla</button>
+    <section class="zona-distruttiva" aria-labelledby="@idTitolo">
+        <h2 id="@idTitolo">@Titolo</h2>
+        @if (Spiegazione is not null)
+        {
+            <p class="testo-tenue">@Spiegazione</p>
+        }
+        <div class="azioni">
+            @Pulsanti
+        </div>
+    </section>
 }
 else
 {
-    <button class="btn rosso azione-distruttiva" @onclick="() => confermando = true" disabled="@Occupato">@Etichetta</button>
+    @Pulsanti
 }
 
 @code {
+    [Parameter] public string? Titolo { get; set; }
+    [Parameter] public string? Spiegazione { get; set; }
+    [Parameter] public string? Perdita { get; set; }
+
     [Parameter] public string Etichetta { get; set; } = "Elimina";
     [Parameter] public string EtichettaConferma { get; set; } = "Sì, elimina";
     [Parameter] public bool Occupato { get; set; }
@@ -49,6 +66,25 @@ else
 
     private bool confermando;
     private object? chiavePrecedente;
+    private readonly string idTitolo = "zona-" + Guid.NewGuid().ToString("N")[..8];
+
+    // I pulsanti vivono qui una volta sola: li usano sia il ramo con la zona sia quello senza.
+    private RenderFragment Pulsanti => @<text>
+        @if (confermando)
+        {
+            if (Perdita is not null)
+            {
+                <p class="conferma-perdita" role="alert">@Perdita</p>
+            }
+            @Avvertenza
+            <button class="btn rosso azione-distruttiva" @onclick="Conferma" disabled="@Occupato">@EtichettaConferma</button>
+            <button class="btn" @onclick="() => confermando = false" disabled="@Occupato">Annulla</button>
+        }
+        else
+        {
+            <button class="btn rosso azione-distruttiva" @onclick="() => confermando = true" disabled="@Occupato">@Etichetta</button>
+        }
+    </text>;
 
     protected override void OnParametersSet()
     {

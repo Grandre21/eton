@@ -1,0 +1,5 @@
+/* Il riquadro di conferma di «Rimuovi» va a capo a tutta riga, sotto il nome del membro. */
+.membro { flex-wrap: wrap; }
+
+/* Codice e tre pulsanti non stanno su una riga a 360px. */
+.scheda-invito .campo { flex-wrap: wrap; }

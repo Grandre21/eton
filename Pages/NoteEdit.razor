@@ -122,15 +122,19 @@ else
             @(occupato ? "Salvo…" : "Salva")
         </button>
         <a class="btn" href="@(occupato ? null : "notes")">Chiudi</a>
-
-        @* Elimina sparisce del tutto quando PuoIntervenire è falso, non si disabilita — un pulsante
-           grigio inviterebbe comunque a chiedersi il motivo, e qui la risposta non starebbe da
-           nessuna parte (v. il commento su PuoIntervenire più sotto). *@
-        @if (!Nuova && PuoIntervenire)
-        {
-            <ConfermaAzione Chiave="@Id" Occupato="@occupato" OnConferma="Elimina" />
-        }
     </div>
+
+    @* Elimina sparisce del tutto quando PuoIntervenire è falso, non si disabilita — un pulsante
+       grigio inviterebbe comunque a chiedersi il motivo, e qui la risposta non starebbe da
+       nessuna parte (v. il commento su PuoIntervenire più sotto). *@
+    @if (!Nuova && PuoIntervenire)
+    {
+        <ConfermaAzione Chiave="@Id" Occupato="@occupato" OnConferma="Elimina"
+                        Titolo="Elimina la nota"
+                        Spiegazione="Sparisce per tutti i membri dello spazio."
+                        Etichetta="Elimina la nota" EtichettaConferma="Sì, elimina la nota"
+                        Perdita="Eliminando la nota perdi tutto il suo testo, anche per gli altri membri dello spazio. Non si può annullare." />
+    }
 }
 
 @code {

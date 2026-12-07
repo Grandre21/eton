@@ -1,0 +1,36 @@
+/* La zona propria dell'azione che cancella (docs/direzione-visiva.md, §7 regola 3): filetto sopra e
+   24px di distanza, staccata da «Salva». Il riquadro di conferma segue la §1, «Riquadro di conferma
+   distruttiva». Valori copiati da Pages/Profile.razor.css: qui servono anche a NoteEdit e
+   RicorrenteEdit, che non hanno un foglio di stile proprio. */
+.zona-distruttiva {
+    margin-top: var(--s5);
+    padding-top: var(--s5);
+    border-top: 1px solid var(--bordo-forte);
+}
+
+.zona-distruttiva h2 {
+    font-size: var(--t-lg);
+    font-weight: 600;
+    margin: 0 0 var(--s2);
+    color: var(--testo);
+}
+
+/* La regola globale di app.css (.azioni .azione-distruttiva) spinge il pulsante a destra per
+   allontanarlo da «Salva»: nella zona propria «Salva» non c'è, e il pulsante solo in fondo a destra
+   si perde. */
+.zona-distruttiva .azione-distruttiva {
+    margin-left: 0;
+}
+
+/* Valori del «Riquadro di conferma distruttiva» di docs/direzione-visiva.md (sezione 1):
+   --errore-bordo/--errore-sfondo di app.css sono colori diversi e non si usano qui. */
+.conferma-perdita {
+    flex-basis: 100%;
+    margin: 0 0 var(--s2);
+    padding: var(--s3) var(--s4);
+    border: 1px solid rgba(255, 155, 155, .35);
+    background: rgba(255, 155, 155, .05);
+    color: var(--testo);
+    font-size: var(--t-md);
+    border-radius: 0;
+}
