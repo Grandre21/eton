@@ -45,6 +45,18 @@ centro di controllo di gestione»
 
 ## DECISIONI
 
+- 2026-12-14 utente (chat): «ho segnalato al team di muse della necessità di gestire quali notifiche vede, intanto che
+  loro ci lavorano noi sviluppiamo la parte che abbiamo e non connetto muse fino a quando non saprò che l'hanno fatto».
+  Risposte al popup: Muse «di un azienda, meta»; spazio «Solo Personale»; «Scrive diretto».
+- 2026-12-14 da ratificare (capo): tetto di 30 spese al giorno per chiave e 500 € per spesa; nessuna colonna nuova
+  sulle spese, le voci di Muse si riconoscono dal registro. Annullabile cambiando i valori nella migration dell'unità 11
+  prima della produzione.
+- 2026-12-14 da ratificare (capo): le categorie personali appartengono allo spazio, non alla persona. Annullabile
+  riscrivendo il mandato 12 prima del lancio.
+- 2026-12-14 utente (chat), appunti: categorie personali per i budget; ricorrente come contenitore di budget
+  (Satispay); il numero grande del registro deve essere il saldo («se prendo 1361 e spendo 361 mi aspetto di vedere li
+  1000»).
+
 - 2026-12-07 utente (chat, popup «Email», dopo il parere di tech-advisor): «Casella nuova + inoltro» — casella gratuita
   dedicata con inoltro alla principale, unica per [EMAIL] dell'informativa e `Services/Contatti.cs`; nell'app, dopo,
   «Scarica una copia dei miei dati» e le segnalazioni interne (voce 14 del consenso). Popup «Comune»: «Nessun comune»
@@ -134,6 +146,10 @@ centro di controllo di gestione»
 | **06-invito-e-cancellazioni** (lotto 3) | «Invita una persona» con condivisione, azioni distruttive staccate, testo del codice in Benvenuto, query FK nello script (voci 3, 7) | `--bg` | lotto 2 unito, insieme alla 05 | FATTO — unita su main 2026-12-07 01:21; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 490 passed, 0 skipped — 5.4s — root: G:/Sviluppo/Eton |
 | **08-foto-e-confronto** | S5 foto solo Google (migrazione e terzo script), confronto allo stesso giorno in Home e Spese, commento nei limiti | side session | lotto 4 unito | FATTO — su main 2026-12-07 (eee11b7); verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 520 passed, 0 skipped — 15.0s — root: G:/Sviluppo/Eton (script di produzione lanciato dall'utente; §7 alla sessione con l'utente) |
 | **09-sfondo-visibile** | sfondo neurale più visibile, testi leggibili | side session | 08 pubblicata | FATTO — su main 2026-12-07 (1ccf0b3, variante B «dentro la rete» scelta dall'utente); verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 520 passed, 0 skipped — 5.1s — root: G:/Sviluppo/Eton (FUORI SCOPE nel resoconto: testi piccoli fuori dalle schede, pausa dell'animazione, sfondo su /privacy, fluidità su telefono) |
+| **consenso Muse** | 4 voci sull'integrazione dell'assistente Muse | coordinatore, workflow | — | PARZIALE — `handoff/consenso-2026-12-14/esito.md`: accordo sull'impianto alla tornata 3 su 4 voci su 4, 48 agenti; risposte dell'utente trascritte nell'esito |
+| **10-saldo-registro** | numero grande del registro e della Home = saldo del mese quando ci sono entrate | side session | — | PIANIFICATA — `handoff/10-saldo-registro/mandato.md` |
+| **11-accesso-assistente** | chiave limitata per Muse, funzione per anon, registro, script di verifica; solo locale, non in produzione | side session | 10 chiusa (chi scrive va in fila) | PIANIFICATA — `handoff/11-accesso-assistente/mandato.md` |
+| **12-categorie-personali** | categorie aggiunte dall'utente, usabili nelle spese e nei budget | side session | 11 chiusa | PIANIFICATA — `handoff/12-categorie-personali/mandato.md` |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
 
@@ -147,7 +163,11 @@ dice se la lista di oggi cambia quell'ordine.
 
 ## PROSSIMA AZIONE
 
-controllo contesto 2026-12-07 01:23: nulla
+controllo contesto 2026-12-14 20:10: nulla
+2026-12-14 lotto «Muse e appunti»: ricognizione dello scout fatta; in fila 10-saldo-registro, poi
+11-accesso-assistente, poi 12-categorie-personali (una migration per volta). La ricorrente come contenitore di budget
+aspetta una risposta dell'utente (APERTO).
+(storico) controllo contesto 2026-12-07 01:23: nulla
 2026-12-07 01:53 lotto 4 unito: build verde e test 508/508 su main. Il codice che si chiude senza l'utente è finito;
 nessun lotto nuovo. Al rientro (03:00): togliere `handoff/NOTTE`, resoconto, scheda unica delle ratifiche (notte del 6
 e del 7, resoconti 01-07), poi passi dell'utente: script SQL in locale e in produzione, §7 nel browser, email e
@@ -179,6 +199,12 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
 3. Trasloco: repository privato e pubblicazione su Cloudflare Pages (cambia l'indirizzo dell'app).
 
 ## APERTO
+
+- ASPETTA L'UTENTE (2026-12-14): «una spesa ricorrente potrebbe anche essere un contenitore di budget, ad esempio la
+  ricarica di satispay è una spesa ricorrente ma quei soldi poi io li uso da satispay». Da chiarire in chat prima del
+  mandato: le singole spese fatte con Satispay le segna in Eton? Oggi un budget e una ricorrente non hanno legami.
+- ASPETTA L'UTENTE (2026-12-14): Muse non si collega finché Meta non permette di scegliere quali notifiche legge;
+  produzione della migration dell'unità 11 e chiave solo dopo.
 
 - ASPETTA L'UTENTE: il progetto non ha un `CLAUDE.md` alla radice con le righe `ACCOUNT AGENTE:` e `DB SVILUPPO:`
   (`Glob` del 2026-12-07): senza, le prove nel browser con login e le prove sul database le fa la sessione con te.
