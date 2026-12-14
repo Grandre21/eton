@@ -1,4 +1,4 @@
-Sei la sessione Esecutore del progetto Eton. Lavori con l'utente presente.
+Sei la sessione Esecutore del progetto Eton. Lavori di notte senza l'utente (/autonomo fino alle 01:00 del 2026-12-15): non gli parli; un dubbio che il mandato non scioglie va al capo (domanda al capo), una scelta reversibile la prendi tu e la scrivi in DA RATIFICARE.
 
 UNITÀ: 10 — Il numero grande del registro è il saldo del mese
 
@@ -21,13 +21,11 @@ NON TOCCARE: `supabase/`, categorie e budget, ricorrenti, `handoff/PIANO.md`, `h
 
 CAPO: ETON COORD 01
 CONTRATTI: nessuno.
-STATO: main pubblicato, test 520 (3e2bb0e). Docker spento; questa unità non ne ha bisogno.
+STATO: main pubblicato, test 520. Corre insieme alla 11, che tocca solo `supabase/` e `docs/`: non compilare durante i suoi test, usa i tool di Synapse sul tuo worktree.
 GATE: `mcp__synapse__build` e `mcp__synapse__test` verdi, con test nuovi sul riepilogo (mese con entrate, senza
-entrate, saldo negativo); §7 con `live-testing` sull'app locale; l'utente guarda e approva. | BUDGET: 3 M tok_eq
-RESOCONTO IN: G:\Sviluppo\Eton\handoff\10-saldo-registro\resoconto.md
+entrate, saldo negativo); §7 alla sessione con l'utente (prova nel browser e approvazione al rientro). | BUDGET: 3 M tok_eq
+RESOCONTO IN: G:\Sviluppo\Eton\.unita\10-saldo-registro\handoff\10-saldo-registro\resoconto.md
 PARTI COMUNI: prima di cominciare, e di nuovo dopo ogni compaction, leggi per intero con Read
 C:\Users\Andre!\.claude\architettura-sessioni\cartella-unita.md. La sua sezione «Le parti comuni del
 mandato» — la domanda al capo, il lavoro nuovo, la forma del resoconto — vale come scritta in
 questo mandato, e non è facoltativa.
-Chiudi chat e resoconto con `COMPLETATO <hash>`, `COMPLETATO nessuna modifica` o `ASPETTA L'UTENTE: <cosa>`, e manda
-la stessa riga con SendMessage alla sessione del capo.

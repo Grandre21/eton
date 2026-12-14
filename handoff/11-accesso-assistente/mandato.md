@@ -1,4 +1,4 @@
-Sei la sessione Esecutore del progetto Eton. Lavori con l'utente presente.
+Sei la sessione Esecutore del progetto Eton. Lavori di notte senza l'utente (/autonomo fino alle 01:00 del 2026-12-15): non gli parli; un dubbio che il mandato non scioglie va al capo (domanda al capo), una scelta reversibile la prendi tu e la scrivi in DA RATIFICARE.
 
 UNITÀ: 11 — Accesso per un assistente esterno (Muse): solo database, solo in locale
 
@@ -35,14 +35,12 @@ esistenti, `handoff/PIANO.md`, `handoff/CODA.md`. Nessuna rete verso l'esterno, 
 
 CAPO: ETON COORD 01
 CONTRATTI: nessuno.
-STATO: main dopo l'unità 10. Docker spento.
+STATO: main pubblicato, test 520; corre insieme alla 10 (pagine e servizi C#). Docker Desktop è già acceso dal capo: avvia tu il Supabase locale (`supabase start`, porte 55320+) e non spegnere Docker, lo spegne il capo. «Docker lo avvii tu e lo spegni a fine lavoro» qui sopra vale così.
 GATE: `mcp__synapse__build` e `mcp__synapse__test` verdi; `supabase db reset` e lo script di verifica sul locale con
 tutti gli esiti attesi, riportati nel resoconto; `threat-hunter` sulla migration. Niente §7 (nessuna interfaccia). |
 BUDGET: 5 M tok_eq
-RESOCONTO IN: G:\Sviluppo\Eton\handoff\11-accesso-assistente\resoconto.md
+RESOCONTO IN: G:\Sviluppo\Eton\.unita\11-accesso-assistente\handoff\11-accesso-assistente\resoconto.md
 PARTI COMUNI: prima di cominciare, e di nuovo dopo ogni compaction, leggi per intero con Read
 C:\Users\Andre!\.claude\architettura-sessioni\cartella-unita.md. La sua sezione «Le parti comuni del
 mandato» — la domanda al capo, il lavoro nuovo, la forma del resoconto — vale come scritta in
 questo mandato, e non è facoltativa.
-Chiudi chat e resoconto con `COMPLETATO <hash>`, `COMPLETATO nessuna modifica` o `ASPETTA L'UTENTE: <cosa>`, e manda
-la stessa riga con SendMessage alla sessione del capo.

@@ -45,6 +45,14 @@ centro di controllo di gestione»
 
 ## DECISIONI
 
+- 2026-12-14 utente (chat): «ti chiedo di fare tutti i lavori che ci sono da fare in modo /autonomo hai tempo fino ale
+  01.00 di stanotte, se hai bisogno di me puoi chiedermi cose ora». `handoff/NOTTE` scade 2026-12-15T01:00.
+- 2026-12-14 utente (chat), su Satispay: «al momento segno solo la ricarica, ma sarebbe carino poter anche segnare le
+  spese, quindi satispay dovrebbe essere una spesa ma che a sua volta diventi un contenitore di budget su cui
+  registrare spese». Diventa l'unità 13.
+- 2026-12-14 da ratificare (capo): lotti della notte — 10 e 11 insieme (file disgiunti, una sola migration), poi 12,
+  poi 13 (migration ciascuna, file condivisi). Docker acceso dal capo per tutta la notte, spento al rientro.
+
 - 2026-12-14 utente (chat): «ho segnalato al team di muse della necessità di gestire quali notifiche vede, intanto che
   loro ci lavorano noi sviluppiamo la parte che abbiamo e non connetto muse fino a quando non saprò che l'hanno fatto».
   Risposte al popup: Muse «di un azienda, meta»; spazio «Solo Personale»; «Scrive diretto».
@@ -147,9 +155,10 @@ centro di controllo di gestione»
 | **08-foto-e-confronto** | S5 foto solo Google (migrazione e terzo script), confronto allo stesso giorno in Home e Spese, commento nei limiti | side session | lotto 4 unito | FATTO — su main 2026-12-07 (eee11b7); verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 520 passed, 0 skipped — 15.0s — root: G:/Sviluppo/Eton (script di produzione lanciato dall'utente; §7 alla sessione con l'utente) |
 | **09-sfondo-visibile** | sfondo neurale più visibile, testi leggibili | side session | 08 pubblicata | FATTO — su main 2026-12-07 (1ccf0b3, variante B «dentro la rete» scelta dall'utente); verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 520 passed, 0 skipped — 5.1s — root: G:/Sviluppo/Eton (FUORI SCOPE nel resoconto: testi piccoli fuori dalle schede, pausa dell'animazione, sfondo su /privacy, fluidità su telefono) |
 | **consenso Muse** | 4 voci sull'integrazione dell'assistente Muse | coordinatore, workflow | — | PARZIALE — `handoff/consenso-2026-12-14/esito.md`: accordo sull'impianto alla tornata 3 su 4 voci su 4, 48 agenti; risposte dell'utente trascritte nell'esito |
-| **10-saldo-registro** | numero grande del registro e della Home = saldo del mese quando ci sono entrate | side session | — | PIANIFICATA — `handoff/10-saldo-registro/mandato.md` |
-| **11-accesso-assistente** | chiave limitata per Muse, funzione per anon, registro, script di verifica; solo locale, non in produzione | side session | 10 chiusa (chi scrive va in fila) | PIANIFICATA — `handoff/11-accesso-assistente/mandato.md` |
-| **12-categorie-personali** | categorie aggiunte dall'utente, usabili nelle spese e nei budget | side session | 11 chiusa | PIANIFICATA — `handoff/12-categorie-personali/mandato.md` |
+| **10-saldo-registro** (lotto N1) | numero grande del registro e della Home = saldo del mese quando ci sono entrate | `--bg` in `.unita/10-saldo-registro` | — | IN CORSO — `handoff/10-saldo-registro/mandato.md` |
+| **11-accesso-assistente** (lotto N1) | chiave limitata per Muse, funzione per anon, registro, script di verifica; solo locale, non in produzione | `--bg` in `.unita/11-accesso-assistente` | insieme alla 10, a file disgiunti | IN CORSO — `handoff/11-accesso-assistente/mandato.md` |
+| **12-categorie-personali** (lotto N2) | categorie aggiunte dall'utente, usabili nelle spese e nei budget | `--bg` | lotto N1 unito, build e test verdi | PIANIFICATA — `handoff/12-categorie-personali/mandato.md` |
+| **13-fondo-satispay** (lotto N3) | ricorrente che fa da fondo: spese pagate dal fondo fuori dai totali, residuo visibile | `--bg` | lotto N2 unito | PIANIFICATA — `handoff/13-fondo-satispay/mandato.md` |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
 
@@ -164,9 +173,10 @@ dice se la lista di oggi cambia quell'ordine.
 ## PROSSIMA AZIONE
 
 controllo contesto 2026-12-14 20:10: nulla
-2026-12-14 lotto «Muse e appunti»: ricognizione dello scout fatta; in fila 10-saldo-registro, poi
-11-accesso-assistente, poi 12-categorie-personali (una migration per volta). La ricorrente come contenitore di budget
-aspetta una risposta dell'utente (APERTO).
+2026-12-14 20:20 /autonomo fino alle 01:00: lotto N1 (10, 11) lanciato `--bg`; ai resoconti: perimetro, unione in
+fila, build e test su main, poi N2 (12), poi N3 (13). Al rientro: togliere `handoff/NOTTE`, spegnere Docker,
+resoconto, ratifiche in scheda unica, §7 di 10, 12, 13 con l'utente, push e pubblicazione col suo sì.
+(storico) 2026-12-14 lotto «Muse e appunti»: ricognizione dello scout fatta.
 (storico) controllo contesto 2026-12-07 01:23: nulla
 2026-12-07 01:53 lotto 4 unito: build verde e test 508/508 su main. Il codice che si chiude senza l'utente è finito;
 nessun lotto nuovo. Al rientro (03:00): togliere `handoff/NOTTE`, resoconto, scheda unica delle ratifiche (notte del 6
@@ -200,9 +210,6 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
 
 ## APERTO
 
-- ASPETTA L'UTENTE (2026-12-14): «una spesa ricorrente potrebbe anche essere un contenitore di budget, ad esempio la
-  ricarica di satispay è una spesa ricorrente ma quei soldi poi io li uso da satispay». Da chiarire in chat prima del
-  mandato: le singole spese fatte con Satispay le segna in Eton? Oggi un budget e una ricorrente non hanno legami.
 - ASPETTA L'UTENTE (2026-12-14): Muse non si collega finché Meta non permette di scegliere quali notifiche legge;
   produzione della migration dell'unità 11 e chiave solo dopo.
 

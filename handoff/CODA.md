@@ -1,11 +1,11 @@
-# Coda — lotto «Muse e appunti» del 2026-12-14
+# Coda — /autonomo del 2026-12-14, rientro alle 01:00
 
-Si rilegge a ogni resoconto e dopo una compaction. La coda della notte del 2026-12-07 (unità 01-07, tutte unite) è
-chiusa; le 08 e 09 sono unite e pubblicate.
+Si rilegge a ogni resoconto e dopo una compaction.
 
-In fila (chi scrive va in fila, una side alla volta):
-1. 10-saldo-registro — `handoff/10-saldo-registro/mandato.md` (avviata 2026-12-14)
+Lotto N1, avviato insieme a file disgiunti (`--bg` in `.unita/`):
+1. 10-saldo-registro — `handoff/10-saldo-registro/mandato.md`
 2. 11-accesso-assistente — `handoff/11-accesso-assistente/mandato.md`
-3. 12-categorie-personali — `handoff/12-categorie-personali/mandato.md`
 
-In attesa dell'utente: ricorrente come contenitore di budget (Satispay), da chiarire prima del mandato.
+In coda, dopo l'unione del lotto precedente e build e test verdi su main:
+3. 12-categorie-personali (lotto N2) — `handoff/12-categorie-personali/mandato.md`
+4. 13-fondo-satispay (lotto N3) — `handoff/13-fondo-satispay/mandato.md`
