@@ -13,7 +13,7 @@ public sealed record Bilancio(decimal Spese, decimal Entrate)
 }
 
 /// <summary>Il riepilogo del mese e il confronto col precedente: totale e categorie contano solo le spese,
-/// le entrate stanno a parte e, quando ci sono, il numero del mese è il saldo.</summary>
+/// le entrate stanno a parte e, quando ci sono, il numero del mese è il saldo. Le spese pagate da un fondo non contano: sono già uscite con la ricarica.</summary>
 public sealed record RiepilogoMese(
     decimal Totale,
     IReadOnlyList<VoceCategoria> Categorie,
@@ -33,13 +33,16 @@ public sealed record RiepilogoMese(
 /// </summary>
 public static class CalcoliSpese
 {
+    // Una spesa pagata da un fondo non conta: quei soldi sono già usciti con la ricarica, che è una spesa normale.
+    private static bool ContaNelMese(Expense s) => s.Kind != TipoMovimento.Entrata && s.FundId is null;
+
     public static Bilancio BilancioDi(IEnumerable<Expense> movimenti)
     {
         decimal spese = 0, entrate = 0;
         foreach (var movimento in movimenti)
         {
             if (movimento.Kind == TipoMovimento.Entrata) entrate += movimento.Amount;
-            else spese += movimento.Amount;
+            else if (ContaNelMese(movimento)) spese += movimento.Amount;
         }
         return new Bilancio(spese, entrate);
     }
@@ -70,6 +73,7 @@ public static class CalcoliSpese
     public static string NomeMese(int mese) => mese is >= 1 and <= 12 ? NomiMesi[mese - 1] : "";
 
     /// <summary>Totale, categorie e confronto col mese precedente (da includere nella raccolta): solo spese; le entrate a parte.
+    /// Le spese pagate da un fondo non contano: sono già uscite con la ricarica.
     /// Con <paramref name="finoAlGiorno"/> il totale del mese precedente conta solo le spese fino a quel giorno
     /// (un 31 su un mese più corto vale come il suo ultimo giorno); il mese richiesto non si taglia mai.</summary>
     public static RiepilogoMese PerMese(IEnumerable<Expense> spese, int anno, int mese, int? finoAlGiorno = null)
@@ -77,7 +81,7 @@ public static class CalcoliSpese
         var lista = spese as IReadOnlyCollection<Expense> ?? spese.ToList();
 
         var delMese = lista.Where(s => s.SpentOn.Year == anno && s.SpentOn.Month == mese).ToList();
-        var speseDelMese = delMese.Where(s => s.Kind != TipoMovimento.Entrata).ToList();
+        var speseDelMese = delMese.Where(ContaNelMese).ToList();
         var totale = speseDelMese.Sum(s => s.Amount);
         var entrate = delMese.Where(s => s.Kind == TipoMovimento.Entrata).Sum(s => s.Amount);
 
@@ -87,7 +91,7 @@ public static class CalcoliSpese
             ? 31
             : Math.Clamp(finoAlGiorno.Value, 1, DateTime.DaysInMonth(annoPrecedente, mesePrecedente));
         var totalePrecedente = lista
-            .Where(s => s.SpentOn.Year == annoPrecedente && s.SpentOn.Month == mesePrecedente && s.SpentOn.Day <= taglio && s.Kind != TipoMovimento.Entrata)
+            .Where(s => s.SpentOn.Year == annoPrecedente && s.SpentOn.Month == mesePrecedente && s.SpentOn.Day <= taglio && ContaNelMese(s))
             .Sum(s => s.Amount);
 
         int? variazione = totalePrecedente == 0

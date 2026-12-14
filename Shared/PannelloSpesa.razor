@@ -89,6 +89,24 @@
             {
                 <p class="errore-campo">L'anno non è verosimile: dev'essere fra il 2000 e l'anno prossimo.</p>
             }
+
+            @if (CampoFondoVisibile)
+            {
+                <label class="campo">
+                    <span class="etichetta-campo">Pagata da</span>
+                    <select @bind="fondoScelto">
+                        <option value="">I tuoi soldi: conta nel mese</option>
+                        @foreach (var f in fondi)
+                        {
+                            <option value="@f.Id">@f.Description</option>
+                        }
+                    </select>
+                </label>
+                @if (fondoScelto != "" && fondi.FirstOrDefault(f => f.Id.ToString() == fondoScelto) is { } fondoNome)
+                {
+                    <p class="spiega">Scala quello che resta di «@fondoNome.Description» e non si somma di nuovo al mese né ai budget: quei soldi sono già usciti con la ricarica.</p>
+                }
+            }
         </div>
 
         @* open legato a «forma != UnaVolta» e non a uno stato proprio: Blazor riscrive l'attributo solo
@@ -193,6 +211,11 @@
     private string nuovaCategoria = CategorieSpesa.Elenco[0];
     private IReadOnlyList<string> personali = [];
     private Guid? spazioPersonali;
+    private IReadOnlyList<RecurringExpense> fondi = [];
+    private Guid? spazioFondi;
+
+    // Una stringa e non un Guid?: il select lega testo, "" è «I tuoi soldi». Si converte in Salva.
+    private string fondoScelto = "";
     private string nuovoTipo = TipoMovimento.Spesa;
     private FormaSpesa forma = FormaSpesa.UnaVolta;
     private int numeroRate = 3;
@@ -231,6 +254,9 @@
     // campo — diventi una spesa silenziosamente invisibile in ogni riepilogo mensile. Il limite è
     // arbitrario apposta.
     private bool DataRagionevole => nuovaData is { } d && d.Year >= 2000 && d.Year <= DateTime.Today.Year + 1;
+
+    // Un fondo si sceglie solo per una spesa di una volta sola: una regola o un piano non escono da un fondo.
+    private bool CampoFondoVisibile => nuovoTipo == TipoMovimento.Spesa && forma == FormaSpesa.UnaVolta && fondi.Count > 0;
 
     private bool ModuloValido => Denaro.Prova(nuovoImporto, out var importo) && !string.IsNullOrWhiteSpace(nuovaDescrizione) && DataRagionevole
         && (forma != FormaSpesa.ARate || CalcoliRicorrenti.RataValida(importo, numeroRate))
@@ -272,6 +298,7 @@
             categoriaDaBudget = null;
         }
         _ = LeggiPersonaliAsync();
+        _ = LeggiFondiAsync();
         mettiFuocoImporto = true;
     }
 
@@ -327,6 +354,7 @@
         nuovoTipo = tipo;
         // Un'entrata può ripetersi, ma non si paga a rate.
         if (tipo == TipoMovimento.Entrata && forma == FormaSpesa.ARate) forma = FormaSpesa.UnaVolta;
+        if (tipo == TipoMovimento.Entrata) fondoScelto = "";
         // Tornando a Spesa da un budget si riprende la sua categoria.
         if (tipo == TipoMovimento.Spesa && categoriaDaBudget is not null)
             nuovaCategoria = categoriaDaBudget;
@@ -366,6 +394,33 @@
         personali = lette;
         // Una personale di un altro spazio, o tolta o rinominata nel frattempo, non resta scelta.
         RiallineaCategoria();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    // I fondi dello spazio attivo, letti a ogni apertura come le personali. Un errore di lettura lascia l'elenco
+    // com'era; una lettura arrivata dopo un cambio di spazio si scarta. La scelta torna a «I tuoi soldi» se lo
+    // spazio cambia o se il fondo scelto non c'è più.
+    private async Task LeggiFondiAsync()
+    {
+        var spazio = Spazi.Attivo?.Id;
+        if (spazio != spazioFondi)
+        {
+            fondi = [];
+            spazioFondi = spazio;
+            fondoScelto = "";
+        }
+        if (spazio is null) return;
+
+        IReadOnlyList<RecurringExpense> letti;
+        try { letti = CalcoliFondo.Sceglibili(await Ricorrenti.ElencaAsync(spazio.Value), null); }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Pannello] Fondi dello spazio non letti: {ex.Message}");
+            return;
+        }
+        if (Spazi.Attivo?.Id != spazio) return;
+        fondi = letti;
+        if (fondoScelto != "" && !fondi.Any(f => f.Id.ToString() == fondoScelto)) fondoScelto = "";
         await InvokeAsync(StateHasChanged);
     }
 
@@ -412,7 +467,8 @@
                     esito = EsitoSegna.Ricorrente(attivo.Id, nuovoTipo, dati);
                     break;
                 default:
-                    var creata = await Repository.CreaAsync(attivo.Id, pagante, importo, nuovaDescrizione, nuovaCategoria, nuovaData!.Value, nuovoTipo);
+                    Guid? fondo = CampoFondoVisibile && Guid.TryParse(fondoScelto, out var idFondo) ? idFondo : null;
+                    var creata = await Repository.CreaAsync(attivo.Id, pagante, importo, nuovaDescrizione, nuovaCategoria, nuovaData!.Value, nuovoTipo, fondo);
                     esito = EsitoSegna.Singola(attivo.Id, creata);
                     break;
             }
@@ -423,6 +479,8 @@
             // era quella della prima occorrenza, non di una spesa, e la spesa successiva è quasi sempre di oggi.
             nuovoImporto = "";
             nuovaDescrizione = "";
+            // A differenza di data e categoria, un fondo rimasto scelto per sbaglio toglierebbe la spesa successiva dal mese senza che si veda.
+            fondoScelto = "";
             if (forma != FormaSpesa.UnaVolta) nuovaData = DateTime.Today;
             forma = FormaSpesa.UnaVolta;
             ogniMesi = 1;

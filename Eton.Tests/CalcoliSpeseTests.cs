@@ -79,6 +79,45 @@ public class CalcoliSpeseTests
     }
 
     [Fact]
+    public void Una_spesa_dal_fondo_non_entra_nel_totale_ne_nelle_categorie()
+    {
+        var ricarica = Spesa(50, "Altro", 2026, 8, 5);
+        ricarica.RecurringId = Guid.NewGuid();
+        var dalFondo = Spesa(20, "Ristoranti", 2026, 8, 6);
+        dalFondo.FundId = ricarica.RecurringId;
+
+        var r = CalcoliSpese.PerMese([Spesa(30, "Svago", 2026, 8, 2), ricarica, dalFondo], 2026, 8);
+
+        Assert.Equal(80m, r.Totale);
+        Assert.Equal(["Altro", "Svago"], r.Categorie.Select(c => c.Categoria));
+        Assert.Equal(100, r.Categorie.Sum(c => c.Quota));
+    }
+
+    [Fact]
+    public void Una_spesa_dal_fondo_non_entra_nel_mese_precedente()
+    {
+        var dalFondo = Spesa(60, "Ristoranti", 2026, 7, 10);
+        dalFondo.FundId = Guid.NewGuid();
+
+        var r = CalcoliSpese.PerMese([Spesa(150, "Casa", 2026, 8, 1), Spesa(100, "Casa", 2026, 7, 1), dalFondo], 2026, 8);
+
+        Assert.Equal(100m, r.TotalePrecedente);
+        Assert.Equal(50, r.VariazionePercentuale);
+    }
+
+    [Fact]
+    public void Il_bilancio_della_tabella_esclude_le_spese_dal_fondo()
+    {
+        var dalFondo = Spesa(20, "Ristoranti", 2026, 8, 1);
+        dalFondo.FundId = Guid.NewGuid();
+
+        var b = CalcoliSpese.BilancioDi([Spesa(30, "Casa", 2026, 8, 1), dalFondo, Spesa(100, "Stipendio", 2026, 8, 1, TipoMovimento.Entrata)]);
+
+        Assert.Equal(30m, b.Spese);
+        Assert.Equal(100m, b.Entrate);
+    }
+
+    [Fact]
     public void ConSegno_mette_piu_meno_e_niente_sullo_zero()
     {
         Assert.Equal("+1.500,00", CalcoliSpese.ConSegno(1500));

@@ -559,7 +559,7 @@
 
         try
         {
-            var risultato = await Repository.SalvaAsync(nuova.Id, nuova.Version, nuova.Amount, nuova.Description, nuova.Category, nuova.SpentOn);
+            var risultato = await Repository.SalvaAsync(nuova.Id, nuova.Version, nuova.Amount, nuova.Description, nuova.Category, nuova.SpentOn, nuova.FundId);
             var risposta = EsitoCellaDa(risultato, modifica);
             // SalvaCella è un Func e non un EventCallback: senza questo la griglia resta coi Gruppi vecchi e la prossima modifica parte con la Version vecchia.
             StateHasChanged();
@@ -636,7 +636,7 @@
                 return;
             }
 
-            var risultato = await Repository.SalvaAsync(nuova.Id, nuova.Version, nuova.Amount, nuova.Description, nuova.Category, nuova.SpentOn);
+            var risultato = await Repository.SalvaAsync(nuova.Id, nuova.Version, nuova.Amount, nuova.Description, nuova.Category, nuova.SpentOn, nuova.FundId);
             var risposta = EsitoCellaDa(risultato, conflitto.Modifica);
             if (risposta.Messaggio is not null)
             {

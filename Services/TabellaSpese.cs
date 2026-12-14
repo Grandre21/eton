@@ -309,7 +309,7 @@ public static class TabellaSpese
         Id = s.Id, SpaceId = s.SpaceId, PaidBy = s.PaidBy, RecurringId = s.RecurringId,
         RecurringPeriod = s.RecurringPeriod, Amount = s.Amount, Description = s.Description,
         Category = s.Category, SpentOn = s.SpentOn, Version = s.Version, CreatedAt = s.CreatedAt,
-        UpdatedAt = s.UpdatedAt, Kind = s.Kind
+        UpdatedAt = s.UpdatedAt, Kind = s.Kind, FundId = s.FundId
     };
 
     /// <summary>«registrata», «prevista», «in arrivo»; una registrata nata da una regola ricorrente

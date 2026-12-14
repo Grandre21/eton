@@ -219,6 +219,22 @@ public class TabellaSpeseTests
         Assert.Equal(spesa.SpentOn, esito.Nuova.SpentOn);
     }
 
+    [Theory]
+    [InlineData(TabellaSpese.Colonne.Importo, "12,5")]
+    [InlineData(TabellaSpese.Colonne.Descrizione, "Focaccia")]
+    [InlineData(TabellaSpese.Colonne.Categoria, "Spesa")]
+    [InlineData(TabellaSpese.Colonne.Data, "2026-09-06")]
+    public void Una_modifica_di_cella_tiene_il_fondo(string colonna, string valore)
+    {
+        var spesa = Spesa();
+        spesa.FundId = Guid.NewGuid();
+
+        var esito = TabellaSpese.Applica(spesa, colonna, valore, Oggi, []);
+
+        Assert.Null(esito.Errore);
+        Assert.Equal(spesa.FundId, esito.Nuova!.FundId);
+    }
+
     [Fact]
     public void Un_importo_non_valido_non_parte_e_dice_perche()
     {

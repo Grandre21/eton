@@ -40,6 +40,9 @@ public class RecurringExpense : BaseModel
     [Column("installments")] public int?     Installments { get; set; }
     [Column("plan_total")]   public decimal? PlanTotal    { get; set; }
 
+    // La regola fa da fondo (per esempio la ricarica mensile di Satispay): le spese possono dirsi pagate da lei, v. CalcoliFondo.
+    [Column("is_fund")] public bool IsFund { get; set; }
+
     // Mai scritte dal client: v. Expense.Version.
     [Column("version",    ignoreOnInsert: true, ignoreOnUpdate: true)] public int      Version   { get; set; }
     [Column("created_at", ignoreOnInsert: true, ignoreOnUpdate: true)] public DateTime CreatedAt { get; set; }

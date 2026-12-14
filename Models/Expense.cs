@@ -37,6 +37,12 @@ public class Expense : BaseModel
     [Column("recurring_id",     ignoreOnUpdate: true)] public Guid?     RecurringId     { get; set; }
     [Column("recurring_period", ignoreOnUpdate: true)] public DateTime? RecurringPeriod { get; set; }
 
+    // Il fondo (una regola con is_fund) da cui è stata pagata la spesa: quei soldi sono già usciti con
+    // la ricarica, quindi con FundId valorizzato la spesa non entra nei totali (v. CalcoliSpese).
+    // Il trigger expenses_fondo_valido controlla che sia un fondo dello stesso spazio. Si scrive alla
+    // creazione e si cambia dall'editor; un'occorrenza ricorrente non lo porta mai.
+    [Column("fund_id")] public Guid? FundId { get; set; }
+
     // Il tipo, 'expense' o 'income': concesso solo in INSERT come recurring_id, e il trigger di
     // aggiornamento lo rimette com'era. Su un'occorrenza lo copia dalla regola il trigger di insert.
     [Column("kind", ignoreOnUpdate: true)] public string Kind { get; set; } = TipoMovimento.Spesa;

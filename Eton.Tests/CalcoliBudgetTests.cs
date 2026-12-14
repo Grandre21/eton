@@ -27,6 +27,15 @@ public class CalcoliBudgetTests
     }
 
     [Fact]
+    public void Lo_speso_del_budget_esclude_le_spese_dal_fondo()
+    {
+        var dalFondo = Spesa(25, "Ristoranti");
+        dalFondo.FundId = Guid.NewGuid();
+        var r = CalcoliSpese.PerMese([Spesa(40, "Ristoranti"), dalFondo], 2026, 10);
+        Assert.Equal(40, Assert.Single(CalcoliBudget.DelMese([Budget("Ristoranti")], r, 2026, 10)).Speso);
+    }
+
+    [Fact]
     public void Una_spesa_di_un_altro_mese_non_conta()
     {
         var r = CalcoliSpese.PerMese([Spesa(20), Spesa(99, mese: 9)], 2026, 10);

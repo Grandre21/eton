@@ -6,6 +6,7 @@
 @inject SpaceStateService Spazi
 @inject AuthStateService AuthState
 @inject ExpenseCategoryRepository Categorie
+@inject RecurringExpenseRepository RepositoryRegole
 
 <PageTitle>@TitoloSchermata — Eton</PageTitle>
 
@@ -130,6 +131,41 @@ else
         {
             <p class="errore-campo">Non è una data valida: dev'essere fra il 2000 e un anno da oggi.</p>
         }
+
+        @if (CampoFondoVisibile)
+        {
+            @if (fondiNonLetti)
+            {
+                <p class="spiega">Non sono riuscito a leggere i fondi dello spazio: il collegamento al fondo resta com'è.</p>
+            }
+            else
+            {
+                @if (PuoIntervenire)
+                {
+                    <label class="campo">
+                        <span class="etichetta-campo">Pagata da</span>
+                        <select @bind="fondoScelto" disabled="@(occupato || !PuoIntervenire)">
+                            <option value="">I tuoi soldi: conta nel mese</option>
+                            @foreach (var f in FondiSceglibili)
+                            {
+                                <option value="@f.Id">@(f.IsFund ? f.Description : f.Description + " (non più un fondo)")</option>
+                            }
+                        </select>
+                    </label>
+                }
+                else
+                {
+                    <div class="campo campo-lettura">
+                        <span class="etichetta-campo">Pagata da</span>
+                        <p>@(NomeFondoScelto ?? "I tuoi soldi")</p>
+                    </div>
+                }
+                @if (NomeFondoScelto is { } nomeFondo)
+                {
+                    <p class="spiega">Scala quello che resta di «@nomeFondo» e non si somma di nuovo al mese né ai budget: quei soldi sono già usciti con la ricarica.</p>
+                }
+            }
+        }
     </div>
 
     @* Bottoni e non radio nascosti: la pastiglia è già disegnata e uno stile su un radio nascosto
@@ -210,6 +246,21 @@ else
     private string categoria = CategorieSpesa.Elenco[0];
     private IReadOnlyList<string> personali = [];
 
+    // Le regole dello spazio della spesa, da cui escono i fondi fra cui scegliere. fondoScelto è una
+    // stringa perché il select lega testo: "" = nessun fondo, altrimenti l'id del fondo.
+    private IReadOnlyList<RecurringExpense> regole = [];
+    private bool fondiNonLetti;
+    private string fondoScelto = "";
+
+    private static string TestoFondo(Guid? id) => id?.ToString() ?? "";
+    private IReadOnlyList<RecurringExpense> FondiSceglibili => CalcoliFondo.Sceglibili(regole, spesa?.FundId);
+    private string? NomeFondoScelto => fondoScelto == "" ? null : FondiSceglibili.FirstOrDefault(f => f.Id.ToString() == fondoScelto)?.Description;
+
+    // Un'occorrenza di una ricorrente non esce da un fondo (il database lo vieta). Con i fondi non letti il campo
+    // compare solo se la spesa ne ha già uno, per dire che il collegamento resta com'è.
+    private bool CampoFondoVisibile => Tipo == TipoMovimento.Spesa && spesa?.RecurringId is null
+        && (spesa?.FundId is not null || (!fondiNonLetti && FondiSceglibili.Count > 0));
+
     // DateTime? e non DateTime: quando <input type="date"> si svuota — la "×" che Chrome mostra
     // sul campo, o i segmenti cancellati a mano — il binder generato da Blazor, a conversione
     // fallita e valore grezzo pari a stringa vuota, non lascia il valore invariato: chiama
@@ -263,7 +314,8 @@ else
     // funzione che riempie il campo — con Testo, che mette il punto delle migliaia, la pagina
     // nascerebbe già "modificata" sopra i mille euro.
     protected override bool Cambiata => spesa is not null && (importoTesto != Denaro.TestoDigitabile(spesa.Amount) || descrizione != spesa.Description
-                                                     || categoria != spesa.Category || data?.Date != spesa.SpentOn.Date);
+                                                     || categoria != spesa.Category || data?.Date != spesa.SpentOn.Date
+                                                     || fondoScelto != TestoFondo(spesa.FundId));
 
     // La regola è comune a quattro entità (note, collezioni, elementi di collezione, spese): v.
     // Services/Permessi.cs per il perché di ogni scelta — perché non è un controllo di sicurezza,
@@ -329,10 +381,24 @@ else
                 if (mia != generazione) return;
                 personali = lette;
 
+                // Anche qui un errore non blocca la pagina: i fondi non letti si dicono, e la spesa si salva col fondo che aveva.
+                IReadOnlyList<RecurringExpense> regoleLette = [];
+                var nonLette = false;
+                try { regoleLette = await RepositoryRegole.ElencaAsync(spesa.SpaceId); }
+                catch (Exception ex)
+                {
+                    Diagnostica.ErroreGestito($"[Spese] Fondi dello spazio non letti: {ex.Message}");
+                    nonLette = true;
+                }
+                if (mia != generazione) return;
+                regole = regoleLette;
+                fondiNonLetti = nonLette;
+
                 importoTesto = Denaro.TestoDigitabile(spesa.Amount);
                 descrizione = spesa.Description;
                 categoria = spesa.Category;
                 data = spesa.SpentOn;
+                fondoScelto = TestoFondo(spesa.FundId);
             }
         }
         catch (Exception ex)
@@ -381,7 +447,9 @@ else
     {
         // data!.Value: si arriva qui solo dopo la guardia DataRagionevole in Salva e Sovrascrivi,
         // quindi non è mai null a questo punto.
-        var esito = await Repository.SalvaAsync(Id, versione, importo, descrizione, categoria, data!.Value);
+        // Con i fondi non letti fondoScelto è ancora quello della spesa, e il collegamento resta com'è.
+        Guid? fondo = Guid.TryParse(fondoScelto, out var idFondo) ? idFondo : null;
+        var esito = await Repository.SalvaAsync(Id, versione, importo, descrizione, categoria, data!.Value, fondo);
 
         switch (esito.Esito)
         {
@@ -391,6 +459,7 @@ else
                 descrizione = spesa.Description;
                 categoria = spesa.Category;
                 data = spesa.SpentOn;
+                fondoScelto = TestoFondo(spesa.FundId);
                 avviso = "Salvata.";
                 break;
 
@@ -422,6 +491,7 @@ else
         descrizione = conflitto.Description;
         categoria = conflitto.Category;
         data = conflitto.SpentOn;
+        fondoScelto = TestoFondo(conflitto.FundId);
         conflitto = null;
         avviso = "Caricata la versione più recente.";
     }
