@@ -348,6 +348,35 @@ Il danno massimo che la chiave dell'assistente consente, e ciò che lo limita:
 Lo prova `supabase/verifica-accesso-assistente.sql`, sul database locale. La chiave si crea dal SQL Editor con
 `docs/sql/2026-12-14_chiave-assistente_in_produzione-supabase.sql`, che mostra il segreto una sola volta.
 
+## Aggiornamento del 14 dicembre 2026 — anon esegue una funzione sola
+
+Fino a qui `anon` poteva eseguire 16 funzioni dello schema `public`, non una: oltre ad `assistant_add_expense`, le
+cinque booleane di `initial_schema` (`is_space_member`, `is_space_owner_of`, `is_space_owner`, `space_is_personal`,
+`shares_space_with`), `campi_entro_dimensione` e nove funzioni trigger (`handle_*`). Il motivo: una funzione creata
+senza privilegi espliciti è eseguibile da tutti (PUBLIC) per il default di Postgres, e le migrazioni che le avevano
+create non lo revocavano. Nessuna era sfruttabile davvero (le trigger non si chiamano da fuori, le booleane rispondono
+sì o no su identificativi casuali a 122 bit), ma la regola «anon non può nulla» non era vera.
+
+`supabase/migrations/20261217000000_revoca_anon.sql`:
+- revoca l'esecuzione a PUBLIC e ad `anon` su ogni funzione di `public`, funzione per funzione; la riconcede ad
+  `authenticated` solo dove l'app la chiama o dove la usano le policy e i vincoli, a nessuno per le funzioni trigger
+  (un trigger esegue la sua funzione senza controllare il privilegio); `assistant_add_expense` resta ad `anon`, ed è
+  l'unica. `service_role` riceve solo `campi_entro_dimensione`, che sta dentro un vincolo di `collections`;
+- cambia il default per le funzioni future create dal ruolo `postgres` (migrazioni e SQL Editor): nascono eseguibili
+  dal solo proprietario, e ogni funzione chiamata dall'app vuole un `grant execute ... to authenticated` esplicito
+  nella sua migrazione. Le funzioni interne di Supabase appartengono ad altri ruoli e non cambiano;
+- si annulla da sola se, dopo le revoche, in `public` resta una funzione eseguibile da `anon` diversa da quella
+  dell'assistente (in produzione potrebbero esistere funzioni che il repository non conosce);
+- in `assistant_add_expense` valida descrizione e categoria prima dell'inserimento: un rifiuto non riporta più la
+  riga rifiutata (con spazio e pagante della chiave) a chi chiama;
+- corregge `expense_categories_tetto()` (unità 12): il trigger scatta prima del controllo della policy, e un
+  autenticato non membro che inseriva una categoria con lo spazio di un altro ne riceveva il messaggio del tetto se
+  quello spazio aveva già 50 categorie (sapeva così che lo spazio esiste). Ora riceve l'errore della policy di sempre.
+
+Lo prova `supabase/verifica-revoca-anon.sql`, sul database locale. In produzione si lancia
+`docs/sql/2026-12-14_revoca-anon_in_produzione-supabase.sql`, scritto per funzionare con o senza gli script delle
+unità 11, 12 e 13 già lanciati, e da rilanciare dopo ciascuno di essi.
+
 ## Non verificato (fuori dalla portata di un'analisi in sola lettura)
 
 - **La configurazione di produzione di Supabase.** `config.toml` vale solo per il database locale. Da controllare
@@ -365,7 +394,8 @@ Lo prova `supabase/verifica-accesso-assistente.sql`, sul database locale. La chi
 Coprono bene i privilegi di colonna, l'isolamento fra membro ed estraneo e i trigger di versione. Non provano:
 l'espulso che rientra (S1); un membro non proprietario che legge `invite_code` (S1); l'ex membro che scrive o
 cancella (S3); `avatar_url` arbitrario o lungo (S4, S5); `profiles_insert` e `profiles_update` su un id altrui;
-`anon` su `create_space`, `join_space` e sulle funzioni booleane; `join_space` con codice errato, di uno spazio
+`anon` su `create_space` e `join_space` (le funzioni booleane le prova dal 14 dicembre
+`verifica-revoca-anon.sql`); `join_space` con codice errato, di uno spazio
 personale o in minuscolo; il voto segnaposto e lo spegnimento di `blind` da parte dell'autore (S7); l'inserimento di
 un figlio con `collection_id` o `item_id` di un altro spazio. Inoltre girano con `set local role` e non attraverso
 PostgREST con JWT veri, e si leggono a occhio (lo dice `verifica-rls.sql:22-23`).

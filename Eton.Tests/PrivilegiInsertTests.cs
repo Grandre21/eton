@@ -21,7 +21,7 @@ public class PrivilegiInsertTests
         @"^(?<verbo>grant|revoke)\s+(?<privs>.+?)\s+on\s+(?<objs>public\.\w+(?:\s*,\s*public\.\w+)*)\s+(?<dir>to|from)\s+(?<roles>[\w\s,]+)$";
 
     private const string PatternNonPertinente =
-        @"^(?:grant|revoke)\s+.+?\s+on\s+(?:schema|function|all\s|sequence)";
+        @"^(?:(?:grant|revoke)\s+.+?\s+on\s+(?:schema|function|all\s|sequence)|alter\s+default\s+privileges\s.+?\son\s+functions\s)";
 
     private static readonly Dictionary<string, HashSet<string>> Concesso = LeggiGrantInsert();
 

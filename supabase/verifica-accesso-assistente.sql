@@ -58,16 +58,10 @@ select x.ruolo, x.tabella,
                ('authenticated', 'assistant_calls')) as x(ruolo, tabella);
 
 \echo ''
-\echo '=== 1c. TUTTE le funzioni di public che anon puo eseguire (atteso: 16 righe) ==='
-\echo '=== Le 5 booleane di initial_schema (is_space_member, is_space_owner_of, is_space_owner, ==='
-\echo '=== space_is_personal, shares_space_with); le 10 funzioni trigger o di vincolo create     ==='
-\echo '=== prima di questa migration (handle_new_user, handle_note_update, handle_collection_update, ==='
-\echo '=== handle_collection_item_update, handle_review_update, handle_expense_update,          ==='
-\echo '=== handle_recurring_expense_update, handle_expense_insert, handle_category_budget_update, ==='
-\echo '=== campi_entro_dimensione): Supabase concede EXECUTE ad anon in automatico e quelle     ==='
-\echo '=== migration non lo hanno revocato; non sono di questa unita e non si chiamano da fuori ==='
-\echo '=== con effetto (le funzioni trigger non sono invocabili direttamente). La sedicesima    ==='
-\echo '=== e assistant_add_expense: l''UNICA aggiunta di questa migration.                       ==='
+\echo '=== 1c. TUTTE le funzioni di public che anon puo eseguire (atteso: 1 riga: assistant_add_expense) ==='
+\echo '=== Le altre 15 (le 5 booleane di initial_schema, le funzioni trigger e campi_entro_dimensione) ==='
+\echo '=== le ha revocate 20261217000000_revoca_anon.sql: Supabase concede EXECUTE ad anon in       ==='
+\echo '=== automatico e le migration precedenti non lo avevano revocato.                            ==='
 select p.oid::regprocedure as funzione
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
  where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'EXECUTE')
@@ -426,7 +420,7 @@ commit;
 \echo '=== FINE. Riepilogo di cosa doveva succedere ==='
 \echo '  1a  t, f                       -- solo anon esegue la funzione'
 \echo '  1b  5 righe f f f f            -- nessuna tabella e leggibile o scrivibile da anon o authenticated'
-\echo '  1c  16 funzioni                -- le 15 gia esistenti (default di Supabase) piu assistant_add_expense'
+\echo '  1c  1 funzione                 -- solo assistant_add_expense; le altre 15 le revoca 20261217000000_revoca_anon.sql'
 \echo '  3   creata, t t t t t          -- spesa nel Personale, pagata da Alice, expense, 12.50, a registro'
 \echo '  4   1 coppia: 28000 chiave non valida; 0 scritture -- stessa risposta per ogni chiave non valida'
 \echo '  5   ERRORE x4, poi creata      -- 500.01, 0, -3, 1.005 respinti; 500.00 accettato'
