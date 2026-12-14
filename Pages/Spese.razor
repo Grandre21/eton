@@ -182,6 +182,11 @@ else
                                     <span class="pastiglia">Entrata</span>
                                 }
                                 <span class="pastiglia">@s.Category</span>
+                                @* L'importo si vede ma non è nel totale del mese: i soldi sono già usciti con la ricarica del fondo. *@
+                                @if (s.FundId is not null)
+                                {
+                                    <span class="pastiglia">dal fondo</span>
+                                }
                                 <span class="dato">@Testi.DataSola(s.SpentOn)</span>
                                 @if (prevista)
                                 {

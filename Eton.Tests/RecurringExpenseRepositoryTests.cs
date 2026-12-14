@@ -49,6 +49,13 @@ public class RecurringExpenseRepositoryTests
     }
 
     [Fact]
+    public void NuovaRegola_porta_il_fondo()
+    {
+        Assert.False(RecurringExpenseRepository.NuovaRegola(Spazio, Pagante, Dati).IsFund);
+        Assert.True(RecurringExpenseRepository.NuovaRegola(Spazio, Pagante, Dati with { Fondo = true }).IsFund);
+    }
+
+    [Fact]
     public void NuovaRegola_genera_un_id_nuovo_a_ogni_chiamata()
     {
         var prima = RecurringExpenseRepository.NuovaRegola(Spazio, Pagante, Dati);

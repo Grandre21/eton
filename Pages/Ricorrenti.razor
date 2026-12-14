@@ -15,6 +15,7 @@
     <Aiuto>
         <p>Le entrate ricorrenti, come lo stipendio, stanno in un gruppo a sé: non entrano nei totali delle spese né nella quota da mettere da parte.</p>
         <p>Una spesa ricorrente si segna da sola nel registro, nel mese in cui è dovuta, quando chi la paga apre Eton: fino ad allora gli altri membri la vedono come «prevista».</p>
+        <p>Una spesa ricorrente può fare da fondo, come la ricarica di Satispay: le spese pagate da lì non si sommano di nuovo al mese, e nella ricorrente vedi quanto ne resta.</p>
         <p>Per fermarla la si termina, e le spese già segnate restano. Eliminarla si può solo finché non ne ha segnata nessuna.</p>
     </Aiuto>
 </TestataPagina>
@@ -89,6 +90,10 @@ else
                                 <span class="descrizione">@r.Description</span>
                                 <span class="meta">
                                     <span class="pastiglia">@r.Category</span>
+                                    @if (r.IsFund)
+                                    {
+                                        <span class="pastiglia">fondo</span>
+                                    }
                                     <span>@CalcoliRicorrenti.Cadenza(r.EveryMonths, r.DayOfMonth, r.StartsOn)</span>
                                     @if (prossima is null)
                                     {

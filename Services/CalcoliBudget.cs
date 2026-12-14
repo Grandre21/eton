@@ -23,7 +23,7 @@ public static class CalcoliBudget
     public static IReadOnlyList<StatoBudget> DelMese(IEnumerable<CategoryBudget> budget, RiepilogoMese riepilogo, int anno, int mese)
     {
         // Il residuo usa le stesse righe del totale di CalcoliSpese.PerMese, che esclude già le
-        // entrate: ricalcolare dalle spese farebbe divergere budget e registro.
+        // entrate e le spese pagate da un fondo: ricalcolare dalle spese farebbe divergere budget e registro.
         var speso = riepilogo.Categorie.ToDictionary(c => c.Categoria, c => c.Totale, StringComparer.Ordinal);
         var ordine = CategorieSpesa.Elenco.Select((c, i) => (c, i)).ToDictionary(v => v.c, v => v.i, StringComparer.Ordinal);
         return budget.Where(b => ValeNelMese(b, anno, mese))

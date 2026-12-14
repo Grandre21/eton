@@ -125,6 +125,27 @@ public class ExpenseRepository
         return CalcoliRicorrenti.Fondi(vere, regole, da, a, oggi);
     }
 
+    /// <summary>Tutta la storia di un fondo: le sue ricariche (le spese con recurring_id del fondo) e le spese pagate da lui
+    /// (fund_id), più le ricariche previste e non ancora scritte. Non passa da <see cref="ElencaConPrevisteAsync"/>
+    /// perché serve ogni movimento del fondo dall'inizio, non un intervallo di date, e non materializza: le previste
+    /// restano righe in memoria, non si scrivono.</summary>
+    public async Task<IReadOnlyList<Expense>> MovimentiDelFondoAsync(RecurringExpense fondo)
+    {
+        var client = await _supabase.GetClientAsync();
+        Task<IReadOnlyList<Expense>> Leggi(string colonna) => LeggiABlocchiAsync(async (inizio, fine) => (await client.From<Expense>()
+                .Where(e => e.SpaceId == fondo.SpaceId)
+                .Filter(colonna, Constants.Operator.Equals, fondo.Id.ToString())
+                .Order("spent_on", Constants.Ordering.Descending)
+                .Order("id", Constants.Ordering.Descending)
+                .Range(inizio, fine)
+                .Get(default, Constants.CountType.Exact)).Models);
+        var ricariche = await Leggi("recurring_id");
+        var dalFondo = await Leggi("fund_id");
+
+        var oggi = DateTime.Today;
+        return CalcoliRicorrenti.Fondi([.. ricariche, .. dalFondo], [fondo], fondo.StartsOn, oggi, oggi).Righe;
+    }
+
     /// <summary>Scrive le occorrenze scadute delle regole di cui l'utente corrente è il pagante:
     /// la policy di insert su expenses accetta un recurring_id solo se la regola è dello stesso
     /// spazio e dello stesso pagante. Una regola per volta, ciascuna nel proprio try/catch: una
@@ -217,7 +238,7 @@ public class ExpenseRepository
     /// sceglie per il modello — che nessuno ci ha promesso di mantenere.
     /// </para>
     /// </summary>
-    public async Task<Expense> CreaAsync(Guid spazioId, Guid pagante, decimal importo, string descrizione, string categoria, DateTime data, string tipo)
+    public async Task<Expense> CreaAsync(Guid spazioId, Guid pagante, decimal importo, string descrizione, string categoria, DateTime data, string tipo, Guid? fondo)
     {
         var client = await _supabase.GetClientAsync();
         var risposta = await client.From<Expense>().Insert(new Expense
@@ -229,7 +250,9 @@ public class ExpenseRepository
             Kind        = tipo,
             Description = descrizione.Trim(),
             Category    = categoria.Trim(),
-            SpentOn     = PerIlDatabase(data)
+            SpentOn     = PerIlDatabase(data),
+            // Un'entrata non esce da un fondo.
+            FundId      = tipo == TipoMovimento.Spesa ? fondo : null
         });
 
         return risposta.Models.FirstOrDefault()
@@ -266,7 +289,7 @@ public class ExpenseRepository
     /// sono tre e vanno distinti, altrimenti si dice all'utente di riprovare quando riprovare
     /// non serve.
     /// </summary>
-    public async Task<RisultatoSalvataggio<Expense>> SalvaAsync(Guid speseId, int versioneLetta, decimal importo, string descrizione, string categoria, DateTime data)
+    public async Task<RisultatoSalvataggio<Expense>> SalvaAsync(Guid speseId, int versioneLetta, decimal importo, string descrizione, string categoria, DateTime data, Guid? fondo)
     {
         var client = await _supabase.GetClientAsync();
         var risposta = await client.From<Expense>()
@@ -275,6 +298,7 @@ public class ExpenseRepository
             .Set(e => e.Description, descrizione.Trim())
             .Set(e => e.Category, categoria.Trim())
             .Set(e => e.SpentOn, PerIlDatabase(data))
+            .Set(e => e.FundId!, fondo)
             .Update();
 
         if (risposta.Models.Count > 0)
