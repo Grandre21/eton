@@ -12,7 +12,8 @@ public sealed record Bilancio(decimal Spese, decimal Entrate)
     public decimal Saldo => Entrate - Spese;
 }
 
-/// <summary>Il riepilogo del mese e il confronto col precedente: solo spese; le entrate a parte.</summary>
+/// <summary>Il riepilogo del mese e il confronto col precedente: totale e categorie contano solo le spese,
+/// le entrate stanno a parte e, quando ci sono, il numero del mese è il saldo.</summary>
 public sealed record RiepilogoMese(
     decimal Totale,
     IReadOnlyList<VoceCategoria> Categorie,
@@ -21,6 +22,9 @@ public sealed record RiepilogoMese(
     decimal Entrate = 0)
 {
     public decimal Saldo => Entrate - Totale;
+
+    /// <summary>Con entrate nel mese il numero che conta è il saldo, come un budget del mese; senza, il totale speso.</summary>
+    public bool ConSaldo => Entrate > 0;
 }
 
 /// <summary>
@@ -46,6 +50,9 @@ public static class CalcoliSpese
         < 0 => "−" + Denaro.Testo(-importo),
         _ => Denaro.Testo(0m)
     };
+
+    /// <summary>Il numero grande del riepilogo, senza «€»: il saldo col segno se il mese ha entrate, altrimenti il totale speso. Registro e Home lo prendono da qui.</summary>
+    public static string NumeroDelMese(RiepilogoMese r) => r.ConSaldo ? ConSegno(r.Saldo) : Denaro.Testo(r.Totale);
 
     // DateTime.ToString("MMMM") sotto InvariantGlobalization restituisce "August", non "agosto":
     // non esiste una cultura it-IT da poter impostare (v. CalcoliVoti.Testo per lo stesso problema

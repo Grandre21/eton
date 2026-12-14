@@ -100,15 +100,23 @@ else
                 </div>
             </div>
 
-            @* @key sul VALORE, non su un indice statico: quando riepilogo.Totale cambia da un mese
-               all'altro, Blazor non aggiorna l'elemento esistente — lo distrugge e ne crea uno
-               nuovo, e un elemento appena inserito riesegue la propria animazione CSS
-               (valore-cambia in app.css), cosa che un semplice aggiornamento di testo non farebbe.
-               È il conteggio animato delle app di finanza, senza una riga di JavaScript.
-               Confidenza media su questo meccanismo, non alta, e non verificato sui sorgenti di
-               .NET 10: se si rivela sbagliato va corretto qui, non spacciato per funzionante. *@
-            <p class="totale-mese dato valore-cambia" @key="riepilogo.Totale">@Denaro.Testo(riepilogo.Totale)&#160;€</p>
-            <p class="testo-tenue">Entrate <span class="dato">@CalcoliSpese.ConSegno(riepilogo.Entrate)&#160;€</span> · Saldo <span class="dato">@CalcoliSpese.ConSegno(riepilogo.Saldo)&#160;€</span></p>
+            @* @key sul VALORE, non su un indice statico: quando il numero del mese (saldo o totale
+               speso, CalcoliSpese.NumeroDelMese) cambia da un mese all'altro, Blazor non aggiorna
+               l'elemento esistente — lo distrugge e ne crea uno nuovo, e un elemento appena
+               inserito riesegue la propria animazione CSS (valore-cambia in app.css), cosa che un
+               semplice aggiornamento di testo non farebbe. È il conteggio animato delle app di
+               finanza, senza una riga di JavaScript. Confidenza media su questo meccanismo, non
+               alta, e non verificato sui sorgenti di .NET 10: se si rivela sbagliato va corretto
+               qui, non spacciato per funzionante. *@
+            <p class="totale-mese dato valore-cambia" @key="CalcoliSpese.NumeroDelMese(riepilogo)">@CalcoliSpese.NumeroDelMese(riepilogo)&#160;€</p>
+            @if (riepilogo.ConSaldo)
+            {
+                <p class="testo-tenue">Saldo del mese: entrate <span class="dato">@Denaro.Testo(riepilogo.Entrate)&#160;€</span> meno spese <span class="dato">@Denaro.Testo(riepilogo.Totale)&#160;€</span></p>
+            }
+            else
+            {
+                <p class="testo-tenue">Speso nel mese. Nessuna entrata segnata.</p>
+            }
             @if (daSpendere is { } x)
             {
                 <p class="testo-tenue">Da spendere nei budget <span class="dato">@Denaro.Testo(x)&#160;€</span> · <a href="expenses/budgets">Vedi i budget</a></p>
@@ -482,18 +490,19 @@ else
     // Nel mese in corso il confronto è con il mese scorso fino allo stesso giorno (v. Leggi), e il
     // testo lo dice; per un mese passato resta il confronto col totale. Usa lo stesso stato del
     // calcolo (confrontoAlGiorno), non rilegge l'orologio.
+    // Le frasi nominano le spese perché il numero sopra può essere il saldo e non il totale speso.
     private string TestoConfronto()
     {
         if (riepilogo.VariazionePercentuale is not { } variazione)
             return confrontoAlGiorno ? "Nessuna spesa il mese scorso fino a questo giorno." : "Nessuna spesa il mese scorso.";
 
         if (variazione == 0)
-            return confrontoAlGiorno ? "Come il mese scorso allo stesso giorno." : "Come il mese scorso.";
+            return confrontoAlGiorno ? "Spese come il mese scorso allo stesso giorno." : "Spese come il mese scorso.";
 
         var quando = confrontoAlGiorno ? " allo stesso giorno" : "";
         return variazione > 0
-            ? $"Il {variazione}% in più del mese scorso{quando}."
-            : $"Il {Math.Abs(variazione)}% in meno del mese scorso{quando}.";
+            ? $"Spese: il {variazione}% in più del mese scorso{quando}."
+            : $"Spese: il {Math.Abs(variazione)}% in meno del mese scorso{quando}.";
     }
 
     // Separato dalla data perché nel markup quella va in un <span class="dato"> a sé, per renderla

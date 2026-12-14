@@ -31,6 +31,31 @@ public class CalcoliSpeseTests
     }
 
     [Fact]
+    public void Con_entrate_il_numero_del_mese_e_il_saldo()
+    {
+        var r = CalcoliSpese.PerMese([Spesa(361, "Casa", 2026, 8, 1),
+            Spesa(1361, "Stipendio", 2026, 8, 3, TipoMovimento.Entrata)], 2026, 8);
+        Assert.True(r.ConSaldo);
+        Assert.Equal("+1.000,00", CalcoliSpese.NumeroDelMese(r));
+    }
+
+    [Fact]
+    public void Senza_entrate_il_numero_del_mese_e_il_totale_speso()
+    {
+        var r = CalcoliSpese.PerMese([Spesa(60, "Casa", 2026, 8, 1), Spesa(40, "Svago", 2026, 8, 2)], 2026, 8);
+        Assert.False(r.ConSaldo);
+        Assert.Equal("100,00", CalcoliSpese.NumeroDelMese(r));
+    }
+
+    [Fact]
+    public void Saldo_negativo_porta_il_meno()
+    {
+        var r = CalcoliSpese.PerMese([Spesa(1385.34m, "Casa", 2026, 8, 1),
+            Spesa(1361, "Stipendio", 2026, 8, 3, TipoMovimento.Entrata)], 2026, 8);
+        Assert.Equal("−24,34", CalcoliSpese.NumeroDelMese(r));
+    }
+
+    [Fact]
     public void Il_confronto_col_mese_prima_guarda_solo_le_spese()
     {
         var r = CalcoliSpese.PerMese([Spesa(150, "Casa", 2026, 8, 1), Spesa(100, "Casa", 2026, 7, 1),

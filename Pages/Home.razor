@@ -134,8 +134,15 @@ else
                 @* @key sul valore, non un indice statico: stesso meccanismo di Pages/Spese.razor
                    sulla riga .totale-mese, dove il commento spiega perché e dichiara la confidenza
                    media riposta in questo trucco — v. lì per il dettaglio. *@
-                <span class="totale dato valore-cambia" @key="riepilogoSpese.Totale">@Denaro.Testo(riepilogoSpese.Totale)&#160;€</span>
-                <span>Entrate <span class="dato">@CalcoliSpese.ConSegno(riepilogoSpese.Entrate)&#160;€</span> · Saldo <span class="dato">@CalcoliSpese.ConSegno(riepilogoSpese.Saldo)&#160;€</span></span>
+                <span class="totale dato valore-cambia" @key="CalcoliSpese.NumeroDelMese(riepilogoSpese)">@CalcoliSpese.NumeroDelMese(riepilogoSpese)&#160;€</span>
+                @if (riepilogoSpese.ConSaldo)
+                {
+                    <span>Saldo: entrate <span class="dato">@Denaro.Testo(riepilogoSpese.Entrate)&#160;€</span> meno spese <span class="dato">@Denaro.Testo(riepilogoSpese.Totale)&#160;€</span></span>
+                }
+                else
+                {
+                    <span>Speso nel mese</span>
+                }
                 @* "Per categoria:" davanti ai valori, e non una micro-etichetta a sé come "Questo
                    mese": .cime ha margin-left:auto (v. app.css, regola .striscia-spese .cime), e
                    un'etichetta separata finirebbe spinta in fondo alla riga, staccata proprio dai
@@ -162,7 +169,7 @@ else
                         var d = riepilogoSpese.Totale - riepilogoSpese.TotalePrecedente;
                         <span class="confronto-corto @(d < 0 ? "sceso" : "salito")">
                             <span class="freccia" aria-hidden="true">↓</span>
-                            <strong>@Math.Abs(variazione)%</strong> <span class="sep">·</span> @Denaro.Testo(Math.Abs(d))&#160;€ su @mesePrima
+                            Spese <strong>@Math.Abs(variazione)%</strong> <span class="sep">·</span> @Denaro.Testo(Math.Abs(d))&#160;€ su @mesePrima
                         </span>
                         <span class="confronto-frase">Hai speso @Denaro.Testo(Math.Abs(d))&#160;€ @(d < 0 ? "in meno" : "in più") di @mesePrima allo stesso giorno.</span>
                         <span class="confronto-nota">Confronto con @mesePrima allo stesso giorno del mese</span>
