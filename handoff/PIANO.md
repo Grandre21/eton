@@ -174,7 +174,14 @@ dice se la lista di oggi cambia quell'ordine.
 ## PROSSIMA AZIONE
 
 controllo contesto 2026-12-14 20:10: nulla
-2026-12-14 21:45 lotti N1-N4 uniti: build verde e test 574/574 su main. L'utente è presente («si appena finiscono
+2026-12-15 copia di sicurezza fatta dall'utente (`G:\Sviluppo\backup-eton-2026-12-14.backup`, 235 kB); script 12, 13,
+14 lanciati da lui nel SQL Editor (revoca: nessuna funzione eseguibile da anon), spostati in `storico/docs/sql/`; push
+54eec18 e rilascio GitHub Pages riuscito (run 49418299154); Docker spento. L'utente spegne il PC: «per adesso spengo il
+pc, riprendiamo piu avanti». Alla ripresa: chiedergli se saldo, categorie e fondo funzionano sull'app pubblicata;
+scheda unica delle ratifiche delle unità 10-14 e delle risposte del capo; decisione di prodotto dalla 14: chi crea una
+categoria può rinominarla anche sulle spese degli altri membri dello spazio. Restano: casella email e informativa,
+Muse in attesa di Meta (script della chiave NON lanciato).
+(storico) 2026-12-14 21:45 lotti N1-N4 uniti: build verde e test 574/574 su main. L'utente è presente («si appena finiscono
 tutte le unità finiamo i punti rimanenti cosi pushamo e mi spieghi i cambiamenti»): `handoff/NOTTE` tolto. Passi con
 lui: copia di sicurezza, script di produzione 12 (categorie), 13 (fondi), 14 (revoca-anon) in quest'ordine; lo script
 di Muse (11) NO; push e pubblicazione; prova sull'app pubblicata; spegnere Docker.
