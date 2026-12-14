@@ -59,9 +59,21 @@ public class CalcoliBudgetTests
     [Fact]
     public void Le_categorie_disponibili_escludono_solo_budget_aperti()
     {
-        var categorie = CalcoliBudget.CategorieDisponibili([Budget("Casa"), Budget("Spesa", fine: 10)]);
+        var categorie = CalcoliBudget.CategorieDisponibili([Budget("Casa"), Budget("Spesa", fine: 10)], []);
         Assert.DoesNotContain("Casa", categorie);
         Assert.Contains("Spesa", categorie);
+    }
+
+    [Fact]
+    public void Le_categorie_disponibili_comprendono_le_personali_senza_budget_aperto()
+    {
+        var categorie = CalcoliBudget.CategorieDisponibili(
+            [Budget("Pranzo lavoro"), Budget("Animali", fine: 10)], ["Pranzo lavoro", "Animali", "Palestra"]);
+        Assert.DoesNotContain("Pranzo lavoro", categorie);
+        Assert.Contains("Animali", categorie);
+        Assert.Contains("Palestra", categorie);
+        Assert.Contains("Casa", categorie);
+        Assert.Equal("Altro", categorie[^1]);
     }
 
     [Fact]

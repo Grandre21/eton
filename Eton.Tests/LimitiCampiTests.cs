@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Eton.Services;
 
 namespace Eton.Tests;
@@ -26,6 +27,13 @@ public class LimitiCampiTests
     public void Un_tetto_di_lunghezza_ha_la_frase_dei_testi()
         => Assert.Equal(FraseTesto, LimitiCampi.Messaggio(Corpo("23514", "expenses", "expenses_description_lunghezza")));
 
+    [Theory]
+    [InlineData("expense_categories_name_lunghezza")]
+    [InlineData("expense_categories_name_forma")]
+    [InlineData("expense_categories_name_non_fissa")]
+    public void I_vincoli_delle_categorie_hanno_una_frase(string vincolo)
+        => Assert.NotNull(LimitiCampi.Messaggio(Corpo("23514", "expense_categories", vincolo)));
+
     [Fact]
     public void Un_vincolo_non_nostro_non_arriva()
         => Assert.Null(LimitiCampi.Messaggio(Corpo("23514", "reviews", "reviews_non_vuota")));
@@ -48,19 +56,27 @@ public class LimitiCampiTests
     [Fact]
     public void Ogni_vincolo_tradotto_esiste_nella_migrazione()
     {
+        // I vincoli delle categorie personali stanno nella loro migrazione, gli altri in quella dei limiti.
+        string[] migrazioni = ["20261207010000_limiti_campi.sql", "20261215000000_categorie_personali.sql"];
         var partenza = AppContext.BaseDirectory;
-        string? file = null;
-        for (var dir = new DirectoryInfo(partenza); dir is not null && file is null; dir = dir.Parent)
+        var testo = "";
+        foreach (var nomeFile in migrazioni)
         {
-            var candidato = Path.Combine(dir.FullName, "supabase", "migrations", "20261207010000_limiti_campi.sql");
-            if (File.Exists(candidato))
-                file = candidato;
+            string? file = null;
+            for (var dir = new DirectoryInfo(partenza); dir is not null && file is null; dir = dir.Parent)
+            {
+                var candidato = Path.Combine(dir.FullName, "supabase", "migrations", nomeFile);
+                if (File.Exists(candidato))
+                    file = candidato;
+            }
+            Assert.True(file is not null, $"Migrazione {nomeFile} non trovata risalendo da {partenza}");
+            testo += File.ReadAllText(file!);
         }
-        Assert.True(file is not null, $"Migrazione 20261207010000_limiti_campi.sql non trovata risalendo da {partenza}");
 
-        var testo = File.ReadAllText(file!);
+        // Conta solo una dichiarazione: né una riga di commento né un "drop constraint".
+        testo = Regex.Replace(testo, @"^[ \t]*--.*$", "", RegexOptions.Multiline);
         var mancanti = LimitiCampi.Vincoli.Keys
-            .Where(nome => !testo.Contains($"add constraint {nome}", StringComparison.OrdinalIgnoreCase))
+            .Where(nome => !Regex.IsMatch(testo, $@"(?<!drop\s+)\bconstraint\s+{Regex.Escape(nome)}\b", RegexOptions.IgnoreCase))
             .ToList();
 
         Assert.True(mancanti.Count == 0, "Vincoli tradotti ma assenti dalla migrazione: " + string.Join(", ", mancanti));

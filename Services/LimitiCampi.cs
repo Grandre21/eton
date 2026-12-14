@@ -23,6 +23,9 @@ public static class LimitiCampi
         ["recurring_expenses_description_lunghezza"] = FraseTesto,
         ["recurring_expenses_category_lunghezza"] = FraseTesto,
         ["category_budgets_category_lunghezza"] = FraseTesto,
+        ["expense_categories_name_lunghezza"] = FraseTesto,
+        ["expense_categories_name_forma"] = "Il nome della categoria non può contenere virgole né spazi all'inizio o alla fine.",
+        ["expense_categories_name_non_fissa"] = "C'è già una categoria fissa con questo nome: scegline un altro.",
     };
 
     // Il tetto degli spazi (50 per persona) non passa da qui: è un raise exception (P0001) e lo

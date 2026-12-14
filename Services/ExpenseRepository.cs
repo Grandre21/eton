@@ -343,9 +343,9 @@ public class ExpenseRepository
     private const int IdPerRichiesta = 100;
 
     // Helper perché questa è la regola che i test provano senza database.
-    internal static IReadOnlyList<string> TipiAmmessi(string categoria) =>
+    internal static IReadOnlyList<string> TipiAmmessi(string categoria, IReadOnlyList<string> personali) =>
         new[] { TipoMovimento.Spesa, TipoMovimento.Entrata }
-            .Where(tipo => CategorieSpesa.Conosciuta(categoria, tipo)).ToList();
+            .Where(tipo => CategorieSpesa.Conosciuta(categoria, tipo, personali)).ToList();
 
     /// <summary>
     /// Cambia la categoria a più spese con un UPDATE per blocco di <see cref="IdPerRichiesta"/> id.
@@ -359,10 +359,10 @@ public class ExpenseRepository
     /// La rilettura delle non toccate separa "non erano tue" (ancora presenti: la RLS ha escluso
     /// l'UPDATE) da "non c'erano più" (correzione 8 del piano).
     /// </summary>
-    public async Task<EsitoMassa> CambiaCategoriaAsync(IReadOnlyCollection<Guid> ids, string categoria)
+    public async Task<EsitoMassa> CambiaCategoriaAsync(IReadOnlyCollection<Guid> ids, string categoria, IReadOnlyList<string> personali)
     {
         var valore = categoria.Trim();
-        var tipi = TipiAmmessi(valore);
+        var tipi = TipiAmmessi(valore, personali);
         var richieste = ids.ToHashSet();
         var client = await _supabase.GetClientAsync();
 

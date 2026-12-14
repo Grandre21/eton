@@ -101,7 +101,8 @@ public sealed record VistaTabella(TipoPeriodo Periodo, DateTime? Da, DateTime? A
             }
         }
 
-        var categorie = Valore("cat").Split(',').Where(CategorieSpesa.Tutte.Contains).ToHashSet();
+        // Le personali la pagina le conosce solo dopo aver letto il database: qui basta che il nome sia ben formato.
+        var categorie = Valore("cat").Split(',').Where(CategorieSpesa.NomeBenFormato).ToHashSet();
         var tipo = Tipi.FirstOrDefault(p => p.Nome == Valore("tipo")).Tipo;
         var pagante = Guid.TryParse(Valore("pagante"), out var id) ? id : (Guid?)null;
         var nomiStati = Valore("stato").Split(',');
@@ -127,7 +128,10 @@ public sealed record VistaTabella(TipoPeriodo Periodo, DateTime? Da, DateTime? A
             if (A is { } a) Aggiungi("a", a.ToString(TabellaSpese.FormatoData,CultureInfo.InvariantCulture));
         }
 
-        var categorie = CategorieSpesa.Tutte.Where(Filtri.Categorie.Contains).ToList();
+        // Prima le categorie fisse nel loro ordine, poi le altre in ordine ordinale: due viste uguali, lo stesso indirizzo.
+        var fisse = CategorieSpesa.Tutte([]);
+        var categorie = fisse.Where(Filtri.Categorie.Contains)
+            .Concat(Filtri.Categorie.Where(c => !fisse.Contains(c)).Order(StringComparer.Ordinal)).ToList();
         if (categorie.Count > 0) Aggiungi("cat", string.Join(',', categorie));
         if (Filtri.Pagante is { } pagante) Aggiungi("pagante", pagante.ToString());
         if (Filtri.Testo.Length > 0) Aggiungi("testo", Filtri.Testo);
@@ -256,7 +260,7 @@ public static class TabellaSpese
     /// dice perché non parte. Non modifica mai <paramref name="spesa"/>: restituisce una copia, con la
     /// <c>Version</c> di prima, perché è quella a fare da filtro nell'aggiornamento. Una colonna non
     /// modificabile fallisce chiusa.</summary>
-    public static EsitoModifica Applica(Expense spesa, string colonna, string testo, DateTime oggi)
+    public static EsitoModifica Applica(Expense spesa, string colonna, string testo, DateTime oggi, IReadOnlyList<string> personali)
     {
         switch (colonna)
         {
@@ -289,7 +293,7 @@ public static class TabellaSpese
 
             case Colonne.Categoria:
                 // Una categoria uscita dall'elenco dopo che la spesa è stata segnata: riconfermarla non è un errore.
-                if (!CategorieSpesa.Conosciuta(testo, spesa.Kind) && testo != spesa.Category)
+                if (!CategorieSpesa.Conosciuta(testo, spesa.Kind, personali) && testo != spesa.Category)
                     return new EsitoModifica(null, "Scegli una categoria dall'elenco.");
                 var conCategoria = Copia(spesa);
                 conCategoria.Category = testo;

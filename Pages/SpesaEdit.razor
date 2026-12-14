@@ -5,6 +5,7 @@
 @inject ExpenseRepository Repository
 @inject SpaceStateService Spazi
 @inject AuthStateService AuthState
+@inject ExpenseCategoryRepository Categorie
 
 <PageTitle>@TitoloSchermata — Eton</PageTitle>
 
@@ -137,21 +138,25 @@ else
        rende leggibile lo stato a chi ascolta la pagina. *@
     <fieldset class="scelta-categoria">
         <legend class="etichetta-campo">Categoria</legend>
-        @foreach (var c in CategorieSpesa.Di(Tipo))
+        @foreach (var c in CategorieSpesa.Di(Tipo, personali))
         {
             <button type="button" class="pastiglia @(c == categoria ? "accesa" : "")"
                     aria-pressed="@(c == categoria ? "true" : "false")" @onclick="() => categoria = c" disabled="@(occupato || !PuoIntervenire)">@c</button>
         }
-        @* Categoria non in CategorieSpesa.Elenco — l'elenco è cambiato dopo che questa spesa è
-           stata salvata, il suo stesso commento dichiara che cambierà ancora — mostrata come
+        @* Categoria non nell'elenco dello spazio — una personale tolta dopo che questa spesa è
+           stata salvata, o l'elenco fisso che cambierà ancora — mostrata come
            pastiglia in più, sempre accesa: senza, nessuna pastiglia risulterebbe accesa e chi
            guarda non vedrebbe quale categoria è impostata. Stesso trattamento riservato da
            CampoInput.razor a un'opzione rimossa da un elenco a scelta. *@
-        @if (!CategorieSpesa.Conosciuta(categoria, Tipo))
+        @if (!CategorieSpesa.Conosciuta(categoria, Tipo, personali))
         {
             <button type="button" class="pastiglia accesa" aria-pressed="true" disabled="@(occupato || !PuoIntervenire)">@categoria</button>
         }
     </fieldset>
+    @if (Tipo == TipoMovimento.Spesa)
+    {
+        <p class="spiega"><a href="expenses/categories">Aggiungi una categoria tua</a></p>
+    }
 
     @if (errore is not null)
     {
@@ -203,6 +208,7 @@ else
     private string importoTesto = "";
     private string descrizione = "";
     private string categoria = CategorieSpesa.Elenco[0];
+    private IReadOnlyList<string> personali = [];
 
     // DateTime? e non DateTime: quando <input type="date"> si svuota — la "×" che Chrome mostra
     // sul campo, o i segmenti cancellati a mano — il binder generato da Blazor, a conversione
@@ -318,6 +324,11 @@ else
             }
             else
             {
+                // Un errore qui non blocca la pagina: le fisse restano scegliibili e la categoria già salvata compare comunque.
+                var lette = await Categorie.NomiOVuotoAsync(spesa.SpaceId, "Spese");
+                if (mia != generazione) return;
+                personali = lette;
+
                 importoTesto = Denaro.TestoDigitabile(spesa.Amount);
                 descrizione = spesa.Description;
                 categoria = spesa.Category;

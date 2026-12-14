@@ -60,11 +60,11 @@ public class TabellaSpeseTests
     public void La_categoria_di_un_entrata_viene_dal_suo_elenco()
     {
         var s = Spesa(categoria: "Stipendio", tipo: TipoMovimento.Entrata);
-        var esito = TabellaSpese.Applica(s, TabellaSpese.Colonne.Categoria, "Rimborso", Oggi);
+        var esito = TabellaSpese.Applica(s, TabellaSpese.Colonne.Categoria, "Rimborso", Oggi, []);
         Assert.Null(esito.Errore);
         Assert.Equal("Rimborso", esito.Nuova!.Category);
         Assert.Equal(TipoMovimento.Entrata, esito.Nuova.Kind);
-        Assert.Equal("Scegli una categoria dall'elenco.", TabellaSpese.Applica(s, TabellaSpese.Colonne.Categoria, "Casa", Oggi).Errore);
+        Assert.Equal("Scegli una categoria dall'elenco.", TabellaSpese.Applica(s, TabellaSpese.Colonne.Categoria, "Casa", Oggi, []).Errore);
     }
 
     // --- righe e stati ---
@@ -209,7 +209,7 @@ public class TabellaSpeseTests
     {
         var spesa = Spesa(importo: 10m);
 
-        var esito = TabellaSpese.Applica(spesa, TabellaSpese.Colonne.Importo, "1284,5", Oggi);
+        var esito = TabellaSpese.Applica(spesa, TabellaSpese.Colonne.Importo, "1284,5", Oggi, []);
 
         Assert.Null(esito.Errore);
         Assert.Equal(1284.5m, esito.Nuova!.Amount);
@@ -223,51 +223,51 @@ public class TabellaSpeseTests
     public void Un_importo_non_valido_non_parte_e_dice_perche()
     {
         Assert.Equal(Testi.MessaggioImporto(EsitoImporto.NonNumerico),
-            TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Importo, "abc", Oggi).Errore);
+            TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Importo, "abc", Oggi, []).Errore);
         Assert.Equal(Testi.MessaggioImporto(EsitoImporto.TroppiDecimali),
-            TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Importo, "1,234", Oggi).Errore);
+            TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Importo, "1,234", Oggi, []).Errore);
         // MessaggioImporto(Vuoto) è null di proposito (Services/Testi.cs:93-97): in una cella
         // svuotata e confermata invece è un errore, e serve una frase sua.
-        Assert.Equal("Scrivi un importo.", TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Importo, "", Oggi).Errore);
-        Assert.Null(TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Importo, "abc", Oggi).Nuova);
+        Assert.Equal("Scrivi un importo.", TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Importo, "", Oggi, []).Errore);
+        Assert.Null(TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Importo, "abc", Oggi, []).Nuova);
     }
 
     [Fact]
     public void La_descrizione_si_ripulisce_e_non_resta_vuota()
     {
-        Assert.Equal("Latte", TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Descrizione, "  Latte ", Oggi).Nuova!.Description);
+        Assert.Equal("Latte", TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Descrizione, "  Latte ", Oggi, []).Nuova!.Description);
         Assert.Equal("La descrizione non può restare vuota.",
-            TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Descrizione, "   ", Oggi).Errore);
+            TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Descrizione, "   ", Oggi, []).Errore);
     }
 
     [Fact]
     public void La_descrizione_non_supera_il_limite_del_database()
     {
         Assert.Equal("La descrizione può avere al massimo 200 caratteri.",
-            TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Descrizione, new string('a', 201), Oggi).Errore);
-        Assert.Null(TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Descrizione, new string('a', 200), Oggi).Errore);
+            TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Descrizione, new string('a', 201), Oggi, []).Errore);
+        Assert.Null(TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Descrizione, new string('a', 200), Oggi, []).Errore);
     }
 
     [Fact]
     public void La_data_ha_la_stessa_guardia_del_registro()
     {
         Assert.Equal(new DateTime(2026, 9, 10),
-            TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Data, "2026-09-10", Oggi).Nuova!.SpentOn);
+            TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Data, "2026-09-10", Oggi, []).Nuova!.SpentOn);
         Assert.Equal("L'anno non è verosimile: dev'essere fra il 2000 e l'anno prossimo.",
-            TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Data, "1999-12-31", Oggi).Errore);
+            TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Data, "1999-12-31", Oggi, []).Errore);
         Assert.Equal("Scrivi una data valida.",
-            TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Data, "", Oggi).Errore);
+            TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Data, "", Oggi, []).Errore);
     }
 
     [Fact]
     public void La_categoria_viene_dall_elenco_o_resta_quella_che_era()
     {
-        Assert.Equal("Casa", TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Categoria, "Casa", Oggi).Nuova!.Category);
+        Assert.Equal("Casa", TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Categoria, "Casa", Oggi, []).Nuova!.Category);
         Assert.Equal("Scegli una categoria dall'elenco.",
-            TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Categoria, "Inventata", Oggi).Errore);
+            TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Categoria, "Inventata", Oggi, []).Errore);
         // Una categoria uscita dall'elenco dopo che la spesa è stata segnata (v. Pages/SpesaEdit.razor:140):
         // riconfermarla non è un errore.
-        Assert.Null(TabellaSpese.Applica(Spesa(categoria: "Vecchia"), TabellaSpese.Colonne.Categoria, "Vecchia", Oggi).Errore);
+        Assert.Null(TabellaSpese.Applica(Spesa(categoria: "Vecchia"), TabellaSpese.Colonne.Categoria, "Vecchia", Oggi, []).Errore);
     }
 
     [Fact]
@@ -275,11 +275,11 @@ public class TabellaSpeseTests
     {
         var spesa = Spesa(importo: 10m);
 
-        TabellaSpese.Applica(spesa, TabellaSpese.Colonne.Importo, "20", Oggi);
+        TabellaSpese.Applica(spesa, TabellaSpese.Colonne.Importo, "20", Oggi, []);
 
         Assert.Equal(10m, spesa.Amount);
         Assert.Equal("Questa colonna non si modifica.",
-            TabellaSpese.Applica(spesa, TabellaSpese.Colonne.Pagante, "x", Oggi).Errore);
+            TabellaSpese.Applica(spesa, TabellaSpese.Colonne.Pagante, "x", Oggi, []).Errore);
     }
 
     // --- le azioni di massa ---
@@ -381,12 +381,12 @@ public class TabellaSpeseTests
     [Fact]
     public void Un_parametro_illeggibile_torna_al_default_senza_rompere_gli_altri()
     {
-        var letta = VistaTabella.DaQuery("?periodo=boh&ord=password&dir=x&cat=Inesistente,Casa&pagante=xyz&grp=colore&stato=forse&testo=pane");
+        var letta = VistaTabella.DaQuery("?periodo=boh&ord=password&dir=x&cat=Inesistente,Casa,%20Casa&pagante=xyz&grp=colore&stato=forse&testo=pane");
 
         Assert.Equal(TipoPeriodo.QuestoMese, letta.Periodo);
         Assert.Equal(TabellaSpese.Colonne.Data, letta.OrdinaPer);
         Assert.True(letta.Decrescente);
-        Assert.True(letta.Filtri.Categorie.SetEquals(["Casa"]));
+        Assert.True(letta.Filtri.Categorie.SetEquals(["Inesistente", "Casa"]));
         Assert.Null(letta.Filtri.Pagante);
         Assert.Null(letta.RaggruppaPer);
         Assert.Empty(letta.Filtri.Stati);
@@ -397,6 +397,33 @@ public class TabellaSpeseTests
         Assert.Equal(TipoPeriodo.QuestoMese, libera.Periodo);
         Assert.Null(libera.Da);
         Assert.Null(libera.A);
+    }
+
+    [Fact]
+    public void Una_categoria_personale_nell_indirizzo_si_conserva()
+    {
+        var letta = VistaTabella.DaQuery("?cat=Pranzo%20lavoro,Casa");
+
+        Assert.True(letta.Filtri.Categorie.SetEquals(["Pranzo lavoro", "Casa"]));
+        var indirizzo = letta.InQuery();
+        Assert.Equal("?cat=Casa%2CPranzo%20lavoro", indirizzo);
+        Assert.True(VistaTabella.DaQuery(indirizzo).Filtri.Categorie.SetEquals(["Pranzo lavoro", "Casa"]));
+    }
+
+    [Fact]
+    public void Applica_accetta_una_categoria_personale_solo_per_le_spese()
+    {
+        var spesa = Spesa();
+        var esito = TabellaSpese.Applica(spesa, TabellaSpese.Colonne.Categoria, "Pranzo lavoro", Oggi, ["Pranzo lavoro"]);
+        Assert.Null(esito.Errore);
+        Assert.Equal("Pranzo lavoro", esito.Nuova!.Category);
+
+        Assert.Equal("Scegli una categoria dall'elenco.",
+            TabellaSpese.Applica(spesa, TabellaSpese.Colonne.Categoria, "Pranzo lavoro", Oggi, []).Errore);
+
+        var entrata = Spesa(categoria: "Stipendio", tipo: TipoMovimento.Entrata);
+        Assert.Equal("Scegli una categoria dall'elenco.",
+            TabellaSpese.Applica(entrata, TabellaSpese.Colonne.Categoria, "Pranzo lavoro", Oggi, ["Pranzo lavoro"]).Errore);
     }
 
     [Fact]

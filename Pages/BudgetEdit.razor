@@ -4,6 +4,7 @@
 @using Supabase.Postgrest.Exceptions
 @inherits PaginaEditor
 @inject BudgetRepository Repository
+@inject ExpenseCategoryRepository Categorie
 @inject SpaceStateService Spazi
 @inject AuthStateService AuthState
 
@@ -58,6 +59,7 @@ else
                         @onclick="() => categoria = c" disabled="@occupato">@c</button>
             }
         </fieldset>
+        <p class="spiega"><a href="expenses/categories">Aggiungi una categoria tua</a></p>
         // Le categorie non disponibili, con la regola di CalcoliBudget.CategorieDisponibili: un budget aperto la toglie dall'elenco.
         var aperti = budgetDelloSpazio.Where(b => b.EndsOn is null && !disponibili.Contains(b.Category)).ToList();
         @if (aperti.Count > 0)
@@ -239,8 +241,11 @@ else
                 {
                     var letti = await Repository.ElencaAsync(attivo.Id);
                     if (mia != generazione) return;
+                    // Un errore di lettura delle categorie non blocca la pagina: si prosegue con le sole fisse.
+                    var lette = await Categorie.NomiOVuotoAsync(attivo.Id, "Budget");
+                    if (mia != generazione) return;
                     budgetDelloSpazio = letti;
-                    disponibili = CalcoliBudget.CategorieDisponibili(letti);
+                    disponibili = CalcoliBudget.CategorieDisponibili(letti, lette);
                     categoria = disponibili.FirstOrDefault() ?? "";
                     importoTesto = descrizione = "";
                     mesi = 0;

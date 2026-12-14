@@ -35,10 +35,10 @@ public static class CalcoliBudget
 
     public static decimal DaSpendere(IEnumerable<StatoBudget> stati) => stati.Where(s => s.Residuo > 0).Sum(s => s.Residuo);
 
-    public static IReadOnlyList<string> CategorieDisponibili(IEnumerable<CategoryBudget> budget)
+    public static IReadOnlyList<string> CategorieDisponibili(IEnumerable<CategoryBudget> budget, IReadOnlyList<string> personali)
     {
         var aperte = budget.Where(b => b.EndsOn is null).Select(b => b.Category).ToHashSet(StringComparer.Ordinal);
-        return CategorieSpesa.Elenco.Where(c => !aperte.Contains(c)).ToList();
+        return CategorieSpesa.Di(TipoMovimento.Spesa, personali).Where(c => !aperte.Contains(c)).ToList();
     }
 
     public static DateTime InizioDiUnNuovo(IEnumerable<CategoryBudget> budget, string categoria, DateTime oggi)

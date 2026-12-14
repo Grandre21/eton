@@ -4,6 +4,7 @@
 @inherits PaginaRegistro
 @inject ExpenseRepository Repository
 @inject SpaceRepository SpaziRepository
+@inject ExpenseCategoryRepository Categorie
 @inject AuthStateService AuthState
 @inject NavigationManager Navigation
 
@@ -125,7 +126,12 @@
                     </select>
                 </label>
                 <div class="scelta-categoria" role="group" aria-label="Categorie">
-                    @foreach (var c in CategorieSpesa.Tutte)
+                    @* In coda le categorie già scelte nel filtro che non sono nell'elenco (vengono dall'indirizzo, o da una categoria tolta): un filtro attivo si vede sempre e si può spegnere. *@
+                    @{
+                        var elencoFiltro = CategorieSpesa.Tutte(personali);
+                        var fuoriElenco = vista.Filtri.Categorie.Except(elencoFiltro).Order(StringComparer.Ordinal);
+                    }
+                    @foreach (var c in elencoFiltro.Concat(fuoriElenco))
                     {
                         var accesa = vista.Filtri.Categorie.Contains(c);
                         <button type="button" class="pastiglia @(accesa ? "accesa" : "")" aria-pressed="@(accesa ? "true" : "false")" @onclick="() => AlternaCategoria(c)">@c</button>
@@ -194,7 +200,7 @@
                         <label class="campo">
                             <span class="etichetta-campo solo-lettori">Nuova categoria</span>
                             <select value="@CategoriaMassa" @onchange='e => categoriaMassa = e.Value?.ToString() ?? ""' disabled="@rileggo">
-                                @foreach (var c in CategorieSpesa.Di(tipoSelezione))
+                                @foreach (var c in CategorieSpesa.Di(tipoSelezione, personali))
                                 {
                                     <option value="@c">@c</option>
                                 }
@@ -281,6 +287,7 @@
     private DateTime? daScelta, aScelta;
     private IReadOnlyList<RigaSpesa> righe = [];
     private IReadOnlyList<Membro> membri = [];
+    private IReadOnlyList<string> personali = [];
     private IReadOnlyList<ColonnaGriglia<RigaSpesa>> colonne = [];
     private IReadOnlyList<Gruppo<RigaSpesa>> gruppi = [];
     private IReadOnlySet<string> selezione = new HashSet<string>();
@@ -332,6 +339,7 @@
     {
         righe = [];
         membri = [];
+        personali = [];
         membriNonLetti = false;
         conflitti.Clear();
 
@@ -370,6 +378,9 @@
             Diagnostica.ErroreGestito($"[Spese] Nomi dei paganti non disponibili: {ex.Message}");
             membriNonLetti = true;
         }
+
+        // Come i membri: un errore qui non blocca la tabella, restano le categorie fisse e quelle già sulle righe.
+        personali = await Categorie.NomiOVuotoAsync(attivo.Id, "Spese");
 
         // Un pagante fuori dai membri dello spazio non ha un'opzione nel menù, e il filtro svuoterebbe la tabella senza mostrarsi.
         // Dopo la rete la pagina potrebbe non essere più a schermo: l'URL si riallinea alla prossima scelta dell'utente.
@@ -430,7 +441,7 @@
             new(TabellaSpese.Colonne.Descrizione, "Descrizione", TipoColonna.Testo, r => r.Spesa.Description) { Modificabile = modificabile },
             new(TabellaSpese.Colonne.Categoria, "Categoria", TipoColonna.Selezione, r => r.Spesa.Category)
                 // Un solo elenco per colonna: le categorie delle entrate si cambiano nell'editor della riga.
-                { Modificabile = r => modificabile(r) && r.Spesa.Kind == TipoMovimento.Spesa, Opzioni = CategorieSpesa.Elenco },
+                { Modificabile = r => modificabile(r) && r.Spesa.Kind == TipoMovimento.Spesa, Opzioni = CategorieSpesa.Di(TipoMovimento.Spesa, personali) },
             new(TabellaSpese.Colonne.Importo, "Importo", TipoColonna.Denaro, r => r.Spesa.Amount)
             {
                 Modificabile = modificabile
@@ -543,7 +554,7 @@
         if (conflitti.ContainsKey(modifica.Riga.Chiave))
             return new RispostaCella(EsitoCella.NonValida, "Questa riga ha un conflitto aperto: scegli prima «Ricarica la sua» o «Sovrascrivi con la mia».");
 
-        var esito = TabellaSpese.Applica(modifica.Riga.Spesa, modifica.Colonna, modifica.Testo, DateTime.Today);
+        var esito = TabellaSpese.Applica(modifica.Riga.Spesa, modifica.Colonna, modifica.Testo, DateTime.Today, personali);
         if (esito.Nuova is not { } nuova) return new RispostaCella(EsitoCella.NonValida, esito.Errore);
 
         try
@@ -618,7 +629,7 @@
             // Si riapplica sulla versione del server la sola cella modificata: gli altri campi cambiati
             // dall'altra persona restano i suoi. La copia porta già server.Version, che è ciò che
             // «sovrascrivi» vuol dire (come Pages/SpesaEdit.razor).
-            var esito = TabellaSpese.Applica(conflitto.Server, conflitto.Modifica.Colonna, conflitto.Modifica.Testo, DateTime.Today);
+            var esito = TabellaSpese.Applica(conflitto.Server, conflitto.Modifica.Colonna, conflitto.Modifica.Testo, DateTime.Today, personali);
             if (esito.Nuova is not { } nuova)
             {
                 avvisoPagina = esito.Errore;
@@ -660,7 +671,7 @@
         get
         {
             var tipo = TipoSelezione ?? TipoMovimento.Spesa;
-            return CategorieSpesa.Conosciuta(categoriaMassa, tipo) ? categoriaMassa : CategorieSpesa.Di(tipo)[0];
+            return CategorieSpesa.Conosciuta(categoriaMassa, tipo, personali) ? categoriaMassa : CategorieSpesa.Di(tipo, personali)[0];
         }
     }
 
@@ -673,7 +684,7 @@
     }
 
     private Task CambiaCategoria() => TipoSelezione is null ? Task.CompletedTask
-        : Massa(AzioneMassa.CambiaCategoria, ids => Repository.CambiaCategoriaAsync(ids, CategoriaMassa));
+        : Massa(AzioneMassa.CambiaCategoria, ids => Repository.CambiaCategoriaAsync(ids, CategoriaMassa, personali));
 
     private Task EliminaSelezionate() => Massa(AzioneMassa.Elimina, ids => Repository.EliminaTutteAsync(ids));
 

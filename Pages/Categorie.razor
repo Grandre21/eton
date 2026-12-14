@@ -1,0 +1,293 @@
+@page "/expenses/categories"
+@using Eton.Models
+@using Supabase.Postgrest.Exceptions
+@inherits PaginaRegistro
+@inject ExpenseCategoryRepository Repository
+@inject AuthStateService AuthState
+
+<PageTitle>Categorie — Eton</PageTitle>
+
+<TestataPagina Titolo="Categorie">
+    <Aiuto>
+        <p>Le categorie che aggiungi qui valgono per tutto lo spazio, e le vede chi ne fa parte.</p>
+        <p>Rinominarne una cambia il nome anche alle spese, alle ricorrenti e ai budget già segnati.</p>
+        <p>Toglierla la toglie solo dall'elenco delle scelte: le spese già segnate la tengono.</p>
+    </Aiuto>
+</TestataPagina>
+
+<NavigazioneSpese Attiva="expenses/categories" />
+
+@if (!caricato)
+{
+    <Scheletro Righe="4" />
+}
+else if (Spazi.Attivo is null && errore is not null)
+{
+    <ErroreRiprova Messaggio="@errore" OnRiprova="Riprova" />
+}
+else if (Spazi.Attivo is null)
+{
+    <div class="vuoto">
+        <p>Serve uno spazio prima di poter aggiungere una categoria.</p>
+        <a class="btn primario" href="spaces">Vai agli spazi</a>
+    </div>
+}
+else
+{
+    @if (errore is not null)
+    {
+        <div class="errore" role="alert">@errore</div>
+    }
+
+    <p class="sottotitolo">In <strong>@Spazi.Attivo.Name</strong></p>
+
+    @if (datiNonLetti)
+    {
+        <div class="vuoto">
+            <p>Non sono riuscito a leggere le categorie di questo spazio.</p>
+            <button class="btn" @onclick="Riprova">Riprova</button>
+        </div>
+    }
+    else
+    {
+        <form @onsubmit="Aggiungi">
+            <label class="campo">
+                <span class="etichetta-campo">Nuova categoria</span>
+                <input type="text" maxlength="@CategorieSpesa.NomeMassimo" autocomplete="off"
+                       @bind="nuovoNome" @bind:event="oninput" disabled="@(occupato || PienoDelTetto)" />
+            </label>
+            @if (erroreNuovoNome is not null)
+            {
+                <p class="errore-campo" role="alert">@erroreNuovoNome</p>
+            }
+            @if (PienoDelTetto)
+            {
+                <p class="spiega">Questo spazio ha già @CategorieSpesa.MassimoPerSpazio categorie: per aggiungerne una togline una che non usi più.</p>
+            }
+            <div class="azioni">
+                <button type="submit" class="btn primario" disabled="@(occupato || PienoDelTetto)">Aggiungi</button>
+            </div>
+        </form>
+
+        @if (erroreAzione is not null)
+        {
+            <div class="errore" role="alert">@erroreAzione</div>
+        }
+
+        @if (categorie.Count == 0)
+        {
+            <div class="vuoto">
+                <p>Ancora nessuna categoria tua qui.</p>
+                <p class="spiega">Per esempio «Pranzo di lavoro»: un budget su quella categoria scala solo le spese segnate lì.</p>
+            </div>
+        }
+        else
+        {
+            <section>
+                <div class="testa-registro">
+                    <span>Categorie tue e dello spazio</span>
+                    <span class="totale dato">@categorie.Count di @CategorieSpesa.MassimoPerSpazio</span>
+                </div>
+                <ul class="registro">
+                    @foreach (var c in categorie)
+                    {
+                        <li>
+                            <div class="riga riga-spesa">
+                                @if (inRinomina == c.Id)
+                                {
+                                    <form @onsubmit="() => Rinomina(c)">
+                                        <label class="campo">
+                                            <span class="etichetta-campo">Nuovo nome per «@c.Name»</span>
+                                            <input type="text" maxlength="@CategorieSpesa.NomeMassimo" autocomplete="off"
+                                                   @bind="nomeRinomina" @bind:event="oninput" disabled="@occupato" />
+                                        </label>
+                                        @if (erroreRinomina is not null)
+                                        {
+                                            <p class="errore-campo" role="alert">@erroreRinomina</p>
+                                        }
+                                        <div class="azioni">
+                                            <button type="submit" class="btn primario compatto" disabled="@occupato">Salva</button>
+                                            <button type="button" class="btn compatto" @onclick="AnnullaRinomina" disabled="@occupato">Annulla</button>
+                                        </div>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="descrizione">@c.Name</span>
+                                    @if (PuoIntervenire(c))
+                                    {
+                                        <button type="button" class="btn compatto" aria-label="Rinomina @c.Name" @onclick="() => ApriRinomina(c)" disabled="@occupato">Rinomina</button>
+                                        <ConfermaAzione Chiave="@c.Id" Etichetta="@($"Togli {c.Name}")" EtichettaConferma="@($"Sì, togli {c.Name}")" Occupato="@occupato"
+                                                        Perdita="Le spese, le ricorrenti e i budget già segnati con questa categoria restano come sono; non potrai più sceglierla per quelli nuovi."
+                                                        OnConferma="() => Togli(c)" />
+                                    }
+                                }
+                            </div>
+                        </li>
+                    }
+                </ul>
+                @if (categorie.Any(c => !PuoIntervenire(c)))
+                {
+                    <p class="spiega">Una categoria la rinomina o la toglie solo chi l'ha aggiunta, o chi possiede lo spazio.</p>
+                }
+            </section>
+        }
+
+        <section>
+            <div class="testa-registro">
+                <span>Sempre disponibili</span>
+            </div>
+            <div class="scelta-categoria">
+                @foreach (var fissa in CategorieSpesa.Elenco)
+                {
+                    <span class="pastiglia">@fissa</span>
+                }
+            </div>
+            <p class="spiega">Queste ci sono in ogni spazio e non si cambiano.</p>
+        </section>
+    }
+}
+
+@code {
+    private IReadOnlyList<ExpenseCategory> categorie = [];
+    private Guid? mioId;
+    private bool occupato;
+    private string nuovoNome = "";
+    private string nomeRinomina = "";
+    private Guid? inRinomina;
+    private string? erroreNuovoNome, erroreRinomina, erroreAzione;
+
+    protected override string NomePlurale => "le categorie";
+
+    private bool PienoDelTetto => categorie.Count >= CategorieSpesa.MassimoPerSpazio;
+
+    private bool PuoIntervenire(ExpenseCategory c) => Permessi.PuoIntervenire(mioId, c.CreatedBy, c.SpaceId, Spazi.Elenco);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Guid.TryParse(await AuthState.GetUserIdAsync(), out var id)) mioId = id;
+        await base.OnInitializedAsync();
+    }
+
+    protected override async Task Leggi(Space attivo)
+    {
+        categorie = [];
+        inRinomina = null;
+        nuovoNome = "";
+        erroreNuovoNome = erroreRinomina = erroreAzione = null;
+        await Rileggi(attivo.Id);
+    }
+
+    // Dopo ogni scrittura: l'elenco si rilegge dal database, che ha già applicato le sue regole. Un fallimento qui
+    // non è un rifiuto dell'azione, che è andata a buon fine: la pagina dichiara le categorie non lette e offre Riprova.
+    private async Task Rileggi(Guid spazioId)
+    {
+        try
+        {
+            var lette = await Repository.ElencaAsync(spazioId);
+            if (Spazi.Attivo?.Id == spazioId) categorie = lette;
+        }
+        catch (Exception ex)
+        {
+            SegnalaNonLetti(ex);
+        }
+    }
+
+    // Il testo scritto per l'utente dal database (P0001) si mostra com'è; ogni altro guasto resta in console.
+    private static string Messaggio(Exception ex, string generico)
+    {
+        Diagnostica.ErroreGestito($"[Categorie] {generico} {ex.Message}");
+        return ex is PostgrestException pe
+            ? AuthStateService.MessaggioRifiuto(pe.Content) ?? LimitiCampi.Messaggio(pe.Content) ?? generico
+            : generico;
+    }
+
+    private async Task Aggiungi()
+    {
+        if (occupato || Spazi.Attivo is not { } spazio) return;
+        erroreAzione = null;
+        var nome = nuovoNome.Trim();
+        erroreNuovoNome = CategorieSpesa.ErroreNome(nome, categorie.Select(c => c.Name));
+        if (erroreNuovoNome is not null) return;
+        if (mioId is not { } autore)
+        {
+            erroreAzione = "La sessione non è più valida: esci e rientra.";
+            return;
+        }
+
+        occupato = true;
+        try
+        {
+            await Repository.CreaAsync(spazio.Id, autore, nome);
+            nuovoNome = "";
+            await Rileggi(spazio.Id);
+        }
+        catch (Exception ex)
+        {
+            erroreAzione = Messaggio(ex, "Non sono riuscito ad aggiungere la categoria: riprova.");
+        }
+        finally
+        {
+            occupato = false;
+        }
+    }
+
+    private void ApriRinomina(ExpenseCategory c)
+    {
+        inRinomina = c.Id;
+        nomeRinomina = c.Name;
+        erroreRinomina = erroreAzione = null;
+    }
+
+    private void AnnullaRinomina()
+    {
+        inRinomina = null;
+        erroreRinomina = null;
+    }
+
+    private async Task Rinomina(ExpenseCategory c)
+    {
+        if (occupato || Spazi.Attivo is not { } spazio) return;
+        erroreAzione = null;
+        var nome = nomeRinomina.Trim();
+        erroreRinomina = CategorieSpesa.ErroreNome(nome, categorie.Where(x => x.Id != c.Id).Select(x => x.Name));
+        if (erroreRinomina is not null) return;
+
+        occupato = true;
+        try
+        {
+            await Repository.RinominaAsync(c.Id, nome);
+            inRinomina = null;
+            await Rileggi(spazio.Id);
+        }
+        catch (Exception ex)
+        {
+            erroreAzione = Messaggio(ex, "Non sono riuscito a rinominare la categoria: riprova.");
+        }
+        finally
+        {
+            occupato = false;
+        }
+    }
+
+    private async Task Togli(ExpenseCategory c)
+    {
+        if (occupato || Spazi.Attivo is not { } spazio) return;
+        occupato = true;
+        erroreAzione = null;
+        try
+        {
+            if (!await Repository.EliminaAsync(c.Id))
+                erroreAzione = "Non è stato possibile togliere la categoria: la toglie solo chi l'ha aggiunta, o chi possiede lo spazio. Può anche darsi che l'abbia già tolta qualcun altro.";
+            await Rileggi(spazio.Id);
+        }
+        catch (Exception ex)
+        {
+            erroreAzione = Messaggio(ex, "Non sono riuscito a togliere la categoria: riprova.");
+        }
+        finally
+        {
+            occupato = false;
+        }
+    }
+}

@@ -137,10 +137,18 @@ public class ExpenseRepositoryTests
     [Fact]
     public void TipiAmmessi_rispetta_la_categoria_e_il_confronto_esatto()
     {
-        Assert.Equal([TipoMovimento.Spesa], ExpenseRepository.TipiAmmessi("Casa"));
-        Assert.Equal([TipoMovimento.Entrata], ExpenseRepository.TipiAmmessi("Stipendio"));
-        Assert.Equal([TipoMovimento.Spesa, TipoMovimento.Entrata], ExpenseRepository.TipiAmmessi("Altro"));
-        Assert.Empty(ExpenseRepository.TipiAmmessi("Inventata"));
-        Assert.Empty(ExpenseRepository.TipiAmmessi("casa"));
+        Assert.Equal([TipoMovimento.Spesa], ExpenseRepository.TipiAmmessi("Casa", []));
+        Assert.Equal([TipoMovimento.Entrata], ExpenseRepository.TipiAmmessi("Stipendio", []));
+        Assert.Equal([TipoMovimento.Spesa, TipoMovimento.Entrata], ExpenseRepository.TipiAmmessi("Altro", []));
+        Assert.Empty(ExpenseRepository.TipiAmmessi("Inventata", []));
+        Assert.Empty(ExpenseRepository.TipiAmmessi("casa", []));
+    }
+
+    [Fact]
+    public void TipiAmmessi_comprende_le_personali_solo_per_le_spese()
+    {
+        Assert.Equal([TipoMovimento.Spesa], ExpenseRepository.TipiAmmessi("Pranzo lavoro", ["Pranzo lavoro"]));
+        Assert.Empty(ExpenseRepository.TipiAmmessi("Pranzo lavoro", []));
+        Assert.Empty(ExpenseRepository.TipiAmmessi("pranzo lavoro", ["Pranzo lavoro"]));
     }
 }

@@ -276,7 +276,7 @@ else
         // La pagina si riusa anche passando da /expenses?categoria=X a /expenses: conta il cambio di valore.
         if (Categoria == ultimaCategoria) return;
         ultimaCategoria = Categoria;
-        daBudget = CategorieSpesa.Conosciuta(Categoria, TipoMovimento.Spesa);
+        daBudget = CategorieSpesa.NomeBenFormato(Categoria);
         apriDaBudget = daBudget;
     }
 

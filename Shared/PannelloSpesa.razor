@@ -3,6 +3,7 @@
 @inject ExpenseRepository Repository
 @inject RecurringExpenseRepository Ricorrenti
 @inject SpaceStateService Spazi
+@inject ExpenseCategoryRepository Categorie
 @inject AuthStateService AuthState
 @inject NavigationManager Navigation
 
@@ -56,12 +57,21 @@
 
             <fieldset class="scelta-categoria">
                 <legend class="etichetta-campo">Categoria</legend>
-                @foreach (var c in CategorieSpesa.Di(nuovoTipo))
+                @foreach (var c in CategorieSpesa.Di(nuovoTipo, personali))
                 {
                     <button type="button" class="pastiglia @(c == nuovaCategoria ? "accesa" : "")"
                             aria-pressed="@(c == nuovaCategoria ? "true" : "false")" @onclick="() => nuovaCategoria = c">@c</button>
                 }
+                @* Una categoria arrivata da un budget e non (o non ancora) fra quelle dello spazio resta visibile e accesa: v. Pages/SpesaEdit.razor. *@
+                @if (!CategorieSpesa.Conosciuta(nuovaCategoria, nuovoTipo, personali))
+                {
+                    <button type="button" class="pastiglia accesa" aria-pressed="true">@nuovaCategoria</button>
+                }
             </fieldset>
+            @if (nuovoTipo == TipoMovimento.Spesa)
+            {
+                <p class="spiega"><a href="expenses/categories">Aggiungi una categoria tua</a></p>
+            }
 
             <label class="campo">
                 <span class="etichetta-campo">@(forma == FormaSpesa.ARate ? "Prima rata" : forma == FormaSpesa.Ricorrente ? "Dal" : "Quando")</span>
@@ -181,6 +191,8 @@
     private string nuovoImporto = "";
     private string nuovaDescrizione = "";
     private string nuovaCategoria = CategorieSpesa.Elenco[0];
+    private IReadOnlyList<string> personali = [];
+    private Guid? spazioPersonali;
     private string nuovoTipo = TipoMovimento.Spesa;
     private FormaSpesa forma = FormaSpesa.UnaVolta;
     private int numeroRate = 3;
@@ -247,7 +259,8 @@
         if (!Stato.Aperto || eraAperto) return;
 
         errore = null;
-        if (Stato.Categoria is { } c && CategorieSpesa.Conosciuta(c, TipoMovimento.Spesa))
+        // Una personale non ancora letta passa lo stesso: se poi non è fra le pastiglie, compare come pastiglia in più.
+        if (Stato.Categoria is { } c && CategorieSpesa.NomeBenFormato(c))
         {
             nuovoTipo = TipoMovimento.Spesa;
             forma = FormaSpesa.UnaVolta;
@@ -258,6 +271,7 @@
         {
             categoriaDaBudget = null;
         }
+        _ = LeggiPersonaliAsync();
         mettiFuocoImporto = true;
     }
 
@@ -313,9 +327,46 @@
         nuovoTipo = tipo;
         // Un'entrata può ripetersi, ma non si paga a rate.
         if (tipo == TipoMovimento.Entrata && forma == FormaSpesa.ARate) forma = FormaSpesa.UnaVolta;
-        // Solo al cambio di tipo: tornando a Spesa da un budget si riprende la sua categoria, non la prima dell'elenco.
-        if (tipo == TipoMovimento.Spesa && categoriaDaBudget is not null) nuovaCategoria = categoriaDaBudget;
-        if (!CategorieSpesa.Conosciuta(nuovaCategoria, tipo)) nuovaCategoria = CategorieSpesa.Di(tipo)[0];
+        // Tornando a Spesa da un budget si riprende la sua categoria.
+        if (tipo == TipoMovimento.Spesa && categoriaDaBudget is not null)
+            nuovaCategoria = categoriaDaBudget;
+        RiallineaCategoria();
+    }
+
+    // La categoria da budget resta anche fuori elenco; ogni altra sconosciuta torna alla prima del tipo.
+    private void RiallineaCategoria()
+    {
+        if (nuovoTipo == TipoMovimento.Spesa && nuovaCategoria == categoriaDaBudget) return;
+        if (!CategorieSpesa.Conosciuta(nuovaCategoria, nuovoTipo, personali))
+            nuovaCategoria = CategorieSpesa.Di(nuovoTipo, personali)[0];
+    }
+
+    // Le personali dello spazio attivo, lette a ogni apertura: il pannello sta nel layout e non ha una pagina che le porti.
+    // Un errore di lettura lascia l'elenco com'era (quello già letto per questo spazio, o le sole fisse);
+    // una lettura arrivata dopo un cambio di spazio si scarta.
+    private async Task LeggiPersonaliAsync()
+    {
+        var spazio = Spazi.Attivo?.Id;
+        if (spazio != spazioPersonali)
+        {
+            personali = [];
+            spazioPersonali = spazio;
+            RiallineaCategoria();
+        }
+        if (spazio is null) return;
+
+        IReadOnlyList<string> lette;
+        try { lette = await Categorie.NomiAsync(spazio.Value); }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Pannello] Categorie dello spazio non lette: {ex.Message}");
+            return;
+        }
+        if (Spazi.Attivo?.Id != spazio) return;
+        personali = lette;
+        // Una personale di un altro spazio, o tolta o rinominata nel frattempo, non resta scelta.
+        RiallineaCategoria();
+        await InvokeAsync(StateHasChanged);
     }
 
     // Pagante letto con AuthState.GetUserIdAsync() e Guid.TryParse, stesso messaggio se la sessione

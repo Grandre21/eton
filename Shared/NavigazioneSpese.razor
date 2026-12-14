@@ -18,7 +18,7 @@
 </nav>
 
 @code {
-    /// <summary>La rotta della pagina corrente: "expenses", "expenses/table", "expenses/recurring" oppure "expenses/budgets".</summary>
+    /// <summary>La rotta della pagina corrente: "expenses", "expenses/table", "expenses/recurring", "expenses/budgets" oppure "expenses/categories".</summary>
     [Parameter, EditorRequired] public string Attiva { get; set; } = "";
 
     private sealed record Voce(string Etichetta, string Rotta, bool SoloLargo);
@@ -30,5 +30,6 @@
         new("Tabella", "expenses/table", true),
         new("Ricorrenti", "expenses/recurring", false),
         new("Budget", "expenses/budgets", false),
+        new("Categorie", "expenses/categories", false),
     ];
 }
