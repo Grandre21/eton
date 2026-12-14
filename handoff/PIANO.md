@@ -159,7 +159,7 @@ centro di controllo di gestione»
 | **11-accesso-assistente** (lotto N1) | chiave limitata per Muse, funzione per anon, registro, script di verifica; solo locale, non in produzione | `--bg` in `.unita/11-accesso-assistente` | insieme alla 10, a file disgiunti | FATTO — unita su main 2026-12-14; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 523 passed, 0 skipped — 5.6s — root: G:/Sviluppo/Eton (verifica sul Supabase locale nel resoconto: 20 rifiuti attesi su 20; migration NON in produzione; cinque scelte da ratificare) |
 | **12-categorie-personali** (lotto N2) | categorie aggiunte dall'utente, usabili nelle spese e nei budget | `--bg` in `.unita/12-categorie-personali` | lotto N1 unito, build e test verdi | FATTO — unita su main 2026-12-14; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 551 passed, 0 skipped — 4.7s — root: G:/Sviluppo/Eton (verifica locale 17 rifiuti attesi su 17; le correzioni SQL del brief 4 non sono ripassate dai revisori: threat-hunter lanciato dal capo; §7 e script di produzione con l'utente; otto scelte da ratificare) |
 | **13-fondo-satispay** (lotto N3) | ricorrente che fa da fondo: spese pagate dal fondo fuori dai totali, residuo visibile | `--bg` in `.unita/13-fondo-satispay` | lotto N2 unito | FATTO — unita su main 2026-12-14; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 574 passed, 0 skipped — 5.7s — root: G:/Sviluppo/Eton (verifica locale 8 rifiuti attesi su 8; correzioni dei brief 4-6 non ripassate dai revisori: threat-hunter nella 14; §7 e script di produzione con l'utente; sette scelte da ratificare) |
-| **14-revoca-anon** (lotto N4) | togliere al ruolo pubblico l'esecuzione delle 15 funzioni vecchie (rilievo dell'unità 11), validare descrizione e categoria nella funzione dell'assistente prima dell'insert | `--bg` in `.unita/14-revoca-anon` | lotto N3 unito | IN CORSO — `handoff/14-revoca-anon/mandato.md` (aggiunta dal capo, da ratificare) |
+| **14-revoca-anon** (lotto N4) | togliere al ruolo pubblico l'esecuzione delle 15 funzioni vecchie (rilievo dell'unità 11), validare descrizione e categoria nella funzione dell'assistente prima dell'insert | `--bg` in `.unita/14-revoca-anon` | lotto N3 unito | FATTO — unita su main 2026-12-14; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 574 passed, 0 skipped — 6.5s — root: G:/Sviluppo/Eton (tutti gli script di verifica sul locale con gli esiti attesi; script di produzione condizionale, da lanciare dopo quelli di 12 e 13; quattro scelte da ratificare) — `handoff/14-revoca-anon/mandato.md` (aggiunta dal capo, da ratificare) |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
 
@@ -174,7 +174,11 @@ dice se la lista di oggi cambia quell'ordine.
 ## PROSSIMA AZIONE
 
 controllo contesto 2026-12-14 20:10: nulla
-2026-12-14 20:20 /autonomo fino alle 01:00: lotto N1 (10, 11) lanciato `--bg`; ai resoconti: perimetro, unione in
+2026-12-14 21:45 lotti N1-N4 uniti: build verde e test 574/574 su main. L'utente è presente («si appena finiscono
+tutte le unità finiamo i punti rimanenti cosi pushamo e mi spieghi i cambiamenti»): `handoff/NOTTE` tolto. Passi con
+lui: copia di sicurezza, script di produzione 12 (categorie), 13 (fondi), 14 (revoca-anon) in quest'ordine; lo script
+di Muse (11) NO; push e pubblicazione; prova sull'app pubblicata; spegnere Docker.
+(storico) 2026-12-14 20:20 /autonomo fino alle 01:00: lotto N1 (10, 11) lanciato `--bg`; ai resoconti: perimetro, unione in
 fila, build e test su main, poi N2 (12), poi N3 (13). Al rientro: togliere `handoff/NOTTE`, spegnere Docker,
 resoconto, ratifiche in scheda unica, §7 di 10, 12, 13 con l'utente, push e pubblicazione col suo sì.
 (storico) 2026-12-14 lotto «Muse e appunti»: ricognizione dello scout fatta.
@@ -226,6 +230,10 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
   224 kB, schemi public e auth, fuori dal repository); i tre script del 2026-12-07 (inviti, tetti, foto) lanciati
   dall'utente nel SQL Editor di Supabase, «Success» ciascuno, foto da svuotare 0; spostati in `storico/docs/sql/`.
   Prima, sul Supabase locale, `verifica-rls.sql` sezioni 1-20 con gli esiti attesi.
+- 2026-12-14 risposta del capo all'unità 14 (da ratificare): le funzioni future non nascono più eseguibili da
+  tutti (`alter default privileges ... revoke execute on functions from public` nella migration); perimetro allargato
+  a `Eton.Tests/PrivilegiInsertTests.cs` per una riga del suo filtro. D'ora in poi ogni funzione chiamata dall'app
+  richiede un grant esplicito.
 - 2026-12-07 risposte del capo all'unità 04 (ratificata 2026-12-07): editor note con due tasti e un modulo JS nuovo
   `wwwroot/js/note-editor.js` (perimetro allargato); voce 6 non applicabile (in Home non c'è riga budget, in Spese
   nessun «Filtro attivo»); confronto col mese in Home con `Pages/Home.razor.css` nuovo e nota vera «confronto col
