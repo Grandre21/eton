@@ -323,6 +323,31 @@ verificare).
 - Il workflow parte solo da `push` su `main` e da avvio manuale (niente `pull_request_target`), non usa né stampa
   segreti, pubblica solo `publish/wwwroot`.
 
+## Aggiornamento del 14 dicembre 2026 — la prima eccezione alla regola «anon non può nulla»
+
+La migrazione `supabase/migrations/20261214000000_accesso_assistente.sql` (scritta e provata solo sul database
+locale; **non lanciata in produzione**: lo deciderà l'utente) concede ad `anon` l'esecuzione di **una** funzione,
+`assistant_add_expense`, perché un assistente esterno possa segnare spese con la sola chiave pubblica più una
+chiave sua. Resta vero che `anon` non ha privilegi su nessuna tabella. Fonte dell'impianto: il panel
+`handoff/consenso-2026-12-14/esito.md`, «Punti comuni» e voce 2.
+
+Il danno massimo che la chiave dell'assistente consente, e ciò che lo limita:
+- **Solo creare spese**, in **uno spazio solo**: spazio, pagante e tipo li ricava la funzione dalla chiave; non ci
+  sono parametri per sceglierli. Niente lettura, modifica o cancellazione di nulla.
+- **Al più 30 spese al giorno per chiave e 500 € per spesa**, contati dentro la funzione con la riga della chiave
+  bloccata (due chiamate concorrenti non leggono lo stesso conteggio). Date fra 31 giorni fa e domani. Valori del
+  capo, da ratificare dall'utente.
+- **Chiave**: 256 bit casuali, salvata solo come impronta sha256, scadenza al più 90 giorni, revocabile. Chiave
+  sbagliata, scaduta, revocata o di un titolare non più membro danno **la stessa risposta**. La chiave sparisce in
+  cascata se il titolare esce dallo spazio, se lo spazio o l'account vengono eliminati.
+- **Doppioni** decisi sul registro delle chiamate (`assistant_calls`), non sulla spesa: una voce già registrata non
+  rinasce dopo che l'utente l'ha cancellata o corretta.
+- `authenticated` non esegue la funzione; le due tabelle nuove non sono accessibili né ad `anon` né ad
+  `authenticated`.
+
+Lo prova `supabase/verifica-accesso-assistente.sql`, sul database locale. La chiave si crea dal SQL Editor con
+`docs/sql/2026-12-14_chiave-assistente_in_produzione-supabase.sql`, che mostra il segreto una sola volta.
+
 ## Non verificato (fuori dalla portata di un'analisi in sola lettura)
 
 - **La configurazione di produzione di Supabase.** `config.toml` vale solo per il database locale. Da controllare
