@@ -53,6 +53,15 @@ un account Google di prova (raccomandato: rimandare, non serve all'API).
 3. Spazio dove Muse scrive: Personale o condiviso.
 4. Conferma di ogni voce in Eton o scrittura diretta.
 
+Risposte:
+- 2026-12-14 utente (chat): Muse è «di un azienda, meta».
+- 2026-12-14 utente (chat), sulla sorgente: «lui puo leggere le notifiche se gli do il permesso». Il panel aveva
+  escluso la lettura di tutte le notifiche: con questo permesso Meta riceve ogni notifica del telefono, non solo i
+  pagamenti. Va rimesso davanti all'utente prima di costruire.
+- 2026-12-14 utente (chat), sullo spazio: «Solo Personale».
+- 2026-12-14 utente (chat), sulla conferma: «Scrive diretto». Servono quindi tetto giornaliero e importo massimo per
+  voce, da scegliere prima della funzione.
+
 Restano per dopo, ciascuna al suo momento: tetto giornaliero (30 o 200) e importo massimo per voce; durata del token
 (90 giorni); metodo di pagamento (ignorato, in descrizione, o campo nuovo); il sì a ogni migration, a ogni chiave e
 alla rete verso il fornitore di Muse; titolare ed email dell'informativa (già in `PIANO.md`, rimandati).
