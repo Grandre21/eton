@@ -14,6 +14,9 @@ default e le migration vecchie non la revocano. L'utente ha chiesto il 2026-12-0
   riga rifiutata (residuo di threat-hunter nel resoconto 11).
 - Una sezione di verifica (`supabase/verifica-*.sql`) che elenca con `has_function_privilege` ogni funzione di public e
   prova che anon ne esegue una sola; i test dell'app e le verifiche esistenti restano verdi sul Supabase locale.
+- Fai passare da `threat-hunter` anche le migration delle unità 12 (`*_categorie_personali.sql`, una sua correzione non
+  è ripassata dai revisori) e 13 (quella del fondo), senza modificarle: un rilievo fondato si corregge nella tua
+  migration nuova, non in quelle.
 - Lo script per la produzione va in `docs/sql/` col nome della regola globale; lo lancia l'utente nel SQL Editor.
 
 PERIMETRO: `supabase/migrations/` (una migration nuova) · `supabase/verifica-*.sql` · `docs/sql/` ·
