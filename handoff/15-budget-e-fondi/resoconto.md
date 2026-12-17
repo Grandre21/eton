@@ -1,4 +1,4 @@
-UNITÀ: 15 — ESITO: in corso
+UNITÀ: 15 — ESITO: FATTO
 
 TOCCATI:
 - Eton.Tests/CalcoliBudgetTests.cs → +39/−16
@@ -176,4 +176,4 @@ SEGNALAZIONI: nessuna
 
 NOTE: allapertura-assegna-il-fondo-preselezion-a4766012, budget-con-una-rilettura-in-volo-un-camb-41845a7f
 
-COMMIT: (dopo il commit del lavoro)
+COMMIT: 4c8f017 (branch 15-budget-e-fondi; 25 files changed, 1594 insertions(+), 110 deletions(-)); non pushato, il merge lo fa il capo
