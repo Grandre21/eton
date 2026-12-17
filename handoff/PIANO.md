@@ -45,6 +45,18 @@ centro di controllo di gestione»
 
 ## DECISIONI
 
+- 2026-12-17 utente (chat), verbatim: «sei il coordinatore, scusa ma se io segno una spesa ricorrente come fondo perche
+  non appare nei budget, cosi da poterci segnare le singole spese avute, inoltre non potremmo avere l'elenco delle spese
+  di satispay collegandolo ? cosi da avere in automatico tutte le operazioni di spesa e di ricarica segnandole
+  direttamente nel fondo satispay / migliorerei la gestione di spese che secondo me sta diventando tanto grande per il
+  poco spazio che le abbiamo dato, ti chiedo di fare un potenziamento generale dell'applicazione sulla
+  /direzione-grafica hai massima libertà nella scelta dei riferimenti, proponimi qualcosa alla fine».
+- 2026-12-17 da ratificare (coordinatore): «massima libertà nella scelta dei riferimenti» letto come scelta dei
+  riferimenti lasciata al coordinatore e sì alla rete verso le loro pagine pubbliche soltanto (come il 2026-12-06):
+  Actual Budget (demo), Mercury (demo), Linear. Ambito: il mestiere (scale, spazi, stati, movimento) più la struttura
+  della gestione spese; colori e caratteri restano quelli della guida D. Annullabile: la candidata non entra in `docs/`
+  senza il sì dell'utente.
+
 - 2026-12-14 utente (chat): «ti chiedo di fare tutti i lavori che ci sono da fare in modo /autonomo hai tempo fino ale
   01.00 di stanotte, se hai bisogno di me puoi chiedermi cose ora». `handoff/NOTTE` scade 2026-12-15T01:00.
 - 2026-12-14 utente (chat), su Satispay: «al momento segno solo la ricarica, ma sarebbe carino poter anche segnare le
@@ -160,6 +172,8 @@ centro di controllo di gestione»
 | **12-categorie-personali** (lotto N2) | categorie aggiunte dall'utente, usabili nelle spese e nei budget | `--bg` in `.unita/12-categorie-personali` | lotto N1 unito, build e test verdi | FATTO — unita su main 2026-12-14; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 551 passed, 0 skipped — 4.7s — root: G:/Sviluppo/Eton (verifica locale 17 rifiuti attesi su 17; le correzioni SQL del brief 4 non sono ripassate dai revisori: threat-hunter lanciato dal capo; §7 e script di produzione con l'utente; otto scelte da ratificare) |
 | **13-fondo-satispay** (lotto N3) | ricorrente che fa da fondo: spese pagate dal fondo fuori dai totali, residuo visibile | `--bg` in `.unita/13-fondo-satispay` | lotto N2 unito | FATTO — unita su main 2026-12-14; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 574 passed, 0 skipped — 5.7s — root: G:/Sviluppo/Eton (verifica locale 8 rifiuti attesi su 8; correzioni dei brief 4-6 non ripassate dai revisori: threat-hunter nella 14; §7 e script di produzione con l'utente; sette scelte da ratificare) |
 | **14-revoca-anon** (lotto N4) | togliere al ruolo pubblico l'esecuzione delle 15 funzioni vecchie (rilievo dell'unità 11), validare descrizione e categoria nella funzione dell'assistente prima dell'insert | `--bg` in `.unita/14-revoca-anon` | lotto N3 unito | FATTO — unita su main 2026-12-14; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 574 passed, 0 skipped — 6.5s — root: G:/Sviluppo/Eton (tutti gli script di verifica sul locale con gli esiti attesi; script di produzione condizionale, da lanciare dopo quelli di 12 e 13; quattro scelte da ratificare) — `handoff/14-revoca-anon/mandato.md` (aggiunta dal capo, da ratificare) |
+| **candidata area spese 2026-12-17** | misure di Actual Budget, Mercury, Linear in `handoff/direzione-visiva/misure/2026-12-17-*.md`; candidata `handoff/direzione-visiva/candidata-2026-12-17.html` e `.md` (registro per giorno, filtri a chip, dettaglio laterale, «Budget e fondi», import Satispay finto) | coordinatore, subagent | — | PARZIALE — aperta nel browser integrato dal disco, console senza errori; aspetta il giudizio dell'utente; nulla in `docs/` prima del sì |
+| **collegamento Satispay** | parere tech-advisor in `handoff/analisi-2026-12-17/satispay.md`: nessuna via automatica per un conto privato; import del file esportato dall'app | coordinatore, tech-advisor | — | ASPETTA L'UTENTE — provare l'esportazione dall'app Satispay e dire che file esce |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
 
@@ -172,6 +186,11 @@ collegamento bancario al §7, Drive dopo la fase 4, chiusura del codice alla sog
 dice se la lista di oggi cambia quell'ordine.
 
 ## PROSSIMA AZIONE
+
+2026-12-17 candidata dell'area spese pronta e mostrata. Al sì dell'utente: la candidata diventa la guida (la guida di
+prima in `storico/docs/direzione-visiva-2026-12-06.*`), poi lotti di codice: (1) fondi nella pagina «Budget e fondi»
+con le loro spese; (2) registro per giorno, filtri a chip, dettaglio laterale; (3) import Satispay quando l'utente ha
+un file d'esempio.
 
 controllo contesto 2026-12-14 20:10: nulla
 2026-12-15 copia di sicurezza fatta dall'utente (`G:\Sviluppo\backup-eton-2026-12-14.backup`, 235 kB); script 12, 13,
