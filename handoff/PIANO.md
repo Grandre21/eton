@@ -61,6 +61,11 @@ centro di controllo di gestione»
   diventa la guida dell'area spese (`docs/direzione-visiva-area-spese.md`, `docs/direzione-visiva.html`), la guida di
   prima in `storico/docs/direzione-visiva-2026-12-06.*`. Approvazione letta come «sì con la correzione», senza
   rimostrargliela prima di scriverla in `docs/` — da ratificare: annullabile riportando i due file da `storico/`.
+- 2026-12-17 utente (chat), verbatim: «ok si segui lo sviluppo in modo /autonomo io torno per le 22 stasera, fai tutto
+  cio che ce da fare, e spiegami poi al mio rientro come collegare satispay (se hai previsto di farlo non ho visto
+  niente in merito nella tua risposta)». `handoff/NOTTE` scade 2026-12-17T22:00, `modo: autonomo`. La scheda
+  dell'unità 15 è ritirata: parte `--bg`. Lotti: 15, poi 16 (riusa i componenti della 15). L'import Satispay non
+  parte: manca il file d'esempio; al rientro la spiegazione.
 
 - 2026-12-14 utente (chat): «ti chiedo di fare tutti i lavori che ci sono da fare in modo /autonomo hai tempo fino ale
   01.00 di stanotte, se hai bisogno di me puoi chiedermi cose ora». `handoff/NOTTE` scade 2026-12-15T01:00.
@@ -178,7 +183,7 @@ centro di controllo di gestione»
 | **13-fondo-satispay** (lotto N3) | ricorrente che fa da fondo: spese pagate dal fondo fuori dai totali, residuo visibile | `--bg` in `.unita/13-fondo-satispay` | lotto N2 unito | FATTO — unita su main 2026-12-14; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 574 passed, 0 skipped — 5.7s — root: G:/Sviluppo/Eton (verifica locale 8 rifiuti attesi su 8; correzioni dei brief 4-6 non ripassate dai revisori: threat-hunter nella 14; §7 e script di produzione con l'utente; sette scelte da ratificare) |
 | **14-revoca-anon** (lotto N4) | togliere al ruolo pubblico l'esecuzione delle 15 funzioni vecchie (rilievo dell'unità 11), validare descrizione e categoria nella funzione dell'assistente prima dell'insert | `--bg` in `.unita/14-revoca-anon` | lotto N3 unito | FATTO — unita su main 2026-12-14; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 574 passed, 0 skipped — 6.5s — root: G:/Sviluppo/Eton (tutti gli script di verifica sul locale con gli esiti attesi; script di produzione condizionale, da lanciare dopo quelli di 12 e 13; quattro scelte da ratificare) — `handoff/14-revoca-anon/mandato.md` (aggiunta dal capo, da ratificare) |
 | **candidata area spese 2026-12-17** | misure di Actual Budget, Mercury, Linear in `handoff/direzione-visiva/misure/2026-12-17-*.md`; candidata `handoff/direzione-visiva/candidata-2026-12-17.html` e `.md` (registro per giorno, filtri a chip, dettaglio laterale, «Budget e fondi», import Satispay finto) | coordinatore, subagent | — | PARZIALE — approvata dall'utente con la correzione «più card e componenti collassabili» (2026-12-17), riprovata nel browser integrato dal disco, console senza errori; ora in `docs/direzione-visiva-area-spese.md` e `docs/direzione-visiva.html`, la guida di prima in `storico/docs/` |
-| **15-budget-e-fondi** | «Budget e fondi» a schede richiudibili coi fondi, scheda «Fondi» in Home | side session | guida dell'area spese in `docs/` | PIANIFICATA — proposta come scheda dell'app il 2026-12-17; `handoff/15-budget-e-fondi/mandato.md` |
+| **15-budget-e-fondi** | «Budget e fondi» a schede richiudibili coi fondi, scheda «Fondi» in Home | side session | guida dell'area spese in `docs/` | IN CORSO — `--bg` in `.unita/15-budget-e-fondi`, lotto S1 del 2026-12-17; `handoff/15-budget-e-fondi/mandato.md` |
 | **collegamento Satispay** | parere tech-advisor in `handoff/analisi-2026-12-17/satispay.md`: nessuna via automatica per un conto privato; import del file esportato dall'app | coordinatore, tech-advisor | — | ASPETTA L'UTENTE — provare l'esportazione dall'app Satispay e dire che file esce |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |

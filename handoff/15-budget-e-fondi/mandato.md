@@ -1,4 +1,4 @@
-Sei la sessione Esecutore del progetto Eton. Lavori con l'utente presente.
+Sei la sessione Esecutore del progetto Eton. Lavori senza l'utente (/autonomo fino alle 22:00 del 2026-12-17): non gli parli; un dubbio che il mandato non scioglie va al capo (domanda al capo), una scelta reversibile la prendi tu e la scrivi in DA RATIFICARE.
 
 UNITÀ: 15 — «Budget e fondi»: i fondi nella pagina dei budget, a schede richiudibili
 
@@ -30,16 +30,13 @@ del registro, delle ricorrenti, della tabella e la sotto-navigazione delle spese
 CAPO: ETON COORD 01
 CONTRATTI: il blocco richiudibile e la scheda nascono qui e li riuserà l'unità 16 (registro e ricorrenti): nome,
 parametri e classi CSS si scrivono nel resoconto, in CONTRATTI.
-STATO: main dopo il commit della guida dell'area spese (2026-12-17). Nessuna migration. Docker spento: la prova nel
-browser la fai con l'utente presente, sull'app avviata da te, col suo login.
+STATO: main dopo il commit della guida dell'area spese (2026-12-17). Nessuna migration. Docker spento e non serve.
 GATE: `mcp__synapse__build` e `mcp__synapse__test` verdi, con test nuovi sullo stato dei fondi mostrato in pagina
-(rimasto, riporto, soglia del 20%) e sull'esclusione invariata; §7 con live-testing e ui-critic sulla pagina «Budget e
-fondi» e sulla Home, a 390 e 1280px, con l'utente che fa il login. | BUDGET: 4 M tok_eq
-RESOCONTO IN: G:\Sviluppo\Eton\handoff\15-budget-e-fondi\resoconto.md
+(rimasto, riporto, soglia del 20%) e sull'esclusione invariata; §7 alla sessione con l'utente (la prova nel browser
+chiede il suo login): le righe NON VERIFICABILE dei revisori vanno in SCOSTAMENTI per il brief di live-testing e
+ui-critic. Non compilare in parallelo a un implementer: compila tu a fine giro. | BUDGET: 4 M tok_eq
+RESOCONTO IN: G:\Sviluppo\Eton\.unita\15-budget-e-fondi\handoff\15-budget-e-fondi\resoconto.md
 PARTI COMUNI: prima di cominciare, e di nuovo dopo ogni compaction, leggi per intero con Read
 C:\Users\Andre!\.claude\architettura-sessioni\cartella-unita.md. La sua sezione «Le parti comuni del
 mandato» — la domanda al capo, il lavoro nuovo, la forma del resoconto — vale come scritta in
 questo mandato, e non è facoltativa.
-
-Chiudi chat e resoconto con `COMPLETATO <hash>`, `COMPLETATO nessuna modifica` o `ASPETTA L'UTENTE: <cosa>`, e manda
-la stessa riga con SendMessage al capo.
