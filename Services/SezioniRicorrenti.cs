@@ -25,10 +25,7 @@ public static class SezioniRicorrenti
         {
             var ordinate = g.OrderBy(r => SchemaCampi.ChiaveConfronto(r.Description), StringComparer.Ordinal)
                 .ThenBy(r => r.Id).ToList();
-            // La stessa quota mensile di CalcoliRicorrenti.QuotaMensile, che è privata.
-            decimal? totale = g.Key == SezioneRicorrenti.Terminate
-                ? null
-                : Math.Round(g.Sum(r => r.Amount / r.EveryMonths), 2, MidpointRounding.AwayFromZero);
+            decimal? totale = g.Key == SezioneRicorrenti.Terminate ? null : CalcoliRicorrenti.Arrotonda(g.Sum(CalcoliRicorrenti.QuotaMensile));
             sezioni.Add(new SezioneDiRicorrenti(g.Key, ordinate, totale));
         }
         return sezioni;

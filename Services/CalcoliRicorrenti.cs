@@ -284,6 +284,6 @@ public static class CalcoliRicorrenti
     public static decimal QuotaDaAccantonare(IReadOnlyList<RecurringExpense> regole, DateTime oggi)
         => Raggruppa(regole, oggi).Where(g => g.Gruppo is GruppoRicorrenti.Annuali or GruppoRicorrenti.OgniNMesi).Sum(g => g.TotaleMensile!.Value);
 
-    private static decimal QuotaMensile(RecurringExpense r) => r.Amount / r.EveryMonths;
-    private static decimal Arrotonda(decimal importo) => Math.Round(importo, 2, MidpointRounding.AwayFromZero);
+    internal static decimal QuotaMensile(RecurringExpense r) => r.Amount / r.EveryMonths;
+    internal static decimal Arrotonda(decimal importo) => Math.Round(importo, 2, MidpointRounding.AwayFromZero);
 }

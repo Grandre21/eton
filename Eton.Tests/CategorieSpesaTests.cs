@@ -152,4 +152,14 @@ public class CategorieSpesaTests
 
         Assert.Equal(inCodice.Order(StringComparer.Ordinal), nelVincolo.Order(StringComparer.Ordinal));
     }
+
+    [Fact]
+    public void Iniziale_prende_il_primo_carattere_intero_anche_con_un_emoji()
+    {
+        Assert.Equal("C", CategorieSpesa.Iniziale("casa"));
+        Assert.Equal("S", CategorieSpesa.Iniziale("  svago"));
+        Assert.Equal("?", CategorieSpesa.Iniziale(""));
+        Assert.Equal("?", CategorieSpesa.Iniziale(null));
+        Assert.Equal("🏠", CategorieSpesa.Iniziale("🏠 Casa"));
+    }
 }

@@ -1,4 +1,3 @@
-using System.Globalization;
 using Eton.Models;
 
 namespace Eton.Services;
@@ -74,12 +73,6 @@ public static class CalcoliRegistro
         var primo = new DateTime(oggi.Year, oggi.Month, 1);
         return Enumerable.Range(0, quanti).Select(i => primo.AddMonths(-i)).Select(d => (d.Year, d.Month)).ToList();
     }
-
-    // Un emoji sono due char: prenderne uno solo darebbe un glifo rotto, quindi si prende l'intero elemento di testo.
-    public static string Iniziale(string? categoria)
-        => string.IsNullOrWhiteSpace(categoria)
-            ? "?"
-            : StringInfo.GetNextTextElement(categoria.Trim()).ToUpperInvariant();
 
     private static decimal DalFondo(IEnumerable<Expense> movimenti)
         => movimenti.Where(m => m.FundId is not null && m.Kind != TipoMovimento.Entrata).Sum(m => m.Amount);

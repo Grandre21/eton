@@ -191,13 +191,13 @@ else
                     var prossima = CalcoliRicorrenti.Prossima(fondo, DateTime.Today);
                     <li>
                         <a class="fondo-voce" href="expenses/recurring/@fondo.Id">
-                            <span class="su-riga"><span class="nome">@fondo.Description</span><span class="val rimasto @(stato!.Rimasto < 0 ? "neg" : stato.Rimasto == 0 ? "zero" : null)"><Cifra Valore="stato.Rimasto" />&#160;€</span></span>
+                            <span class="su-riga"><span class="nome">@fondo.Description</span><span class="val rimasto @CalcoliBudget.ClasseRimasto(stato!.Rimasto)"><Cifra Valore="stato.Rimasto" />&#160;€</span></span>
                             <span class="barra"><span class="riempimento @(stato.Rimasto < 0 ? "oltre" : null)" style="width: @(stato.Quota)%"></span></span>
                             <span class="di">rimasti di <Cifra Valore="stato.Disponibile" />&#160;€ · speso @(stato.Quota)%</span>
                             @if (stato.SottoSoglia)
                             {
                                 <span class="avvertenza">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 2.5 20h19L12 3z" /><path d="M12 10v4M12 17.5v.01" /></svg>
+                                    <Icona Nome="avviso" />
                                     <span>Resta meno del 20% del fondo.@(prossima is { } pross ? " La prossima ricarica arriva il " + Testi.DataSola(pross) + "." : "")</span>
                                 </span>
                             }

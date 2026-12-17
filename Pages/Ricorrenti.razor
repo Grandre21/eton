@@ -111,8 +111,6 @@ else
         _ => throw new ArgumentOutOfRangeException(nameof(s))
     };
 
-    private static string? ClasseRimasto(decimal r) => r < 0 ? "neg" : r == 0 ? "zero" : null;
-
     private RenderFragment Voce(RecurringExpense r)
     {
         // null = regola terminata; 'oggi' è lo stesso giorno delle sezioni
@@ -123,7 +121,7 @@ else
         var stato = stati.GetValueOrDefault(r.Id);
         return @<li>
             <a class="scheda-voce @(prossima is null ? "terminata" : null)" href="expenses/recurring/@r.Id">
-                <span class="ico-cat" aria-hidden="true">@CalcoliRegistro.Iniziale(r.Category)</span>
+                <span class="ico-cat" aria-hidden="true">@CategorieSpesa.Iniziale(r.Category)</span>
                 <span class="t">
                     <b>@r.Description</b>
                     <small>
@@ -133,7 +131,7 @@ else
                         }
                         @if (stato is not null)
                         {
-                            <span>rimasti <span class="num rimasto @ClasseRimasto(stato.Rimasto)"><Cifra Valore="stato.Rimasto" />&#160;€</span></span>
+                            <span>rimasti <span class="num rimasto @CalcoliBudget.ClasseRimasto(stato.Rimasto)"><Cifra Valore="stato.Rimasto" />&#160;€</span></span>
                         }
                         @if (stato is { SottoSoglia: true })
                         {

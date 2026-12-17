@@ -1,3 +1,4 @@
+using System.Globalization;
 using Eton.Models;
 
 namespace Eton.Services;
@@ -72,4 +73,10 @@ public static class CategorieSpesa
         var esistente = Tutte([]).Concat(altrePersonali).FirstOrDefault(e => StringComparer.OrdinalIgnoreCase.Equals(e, nome));
         return esistente is null ? null : $"Esiste già la categoria «{esistente}».";
     }
+
+    // Un emoji sono due char: prenderne uno solo darebbe un glifo rotto, quindi si prende l'intero elemento di testo.
+    public static string Iniziale(string? categoria)
+        => string.IsNullOrWhiteSpace(categoria)
+            ? "?"
+            : StringInfo.GetNextTextElement(categoria.Trim()).ToUpperInvariant();
 }

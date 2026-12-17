@@ -40,7 +40,7 @@
 }
 else if (Spazi.Attivo is null && errore is not null)
 {
-    <ErroreRiprova Messaggio="@errore" OnRiprova="Riprova" Disabilitato="@rileggoMese" />
+    <ErroreRiprova Messaggio="@errore" OnRiprova="Riprova" Disabilitato="@rileggendo" />
 }
 else if (Spazi.Attivo is null)
 {
@@ -79,7 +79,7 @@ else
     {
         <div class="vuoto">
             <p>Non sono riuscito a leggere le spese di questo spazio.</p>
-            <button class="btn" @onclick="Riprova" disabled="@rileggoMese">Riprova</button>
+            <button class="btn" @onclick="Riprova" disabled="@rileggendo">Riprova</button>
         </div>
     }
     else
@@ -115,7 +115,7 @@ else
                        possono tornare in ordine inverso, lasciando mostrato il mese sbagliato. *@
                     @foreach (var (a, m) in CalcoliRegistro.MesiSceglibili(oggi))
                     {
-                        <button type="button" class="opz" role="radio" aria-checked="@(a == anno && m == mese ? "true" : "false")" disabled="@rileggoMese" @onclick="() => ScegliMese(a, m)"><span>@EtichettaMese(a, m)</span></button>
+                        <button type="button" class="opz" role="radio" aria-checked="@(a == anno && m == mese ? "true" : "false")" disabled="@rileggendo" @onclick="() => ScegliMese(a, m)"><span>@EtichettaMese(a, m)</span></button>
                     }
                 </div>
             </ChipFiltro>
@@ -169,10 +169,11 @@ else
             }
         </div>
 
-        @if (rileggoMese)
+        @if (rileggendo)
         {
-            @* Solo il registro, non il riepilogo e i chip qui sopra (v. il commento su rileggoMese in
-               @code): il chip «Periodo» ha già cambiato il mese mostrato. *@
+            @* Il riepilogo e i chip qui sopra restano a schermo, e solo l'elenco delle spese cede il
+               posto a <Scheletro> (il campo rileggendo: Shared/PaginaRegistro.cs): il chip «Periodo» ha
+               già cambiato il mese mostrato. *@
             <Scheletro Righe="4" />
         }
         else if (speseDelMese.Count == 0 && inArrivo.Count == 0)
@@ -252,7 +253,7 @@ else
                                 {
                                     <li>
                                         <div class="riga-s con-icona prevista">
-                                            <span class="ico-cat" aria-hidden="true">@CalcoliRegistro.Iniziale(s.Category)</span>
+                                            <span class="ico-cat" aria-hidden="true">@CategorieSpesa.Iniziale(s.Category)</span>
                                             <span class="voce">
                                                 <span class="n">@s.Description</span>
                                                 <span class="sotto"><span class="stato-pill">in arrivo</span><span>il @Testi.DataSola(s.SpentOn)</span><span>· @s.Category</span></span>
@@ -309,15 +310,6 @@ else
     // di spazio; altrimenti la ricerca fra le spese solo a lettura finita: durante la rilettura
     // speseDelMese è vuoto, e cercarla lì chiuderebbe e riaprirebbe la scheda rubando il fuoco.
     private Expense? spesaDelDettaglio;
-
-    // Vero mentre la pagina sta rileggendo dati che ha GIÀ — dopo aver segnato una spesa dal
-    // pannello, rileggere dopo un errore, cambiare mese dal chip «Periodo» — a differenza di 'caricato',
-    // che è falso solo quando non c'è ancora niente da mostrare (primo montaggio, cambio di spazio)
-    // e per cui è giusto svuotare tutto. Qui non è giusto: il riepilogo e i chip restano a schermo, e
-    // solo l'elenco delle spese, più sotto, cede il posto a <Scheletro>.
-    // Usato anche per disabilitare Riprova e le scelte del periodo mentre una lettura è in volo, v.
-    // il markup e il commento su RileggiMese.
-    private bool rileggoMese;
 
     // L'id di chi guarda, letto una volta sola all'apertura della pagina: serve a Pagante(), per
     // decidere se il nome del pagante va scritto o no accanto a una riga. Se il parsing fallisce resta null, e Pagante() finisce col mostrare
@@ -379,9 +371,8 @@ else
     // solo con la categoria scelta. Dopo il render e non in OnParametersSet: il pannello sta nel
     // layout e va aperto quando la pagina è già a schermo e lo spazio è noto.
     //
-    // Qui riparte anche la rilettura chiesta mentre la pagina caricava ancora (v. RileggiMese): il
-    // pannello vive nel layout e può salvare prima che il primo Carica() sia finito, e la lettura
-    // nuova deve partire dopo, quando la spesa esiste.
+    // In coda riparte, dalla classe base, la rilettura chiesta mentre la pagina caricava ancora (v.
+    // RileggiInCoda in Shared/PaginaRegistro.cs).
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (apriDaBudget && caricato && Spazi.Attivo is not null)
@@ -423,19 +414,12 @@ else
             }
         }
 
-        if (rileggiAncora && caricato && !rileggoMese)
-        {
-            // Senza il primo ridisegno scheletro e pulsanti spenti non comparirebbero durante la lettura.
-            var rilettura = RileggiMese();
-            StateHasChanged();
-            await rilettura;
-            StateHasChanged();
-        }
+        await base.OnAfterRenderAsync(firstRender);
     }
 
     // Il salvataggio avviene nel pannello, non più in questa pagina: qui si rilegge soltanto, dopo
     // l'avviso Segnata. Un esito può arrivare mentre una lettura è già in volo, partita prima che
-    // la spesa esistesse: RileggiMese lo ricorda e ne fa un'altra.
+    // la spesa esistesse: RileggiInCoda lo ricorda e ne fa un'altra.
     private void SuSegnata(EsitoSegna esito) => _ = InvokeAsync(async () =>
     {
         // La regola sta in Services/DopoSegna.cs: con una regola si resta qui, per l'avviso.
@@ -450,56 +434,14 @@ else
         if (esito.Regola) spazioDelPiano = esito.SpazioId;
         ultimaSpesaCreataId = esito.Creata?.Id;
 
-        // Il render prima dell'attesa: qui non c'è un gestore di evento che lo faccia al primo await,
-        // e senza il registro non cederebbe il posto allo scheletro né le scelte del periodo si spegnerebbero.
-        var rilettura = RileggiMese();
-        StateHasChanged();
-        await rilettura;
-        StateHasChanged();
+        // La rilettura con il ridisegno prima dell'attesa sta in Shared/PaginaRegistro.cs (RileggiERidisegna).
+        await RileggiERidisegna();
     });
 
-    // L'unico punto da cui la pagina rilegge il mese per un'azione di chi la usa: Riprova, la scelta
-    // del mese dal chip «Periodo» e il salvataggio dal pannello. rileggiAncora e non un secondo giro in parallelo: un
-    // esito che arriva mentre una lettura è in volo trova la lettura partita prima che la spesa
-    // esistesse, quindi ne serve una dopo; il flag la chiede senza farne partire due insieme.
-    private bool rileggiAncora;
-
-    private async Task RileggiMese()
-    {
-        // !caricato: il pannello vive nel layout e può salvare mentre la pagina sta ancora caricando
-        // (Carica() iniziale o di un cambio di spazio, che non alzano rileggoMese). Entrarci adesso
-        // lancerebbe due letture in parallelo: si chiede il giro dopo, e OnAfterRenderAsync lo avvia.
-        if (rileggoMese || !caricato)
-        {
-            rileggiAncora = true;
-            return;
-        }
-        rileggoMese = true;
-        try
-        {
-            do
-            {
-                rileggiAncora = false;
-                await Carica();
-            }
-            while (rileggiAncora);
-        }
-        finally
-        {
-            rileggoMese = false;
-        }
-    }
-
-    // Riprova, la scelta del mese e la rilettura dopo un salvataggio dal pannello passano tutti da RileggiMese,
-    // che alza rileggoMese come ultima istruzione sincrona prima di entrare in Carica(): da lì in poi è
-    // inCaricamento (Shared/PaginaRegistro.cs) a scartare un cambio di spazio, e questa guardia oggi non
-    // aggiunge una finestra in più. Resta per tenere la stessa convenzione di Pages/SpeseTabella.razor e
-    // Pages/Budget.razor, che rimandano a questo commento e alzano il loro flag prima del primo await: chi
-    // aggiunge un percorso che fa un await prima di Carica() deve alzare rileggoMese prima di quell'await.
-    // rileggoMese serve anche al markup (scheletro, pulsanti spenti) e a mettere in coda una rilettura
-    // chiesta mentre un'altra è in volo (rileggiAncora).
-    protected override bool ScartaCambioSpazio() => rileggoMese;
-
+    // ScartaCambioSpazio: la guardia della rilettura (rileggendo) e la sua convenzione stanno in
+    // Shared/PaginaRegistro.cs, e questa pagina non sovrascrive più ScartaCambioSpazio (lo fa ancora
+    // Pages/SpeseTabella.razor, che rimanda a questo commento). Convenzione: chi aggiunge un percorso con un
+    // await prima di Carica() alza rileggendo prima di quell'await.
     protected override void PrimaDiRicaricare() => ultimaSpesaCreataId = null;
 
     protected override async Task Leggi(Space attivo)
@@ -591,17 +533,17 @@ else
         }
     }
 
-    // Riprova() non usa quella ereditata: qui rileggere passa da RileggiMese, che alza rileggoMese
-    // (v. il commento sopra PrimaDiRicaricare) e non caricato, così il riepilogo del mese resta a
+    // Riprova() non usa quella ereditata: qui rileggere passa da RileggiInCoda, che alza rileggendo
+    // (v. il commento sul campo, in Shared/PaginaRegistro.cs) e non caricato, così il riepilogo del mese resta a
     // schermo invece di sparire sotto uno <Scheletro>. L'override è deliberato, non una svista: non
     // va "semplificato" verso quello ereditato.
     protected override async Task Riprova()
     {
         ultimaSpesaCreataId = null;
-        await RileggiMese();
+        await RileggiInCoda();
     }
 
-    // rileggoMese e non caricato: v. il commento sul campo. Leggi azzera speseDelMese, e durante la
+    // rileggendo e non caricato: v. il commento sul campo, in Shared/PaginaRegistro.cs. Leggi azzera speseDelMese, e durante la
     // rilettura l'elenco cede il posto allo Scheletro: il riepilogo in testa può mostrare zero per un
     // istante. Scelta deliberata: tenere i numeri del mese vecchio sotto il mese nuovo sarebbe fuorviante.
     private async Task ScegliMese(int a, int m)
@@ -611,7 +553,7 @@ else
         anno = a;
         mese = m;
         ultimaSpesaCreataId = null;
-        await RileggiMese();
+        await RileggiInCoda();
     }
 
     // Il mese col nome in italiano e l'iniziale maiuscola: «Dicembre 2026».
@@ -654,7 +596,7 @@ else
         var dalFondo = s.FundId is not null;
         var scelta = s.Id == spesaDelDettaglio?.Id;
         RenderFragment contenuto = @<text>
-            <span class="ico-cat" aria-hidden="true">@CalcoliRegistro.Iniziale(s.Category)</span>
+            <span class="ico-cat" aria-hidden="true">@CategorieSpesa.Iniziale(s.Category)</span>
             <span class="voce">
                 <span class="n">@s.Description</span>
                 <span class="sotto">

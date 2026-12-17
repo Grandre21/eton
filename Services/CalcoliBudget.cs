@@ -110,11 +110,14 @@ public static class CalcoliBudget
             TabellaSpese.Colonne.Data, true, null).InQuery();
 
     /// <summary>Le ultime <paramref name="quante"/> spese della categoria fra le righe del mese, le più recenti prima:
-    /// solo quelle che consumano il budget, cioè spese (non entrate) non pagate da un fondo, come CalcoliSpese.PerMese.</summary>
+    /// solo quelle che consumano il budget, secondo <see cref="CalcoliSpese.ContaNelMese"/>.</summary>
     public static IReadOnlyList<Expense> UltimeSpese(IEnumerable<Expense> righe, string categoria, int quante = 3)
-        => righe.Where(s => s.Kind != TipoMovimento.Entrata && s.FundId is null && StringComparer.Ordinal.Equals(s.Category, categoria))
+        => righe.Where(s => CalcoliSpese.ContaNelMese(s) && StringComparer.Ordinal.Equals(s.Category, categoria))
             .OrderByDescending(s => s.SpentOn)
             .ThenByDescending(s => s.Id)
             .Take(quante)
             .ToList();
+
+    /// <summary>La classe CSS del rimasto (app.css, «area spese»): "neg" sotto zero, "zero" a zero, nessuna sopra. Una per Budget, Ricorrenti e Home.</summary>
+    public static string? ClasseRimasto(decimal rimasto) => rimasto < 0 ? "neg" : rimasto == 0 ? "zero" : null;
 }

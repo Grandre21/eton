@@ -34,7 +34,7 @@ public sealed record RiepilogoMese(
 public static class CalcoliSpese
 {
     // Una spesa pagata da un fondo non conta: quei soldi sono già usciti con la ricarica, che è una spesa normale.
-    private static bool ContaNelMese(Expense s) => s.Kind != TipoMovimento.Entrata && s.FundId is null;
+    internal static bool ContaNelMese(Expense s) => s.Kind != TipoMovimento.Entrata && s.FundId is null;
 
     public static Bilancio BilancioDi(IEnumerable<Expense> movimenti)
     {

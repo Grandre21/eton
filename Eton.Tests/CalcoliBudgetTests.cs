@@ -103,6 +103,14 @@ public class CalcoliBudgetTests
     }
 
     [Fact]
+    public void ClasseRimasto_neg_sotto_zero_zero_a_zero_nulla_sopra()
+    {
+        Assert.Equal("neg", CalcoliBudget.ClasseRimasto(-0.01m));
+        Assert.Equal("zero", CalcoliBudget.ClasseRimasto(0m));
+        Assert.Null(CalcoliBudget.ClasseRimasto(5m));
+    }
+
+    [Fact]
     public void Le_categorie_disponibili_escludono_solo_budget_aperti()
     {
         var categorie = CalcoliBudget.CategorieDisponibili([Budget("Casa"), Budget("Spesa", fine: 10)], []);

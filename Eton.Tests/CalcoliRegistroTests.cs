@@ -34,16 +34,6 @@ public class CalcoliRegistroTests
     }
 
     [Fact]
-    public void Iniziale_prende_il_primo_carattere_intero_anche_con_un_emoji()
-    {
-        Assert.Equal("C", CalcoliRegistro.Iniziale("casa"));
-        Assert.Equal("S", CalcoliRegistro.Iniziale("  svago"));
-        Assert.Equal("?", CalcoliRegistro.Iniziale(""));
-        Assert.Equal("?", CalcoliRegistro.Iniziale(null));
-        Assert.Equal("🏠", CalcoliRegistro.Iniziale("🏠 Casa"));
-    }
-
-    [Fact]
     public void PerGiorno_esclude_dalle_uscite_il_fondo_e_le_entrate()
     {
         var fondo = Guid.NewGuid();

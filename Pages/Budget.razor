@@ -27,7 +27,7 @@
 }
 else if (Spazi.Attivo is null && errore is not null)
 {
-    <ErroreRiprova Messaggio="@errore" OnRiprova="Riprova" Disabilitato="@rileggoMese" />
+    <ErroreRiprova Messaggio="@errore" OnRiprova="Riprova" Disabilitato="@rileggendo" />
 }
 else if (Spazi.Attivo is null)
 {
@@ -48,7 +48,7 @@ else
     {
         <div class="vuoto">
             <p>Non sono riuscito a leggere i budget di questo spazio.</p>
-            <button class="btn" @onclick="Riprova" disabled="@rileggoMese">Riprova</button>
+            <button class="btn" @onclick="Riprova" disabled="@rileggendo">Riprova</button>
         </div>
     }
     else
@@ -57,8 +57,8 @@ else
             <div class="testa-registro">
                 <span>@CalcoliSpese.NomeMese(mese) <span class="dato">@anno</span></span>
                 <div class="navigazione-mese">
-                    <button type="button" class="btn compatto" @onclick="MesePrecedente" disabled="@rileggoMese" aria-label="Mese precedente">‹</button>
-                    <button type="button" class="btn compatto" @onclick="MeseSuccessivo" disabled="@(!PuoAndareAvanti || rileggoMese)" aria-label="Mese successivo">›</button>
+                    <button type="button" class="btn compatto" @onclick="MesePrecedente" disabled="@rileggendo" aria-label="Mese precedente">‹</button>
+                    <button type="button" class="btn compatto" @onclick="MeseSuccessivo" disabled="@(!PuoAndareAvanti || rileggendo)" aria-label="Mese successivo">›</button>
                 </div>
             </div>
         </div>
@@ -81,7 +81,7 @@ else
                 </span>
                 @if (!MeseCambiato && stati.Count > 0)
                 {
-                    <span class="tot"><span class="solo-lettori">Rimasti: </span><span class="rimasto @ClasseRimasto(TotaleBudget - TotaleSpeso)"><Cifra Valore="TotaleBudget - TotaleSpeso" /></span>&#160;€</span>
+                    <span class="tot"><span class="solo-lettori">Rimasti: </span><span class="rimasto @CalcoliBudget.ClasseRimasto(TotaleBudget - TotaleSpeso)"><Cifra Valore="TotaleBudget - TotaleSpeso" /></span>&#160;€</span>
                 }
             </Testa>
             <ChildContent>
@@ -145,14 +145,14 @@ else
                     </span>
                     @if (fondi.Any(f => f.Stato is not null))
                     {
-                        <span class="tot"><span class="solo-lettori">Rimasti: </span><span class="rimasto @ClasseRimasto(TotaleRimastoFondi)"><Cifra Valore="TotaleRimastoFondi" /></span>&#160;€</span>
+                        <span class="tot"><span class="solo-lettori">Rimasti: </span><span class="rimasto @CalcoliBudget.ClasseRimasto(TotaleRimastoFondi)"><Cifra Valore="TotaleRimastoFondi" /></span>&#160;€</span>
                     }
                 </Testa>
                 <ChildContent>
                     @if (fondiNonLetti)
                     {
                         <p class="bf-vuoto">Non sono riuscito a leggere i fondi di questo spazio.</p>
-                        <button class="btn compatto" @onclick="Riprova" disabled="@rileggoMese">Riprova</button>
+                        <button class="btn compatto" @onclick="Riprova" disabled="@rileggendo">Riprova</button>
                     }
                     else
                     {
@@ -177,7 +177,7 @@ else
                                             @if (stato.SottoSoglia)
                                             {
                                                 <p class="avvertenza">
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 2.5 20h19L12 3z" /><path d="M12 10v4M12 17.5v.01" /></svg>
+                                                    <Icona Nome="avviso" />
                                                     <span>Resta meno del 20% del fondo: <b class="num"><Cifra Valore="stato.Rimasto" />&#160;€</b> su <span class="num"><Cifra Valore="stato.Disponibile" />&#160;€</span>.@(prossima is { } pross ? " La prossima ricarica arriva il " + Testi.DataSola(pross) + "." : "")</span>
                                                 </p>
                                             }
@@ -190,7 +190,7 @@ else
                                                 <p class="bf-vuoto">Nessuna spesa dal fondo in questo periodo.</p>
                                             }
                                             <div class="bf-azioni">
-                                                <button type="button" class="btn compatto primario" @ref="pulsantiFondo[fondo.Id]" @onclick="() => SegnaDalFondo(fondo.Id)" disabled="@rileggoMese">Segna una spesa dal fondo</button>
+                                                <button type="button" class="btn compatto primario" @ref="pulsantiFondo[fondo.Id]" @onclick="() => SegnaDalFondo(fondo.Id)" disabled="@rileggendo">Segna una spesa dal fondo</button>
                                                 <a class="btn compatto" href="expenses/recurring/@fondo.Id">Vedi tutte</a>
                                             </div>
                                         </ChildContent>
@@ -239,16 +239,12 @@ else
     private bool fondiNonLetti;
     private readonly Dictionary<Guid, ElementReference> pulsantiFondo = new();
     private int anno = DateTime.Today.Year, mese = DateTime.Today.Month;
-    private bool rileggoMese;
-
-    // Una rilettura chiesta con un'altra in volo (o a pagina in caricamento) ne chiede una dopo: v. RileggiMese.
-    private bool rileggiAncora;
 
     // Il mese di cui i dati a schermo sono stati letti: con lo stesso mese le schede restano durante la rilettura, con un altro no.
     private int annoLetto, meseLetto;
     private bool senzaBudget;
     private Guid? spazioLetto;
-    private bool MeseCambiato => rileggoMese && (anno, mese) != (annoLetto, meseLetto);
+    private bool MeseCambiato => rileggendo && (anno, mese) != (annoLetto, meseLetto);
     protected override string NomePlurale => "i budget";
     private bool PuoAndareAvanti => anno != DateTime.Now.Year || mese != DateTime.Now.Month;
 
@@ -257,11 +253,6 @@ else
     private decimal TotaleSpeso => stati.Sum(s => s.Speso);
     private decimal TotaleBudget => stati.Sum(s => s.Budget.Amount);
     private decimal TotaleRimastoFondi => fondi.Where(f => f.Stato is not null).Sum(f => f.Stato!.Rimasto);
-
-    private static string? ClasseRimasto(decimal r) => r < 0 ? "neg" : r == 0 ? "zero" : null;
-
-    // Stessa esclusione delle letture di Spese.razor: la guardia precede il primo await.
-    protected override bool ScartaCambioSpazio() => rileggoMese;
 
     protected override async Task OnInitializedAsync()
     {
@@ -342,7 +333,7 @@ else
     // La testa di una scheda, uguale per budget e fondo: nome con la riga sotto, rimasto, speso di quanto, barra.
     private RenderFragment TestaScheda(string nome, RenderFragment sotto, decimal rimasto, decimal speso, decimal di, int quota) => @<span class="bf-testa">
         <span class="bf-nome"><span>@nome</span><small>@sotto</small></span>
-        <span class="bf-rimasto"><span class="rimasto @ClasseRimasto(rimasto)"><Cifra Valore="rimasto" /></span> <small>€ @(rimasto < 0 ? "oltre" : "rimasti")</small></span>
+        <span class="bf-rimasto"><span class="rimasto @CalcoliBudget.ClasseRimasto(rimasto)"><Cifra Valore="rimasto" /></span> <small>€ @(rimasto < 0 ? "oltre" : "rimasti")</small></span>
         <span class="bf-di">speso <span class="num"><Cifra Valore="speso" /></span> di <span class="num"><Cifra Valore="di" /></span>&#160;€</span>
         <span class="barra"><span class="riempimento @(rimasto < 0 ? "oltre" : null)" style="width: @(quota)%"></span></span>
     </span>;
@@ -374,75 +365,33 @@ else
     private void SegnaDalFondo(Guid id)
         => Pannello.Apri(pulsantiFondo.TryGetValue(id, out var r) ? r : null, null, id);
 
-    // Il pannello vive nel layout e può salvare prima che il primo Carica() sia finito: la rilettura chiesta allora riparte da qui.
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (rileggiAncora && caricato && !rileggoMese)
-        {
-            // Senza il primo ridisegno scheletro e pulsanti spenti non comparirebbero durante la lettura.
-            var rilettura = RileggiMese();
-            StateHasChanged();
-            await rilettura;
-            StateHasChanged();
-        }
-    }
-
-    // Una spesa segnata dal pannello (anche dal fondo) cambia i numeri delle schede: si rilegge il mese.
+    // Una spesa segnata dal pannello (anche dal fondo) cambia i numeri delle schede: si rilegge il mese
+    // (la coda e la guardia sul cambio di spazio stanno in Shared/PaginaRegistro.cs).
     private void SuSegnata(EsitoSegna esito) => _ = InvokeAsync(async () =>
     {
         if (esito.SpazioId != spazioMostrato) return;
 
-        // Il render prima dell'attesa: qui non c'è un gestore di evento che lo faccia al primo await (come in Spese.razor).
-        var rilettura = RileggiMese();
-        StateHasChanged();
-        await rilettura;
-        StateHasChanged();
+        await RileggiERidisegna();
     });
 
-    // L'unico punto da cui la pagina rilegge il mese: Riprova, le frecce e il salvataggio dal pannello. Un esito che
-    // arriva con una lettura in volo, o a pagina ancora in caricamento, trova una lettura partita prima che la spesa
-    // esistesse: rileggiAncora ne chiede un'altra dopo, senza farne partire due insieme.
-    private async Task RileggiMese()
-    {
-        if (rileggoMese || !caricato)
-        {
-            rileggiAncora = true;
-            return;
-        }
-        rileggoMese = true;
-        try
-        {
-            do
-            {
-                rileggiAncora = false;
-                await Carica();
-            }
-            while (rileggiAncora);
-        }
-        finally
-        {
-            rileggoMese = false;
-        }
-    }
-
     // Si conserva la pagina durante la rilettura, come in Spese.razor.
-    protected override async Task Riprova() => await RileggiMese();
+    protected override async Task Riprova() => await RileggiInCoda();
 
     private async Task MesePrecedente()
     {
-        if (!rileggoMese)
+        if (!rileggendo)
         {
             if (mese == 1) { anno--; mese = 12; } else { mese--; }
         }
-        await RileggiMese();
+        await RileggiInCoda();
     }
 
     private async Task MeseSuccessivo()
     {
-        if (!rileggoMese)
+        if (!rileggendo)
         {
             if (mese == 12) { anno++; mese = 1; } else { mese++; }
         }
-        await RileggiMese();
+        await RileggiInCoda();
     }
 }

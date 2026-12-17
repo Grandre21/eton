@@ -3082,7 +3082,8 @@ button.pastiglia {
     color: var(--testo);
 }
 
-.avvertenza svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--errore); }
+/* stroke-width: l'icona è <Icona Nome="avviso" />, che disegna con 1.75; qui il tratto è 2, come in guida. */
+.avvertenza svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--errore); stroke-width: 2; }
 
 .avvertenza b { font-weight: 500; }
 

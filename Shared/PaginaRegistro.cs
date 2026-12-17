@@ -13,8 +13,13 @@ namespace Eton.Shared;
 /// Due punti di estensione, non di più: <see cref="ScartaCambioSpazio"/> serve a una pagina che
 /// alza una guardia propria prima di chiamare Carica(), oltre a quella su un caricamento già in
 /// volo; <see cref="PrimaDiRicaricare"/> serve a una pagina con uno stato proprio da azzerare solo
-/// sulle ricariche innescate da un cambio di spazio, non su quelle che avvia da sé. Oggi è Spese
-/// l'unico caso che li usa.
+/// sulle ricariche innescate da un cambio di spazio, non su quelle che avvia da sé. Oggi li usano
+/// SpeseTabella (tutti e due) e Spese (il secondo).
+/// </para>
+/// <para>
+/// In più la rilettura in coda (<see cref="RileggiInCoda"/>), per le pagine che rileggono dati che
+/// hanno già, su un'azione di chi le usa o su un esito del pannello «Segna una spesa»: la guardia
+/// <see cref="rileggendo"/> è di questa classe, e sta anche nel cambio di spazio.
 /// </para>
 /// </summary>
 public abstract class PaginaRegistro : ComponentBase, IDisposable
@@ -39,6 +44,16 @@ public abstract class PaginaRegistro : ComponentBase, IDisposable
     // corso lo spazio aggiornato lo legge comunque.
     private bool inCaricamento;
 
+    // Vero mentre una rilettura chiesta dalla pagina (Riprova, scelta del mese, salvataggio dal
+    // pannello) è in volo: a differenza di 'caricato', che è falso solo quando non c'è ancora niente
+    // da mostrare, qui la pagina ha già i suoi dati e li tiene a schermo mentre li rilegge.
+    // Convenzione: chi aggiunge un percorso che fa un await prima di Carica() alza rileggendo prima di quell'await.
+    protected bool rileggendo;
+
+    // Una rilettura chiesta con un'altra in volo (o a pagina in caricamento) ne chiede una dopo: v.
+    // RileggiInCoda.
+    private bool rileggiAncora;
+
     /// <summary>
     /// Il nome plurale della cosa che la pagina elenca, come compare nei messaggi
     /// d'errore: "le note", "le collezioni", "le spese". Con l'articolo: il valore finisce
@@ -61,13 +76,13 @@ public abstract class PaginaRegistro : ComponentBase, IDisposable
 
     /// <summary>
     /// Punto di estensione per una guardia AGGIUNTIVA in SuCambioSpazio, oltre a
-    /// inCaricamento. Solo Spese la usa.
+    /// inCaricamento e a <see cref="rileggendo"/>. Oggi la usa solo SpeseTabella.
     /// </summary>
     protected virtual bool ScartaCambioSpazio() => false;
 
     /// <summary>
     /// Punto di estensione eseguito subito prima di una ricarica innescata dal cambio
-    /// di spazio. Solo Spese la usa.
+    /// di spazio. Oggi la usano Spese e SpeseTabella.
     /// </summary>
     protected virtual void PrimaDiRicaricare() { }
 
@@ -114,6 +129,55 @@ public abstract class PaginaRegistro : ComponentBase, IDisposable
     {
         caricato = false;
         await Carica();
+    }
+
+    // L'unico punto da cui una pagina rilegge per un'azione di chi la usa: Riprova, la scelta del mese
+    // e il salvataggio dal pannello. rileggiAncora e non un secondo giro in parallelo: un esito che
+    // arriva mentre una lettura è in volo trova la lettura partita prima che la spesa esistesse,
+    // quindi ne serve una dopo; il flag la chiede senza farne partire due insieme.
+    protected async Task RileggiInCoda()
+    {
+        // !caricato: il pannello vive nel layout e può salvare mentre la pagina sta ancora caricando
+        // (Carica() iniziale o di un cambio di spazio, che non alzano rileggendo). Entrarci adesso
+        // lancerebbe due letture in parallelo: si chiede il giro dopo, e OnAfterRenderAsync lo avvia.
+        if (rileggendo || !caricato)
+        {
+            rileggiAncora = true;
+            return;
+        }
+        rileggendo = true;
+        try
+        {
+            do
+            {
+                rileggiAncora = false;
+                await Carica();
+            }
+            while (rileggiAncora);
+        }
+        finally
+        {
+            rileggendo = false;
+        }
+    }
+
+    // Il render prima dell'attesa: chi chiama da un punto senza un gestore di evento (un avviso del
+    // pannello, il render dopo la lettura) non ha il ridisegno che il gestore fa al primo await, e
+    // senza il registro non cederebbe il posto allo scheletro né le scelte del periodo si spegnerebbero.
+    protected async Task RileggiERidisegna()
+    {
+        var rilettura = RileggiInCoda();
+        StateHasChanged();
+        await rilettura;
+        StateHasChanged();
+    }
+
+    // Qui riparte anche la rilettura chiesta mentre la pagina caricava ancora (v. RileggiInCoda): il
+    // pannello vive nel layout e può salvare prima che il primo Carica() sia finito, e la lettura
+    // nuova deve partire dopo, quando la spesa esiste.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (rileggiAncora && caricato && !rileggendo) await RileggiERidisegna();
     }
 
     /// <summary>
@@ -177,8 +241,21 @@ public abstract class PaginaRegistro : ComponentBase, IDisposable
     // logico: se cambia mentre siamo qui, i dati a schermo sono di un altro spazio.
     private void SuCambioSpazio() => _ = InvokeAsync(async () =>
     {
-        if (inCaricamento) return;
-        if (ScartaCambioSpazio()) return;
+        if (inCaricamento)
+        {
+            // BH2-3: il giro in volo rilegge da sé lo spazio nuovo (v. il ciclo di Carica), ma fino ad allora a schermo
+            // resterebbero i dati del vecchio spazio sotto il nome del nuovo: si mostra il caricamento. Il ramo vale
+            // solo qui perché è il Carica in volo a rileggere lo spazio nuovo (v. il ciclo di Carica) e a rimettere
+            // caricato = true nel suo finally.
+            if (caricato && Spazi.Attivo is { } nuovo && nuovo.Id != spazioMostrato)
+            {
+                PrimaDiRicaricare();
+                caricato = false;
+                StateHasChanged();
+            }
+            return;
+        }
+        if (rileggendo || ScartaCambioSpazio()) return;
         if (Spazi.Attivo?.Id == spazioMostrato) return;
 
         PrimaDiRicaricare();
