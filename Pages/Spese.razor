@@ -20,14 +20,18 @@
     </Azione>
     <Aiuto>
         <p>«+ Segna spesa» apre il pannello per segnare una spesa o un'entrata; da «Si ripete o è a rate?» la fai diventare ricorrente o un piano a rate.</p>
-        <p>Sotto il saldo, «Da spendere nei budget» somma quanto resta nei budget del mese; non entra nel saldo.</p>
-        <p>Un'entrata — lo stipendio, un rimborso — si segna scegliendo «Entrata». Non entra nel totale delle spese né nelle categorie: conta nelle entrate e nel saldo del mese.</p>
-        <p>Il riepilogo conta solo il mese che stai guardando: cambiando mese cambiano il totale e le categorie.</p>
+        <p>In testa, uscite, entrate e saldo del periodo scelto; con un filtro attivo contano solo i movimenti filtrati.</p>
+        <p>«Da spendere nei budget» somma quanto resta nei budget del mese; non entra nel saldo.</p>
+        <p>Un'entrata — lo stipendio, un rimborso — si segna scegliendo «Entrata». Non entra nelle uscite: conta nelle entrate e nel saldo del periodo.</p>
+        <p>Le spese pagate da un fondo restano nel registro col segno «dal fondo», ma non contano nelle uscite: sono già nella ricarica.</p>
+        <p>Il periodo si sceglie dal filtro «Periodo».</p>
         <p>Ogni spesa resta legata a chi l'ha pagata, e questo non cambia più dopo averla segnata.</p>
         <p>Una spesa ricorrente conta nel mese in cui è dovuta anche prima che chi la paga apra Eton: fino ad allora compare come «prevista» e non si apre.</p>
     </Aiuto>
 </TestataPagina>
 
+@* Da 900px, con il dettaglio aperto, la lista si restringe per restare visibile accanto alla scheda (Spese.razor.css). *@
+<div class="registro-pagina @(spesaDelDettaglio is not null ? "con-dettaglio" : null)">
 <NavigazioneSpese Attiva="expenses" />
 
 @if (!caricato)
@@ -80,148 +84,238 @@ else
     }
     else
     {
-        @* Il riepilogo sta FUORI dal controllo su speseDelMese.Count perché dentro ci sono le frecce
-           ‹ › che cambiano mese: se restasse nel ramo "ci sono spese", un mese vuoto le farebbe
+        @* Il riepilogo e i chip stanno FUORI dal controllo su speseDelMese.Count perché dentro c'è il chip
+           «Periodo», che cambia mese: se restasse nel ramo "ci sono spese", un mese vuoto lo farebbe
            sparire insieme al riepilogo, e non ci sarebbe più modo di uscirne — nemmeno per tornare a
-           un mese che ha spese davvero. A lettura riuscita renderlo con zero spese è sicuro
-           (riepilogo parte da new(0, [], 0, null)) e corretto: 0,00 € è vero quando il mese non è
-           costato niente. È diverso dal ramo 'datiNonLetti' sopra, dove non si mostra alcun
-           riepilogo perché lì lo zero sarebbe falso: non sappiamo quanto sia costato quel mese, solo
-           che non siamo riusciti a leggerlo. *@
-        @* scheda porta la superficie condivisa (sfondo, bordo, ombra); riepilogo-mese solo ciò che è proprio di questo blocco *@
-        <section class="scheda riepilogo-mese">
-            <div class="testa-registro">
-                <span>@CalcoliSpese.NomeMese(mese) @anno</span>
-                <div class="navigazione-mese">
-                    @* rileggoMese in più su entrambe: due click rapidi lancerebbero due letture che
+           un mese che ha spese davvero. A lettura riuscita renderlo con zero spese è sicuro e
+           corretto: 0,00 € è vero quando il mese non è costato niente. È diverso dal ramo
+           'datiNonLetti' sopra, dove non si mostra alcun riepilogo perché lì lo zero sarebbe falso:
+           non sappiamo quanto sia costato quel mese, solo che non siamo riusciti a leggerlo. *@
+        var filtrate = CalcoliRegistro.Filtra(speseDelMese, filtri);
+        var inArrivoFiltrato = CalcoliRegistro.Filtra(inArrivo, filtri);
+        var r = CalcoliRegistro.Riepilogo(filtrate);
+        var soloFondo = filtri.Fondo is not null;
+        var oggi = DateTime.Today;
+
+        <RiepilogoPeriodo EtichettaUscite="@(soloFondo ? "Spese dal fondo" : "Uscite")" Uscite="@(soloFondo ? r.DalFondo : r.Uscite)" Entrate="r.Entrate" />
+
+        @if (r.DalFondo > 0 && !soloFondo)
+        {
+            <p class="riepilogo-nota">Pagate @(fondi.Count == 1 ? $"dal fondo «{fondi[0].Description}»" : "dai fondi") <span class="num"><Cifra Valore="r.DalFondo" /> €</span>: non contano qui, sono già nella ricarica.</p>
+        }
+        @if (daSpendere is { } resto && !soloFondo)
+        {
+            <p class="riepilogo-nota">Da spendere nei budget <span class="num"><Cifra Valore="resto" /> €</span> · <a href="expenses/budgets">Vedi budget e fondi</a></p>
+        }
+
+        <div class="chip-riga" role="group" aria-label="Filtri">
+            <ChipFiltro @ref="chip[KPeriodo]" Etichetta="Periodo" Valore="@EtichettaMese(anno, mese)" Aperto="@(popAperto == KPeriodo)" OnInverti="() => Inverti(KPeriodo)" OnChiudi="ChiudiPop">
+                <div role="radiogroup" aria-label="Periodo">
+                    @* disabled mentre una lettura è in volo: due scelte rapide lancerebbero due letture che
                        possono tornare in ordine inverso, lasciando mostrato il mese sbagliato. *@
-                    <button type="button" class="btn compatto" @onclick="MesePrecedente" disabled="@rileggoMese" aria-label="Mese precedente">‹</button>
-                    <button type="button" class="btn compatto" @onclick="MeseSuccessivo" disabled="@(!PuoAndareAvanti || rileggoMese)" aria-label="Mese successivo">›</button>
+                    @foreach (var (a, m) in CalcoliRegistro.MesiSceglibili(oggi))
+                    {
+                        <button type="button" class="opz" role="radio" aria-checked="@(a == anno && m == mese ? "true" : "false")" disabled="@rileggoMese" @onclick="() => ScegliMese(a, m)"><span>@EtichettaMese(a, m)</span></button>
+                    }
                 </div>
-            </div>
+            </ChipFiltro>
 
-            @* @key sul VALORE, non su un indice statico: quando il numero del mese (saldo o totale
-               speso, CalcoliSpese.NumeroDelMese) cambia da un mese all'altro, Blazor non aggiorna
-               l'elemento esistente — lo distrugge e ne crea uno nuovo, e un elemento appena
-               inserito riesegue la propria animazione CSS (valore-cambia in app.css), cosa che un
-               semplice aggiornamento di testo non farebbe. È il conteggio animato delle app di
-               finanza, senza una riga di JavaScript. Confidenza media su questo meccanismo, non
-               alta, e non verificato sui sorgenti di .NET 10: se si rivela sbagliato va corretto
-               qui, non spacciato per funzionante. *@
-            <p class="totale-mese dato valore-cambia" @key="CalcoliSpese.NumeroDelMese(riepilogo)">@CalcoliSpese.NumeroDelMese(riepilogo)&#160;€</p>
-            @if (riepilogo.ConSaldo)
-            {
-                <p class="testo-tenue">Saldo del mese: entrate <span class="dato">@Denaro.Testo(riepilogo.Entrate)&#160;€</span> meno spese <span class="dato">@Denaro.Testo(riepilogo.Totale)&#160;€</span></p>
-            }
-            else
-            {
-                <p class="testo-tenue">Speso nel mese. Nessuna entrata segnata.</p>
-            }
-            @if (daSpendere is { } x)
-            {
-                <p class="testo-tenue">Da spendere nei budget <span class="dato">@Denaro.Testo(x)&#160;€</span> · <a href="expenses/budgets">Vedi i budget</a></p>
-            }
-            <p class="confronto-mese testo-tenue">@TestoConfronto()</p>
+            <ChipFiltro @ref="chip[KCategoria]" Etichetta="Categoria" Valore="@filtri.Categoria" ConValore="@(filtri.Categoria is not null)" Aperto="@(popAperto == KCategoria)" OnInverti="() => Inverti(KCategoria)" OnChiudi="ChiudiPop">
+                <div role="radiogroup" aria-label="Categoria">
+                    @Opzione("Tutte le categorie", filtri.Categoria is null, () => Scegli(filtri with { Categoria = null }))
+                    @foreach (var categoria in CategorieDelMese())
+                    {
+                        @Opzione(categoria, filtri.Categoria == categoria, () => Scegli(filtri with { Categoria = categoria }))
+                    }
+                </div>
+            </ChipFiltro>
 
-            <ul class="barre-categorie">
-                @foreach (var v in riepilogo.Categorie)
-                {
-                    <li>
-                        <span class="nome-categoria">@v.Categoria</span>
-                        <span class="barra"><span class="riempimento" style="width: @(v.Quota)%"></span></span>
-                        <span class="quota dato">@v.Quota%</span>
-                        <span class="totale-categoria dato">@Denaro.Testo(v.Totale)&#160;€</span>
-                    </li>
-                }
-            </ul>
-        </section>
+            @if (!Spazi.Attivo.IsPersonal && membri.Count > 0)
+            {
+                <ChipFiltro @ref="chip[KPagante]" Etichetta="Chi ha pagato" Valore="@NomePagante" ConValore="@(filtri.Pagante is not null)" Aperto="@(popAperto == KPagante)" OnInverti="() => Inverti(KPagante)" OnChiudi="ChiudiPop">
+                    <div role="radiogroup" aria-label="Chi ha pagato">
+                        @Opzione("Tutti", filtri.Pagante is null, () => Scegli(filtri with { Pagante = null }))
+                        @foreach (var membro in membri)
+                        {
+                            @Opzione(membro.UtenteId == mioId ? $"{membro.Nome} (tu)" : membro.Nome, filtri.Pagante == membro.UtenteId, () => Scegli(filtri with { Pagante = membro.UtenteId }))
+                        }
+                    </div>
+                </ChipFiltro>
+            }
+
+            @if (fondi.Count > 0)
+            {
+                <ChipFiltro @ref="chip[KFonte]" Etichetta="Pagata da" Valore="@NomeFonte" ConValore="@(filtri.SoloPropri || filtri.Fondo is not null)" Aperto="@(popAperto == KFonte)" OnInverti="() => Inverti(KFonte)" OnChiudi="ChiudiPop">
+                    <div role="radiogroup" aria-label="Pagata da">
+                        @Opzione("Tutte", !filtri.SoloPropri && filtri.Fondo is null, () => Scegli(filtri with { SoloPropri = false, Fondo = null }))
+                        @Opzione("I tuoi soldi", filtri.SoloPropri, () => Scegli(filtri with { SoloPropri = true, Fondo = null }))
+                        @foreach (var fondo in fondi)
+                        {
+                            @Opzione($"Fondo {fondo.Description}", filtri.Fondo == fondo.Id, () => Scegli(filtri with { SoloPropri = false, Fondo = fondo.Id }))
+                        }
+                    </div>
+                </ChipFiltro>
+            }
+
+            <ChipFiltro @ref="chip[KTesto]" Etichetta="Testo" Valore="@(TestoCercato is { } t ? $"«{t}»" : null)" ConValore="@(TestoCercato is not null)" Aperto="@(popAperto == KTesto)" OnInverti="() => Inverti(KTesto)" OnChiudi="ChiudiPop">
+                <label><span class="solo-lettori">Cerca nella descrizione</span><input type="search" placeholder="Cerca nella descrizione" autocomplete="off" value="@filtri.Testo" @oninput="SuTesto" /></label>
+                <p class="spiega">L'elenco si aggiorna mentre scrivi.</p>
+            </ChipFiltro>
+
+            @if (filtri.Attivi)
+            {
+                <span class="chip-conta" role="status"><span class="num">@filtrate.Count</span> di <span class="num">@speseDelMese.Count</span> movimenti</span>
+                <button type="button" class="togli" @onclick="TogliFiltri">Togli i filtri</button>
+            }
+        </div>
 
         @if (rileggoMese)
         {
-            @* Solo il registro, non il riepilogo qui sopra (v. il commento su rileggoMese in @code):
-               le frecce hanno già cambiato l'intestazione del mese, e le barre hanno l'altezza vera
-               di una riga (--altezza-riga) così il registro non salta di misura quando le spese
-               arrivano. *@
+            @* Solo il registro, non il riepilogo e i chip qui sopra (v. il commento su rileggoMese in
+               @code): il chip «Periodo» ha già cambiato il mese mostrato. *@
             <Scheletro Righe="4" />
         }
-        else if (speseDelMese.Count == 0)
+        else if (speseDelMese.Count == 0 && inArrivo.Count == 0)
         {
             <div class="vuoto">
                 <p>Ancora nessuna spesa qui.</p>
             </div>
         }
+        else if (filtrate.Count == 0 && inArrivoFiltrato.Count == 0)
+        {
+            <div class="vuoto">
+                <p>Nessun movimento con questi filtri.</p>
+                <button type="button" class="btn" @onclick="TogliFiltri">Togli i filtri</button>
+            </div>
+        }
         else
         {
-            <div class="testa-registro">
-                <span>@Testi.Conteggio(speseDelMese.Count, "movimento", "movimenti")</span>
-            </div>
-            @if (speseDelMese.Any(s => !previste.Contains(s.Id)))
-            {
-                <p class="spiega">Tocca una spesa per modificarla.</p>
-            }
-
-            <ul class="registro elenco-spese">
-                @foreach (var s in speseDelMese)
+            <div class="pila-schede">
+                @foreach (var g in CalcoliRegistro.PerGiorno(filtrate))
                 {
-                    var prevista = previste.Contains(s.Id);
-                    <li>
-                        @* riga-nuova solo sulla spesa appena creata da Segna(), non su tutto ciò che è
-                           "recente": il lampo verde dichiara un fatto CONSTATATO in questa sessione,
-                           non una qualità della riga. Verde e non blu, come in app.css: blu è dove si
-                           preme, verde è dove si constata — e questa riga non si è premuta, è arrivata
-                           da sola dopo Segna(). *@
-                        @* Una prevista non esiste ancora nel database, quindi non c'è niente da aprire:
-                           diventa una spesa vera quando chi la paga apre Eton. href="null" letterale,
-                           mai "?? """, che punterebbe alla radice: Blazor omette l'attributo intero e
-                           l'<a> senza href non è più un collegamento. *@
-                        <a class="riga riga-spesa @(s.Id == ultimaSpesaCreataId ? "riga-nuova" : "")" href="@(prevista ? null : $"expenses/{s.Id}")">
-                            <span class="descrizione">@s.Description</span>
-                            <span class="meta">
-                                @if (s.Kind == TipoMovimento.Entrata)
+                    @* La @key porta anche filtri.Attivi: ApertaAllInizio di Richiudibile si legge solo alla
+                       creazione, e con un filtro attivo tutti i giorni devono essere aperti. Accendendo o
+                       spegnendo un filtro le schede si ricreano, e ognuna riparte dal suo stato iniziale.
+                       Porta anche se il giorno contiene la spesa appena segnata: così il giorno si apre e il
+                       lampo verde di riga-nuova si vede anche su un giorno più vecchio di ieri. *@
+                    var contieneNuova = ultimaSpesaCreataId is { } nuovaId && g.Movimenti.Any(m => m.Id == nuovaId);
+                    <Richiudibile @key="(g.Giorno, filtri.Attivi, contieneNuova)" Forma="FormaRichiudibile.Scheda" ApertaAllInizio="@(CalcoliRegistro.ApertoAllInizio(g.Giorno, oggi, filtri.Attivi) || contieneNuova)">
+                        <Testa>
+                            <span class="t">
+                                <b>@CalcoliRegistro.TestaGiorno(g.Giorno, oggi)</b>
+                                <small>@Testi.Conteggio(g.Movimenti.Count, "movimento", "movimenti")@if (g.DalFondo > 0) { <text> · dal fondo <Cifra Valore="g.DalFondo" /> € a parte</text> }</small>
+                            </span>
+                            <span class="tot">
+                                <span class="solo-lettori">Totale del giorno: </span>
+                                @if (g.Entrate > 0)
                                 {
-                                    <span class="pastiglia">Entrata</span>
+                                    <span class="verde">+<Cifra Valore="g.Entrate" /></span>
                                 }
-                                <span class="pastiglia">@s.Category</span>
-                                @* L'importo si vede ma non è nel totale del mese: i soldi sono già usciti con la ricarica del fondo. *@
-                                @if (s.FundId is not null)
+                                @if (g.Entrate > 0 && g.Uscite > 0)
                                 {
-                                    <span class="pastiglia">dal fondo</span>
+                                    <text> </text>
                                 }
-                                <span class="dato">@Testi.DataSola(s.SpentOn)</span>
-                                @if (prevista)
+                                @if (g.Uscite > 0)
                                 {
-                                    <span class="pastiglia">prevista</span>
+                                    <text>−<Cifra Valore="g.Uscite" /></text>
                                 }
-                                @if (Pagante(s) is string pagante)
+                                @if (g.Entrate == 0 && g.Uscite == 0)
                                 {
-                                    <text> · @pagante</text>
+                                    <span class="fioco">0,00</span>
                                 }
                             </span>
-                            <span class="importo dato">@(s.Kind == TipoMovimento.Entrata ? CalcoliSpese.ConSegno(s.Amount) : Denaro.Testo(s.Amount))&#160;€</span>
-                        </a>
-                    </li>
+                        </Testa>
+                        <ChildContent>
+                            <ul class="righe-s">
+                                @foreach (var s in g.Movimenti)
+                                {
+                                    @Riga(s)
+                                }
+                            </ul>
+                        </ChildContent>
+                    </Richiudibile>
                 }
-            </ul>
+
+                @if (inArrivoFiltrato.Count > 0)
+                {
+                    <Richiudibile Forma="FormaRichiudibile.Scheda" ApertaAllInizio="true" Classe="in-arrivo">
+                        <Testa>
+                            <span class="t">
+                                <b>In arrivo a @CalcoliSpese.NomeMese(mese)</b>
+                                <small>@Testi.Conteggio(inArrivoFiltrato.Count, "ricorrente o rata", "fra ricorrenti e rate")</small>
+                            </span>
+                            <span class="tot"><span class="solo-lettori">Totale: </span>−<Cifra Valore="inArrivoFiltrato.Sum(s => s.Amount)" /></span>
+                        </Testa>
+                        <ChildContent>
+                            <ul class="righe-s">
+                                @foreach (var s in inArrivoFiltrato.OrderBy(s => s.SpentOn))
+                                {
+                                    <li>
+                                        <div class="riga-s con-icona prevista">
+                                            <span class="ico-cat" aria-hidden="true">@CalcoliRegistro.Iniziale(s.Category)</span>
+                                            <span class="voce">
+                                                <span class="n">@s.Description</span>
+                                                <span class="sotto"><span class="stato-pill">in arrivo</span><span>il @Testi.DataSola(s.SpentOn)</span><span>· @s.Category</span></span>
+                                            </span>
+                                            <span class="importo num">−<Cifra Valore="s.Amount" />&#160;€</span>
+                                        </div>
+                                    </li>
+                                }
+                            </ul>
+                        </ChildContent>
+                    </Richiudibile>
+                }
+            </div>
+
+            <p class="legenda">Tocca un giorno per aprirlo o chiuderlo, una spesa per vederne il dettaglio.</p>
         }
     }
 }
+</div>
+
+@{
+    var sd = spesaDelDettaglio;
+}
+<DettaglioSpesa Spesa="sd" NomeFondo="@NomeFondo(sd?.FundId)" Pagante="@(sd is null ? null : Pagante(sd))"
+                PuoModificare="@(sd is not null && Permessi.PuoIntervenire(mioId, sd.PaidBy, sd.SpaceId, Spazi.Elenco))" OnChiudi="ChiudiDettaglio" />
 
 @code {
     private int anno = DateTime.Now.Year;
     private int mese = DateTime.Now.Month;
-    private RiepilogoMese riepilogo = new(0, [], 0, null);
-    private bool confrontoAlGiorno;
     private IReadOnlyList<Expense> speseDelMese = [];
     // Gli Id delle righe previste: ricorrenti scadute non ancora scritte, contate nel totale, senza collegamento.
     private IReadOnlySet<Guid> previste = new HashSet<Guid>();
+    // Le occorrenze future di ricorrenti e rate: stanno nella scheda «In arrivo», non nel totale.
+    private IReadOnlyList<Expense> inArrivo = [];
     private IReadOnlyList<Membro> membri = [];
+    // Tutti i fondi dello spazio, anche quelli terminati: servono i nomi delle spese passate.
+    private IReadOnlyList<RecurringExpense> fondi = [];
+
+    // I filtri del registro: si azzerano quando cambia lo spazio, non quando cambia il mese.
+    private FiltriRegistro filtri = new();
+    private Guid? spazioDeiFiltri;
+
+    // Le chiavi dei chip, che sono anche la chiave del popover aperto e del riferimento al chip.
+    private const string KPeriodo = "periodo", KCategoria = "categoria", KPagante = "pagante", KFonte = "fonte", KTesto = "testo";
+    private string? popAperto;
+    private readonly Dictionary<string, ChipFiltro> chip = new();
+    // Il chip che deve riavere il fuoco dopo una scelta o una chiusura, e la riga che lo riavrà alla chiusura del dettaglio:
+    // si applicano in OnAfterRenderAsync, quando l'elemento è di nuovo a schermo.
+    private string? fuocoSuChip;
+    private Guid? fuocoSuRiga;
+    private readonly Dictionary<Guid, ElementReference> righe = new();
+
+    // La spesa aperta nel dettaglio laterale (null = chiuso). Leggi la chiude subito al cambio
+    // di spazio; altrimenti la ricerca fra le spese solo a lettura finita: durante la rilettura
+    // speseDelMese è vuoto, e cercarla lì chiuderebbe e riaprirebbe la scheda rubando il fuoco.
+    private Expense? spesaDelDettaglio;
 
     // Vero mentre la pagina sta rileggendo dati che ha GIÀ — dopo aver segnato una spesa dal
-    // pannello, rileggere dopo un errore, cambiare mese con le frecce — a differenza di 'caricato',
+    // pannello, rileggere dopo un errore, cambiare mese dal chip «Periodo» — a differenza di 'caricato',
     // che è falso solo quando non c'è ancora niente da mostrare (primo montaggio, cambio di spazio)
-    // e per cui è giusto svuotare tutto. Qui non è giusto: il riepilogo resta a schermo, e solo
-    // l'elenco delle spese, più sotto, cede il posto a <Scheletro>.
-    // Usato anche per disabilitare Riprova e le due frecce mentre una lettura è in volo, v.
+    // e per cui è giusto svuotare tutto. Qui non è giusto: il riepilogo e i chip restano a schermo, e
+    // solo l'elenco delle spese, più sotto, cede il posto a <Scheletro>.
+    // Usato anche per disabilitare Riprova e le scelte del periodo mentre una lettura è in volo, v.
     // il markup e il commento su RileggiMese.
     private bool rileggoMese;
 
@@ -248,16 +342,12 @@ else
     private decimal? daSpendere;
 
     // L'id dell'ultima spesa creata dal pannello in questa sessione della pagina, per darle il lampo
-    // verde di riga-nuova nel registro qui sotto. Azzerato in Riprova, MesePrecedente,
-    // MeseSuccessivo e SuCambioSpazio — cioè a ogni punto che rifà un giro di Carica() diverso da
+    // verde di riga-nuova nel registro qui sotto. Azzerato in Riprova, ScegliMese e
+    // SuCambioSpazio — cioè a ogni punto che rifà un giro di Carica() diverso da
     // quello innescato dal salvataggio stesso: senza, allontanarsi dal mese della spesa e tornarci
     // farebbe sparire e poi ricomparire la classe riga-nuova fra un render e l'altro, e Blazor
     // rifarebbe partire l'animazione CSS una seconda volta — il "lampo che si ripete" da evitare.
     private Guid? ultimaSpesaCreataId;
-
-    // Falso solo quando il mese mostrato è quello corrente: non esistono spese future, e una
-    // freccia che porta su una schermata sempre vuota è una freccia che non doveva esserci.
-    private bool PuoAndareAvanti => anno != DateTime.Now.Year || mese != DateTime.Now.Month;
 
     protected override string NomePlurale => "le spese";
 
@@ -300,6 +390,39 @@ else
             Pannello.Apri(null, Categoria);
         }
 
+        // Il fuoco torna dove era prima che il popover o il dettaglio si aprissero. L'elemento può non
+        // esserci più (altro mese, altro spazio, riga eliminata): in quel caso il fuoco resta dov'è, e non
+        // è un errore da mostrare.
+        if (fuocoSuChip is { } chiave)
+        {
+            fuocoSuChip = null;
+            if (chip.TryGetValue(chiave, out var chipDaFocalizzare))
+            {
+                try
+                {
+                    await chipDaFocalizzare.MettiFuoco();
+                }
+                catch (JSException)
+                {
+                }
+            }
+        }
+
+        if (fuocoSuRiga is { } idRiga)
+        {
+            fuocoSuRiga = null;
+            if (righe.TryGetValue(idRiga, out var riga))
+            {
+                try
+                {
+                    await riga.FocusAsync();
+                }
+                catch (JSException)
+                {
+                }
+            }
+        }
+
         if (rileggiAncora && caricato && !rileggoMese)
         {
             // Senza il primo ridisegno scheletro e pulsanti spenti non comparirebbero durante la lettura.
@@ -328,15 +451,15 @@ else
         ultimaSpesaCreataId = esito.Creata?.Id;
 
         // Il render prima dell'attesa: qui non c'è un gestore di evento che lo faccia al primo await,
-        // e senza il registro non cederebbe il posto allo scheletro né le frecce si spegnerebbero.
+        // e senza il registro non cederebbe il posto allo scheletro né le scelte del periodo si spegnerebbero.
         var rilettura = RileggiMese();
         StateHasChanged();
         await rilettura;
         StateHasChanged();
     });
 
-    // L'unico punto da cui la pagina rilegge il mese per un'azione di chi la usa: Riprova, le due
-    // frecce e il salvataggio dal pannello. rileggiAncora e non un secondo giro in parallelo: un
+    // L'unico punto da cui la pagina rilegge il mese per un'azione di chi la usa: Riprova, la scelta
+    // del mese dal chip «Periodo» e il salvataggio dal pannello. rileggiAncora e non un secondo giro in parallelo: un
     // esito che arriva mentre una lettura è in volo trova la lettura partita prima che la spesa
     // esistesse, quindi ne serve una dopo; il flag la chiede senza farne partire due insieme.
     private bool rileggiAncora;
@@ -367,7 +490,7 @@ else
         }
     }
 
-    // Riprova, le due frecce e la rilettura dopo un salvataggio dal pannello passano tutti da RileggiMese,
+    // Riprova, la scelta del mese e la rilettura dopo un salvataggio dal pannello passano tutti da RileggiMese,
     // che alza rileggoMese come ultima istruzione sincrona prima di entrare in Carica(): da lì in poi è
     // inCaricamento (Shared/PaginaRegistro.cs) a scartare un cambio di spazio, e questa guardia oggi non
     // aggiunge una finestra in più. Resta per tenere la stessa convenzione di Pages/SpeseTabella.razor e
@@ -383,49 +506,52 @@ else
     {
         daSpendere = null;
         if (attivo.Id != spazioDelPiano) avvisoPiano = null;
-        riepilogo = new RiepilogoMese(0, [], 0, null);
-        confrontoAlGiorno = false;
         speseDelMese = [];
+        righe.Clear();
         previste = new HashSet<Guid>();
+        inArrivo = [];
         membri = [];
+        fondi = [];
 
-        // Il mese precedente di gennaio è dicembre dell'anno prima: stessa regola di
-        // CalcoliSpese.PerMese, ripetuta qui perché è l'intervallo da chiedere al repository, non
-        // il calcolo del confronto.
-        var mesePrima = mese == 1 ? 12 : mese - 1;
-        var annoMesePrima = mese == 1 ? anno - 1 : anno;
-        var da = new DateTime(annoMesePrima, mesePrima, 1);
+        // I filtri sono di uno spazio: cambiando spazio si azzerano; cambiando mese restano.
+        if (attivo.Id != spazioDeiFiltri)
+        {
+            filtri = new FiltriRegistro();
+            popAperto = null;
+            // La spesa aperta è di un altro spazio: non resta a schermo sotto lo Scheletro.
+            spesaDelDettaglio = null;
+            spazioDeiFiltri = attivo.Id;
+        }
+
+        var da = new DateTime(anno, mese, 1);
         var a = new DateTime(anno, mese, DateTime.DaysInMonth(anno, mese));
 
         try
         {
-            // Una sola lettura copre due mesi: CalcoliSpese.PerMese ha bisogno anche del mese
-            // precedente per calcolare il confronto, e chiederlo qui invece che con una seconda
-            // query risparmia un viaggio di rete (v. ExpenseRepository.ElencaConPrevisteAsync).
-            // Le previste scadute entrano nel totale, le in arrivo (periodo.InArrivo) qui non
-            // servono perché il registro non va oltre il mese corrente.
-            // Un mese passato è chiuso e si confronta col totale del mese prima; quello in corso
-            // si confronta con il mese prima fino allo stesso giorno.
+            // Una sola lettura, del solo mese scelto. Le previste scadute entrano nel totale; le in
+            // arrivo (periodo.InArrivo) stanno a parte, nella scheda «In arrivo» in fondo al registro.
             var periodo = await Repository.ElencaConPrevisteAsync(attivo.Id, da, a);
-            var spese = periodo.Righe;
-            var oggi = DateTime.Now;
-            int? finoAlGiorno = anno == oggi.Year && mese == oggi.Month ? oggi.Day : null;
-            riepilogo = CalcoliSpese.PerMese(spese, anno, mese, finoAlGiorno);
-            confrontoAlGiorno = finoAlGiorno is not null;
-            speseDelMese = spese.Where(s => s.SpentOn.Year == anno && s.SpentOn.Month == mese).ToList();
+            speseDelMese = periodo.Righe;
             previste = periodo.Previste;
+            inArrivo = periodo.InArrivo;
         }
         catch (Exception ex)
         {
+            spesaDelDettaglio = null;
             SegnalaNonLetti(ex);
             return;
         }
+
+        // Stesso spazio (al cambio di spazio è già chiuso, v. sopra): a lettura riuscita si aggiorna
+        // con la nuova istanza, e se la spesa non c'è più (eliminata, altro mese) si chiude.
+        if (spesaDelDettaglio is { } aperta)
+            spesaDelDettaglio = speseDelMese.FirstOrDefault(s => s.Id == aperta.Id);
 
         // Come i nomi dei paganti: un errore dei budget non nasconde spese già lette.
         try
         {
             var budget = await Budget.ElencaAsync(attivo.Id);
-            var stati = CalcoliBudget.DelMese(budget, riepilogo, anno, mese);
+            var stati = CalcoliBudget.DelMese(budget, CalcoliSpese.PerMese(speseDelMese, anno, mese), anno, mese);
             daSpendere = stati.Count == 0 ? null : CalcoliBudget.DaSpendere(stati);
         }
         catch (Exception ex)
@@ -451,6 +577,18 @@ else
         {
             Diagnostica.ErroreGestito($"[Spese] Nomi dei paganti non disponibili: {ex.Message}");
         }
+
+        // Try separato, come i budget: senza i fondi mancano solo il chip «Pagata da» e il nome sulle
+        // spese pagate da un fondo, non le spese già lette. Anche i fondi terminati: servono i nomi
+        // delle spese passate.
+        try
+        {
+            fondi = (await Ricorrenti.ElencaAsync(attivo.Id)).Where(r => r.IsFund).ToList();
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Spese] Fondi non disponibili: {ex.Message}");
+        }
     }
 
     // Riprova() non usa quella ereditata: qui rileggere passa da RileggiMese, che alza rileggoMese
@@ -463,51 +601,133 @@ else
         await RileggiMese();
     }
 
-    // rileggoMese e non caricato: v. il commento sul campo. CaricaUnGiro azzera comunque riepilogo a
-    // new(0, [], 0, null) prima di rileggere — lo fa anche per il cambio spazio, dove è necessario
-    // per non far passare il riepilogo di uno spazio per quello di un altro — quindi il totale può
-    // mostrare 0,00 € per un istante prima che arrivi quello del mese nuovo, invece di restare fermo
-    // sul valore del mese precedente. Scelta deliberata e non una svista: tenere il vecchio valore
-    // sotto un'intestazione che nel frattempo mostra già il mese nuovo sarebbe fuorviante allo stesso
-    // modo del cambio spazio, e duplicare la logica di CaricaUnGiro solo per questo caso non vale la
-    // complessità in più.
-    private async Task MesePrecedente()
+    // rileggoMese e non caricato: v. il commento sul campo. Leggi azzera speseDelMese, e durante la
+    // rilettura l'elenco cede il posto allo Scheletro: il riepilogo in testa può mostrare zero per un
+    // istante. Scelta deliberata: tenere i numeri del mese vecchio sotto il mese nuovo sarebbe fuorviante.
+    private async Task ScegliMese(int a, int m)
     {
-        if (mese == 1) { anno--; mese = 12; } else { mese--; }
+        ChiudiPop();
+        if (a == anno && m == mese) return;
+        anno = a;
+        mese = m;
         ultimaSpesaCreataId = null;
         await RileggiMese();
     }
 
-    private async Task MeseSuccessivo()
+    // Il mese col nome in italiano e l'iniziale maiuscola: «Dicembre 2026».
+    private static string EtichettaMese(int a, int m)
     {
-        if (mese == 12) { anno++; mese = 1; } else { mese++; }
-        ultimaSpesaCreataId = null;
-        await RileggiMese();
+        var nome = CalcoliSpese.NomeMese(m);
+        return nome.Length == 0 ? $"{a}" : $"{char.ToUpperInvariant(nome[0])}{nome[1..]} {a}";
     }
 
-    // La frase sotto il totale: il segno lo decide CalcoliSpese.PerMese, che confronta il totale di
-    // questo mese con quello precedente (v. il commento su VariazionePercentuale). I casi sono tre,
-    // non due: null è la percentuale che non esiste (il mese scorso era a zero, non si può dividere);
-    // 0 è la percentuale che esiste e vale zero (i due mesi si equivalgono). Sono due "niente" diversi,
-    // la stessa distinzione che qui sopra fa datiNonLetti fra "non c'è niente" e "non ho potuto
-    // leggere niente" — ereditato da PaginaRegistro, non più un campo di questa pagina — e vanno
-    // detti diversi.
-    // Nel mese in corso il confronto è con il mese scorso fino allo stesso giorno (v. Leggi), e il
-    // testo lo dice; per un mese passato resta il confronto col totale. Usa lo stesso stato del
-    // calcolo (confrontoAlGiorno), non rilegge l'orologio.
-    // Le frasi nominano le spese perché il numero sopra può essere il saldo e non il totale speso.
-    private string TestoConfronto()
+    // Un solo modo per aprire e chiudere un popover, per chiave: aprirne uno chiude l'altro.
+    private void Inverti(string chiave) => popAperto = popAperto == chiave ? null : chiave;
+
+    // Chiudere dà il fuoco al chip che il popover aveva aperto: la tastiera non deve perdere il posto.
+    private void ChiudiPop()
     {
-        if (riepilogo.VariazionePercentuale is not { } variazione)
-            return confrontoAlGiorno ? "Nessuna spesa il mese scorso fino a questo giorno." : "Nessuna spesa il mese scorso.";
+        if (popAperto is null) return;
+        fuocoSuChip = popAperto;
+        popAperto = null;
+    }
 
-        if (variazione == 0)
-            return confrontoAlGiorno ? "Spese come il mese scorso allo stesso giorno." : "Spese come il mese scorso.";
+    private void Scegli(FiltriRegistro nuovi)
+    {
+        filtri = nuovi;
+        ChiudiPop();
+    }
 
-        var quando = confrontoAlGiorno ? " allo stesso giorno" : "";
-        return variazione > 0
-            ? $"Spese: il {variazione}% in più del mese scorso{quando}."
-            : $"Spese: il {Math.Abs(variazione)}% in meno del mese scorso{quando}.";
+    private void SuTesto(ChangeEventArgs e) => filtri = filtri with { Testo = e.Value?.ToString() ?? "" };
+
+    private void TogliFiltri()
+    {
+        filtri = new FiltriRegistro();
+        popAperto = null;
+    }
+
+    // La riga di un movimento: un metodo a sé, per non annidare il markup di giorni, righe e contenuto.
+    private RenderFragment Riga(Expense s)
+    {
+        var prevista = previste.Contains(s.Id);
+        var entrata = s.Kind == TipoMovimento.Entrata;
+        var dalFondo = s.FundId is not null;
+        var scelta = s.Id == spesaDelDettaglio?.Id;
+        RenderFragment contenuto = @<text>
+            <span class="ico-cat" aria-hidden="true">@CalcoliRegistro.Iniziale(s.Category)</span>
+            <span class="voce">
+                <span class="n">@s.Description</span>
+                <span class="sotto">
+                    @if (prevista)
+                    {
+                        <span class="stato-pill">prevista</span>
+                    }
+                    <span>@s.Category</span>
+                    @if (Pagante(s) is string pagante)
+                    {
+                        <span>· @pagante</span>
+                    }
+                    @* L'importo si vede ma non è nel totale del mese: i soldi sono già usciti con la ricarica del fondo. *@
+                    @if (dalFondo)
+                    {
+                        <span class="segno-fondo">@(NomeFondo(s.FundId) is { } nomeFondo ? $"dal fondo {nomeFondo}" : "dal fondo")</span>
+                    }
+                    @if (s.RecurringId is not null)
+                    {
+                        <span>· ricorrente</span>
+                    }
+                </span>
+            </span>
+            <span class="importo num @(entrata ? "verde" : dalFondo ? "dal-fondo" : null)">@(entrata ? "+" : "−")<Cifra Valore="s.Amount" />&#160;€</span>
+        </text>;
+        return @<li>
+            @* Una prevista non esiste ancora nel database, quindi non c'è niente da aprire:
+               diventa una spesa vera quando chi la paga apre Eton. *@
+            @if (prevista)
+            {
+                <div class="riga-s con-icona prevista">@contenuto</div>
+            }
+            else
+            {
+                @* riga-nuova solo sulla spesa appena creata da Segna(), non su tutto ciò che è
+                   "recente": il lampo verde dichiara un fatto CONSTATATO in questa sessione,
+                   non una qualità della riga. Verde e non blu, come in app.css: blu è dove si
+                   preme, verde è dove si constata — e questa riga non si è premuta, è arrivata
+                   da sola dopo Segna(). *@
+                <button type="button" class="riga-s con-icona @(scelta ? "scelta" : null) @(s.Id == ultimaSpesaCreataId ? "riga-nuova" : null)" aria-current="@(scelta ? "true" : null)" @ref="righe[s.Id]" @onclick="() => ApriDettaglio(s)">@contenuto</button>
+            }
+        </li>;
+    }
+
+    // Le opzioni di un popover: un gruppo di scelta singola, con la scelta fatta segnata.
+    private RenderFragment Opzione(string testo, bool scelta, Action azione) => @<button type="button" class="opz" role="radio" aria-checked="@(scelta ? "true" : "false")" @onclick="azione"><span>@testo</span></button>;
+
+    // Le categorie dei movimenti del mese (anche quelli in arrivo), più quella scelta se per caso non c'è.
+    private IEnumerable<string> CategorieDelMese()
+    {
+        var categorie = speseDelMese.Concat(inArrivo).Select(s => s.Category).Where(c => c.Length > 0);
+        if (filtri.Categoria is not null) categorie = categorie.Append(filtri.Categoria);
+        return categorie.Distinct(StringComparer.Ordinal).OrderBy(c => c, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private string? NomePagante => filtri.Pagante is { } id ? membri.FirstOrDefault(m => m.UtenteId == id)?.Nome ?? "Altro" : null;
+
+    private string? NomeFonte => filtri.SoloPropri ? "I tuoi soldi" : filtri.Fondo is { } f ? $"Fondo {NomeFondo(f) ?? "?"}" : null;
+
+    private string? TestoCercato => string.IsNullOrWhiteSpace(filtri.Testo) ? null : filtri.Testo.Trim();
+
+    private string? NomeFondo(Guid? id) => id is null ? null : fondi.FirstOrDefault(f => f.Id == id)?.Description;
+
+    private void ApriDettaglio(Expense spesa)
+    {
+        popAperto = null;
+        spesaDelDettaglio = spesa;
+    }
+
+    private void ChiudiDettaglio()
+    {
+        fuocoSuRiga = spesaDelDettaglio?.Id;
+        spesaDelDettaglio = null;
     }
 
     // Separato dalla data perché nel markup quella va in un <span class="dato"> a sé, per renderla

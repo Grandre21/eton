@@ -1,0 +1,41 @@
+.riepilogo3 { display: flex; gap: var(--s3); margin: 0; padding: var(--s2) 0 var(--s4); }
+
+.riepilogo3 > div {
+    flex: 1 1 0;
+    min-width: 0;
+    display: grid;
+    gap: var(--s1);
+    padding: var(--s3) var(--s4);
+    background: var(--sfondo-alt);
+    border: 1px solid var(--bordo);
+    border-radius: var(--raggio);
+}
+
+/* Sotto 900px le tre schede scorrono in orizzontale, ognuna con la sua larghezza. */
+@media (max-width: 899px) {
+    .riepilogo3 {
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+        margin: 0 calc(var(--s4) * -1);
+        padding-left: var(--s4);
+        padding-right: var(--s4);
+    }
+
+    .riepilogo3 > div { flex: 0 0 auto; min-width: 156px; scroll-snap-align: start; }
+}
+
+.riepilogo3 dt { font: var(--p-etichetta) var(--t-etichetta)/1.3 var(--f-etichetta); color: var(--col-etichetta); }
+
+.riepilogo3 dd {
+    margin: 0;
+    font: 400 var(--t-lg)/1.2 var(--f-num);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.02em;
+    color: var(--testo);
+    white-space: nowrap;
+}
+
+.riepilogo3 dd.verde { color: var(--secondario); }
+
+.riepilogo3 dd small { font-size: max(12px, .6em); color: var(--testo-tenue); letter-spacing: 0; }

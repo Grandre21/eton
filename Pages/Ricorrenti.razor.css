@@ -1,6 +1,63 @@
-.gruppo-ricorrenti + .gruppo-ricorrenti { margin-top: var(--s6); }
-/* Il totale sta sopra la colonna degli importi; maiuscolo e spaziatura larga della testata lo
-   renderebbero illeggibile come cifra. */
-.totale { margin-left: auto; text-transform: none; letter-spacing: 0; }
 .quota { margin: 0 0 var(--s6); color: var(--testo-tenue); }
 .quota strong { color: var(--testo); font-weight: 600; }
+
+/* Il markup delle sezioni richiudibili è scritto in questa pagina (dentro <Testa> e <ChildContent>), quindi porta il suo
+   scope e non serve ::deep; serve solo per l'svg di Icona, che sta nel .razor di Icona. */
+.griglia-ric {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--s2);
+    grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1100px) {
+    .griglia-ric { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.scheda-voce {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--s3);
+    min-height: 64px;
+    padding: var(--s3) var(--s4);
+    background: var(--sfondo-alt);
+    border: 1px solid var(--bordo);
+    border-radius: var(--raggio);
+    color: var(--testo);
+    text-decoration: none;
+    transition: background-color var(--durata-rapida) var(--curva-colore), border-color var(--durata-rapida) var(--curva-colore);
+}
+
+.scheda-voce:hover,
+.scheda-voce:focus-visible { background: var(--superficie); border-color: var(--bordo-forte); }
+
+.scheda-voce.terminata { color: var(--testo-tenue); }
+
+.scheda-voce .t { display: grid; gap: 2px; min-width: 0; }
+
+.scheda-voce .t b { font-weight: 500; overflow-wrap: anywhere; }
+
+.scheda-voce .t small {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px var(--s2);
+    align-items: center;
+    font-size: var(--t-xs);
+    line-height: 1.4;
+    color: var(--testo-fioco);
+}
+
+.imp { font: 400 var(--t-md)/1.2 var(--f-num); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+
+.imp small { display: block; font: 400 var(--t-xs)/1.4 var(--prosa); color: var(--testo-fioco); }
+
+.scheda-voce .barra { grid-column: 2 / -1; height: 2px; margin: var(--s1) 0 0; border-radius: 0; background: var(--bordo-forte); }
+
+.pill-rata { padding: 0 6px; border: 1px solid var(--bordo-forte); border-radius: var(--raggio-pieno); color: var(--testo-tenue); }
+
+.sotto-soglia { display: inline-flex; align-items: center; gap: 4px; color: var(--testo); }
+
+.sotto-soglia ::deep svg { width: 14px; height: 14px; color: var(--errore); }

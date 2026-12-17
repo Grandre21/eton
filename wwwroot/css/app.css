@@ -2829,44 +2829,6 @@ button.pastiglia {
 
 /* --------------------------------------------------------- spese ricorrenti --- */
 
-/* Stessa forma di .schede-testo (v. sopra, sezione editor): la sotto-navigazione delle
-   pagine di spesa non è una seconda barra nuova, solo un contenitore diverso attorno agli
-   stessi link. */
-.sotto-nav {
-    display: flex;
-    gap: var(--s1);
-    padding: var(--s1);
-    margin-bottom: var(--s3);
-    background: var(--sfondo-alt);
-    border: 1px solid var(--bordo);
-    border-radius: var(--raggio);
-}
-
-/* Le proprietà di .schede-testo button, meno quelle che qui non servono a un <a>
-   (background/border/font/cursor già a posto per un link): in più display flex e
-   text-decoration: none, che un pulsante non ha bisogno di dichiarare. */
-.sotto-nav a {
-    flex: 1;
-    min-height: calc(var(--tocco) - var(--s2));
-    padding: var(--s2);
-    color: var(--testo-tenue);
-    border-radius: var(--raggio-s);
-    font-size: var(--t-md);
-    font-weight: 500;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
-    touch-action: manipulation;
-    transition: background var(--transizione), color var(--transizione);
-}
-
-/* Come .schede-testo button.attiva. */
-.sotto-nav a.attiva { background: var(--superficie-alta); color: var(--testo); }
-
-/* Terminata = spenta: la riga si legge come un fatto passato, non come qualcosa su cui agire. */
-.riga-terminata { color: var(--testo-tenue); }
-
 /* L'editor delle ricorrenti mette otto figli in .campi-spesa, non i tre di SpesaEdit: la griglia a
    due colonne dello schermo largo (media query più sopra, celle fisse per importo/data/descrizione)
    li sparpaglia e allontana ogni riga d'aiuto dal suo campo. Qui resta una colonna a ogni
@@ -3101,4 +3063,94 @@ button.pastiglia {
     .app-layout.con-tasto-segna { padding-bottom: var(--s7); }
     .avviso-scomparsa { bottom: var(--s5); left: calc(50% + var(--barra) / 2); }
     .segna-largo { display: inline-flex; }
+}
+
+/* --- area spese: righe-scheda, rimasto, avvertenza (guida area spese 2026-12-17) --- */
+
+.riempimento.oltre { background: var(--errore); }
+
+.rimasto { color: var(--testo); }
+.rimasto.zero { color: var(--testo-fioco); }
+.rimasto.neg { color: var(--errore); }
+
+/* Margini e spaziature stanno nelle pagine che la usano. */
+.avvertenza {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s2);
+    font-size: var(--t-sm);
+    color: var(--testo);
+}
+
+.avvertenza svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--errore); }
+
+.avvertenza b { font-weight: 500; }
+
+.righe-s { list-style: none; margin: 0; padding: 0; display: grid; }
+
+.righe-s li + li { border-top: 1px solid rgba(255, 255, 255, .05); }
+
+.riga-s {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--s3);
+    min-height: var(--riga-spesa);
+    padding: 6px var(--s2);
+    border-radius: var(--raggio-s);
+    color: var(--testo);
+    text-decoration: none;
+    transition: background-color var(--durata-rapida) var(--curva-colore);
+}
+
+button.riga-s { width: 100%; border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; }
+
+a.riga-s:hover, a.riga-s:focus-visible,
+button.riga-s:hover, button.riga-s:focus-visible { background: var(--hover-riga); }
+
+.riga-s.con-icona { grid-template-columns: 36px minmax(0, 1fr) auto; }
+
+/* Contiene l'iniziale della categoria: il progetto non ha icone per categoria. */
+.ico-cat {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--raggio-s);
+    background: var(--superficie-alta);
+    color: var(--testo-tenue);
+    font: 500 var(--t-sm)/1 var(--prosa);
+}
+
+.riga-s .voce { display: grid; min-width: 0; }
+
+.riga-s .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.riga-s .sotto { display: flex; flex-wrap: wrap; gap: 0 var(--s2); margin-top: 1px; font-size: var(--t-xs); color: var(--testo-fioco); }
+
+.riga-s .importo { white-space: nowrap; text-align: right; }
+
+.riga-s .importo.dal-fondo { color: var(--testo-tenue); }
+
+.riga-s.prevista { color: var(--testo-tenue); }
+.riga-s.prevista .n { font-style: italic; }
+
+.riga-s.scelta, .riga-s.scelta:hover { background: rgba(255, 255, 255, .06); box-shadow: inset 2px 0 0 var(--accento); }
+
+.segno-fondo { padding: 0 6px; border: 1px dashed var(--bordo-forte); border-radius: var(--raggio-pieno); color: var(--testo-tenue); }
+
+/* Entrata in verde; testo di contorno attenuato. */
+.verde { color: var(--secondario); }
+.fioco { color: var(--testo-fioco); }
+
+.stato-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 8px;
+    border: 1px solid var(--bordo-forte);
+    border-radius: var(--raggio-pieno);
+    font: 500 var(--t-xs)/1 var(--prosa);
+    color: var(--testo-tenue);
+    white-space: nowrap;
 }

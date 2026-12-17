@@ -1,0 +1,49 @@
+@* Un filtro del registro (guida dell'area spese, 2026-12-17): un chip che apre un popover con le opzioni.
+   Le opzioni le scrive chi lo usa dentro ChildContent, con la classe «opz» (stilata qui con ::deep).
+
+   Il velo trasparente sotto il popover chiude con un clic fuori; Escape chiude da sola. Dopo una chiusura
+   o una scelta il fuoco torna sul chip, ma lo decide la pagina (MettiFuoco): qui si sa solo quando si apre,
+   e allora il fuoco va sul popover, così la tastiera parte dalle opzioni. *@
+<div class="chip-box">
+    <button type="button" class="chip @(ConValore ? "con-valore" : null)" aria-haspopup="dialog" aria-expanded="@(Aperto ? "true" : "false")"
+            @ref="bottone" @onclick="OnInverti" @onkeydown="Tasto">
+        <span>@Etichetta</span>
+        @if (Valore is not null)
+        {
+            <b>@Valore</b>
+        }
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" /></svg>
+    </button>
+    @if (Aperto)
+    {
+        <div class="fuori" @onclick="OnChiudi"></div>
+        <div class="popover" role="dialog" aria-label="@Etichetta" tabindex="-1" @ref="popover" @onkeydown="Tasto">@ChildContent</div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Etichetta { get; set; } = "";
+    [Parameter] public string? Valore { get; set; }
+
+    // Vero quando il filtro è acceso: il chip prende il fondo blu tenue.
+    [Parameter] public bool ConValore { get; set; }
+    [Parameter] public bool Aperto { get; set; }
+    [Parameter] public EventCallback OnInverti { get; set; }
+    [Parameter] public EventCallback OnChiudi { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private ElementReference bottone;
+    private ElementReference popover;
+    private bool eraAperto;
+
+    public ValueTask MettiFuoco() => bottone.FocusAsync();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Aperto && !eraAperto) await popover.FocusAsync();
+        eraAperto = Aperto;
+    }
+
+    private Task Tasto(KeyboardEventArgs e)
+        => e.Key == "Escape" && Aperto ? OnChiudi.InvokeAsync() : Task.CompletedTask;
+}

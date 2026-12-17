@@ -1,7 +1,50 @@
-/* La voce «Tabella» solo su schermo largo: sotto i 40rem la pagina mostra solo un avviso. */
+/* Le pillole della sotto-navigazione (guida dell'area spese, 2026-12-17). Sotto i 900px la riga scorre in orizzontale. */
+.sotto-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s1);
+    padding: 6px 0;
+    margin: 0 0 var(--s5);
+}
+
+@media (max-width: 899.98px) {
+    .sotto-nav {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        margin-left: calc(var(--s4) * -1);
+        margin-right: calc(var(--s4) * -1);
+        padding-left: var(--s4);
+        padding-right: var(--s4);
+    }
+}
+
+.pill-nav {
+    position: relative;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    height: var(--alt-pillola);
+    padding: 0 14px;
+    border-radius: var(--raggio-pieno);
+    color: var(--testo-tenue);
+    font: 500 var(--t-sm)/1 var(--prosa);
+    white-space: nowrap;
+    text-decoration: none;
+    transition: background-color var(--durata-rapida) var(--curva-colore), color var(--durata-rapida) var(--curva-colore), box-shadow var(--durata-rapida) var(--curva-colore);
+}
+
+/* Area di tocco di 44px. */
+.pill-nav::after { content: ""; position: absolute; inset: -6px -2px; }
+
+.pill-nav:hover { color: var(--testo); background: rgba(255, 255, 255, .05); }
+
+.pill-nav[aria-current="page"] { color: var(--testo); background: var(--accento-tenue); box-shadow: inset 0 0 0 1px var(--accento); }
+
+/* La voce «Vista tabella» solo su schermo largo: sotto i 40rem la pagina mostra solo un avviso. */
 .sotto-nav a.solo-largo { display: none; }
-.sotto-nav a.solo-largo.attiva { display: flex; }
+.sotto-nav a.solo-largo[aria-current="page"] { display: inline-flex; }
 
 @media (min-width: 40rem) {
-    .sotto-nav a.solo-largo { display: flex; }
+    .sotto-nav a.solo-largo { display: inline-flex; }
 }

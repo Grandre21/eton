@@ -1,0 +1,112 @@
+.chip-box { position: relative; min-width: 0; }
+
+.chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    height: var(--alt-pillola);
+    padding: 0 10px 0 12px;
+    border: var(--chip-spessore) solid var(--chip-bordo);
+    border-radius: var(--raggio-s);
+    background: var(--chip-fondo);
+    color: var(--testo-tenue);
+    font: 500 var(--t-sm)/1 var(--prosa);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color var(--durata-rapida) var(--curva-colore), background-color var(--durata-rapida) var(--curva-colore), color var(--durata-rapida) var(--curva-colore);
+}
+
+/* L'area di tocco arriva a 44px senza ingrandire il chip. */
+.chip::after { content: ""; position: absolute; inset: -6px -2px; }
+
+.chip:hover { color: var(--testo); }
+
+.chip[aria-expanded="true"] { border-color: var(--chip-bordo-aperto); color: var(--testo); }
+
+.chip.con-valore { color: var(--testo); background: var(--accento-tenue); border-color: var(--accento); }
+
+.chip b { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; max-width: 11rem; }
+
+.chip svg { flex: none; width: 14px; height: 14px; transition: transform var(--durata-rapida) var(--curva-colore); }
+
+.chip[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+/* Un clic fuori dal popover lo chiude: il velo è trasparente e sta sotto di lui. */
+.fuori { position: fixed; inset: 0; z-index: 11; }
+
+.popover {
+    position: absolute;
+    z-index: 12;
+    top: calc(100% + 8px);
+    left: 0;
+    min-width: 240px;
+    max-width: min(320px, calc(100vw - 32px));
+    max-height: 60vh;
+    overflow: auto;
+    padding: var(--s2);
+    background: var(--superficie);
+    border-radius: var(--raggio-s);
+    box-shadow: var(--ombra-flottante);
+    animation: pop-entra var(--durata-rapida) var(--curva-moto);
+}
+
+.popover:focus { outline: none; }
+
+@keyframes pop-entra {
+    from { opacity: 0; transform: translateY(-4px); }
+}
+
+@media (max-width: 599px) {
+    .popover { position: fixed; left: var(--s4); right: var(--s4); top: auto; bottom: calc(76px + env(safe-area-inset-bottom)); max-width: none; }
+}
+
+.popover ::deep .opz {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    width: 100%;
+    min-height: 44px;
+    padding: 0 var(--s3);
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--testo);
+    text-align: left;
+    font: inherit;
+    font-size: var(--t-md);
+    cursor: pointer;
+    transition: background-color var(--durata-rapida) var(--curva-colore);
+}
+
+.popover ::deep .opz:hover { background: rgba(255, 255, 255, .05); }
+
+.popover ::deep .opz[aria-checked="true"] { background: var(--accento-tenue); }
+
+.popover ::deep .opz[aria-checked="true"]::after { content: "✓"; color: var(--accento); font-family: var(--mono); }
+
+.popover ::deep .opz:disabled { opacity: .5; cursor: default; }
+
+.popover ::deep input[type=search] {
+    width: 100%;
+    min-height: 44px;
+    margin-bottom: var(--s2);
+    padding: var(--s2) var(--s3);
+    background: var(--sfondo);
+    color: var(--testo);
+    border: 1px solid var(--bordo);
+    border-radius: var(--raggio-s);
+    font: inherit;
+    font-size: var(--t-base);
+    transition: border-color var(--transizione), box-shadow var(--transizione);
+}
+
+.popover ::deep input[type=search]:focus {
+    outline: none;
+    border-color: var(--accento);
+    box-shadow: 0 0 0 3px var(--accento-tenue);
+}
+
+.popover ::deep .spiega { padding: 0 var(--s1) var(--s1); margin: 0; }

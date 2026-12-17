@@ -1,0 +1,146 @@
+/* Sotto 900px il dettaglio è il pannello dal basso, con gli stessi valori di .pannello-spesa e
+   .velo-pannello (wwwroot/css/app.css): velo 40, pannello 41, sopra la barra in basso e il banner. */
+.velo-dtt {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(0, 0, 0, .72);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--durata-pannello) var(--curva-dissolvenza);
+}
+
+.velo-dtt.aperto { opacity: 1; pointer-events: auto; }
+
+.dettaglio {
+    position: fixed;
+    z-index: 41;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--superficie);
+    border-top: 1px solid var(--bordo-forte);
+    border-radius: 16px 16px 0 0;
+    padding: var(--s3) 0 0;
+    transform: translateY(100%);
+    visibility: hidden;
+    transition: transform var(--durata-pannello) var(--curva-moto), visibility 0s linear var(--durata-pannello);
+}
+
+.dettaglio.aperto {
+    transform: none;
+    visibility: visible;
+    transition: transform var(--durata-pannello) var(--curva-moto), visibility 0s;
+}
+
+.maniglia {
+    flex: none;
+    width: 44px;
+    height: 5px;
+    margin: 0 auto var(--s3);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .22);
+}
+
+.dtt-testa {
+    flex: none;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s3);
+    padding: 0 var(--s4) var(--s3);
+    border-bottom: 1px solid var(--bordo);
+}
+
+.dtt-testa > div { flex: 1; min-width: 0; }
+
+.dtt-testa .pannello-etichetta { margin: 0; }
+
+.dtt-testa h2 {
+    margin: var(--s1) 0 0;
+    font: var(--p-titolo) var(--t-titolo-sezione)/1.15 var(--f-titolo);
+    letter-spacing: var(--sp-titolo);
+    overflow-wrap: anywhere;
+}
+
+.dtt-corpo {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: var(--s4) var(--s4) calc(var(--s4) + env(safe-area-inset-bottom));
+}
+
+.dtt-importo {
+    margin: 0 0 var(--s5);
+    font: var(--p-cifra) var(--t-2xl)/1 var(--f-cifra);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--sp-cifra);
+    color: var(--testo);
+    overflow-wrap: anywhere;
+}
+
+.dtt-importo.entrata { color: var(--secondario); }
+
+.dtt-importo small { font-size: .42em; color: var(--testo-tenue); font-weight: 500; letter-spacing: 0; }
+
+.campi-dtt { display: grid; margin: 0 0 var(--s5); border-top: 1px solid var(--bordo); }
+
+.campi-dtt > div {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: var(--s3);
+    align-items: baseline;
+    min-height: 44px;
+    padding: var(--s3) 0;
+    border-bottom: 1px solid var(--bordo);
+}
+
+.campi-dtt dt { font: 500 var(--t-xs)/1.3 var(--f-etichetta); color: var(--testo-tenue); }
+
+.campi-dtt dd { margin: 0; font-size: var(--t-md); overflow-wrap: anywhere; min-width: 0; }
+
+.campi-dtt dd .spiega { display: block; margin-top: var(--s1); }
+
+.azioni-dtt { display: flex; flex-wrap: wrap; gap: var(--s2); }
+
+.azioni-dtt .spiega { margin: 0; }
+
+/* Da 900px è la scheda che galleggia a destra, accanto alla lista (la pagina le lascia lo spazio). */
+@media (min-width: 900px) {
+    .velo-dtt { display: none; }
+
+    .maniglia { display: none; }
+
+    .dettaglio {
+        z-index: 15;
+        top: var(--s4);
+        right: var(--s4);
+        bottom: var(--s4);
+        left: auto;
+        width: var(--dettaglio-largo);
+        max-width: calc(100vw - var(--barra) - 48px);
+        max-height: none;
+        padding: 0;
+        border-top: 0;
+        border-radius: var(--raggio);
+        box-shadow: var(--ombra-flottante);
+        opacity: 0;
+        transform: translateX(24px);
+        visibility: hidden;
+        transition: opacity var(--durata-rapida) var(--curva-moto), transform var(--durata-rapida) var(--curva-moto), visibility 0s linear var(--durata-rapida);
+    }
+
+    .dettaglio.aperto {
+        opacity: 1;
+        transform: none;
+        visibility: visible;
+        transition: opacity var(--durata-rapida) var(--curva-moto), transform var(--durata-rapida) var(--curva-moto), visibility 0s;
+    }
+
+    .dtt-testa { padding: var(--s4) var(--s4) var(--s3) var(--s5); }
+
+    .dtt-corpo { padding: var(--s5); }
+}

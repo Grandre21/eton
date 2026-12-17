@@ -2,6 +2,7 @@
 @using Eton.Models
 @inherits PaginaRegistro
 @inject RecurringExpenseRepository Repository
+@inject ExpenseRepository Spese
 
 <PageTitle>Spese ricorrenti — Eton</PageTitle>
 
@@ -70,91 +71,139 @@ else
     }
     else
     {
-        @foreach (var g in gruppi)
+        @foreach (var s in sezioni)
         {
-            <section class="gruppo-ricorrenti">
-                <div class="testa-registro">
-                    <span>@Titolo(g.Gruppo)</span>
-                    @if (g.TotaleMensile is { } totale)
+            var entrate = s.Sezione == SezioneRicorrenti.Entrate;
+            <Richiudibile @key="s.Sezione" Forma="FormaRichiudibile.Sezione" Livello="2" ApertaAllInizio="@(s.Sezione != SezioneRicorrenti.Terminate)">
+                <Testa>
+                    <span class="t"><b>@Titolo(s.Sezione)</b><small>@Testi.Conteggio(s.Regole.Count, "voce", "voci")</small></span>
+                    @if (s.TotaleMensile is { } totale)
                     {
-                        <span class="totale dato">@(g.Gruppo == GruppoRicorrenti.Entrate ? CalcoliSpese.ConSegno(totale) : Denaro.Testo(totale))&#160;€ al mese</span>
+                        <span class="tot"><span class="@(entrate ? "verde" : null)">@(entrate ? "+" : "−")<Cifra Valore="Math.Abs(totale)" /></span> <span class="fioco">€ al mese</span></span>
                     }
-                </div>
-                <ul class="registro elenco-ricorrenti">
-                    @foreach (var r in g.Regole)
-                    {
-                        // null = regola terminata; 'oggi' è lo stesso giorno dei gruppi
-                        var prossima = CalcoliRicorrenti.Prossima(r, oggi);
-                        <li>
-                            <a class="riga riga-spesa @(prossima is null ? "riga-terminata" : null)" href="expenses/recurring/@r.Id">
-                                <span class="descrizione">@r.Description</span>
-                                <span class="meta">
-                                    <span class="pastiglia">@r.Category</span>
-                                    @if (r.IsFund)
-                                    {
-                                        <span class="pastiglia">fondo</span>
-                                    }
-                                    <span>@CalcoliRicorrenti.Cadenza(r.EveryMonths, r.DayOfMonth, r.StartsOn)</span>
-                                    @if (prossima is null)
-                                    {
-                                        <span class="pastiglia">terminata</span>
-                                    }
-                                    else
-                                    {
-                                        <span>prossima: <span class="dato">@Testi.DataSola(prossima.Value)</span></span>
-                                        @if (CalcoliRicorrenti.Stato(r, oggi) is { } piano)
-                                        {
-                                            <span><span class="dato">@piano.Pagate</span> pagate su <span class="dato">@piano.Rate</span></span>
-                                            <span>Ultima rata: <span class="dato">@Testi.DataSola(piano.Ultima)</span> · @(piano.Restano == 1 ? "ne resta" : "ne restano") <span class="dato">@piano.Restano</span></span>
-                                            <span>residuo <span class="dato">@Denaro.Testo(piano.Residuo)&#160;€</span></span>
-                                        }
-                                    }
-                                </span>
-                                <span class="importo dato">@(r.Kind == TipoMovimento.Entrata ? CalcoliSpese.ConSegno(r.Amount) : Denaro.Testo(r.Amount))&#160;€</span>
-                            </a>
-                        </li>
-                    }
-                </ul>
-            </section>
+                </Testa>
+                <ChildContent>
+                    <ul class="griglia-ric">
+                        @foreach (var r in s.Regole) { @Voce(r) }
+                    </ul>
+                </ChildContent>
+            </Richiudibile>
         }
     }
 }
 
 @code {
     private IReadOnlyList<RecurringExpense> regole = [];
-    private IReadOnlyList<GruppoDiRicorrenti> gruppi = [];
+    private IReadOnlyList<SezioneDiRicorrenti> sezioni = [];
+    private Dictionary<Guid, StatoFondo> stati = [];
     private decimal quota;
     private DateTime oggi = DateTime.Today;
 
     protected override string NomePlurale => "le spese ricorrenti";
 
-    private static string Titolo(GruppoRicorrenti g) => g switch
+    private static string Titolo(SezioneRicorrenti s) => s switch
     {
-        GruppoRicorrenti.Entrate => "Entrate",
-        GruppoRicorrenti.Mensili => "Mensili",
-        GruppoRicorrenti.ARate => "A rate",
-        GruppoRicorrenti.Annuali => "Annuali",
-        GruppoRicorrenti.OgniNMesi => "Periodiche",
-        GruppoRicorrenti.Terminate => "Terminate",
-        _ => throw new ArgumentOutOfRangeException(nameof(g))
+        SezioneRicorrenti.Fondi => "Fondi",
+        SezioneRicorrenti.UsciteFisse => "Uscite fisse",
+        SezioneRicorrenti.Entrate => "Entrate",
+        SezioneRicorrenti.Rate => "Rate",
+        SezioneRicorrenti.Terminate => "Terminate",
+        _ => throw new ArgumentOutOfRangeException(nameof(s))
     };
+
+    private static string? ClasseRimasto(decimal r) => r < 0 ? "neg" : r == 0 ? "zero" : null;
+
+    private RenderFragment Voce(RecurringExpense r)
+    {
+        // null = regola terminata; 'oggi' è lo stesso giorno delle sezioni
+        var prossima = CalcoliRicorrenti.Prossima(r, oggi);
+        var piano = CalcoliRicorrenti.Stato(r, oggi);
+        var entrata = r.Kind == TipoMovimento.Entrata;
+        // Solo i fondi hanno uno stato (StatiDeiFondiAsync elenca solo le regole IsFund).
+        var stato = stati.GetValueOrDefault(r.Id);
+        return @<li>
+            <a class="scheda-voce @(prossima is null ? "terminata" : null)" href="expenses/recurring/@r.Id">
+                <span class="ico-cat" aria-hidden="true">@CalcoliRegistro.Iniziale(r.Category)</span>
+                <span class="t">
+                    <b>@r.Description</b>
+                    <small>
+                        @if (r.IsFund)
+                        {
+                            <span class="segno-fondo">fondo</span>
+                        }
+                        @if (stato is not null)
+                        {
+                            <span>rimasti <span class="num rimasto @ClasseRimasto(stato.Rimasto)"><Cifra Valore="stato.Rimasto" />&#160;€</span></span>
+                        }
+                        @if (stato is { SottoSoglia: true })
+                        {
+                            <span class="sotto-soglia"><Icona Nome="avviso" /> sotto il 20%</span>
+                        }
+                        @if (piano is not null && prossima is { } dataRata)
+                        {
+                            <span class="pill-rata">rata @piano.Pagate/@piano.Rate</span>
+                            <span>prossima il @Testi.DataSola(dataRata)@(piano.Restano == 1 ? ", l'ultima" : "")</span>
+                        }
+                        else if (prossima is { } data)
+                        {
+                            <span>@(entrata ? "prossimo accredito" : "prossimo addebito") il @Testi.DataSola(data)</span>
+                            <span>· @CalcoliRicorrenti.Cadenza(r.EveryMonths, r.DayOfMonth, r.StartsOn)</span>
+                        }
+                        else
+                        {
+                            <span>terminata</span>
+                        }
+                    </small>
+                </span>
+                <span class="imp @(entrata ? "verde" : null)">
+                    @(entrata ? "+" : "−")<Cifra Valore="r.Amount" />&#160;€
+                    @if (piano is not null)
+                    {
+                        <small>al mese, restano <Cifra Valore="piano.Residuo" />&#160;€</small>
+                    }
+                    else if (r.IsFund)
+                    {
+                        <small>ricarica</small>
+                    }
+                </span>
+                @if (piano is not null)
+                {
+                    <span class="barra"><span class="riempimento" style="width: @((int)Math.Round(piano.Pagate * 100m / piano.Rate))%"></span></span>
+                }
+            </a>
+        </li>;
+    }
 
     protected override async Task Leggi(Space attivo)
     {
         oggi = DateTime.Today;
         regole = [];
-        gruppi = [];
+        sezioni = [];
+        stati = [];
         quota = 0;
 
         try
         {
             regole = await Repository.ElencaAsync(attivo.Id);
-            gruppi = CalcoliRicorrenti.Raggruppa(regole, oggi);
+            sezioni = SezioniRicorrenti.Raggruppa(regole, oggi);
             quota = CalcoliRicorrenti.QuotaDaAccantonare(regole, oggi);
         }
         catch (Exception ex)
         {
             SegnalaNonLetti(ex);
+            return;
+        }
+
+        // Try separato: un errore dei fondi non nasconde le ricorrenti già lette.
+        try
+        {
+            stati = (await Spese.StatiDeiFondiAsync(attivo.Id))
+                .Where(x => x.Stato is not null)
+                .ToDictionary(x => x.Fondo.Id, x => x.Stato!);
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Ricorrenti] Stato dei fondi non disponibile: {ex.Message}");
         }
     }
 }

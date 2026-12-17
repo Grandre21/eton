@@ -42,8 +42,6 @@
 
 .bf-testa .barra { display: block; height: 2px; margin: var(--s2) 0 0; border-radius: 0; background: var(--bordo-forte); }
 
-.riempimento.oltre { background: var(--errore); }
-
 .bf-riporto {
     display: flex;
     justify-content: space-between;
@@ -66,56 +64,6 @@
 
 .bf-vuoto { margin: 0; padding: var(--s2); font-size: var(--t-sm); color: var(--testo-tenue); }
 
-.rimasto { color: var(--testo); }
-.rimasto.zero { color: var(--testo-fioco); }
-.rimasto.neg { color: var(--errore); }
-
-.avvertenza {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--s2);
-    margin: 0 0 var(--s3);
-    padding: 0 var(--s2);
-    font-size: var(--t-sm);
-    color: var(--testo);
-}
-
-.avvertenza svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--errore); }
-
-.avvertenza b { font-weight: 500; }
-
-.righe-s { list-style: none; margin: 0; padding: 0; display: grid; }
-
-.righe-s li + li { border-top: 1px solid rgba(255, 255, 255, .05); }
-
-.riga-s {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: var(--s3);
-    min-height: var(--riga-spesa);
-    padding: 6px var(--s2);
-    border-radius: var(--raggio-s);
-    color: var(--testo);
-    text-decoration: none;
-    transition: background-color var(--durata-rapida) var(--curva-colore);
-}
-
-a.riga-s:hover, a.riga-s:focus-visible { background: var(--hover-riga); }
-
-.riga-s .voce { display: grid; min-width: 0; }
-
-.riga-s .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.riga-s .sotto { display: flex; flex-wrap: wrap; gap: 0 var(--s2); margin-top: 1px; font-size: var(--t-xs); color: var(--testo-fioco); }
-
-.riga-s .importo { white-space: nowrap; text-align: right; }
-
-.riga-s .importo.dal-fondo { color: var(--testo-tenue); }
-
-.riga-s.prevista { color: var(--testo-tenue); }
-.riga-s.prevista .n { font-style: italic; }
-
-.segno-fondo { padding: 0 6px; border: 1px dashed var(--bordo-forte); border-radius: var(--raggio-pieno); color: var(--testo-tenue); }
+.avvertenza { margin: 0 0 var(--s3); padding: 0 var(--s2); }
 
 .legenda-bf { margin-top: var(--s5); }

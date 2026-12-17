@@ -1,0 +1,43 @@
+/* Da 900px, con il dettaglio aperto, la lista lascia a destra lo spazio della scheda (Shared/DettaglioSpesa.razor.css)
+   e resta visibile accanto a lei. La transizione sta su .registro-pagina e non su .con-dettaglio, perché
+   deve valere anche quando la classe se ne va. */
+@media (min-width: 900px) {
+    .registro-pagina { transition: padding-right var(--durata-rapida) var(--curva-moto); }
+
+    .registro-pagina.con-dettaglio { padding-right: calc(var(--dettaglio-largo) + var(--s4)); }
+}
+
+.riepilogo-nota { margin: 0 0 var(--s3); font-size: var(--t-sm); color: var(--testo-fioco); }
+
+.riepilogo-nota .num { color: var(--testo-tenue); }
+
+.chip-riga {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
+    padding: 6px 0;
+    margin: 0 0 var(--s4);
+}
+
+.chip-conta { font-size: var(--t-sm); color: var(--testo-fioco); }
+
+/* «Togli i filtri»: un pulsante che si legge come testo, alto 44px per il tocco. */
+.togli {
+    min-height: 44px;
+    padding: 0 var(--s2);
+    border: 0;
+    background: none;
+    color: var(--accento);
+    font: inherit;
+    font-size: var(--t-sm);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.pila-schede { display: grid; gap: var(--s3); min-width: 0; }
+
+.legenda { margin: var(--s3) 0 0; font-size: var(--t-sm); color: var(--testo-fioco); }
+
+/* .in-arrivo e .testa-rich stanno nel markup di Richiudibile: per loro serve ::deep. */
+.registro-pagina ::deep .in-arrivo .testa-rich .tot { color: var(--testo-tenue); }

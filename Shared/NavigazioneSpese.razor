@@ -1,24 +1,18 @@
 @* Le pagine delle spese sono diventate più d'una, e la barra di navigazione principale
    (Shared/Navigazione.razor) ha già cinque posti occupati — non c'è dove mettere una sesta
-   voce per "Tabella" o "Ricorrenti" senza affollare uno schermo stretto. La sotto-navigazione
-   qui è la soluzione scelta in docs/superpowers/specs/2026-09-22-spese-tabella-design.md §2.4. *@
+   voce per "Vista tabella" o "Ricorrenti" senza affollare uno schermo stretto. La sotto-navigazione
+   qui è la soluzione scelta in docs/superpowers/specs/2026-09-22-spese-tabella-design.md §2.4;
+   la forma a pillole è della guida dell'area spese (2026-12-17). *@
 <nav class="sotto-nav" aria-label="Sezioni delle spese">
     @foreach (var v in Voci)
     {
         var attiva = v.Rotta == Attiva;
-        var classe = (attiva, v.SoloLargo) switch
-        {
-            (true, true) => "attiva solo-largo",
-            (true, false) => "attiva",
-            (false, true) => "solo-largo",
-            _ => null
-        };
-        <a href="@v.Rotta" class="@classe" aria-current="@(attiva ? "page" : null)">@v.Etichetta</a>
+        <a href="@v.Rotta" class="pill-nav @(v.SoloLargo ? "solo-largo" : null)" aria-current="@(attiva ? "page" : null)">@v.Etichetta</a>
     }
 </nav>
 
 @code {
-    /// <summary>La rotta della pagina corrente: "expenses", "expenses/table", "expenses/recurring", "expenses/budgets" oppure "expenses/categories".</summary>
+    /// <summary>La rotta della pagina corrente: "expenses", "expenses/recurring", "expenses/budgets", "expenses/categories" oppure "expenses/table" (Vista tabella).</summary>
     [Parameter, EditorRequired] public string Attiva { get; set; } = "";
 
     private sealed record Voce(string Etichetta, string Rotta, bool SoloLargo);
@@ -26,10 +20,10 @@
     private static readonly Voce[] Voci =
     [
         new("Registro", "expenses", false),
-        // La tabella è pensata per uno schermo largo: sotto i 40rem la voce non si mostra; la rotta resta raggiungibile e lì mostra un avviso col link al registro (decisione dell'utente del 7 ottobre 2026).
-        new("Tabella", "expenses/table", true),
         new("Ricorrenti", "expenses/recurring", false),
-        new("Budget", "expenses/budgets", false),
+        new("Budget e fondi", "expenses/budgets", false),
         new("Categorie", "expenses/categories", false),
+        // La tabella è pensata per uno schermo largo: sotto i 40rem la voce non si mostra; la rotta resta raggiungibile e lì mostra un avviso col link al registro (decisione dell'utente del 7 ottobre 2026).
+        new("Vista tabella", "expenses/table", true),
     ];
 }

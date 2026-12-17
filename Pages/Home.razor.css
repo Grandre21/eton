@@ -45,14 +45,6 @@
 
 .fondo-voce .barra { display: block; height: 2px; margin: var(--s2) 0; border-radius: 0; background: var(--bordo-forte); }
 
-.riempimento.oltre { background: var(--errore); }
-
 .fondo-voce .di { display: block; font: 400 var(--t-xs)/1.4 var(--f-num); font-variant-numeric: tabular-nums; color: var(--testo-fioco); }
 
-.rimasto { color: var(--testo); }
-.rimasto.zero { color: var(--testo-fioco); }
-.rimasto.neg { color: var(--errore); }
-
-.avvertenza { display: flex; align-items: flex-start; gap: var(--s2); margin: var(--s2) 0 0; font-size: var(--t-sm); color: var(--testo); }
-
-.avvertenza svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--errore); }
+.avvertenza { margin: var(--s2) 0 0; }
