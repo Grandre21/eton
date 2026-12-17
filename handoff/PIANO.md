@@ -185,7 +185,7 @@ centro di controllo di gestione»
 | **candidata area spese 2026-12-17** | misure di Actual Budget, Mercury, Linear in `handoff/direzione-visiva/misure/2026-12-17-*.md`; candidata `handoff/direzione-visiva/candidata-2026-12-17.html` e `.md` (registro per giorno, filtri a chip, dettaglio laterale, «Budget e fondi», import Satispay finto) | coordinatore, subagent | — | PARZIALE — approvata dall'utente con la correzione «più card e componenti collassabili» (2026-12-17), riprovata nel browser integrato dal disco, console senza errori; ora in `docs/direzione-visiva-area-spese.md` e `docs/direzione-visiva.html`, la guida di prima in `storico/docs/` |
 | **15-budget-e-fondi** | «Budget e fondi» a schede richiudibili coi fondi, scheda «Fondi» in Home | side session | guida dell'area spese in `docs/` | FATTO — unita su main 2026-12-17 (15b4652); verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 581 passed, 0 skipped — 20.4s — root: G:/Sviluppo/Eton (§7 alla sessione con l'utente, dieci righe NON VERIFICABILE in SCOSTAMENTI del resoconto; quattro scelte da ratificare; worktree `.unita/15-budget-e-fondi` non rimosso: «Permission denied», ramo unito) |
 | **16-registro-schede** (lotto S2) | registro e ricorrenti a schede richiudibili, filtri a chip, dettaglio laterale | `--bg` in `.unita/16-registro-schede` | 15 unita, build e test verdi | FATTO — unita su main 2026-12-17 (d9c790d); verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 608 passed, 0 skipped — 16.3s — root: G:/Sviluppo/Eton (§7 alla sessione con l'utente; otto scelte da ratificare; due file nuovi fuori elenco dichiarati, `Services/CalcoliRegistro.cs` e `Services/SezioniRicorrenti.cs`, motivo accettato dal capo) |
-| **17-pulizia-spese** (lotto S3) | togliere le ripetizioni lasciate in FUORI SCOPE da 15 e 16, senza cambi visibili | `--bg` in `.unita/17-pulizia-spese` | 16 unita | IN CORSO — `handoff/17-pulizia-spese/mandato.md` (aggiunta dal capo, da ratificare) |
+| **17-pulizia-spese** (lotto S3) | togliere le ripetizioni lasciate in FUORI SCOPE da 15 e 16, senza cambi visibili | `--bg` in `.unita/17-pulizia-spese` | 16 unita | FATTO — unita su main 2026-12-17 (07f6f63); verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 609 passed, 0 skipped — 11.5s — root: G:/Sviluppo/Eton (aggiunta dal capo, da ratificare; tre scelte da ratificare; due voci restano in FUORI SCOPE: flag gemello in SpeseTabella, tratto dell'icona d'avviso) |
 | **collegamento Satispay** | parere tech-advisor in `handoff/analisi-2026-12-17/satispay.md`: nessuna via automatica per un conto privato; import del file esportato dall'app | coordinatore, tech-advisor | — | ASPETTA L'UTENTE — provare l'esportazione dall'app Satispay e dire che file esce |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
@@ -199,6 +199,13 @@ collegamento bancario al §7, Drive dopo la fase 4, chiusura del codice alla sog
 dice se la lista di oggi cambia quell'ordine.
 
 ## PROSSIMA AZIONE
+
+2026-12-17 19:45 lotti S1-S3 (unità 15, 16, 17) uniti su main, test 609/609; nulla pushato. Il codice che si chiude
+senza l'utente è finito. Al rientro (22:00): togliere `handoff/NOTTE`; resoconto; §7 di 15-16-17 con l'utente (login:
+live-testing e ui-critic su Spese, Ricorrenti, Budget e fondi, Home, a 390 e 1280px); scheda unica delle ratifiche
+(4 del 14 dicembre, guida del 17, 4 della 15, 8 della 16, 3 della 17, mandato 17 aggiunto dal capo); push e
+pubblicazione col suo sì; parlare di Satispay (import dal file: serve un file d'esempio). Worktree `.unita/15-…`,
+`16-…`, `17-…`: da togliere con `git worktree remove` (il 15 risulta già deregistrato, la cartella forse resta).
 
 2026-12-17 candidata dell'area spese pronta e mostrata. Al sì dell'utente: la candidata diventa la guida (la guida di
 prima in `storico/docs/direzione-visiva-2026-12-06.*`), poi lotti di codice: (1) fondi nella pagina «Budget e fondi»
