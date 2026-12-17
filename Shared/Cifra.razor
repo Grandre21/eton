@@ -1,0 +1,11 @@
+@* Un importo con i decimali ridotti (guida dell'area spese, §1 --decimali). Niente «€»: lo mette chi la usa.
+   In una riga sola, senza spazi bianchi fra i pezzi, perché non compaiano spazi dentro la cifra. *@
+@(Valore < 0 ? "−" : null)@Intera<span class="dec">@Decimali</span>
+
+@code {
+    [Parameter] public decimal Valore { get; set; }
+
+    private string Testo => Denaro.Testo(Math.Abs(Valore));
+    private string Intera => Testo[..Testo.LastIndexOf(',')];
+    private string Decimali => Testo[Testo.LastIndexOf(',')..];
+}

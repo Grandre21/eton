@@ -15,6 +15,9 @@ public sealed class SegnaSpesa
     /// <summary>La preselezione arrivando da un budget; null altrimenti.</summary>
     public string? Categoria { get; private set; }
 
+    /// <summary>Il fondo da preselezionare in «Pagata da», arrivando da una scheda di fondo; null altrimenti.</summary>
+    public Guid? Fondo { get; private set; }
+
     /// <summary>Dove torna il fuoco alla chiusura; null se chi apre non ha un elemento da ritrovare.</summary>
     public ElementReference? Invocante { get; private set; }
 
@@ -24,11 +27,12 @@ public sealed class SegnaSpesa
     /// <summary>Ascoltato da Home e Spese, che alla notizia rileggono ciò che mostrano.</summary>
     public event Action<EsitoSegna>? Segnata;
 
-    public void Apri(ElementReference? invocante, string? categoria = null)
+    public void Apri(ElementReference? invocante, string? categoria = null, Guid? fondo = null)
     {
         if (Aperto) return;
         Invocante = invocante;
         Categoria = categoria;
+        Fondo = fondo;
         Aperto = true;
         Cambiato?.Invoke();
     }

@@ -21,6 +21,13 @@ public class CalcoliFondoTests
     private static Expense DalFondo(RecurringExpense fondo, decimal importo, int mese, int giorno)
         => new() { Id = Guid.NewGuid(), Amount = importo, Kind = TipoMovimento.Spesa, FundId = fondo.Id, SpentOn = new DateTime(2026, mese, giorno) };
 
+    // Fondo da agosto: ricarica 30 senza spese (riporto 30), poi ricarica 70 a settembre (disponibile 100); a settembre spende il valore passato.
+    private static StatoFondo StatoConDisponibile100(decimal speso)
+    {
+        var fondo = Fondo(meseInizio: 8);
+        return CalcoliFondo.Stato(fondo, [Ricarica(fondo, 8, 30), Ricarica(fondo, 9, 70), DalFondo(fondo, speso, 9, 9)], Oggi)!;
+    }
+
     [Fact]
     public void Il_residuo_del_periodo_e_ricarica_meno_spese_dal_fondo()
     {
@@ -171,6 +178,50 @@ public class CalcoliFondoTests
         var scelte = CalcoliFondo.Sceglibili([a, spenta, entrata, b], null);
 
         Assert.Equal([b.Id, a.Id], scelte.Select(r => r.Id));
+    }
+
+    [Fact]
+    public void Sotto_soglia_quando_il_rimasto_e_meno_del_20_per_cento_di_riporto_piu_ricaricato()
+    {
+        var stato = StatoConDisponibile100(81);
+
+        Assert.Equal(30m, stato.Riporto);
+        Assert.Equal(19m, stato.Rimasto);
+        Assert.True(stato.SottoSoglia);
+    }
+
+    [Fact]
+    public void Non_sotto_soglia_col_rimasto_esattamente_al_20_per_cento()
+    {
+        var stato = StatoConDisponibile100(80);
+
+        Assert.Equal(20m, stato.Rimasto);
+        Assert.False(stato.SottoSoglia);
+    }
+
+    [Fact]
+    public void Sotto_soglia_col_rimasto_negativo()
+    {
+        var stato = StatoConDisponibile100(130);
+
+        Assert.Equal(-30m, stato.Rimasto);
+        Assert.True(stato.SottoSoglia);
+    }
+
+    [Fact]
+    public void Una_spesa_dal_fondo_scala_il_fondo_e_resta_fuori_dal_mese_e_dal_budget()
+    {
+        var fondo = Fondo(meseInizio: 9);
+        var dalFondo = new Expense { Id = Guid.NewGuid(), Amount = 25, Category = "Ristoranti", Kind = TipoMovimento.Spesa, FundId = fondo.Id, SpentOn = new DateTime(2026, 9, 9) };
+        var normale = new Expense { Id = Guid.NewGuid(), Amount = 40, Category = "Ristoranti", Kind = TipoMovimento.Spesa, SpentOn = new DateTime(2026, 9, 10) };
+        var budget = new CategoryBudget { Id = Guid.NewGuid(), Category = "Ristoranti", Amount = 100, StartsOn = new DateTime(2026, 9, 1) };
+
+        var riepilogo = CalcoliSpese.PerMese([dalFondo, normale], 2026, 9);
+        var stato = CalcoliFondo.Stato(fondo, [Ricarica(fondo, 9), dalFondo], Oggi)!;
+
+        Assert.Equal(40m, riepilogo.Totale);
+        Assert.Equal(40m, Assert.Single(CalcoliBudget.DelMese([budget], riepilogo, 2026, 9)).Speso);
+        Assert.Equal(25m, stato.Speso);
     }
 
     [Fact]

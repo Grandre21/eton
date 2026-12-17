@@ -22,6 +22,20 @@ public class SegnaSpesaTests
     }
 
     [Fact]
+    public void Apri_dal_fondo_porta_il_fondo_e_una_riapertura_senza_lo_toglie()
+    {
+        var stato = new SegnaSpesa();
+        var fondo = Guid.NewGuid();
+
+        stato.Apri(null, fondo: fondo);
+        Assert.Equal(fondo, stato.Fondo);
+
+        stato.Chiudi();
+        stato.Apri(null);
+        Assert.Null(stato.Fondo);
+    }
+
+    [Fact]
     public void Chiudi_porta_il_pannello_a_chiuso_e_a_pannello_chiuso_non_avvisa()
     {
         var stato = new SegnaSpesa();

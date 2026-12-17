@@ -299,6 +299,14 @@
         }
         _ = LeggiPersonaliAsync();
         _ = LeggiFondiAsync();
+        if (Stato.Fondo is { } idFondo)
+        {
+            // Dopo LeggiFondiAsync: prima del suo primo await azzera la scelta, e dopo la lettura la tiene se il fondo c'è.
+            nuovoTipo = TipoMovimento.Spesa;
+            RiallineaCategoria();
+            forma = FormaSpesa.UnaVolta;
+            fondoScelto = idFondo.ToString();
+        }
         mettiFuocoImporto = true;
     }
 

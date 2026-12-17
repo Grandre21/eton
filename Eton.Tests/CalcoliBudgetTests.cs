@@ -9,8 +9,8 @@ public class CalcoliBudgetTests
         => new() { Id = Guid.NewGuid(), Category = categoria, Amount = importo,
             StartsOn = new DateTime(2026, mese, 1), EndsOn = fine is int f ? new DateTime(2026, f, 1) : null };
 
-    private static Expense Spesa(decimal importo, string categoria = "Casa", int mese = 10, string tipo = TipoMovimento.Spesa)
-        => new() { Id = Guid.NewGuid(), Amount = importo, Category = categoria, Kind = tipo, SpentOn = new DateTime(2026, mese, 2) };
+    private static Expense Spesa(decimal importo, string categoria = "Casa", int mese = 10, string tipo = TipoMovimento.Spesa, int giorno = 2)
+        => new() { Id = Guid.NewGuid(), Amount = importo, Category = categoria, Kind = tipo, SpentOn = new DateTime(2026, mese, giorno) };
 
     [Fact]
     public void Lo_speso_e_il_totale_della_categoria_nel_riepilogo()
@@ -33,6 +33,43 @@ public class CalcoliBudgetTests
         dalFondo.FundId = Guid.NewGuid();
         var r = CalcoliSpese.PerMese([Spesa(40, "Ristoranti"), dalFondo], 2026, 10);
         Assert.Equal(40, Assert.Single(CalcoliBudget.DelMese([Budget("Ristoranti")], r, 2026, 10)).Speso);
+    }
+
+    [Fact]
+    public void Ultime_spese_del_budget_escludono_entrate_spese_dal_fondo_e_altre_categorie()
+    {
+        var dalFondo = Spesa(10, giorno: 20);
+        dalFondo.FundId = Guid.NewGuid();
+        var casa = Spesa(10, giorno: 3);
+
+        var ultime = CalcoliBudget.UltimeSpese(
+            [casa, Spesa(10, tipo: TipoMovimento.Entrata, giorno: 25), dalFondo, Spesa(10, "Svago", giorno: 26)], "Casa");
+
+        Assert.Same(casa, Assert.Single(ultime));
+    }
+
+    [Fact]
+    public void Ultime_spese_del_budget_sono_le_piu_recenti_al_massimo_tre()
+    {
+        var righe = new[] { 4, 9, 2, 15, 7 }.Select(g => Spesa(10, giorno: g)).ToList();
+
+        var ultime = CalcoliBudget.UltimeSpese(righe, "Casa");
+
+        Assert.Equal([15, 9, 7], ultime.Select(s => s.SpentOn.Day));
+    }
+
+    [Fact]
+    public void L_indirizzo_delle_spese_della_categoria_filtra_mese_tipo_e_categoria()
+    {
+        var indirizzo = CalcoliBudget.IndirizzoSpeseDelMese(2026, 10, "Casa");
+
+        Assert.StartsWith("expenses/table?", indirizzo);
+        var vista = VistaTabella.DaQuery(indirizzo["expenses/table".Length..]);
+        Assert.Equal(TipoPeriodo.Libero, vista.Periodo);
+        Assert.Equal(new DateTime(2026, 10, 1), vista.Da);
+        Assert.Equal(new DateTime(2026, 10, 31), vista.A);
+        Assert.Equal(TipoMovimento.Spesa, vista.Filtri.Tipo);
+        Assert.Equal(["Casa"], vista.Filtri.Categorie);
     }
 
     [Fact]
@@ -155,20 +192,6 @@ public class CalcoliBudgetTests
         Assert.True(CalcoliBudget.RifiutoPerSovrapposizione(409, corpo));
         Assert.False(CalcoliBudget.RifiutoPerSovrapposizione(400, corpo));
         Assert.False(CalcoliBudget.RifiutoPerSovrapposizione(409, "{\"code\":\"23503\"}"));
-    }
-
-    [Fact]
-    public void La_scorciatoia_apre_la_tabella_sul_mese_tipo_spesa_senza_categoria()
-    {
-        const string percorso = "expenses/table";
-        var indirizzo = CalcoliBudget.IndirizzoSpeseDelMese(2026, 2);
-        Assert.StartsWith(percorso + "?", indirizzo);
-        var vista = VistaTabella.DaQuery(indirizzo[percorso.Length..]);
-        Assert.Equal(TipoPeriodo.Libero, vista.Periodo);
-        Assert.Equal(new DateTime(2026, 2, 1), vista.Da);
-        Assert.Equal(new DateTime(2026, 2, 28), vista.A);
-        Assert.Equal(TipoMovimento.Spesa, vista.Filtri.Tipo);
-        Assert.Empty(vista.Filtri.Categorie);
     }
 
     [Fact]

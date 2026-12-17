@@ -146,6 +146,20 @@ public class ExpenseRepository
         return CalcoliRicorrenti.Fondi([.. ricariche, .. dalFondo], [fondo], fondo.StartsOn, oggi, oggi).Righe;
     }
 
+    /// <summary>I fondi di spesa dello spazio (stesso elenco e ordine di <see cref="CalcoliFondo.Sceglibili"/>) col loro
+    /// stato a oggi; Stato è null se la prima ricarica deve ancora arrivare. Una lettura per fondo,
+    /// in sequenza: i fondi di uno spazio sono pochi.</summary>
+    public async Task<IReadOnlyList<(RecurringExpense Fondo, StatoFondo? Stato)>> StatiDeiFondiAsync(Guid spazioId)
+    {
+        // Come MovimentiDelFondoAsync, che taglia le previste alla stessa data.
+        var oggi = DateTime.Today;
+        var fondi = CalcoliFondo.Sceglibili(await _ricorrenti.ElencaAsync(spazioId), null);
+        var stati = new List<(RecurringExpense Fondo, StatoFondo? Stato)>();
+        foreach (var fondo in fondi)
+            stati.Add((fondo, CalcoliFondo.Stato(fondo, await MovimentiDelFondoAsync(fondo), oggi)));
+        return stati;
+    }
+
     /// <summary>Scrive le occorrenze scadute delle regole di cui l'utente corrente è il pagante:
     /// la policy di insert su expenses accetta un recurring_id solo se la regola è dello stesso
     /// spazio e dello stesso pagante. Una regola per volta, ciascuna nel proprio try/catch: una

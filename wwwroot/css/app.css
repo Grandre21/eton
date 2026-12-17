@@ -330,6 +330,25 @@
     /* Colora caselle di spunta e cursori nativi senza doverli ricostruire.
        Blu: una casella si spunta, cioè è un'azione. */
     accent-color: var(--accento);
+
+    /* --- area spese, guida del 2026-12-17 --- */
+    --curva-colore: cubic-bezier(.25, .46, .45, .94);
+    --durata-rapida: 150ms;
+    --durata-richiudi: 200ms;
+    --alt-pillola: 32px;
+    --riga-spesa: 56px;
+    --chip-fondo: rgba(255, 255, 255, .06);
+    --chip-bordo: rgba(255, 255, 255, .2);
+    --chip-bordo-aperto: rgba(255, 255, 255, .36);
+    --chip-spessore: .8px;
+    --ombra-flottante: inset 0 0 0 1px rgba(255, 255, 255, .08), 0 12px 32px #000;
+    --dettaglio-largo: 424px;
+    --decimali: .73em;
+    --hover-riga: rgba(255, 255, 255, .03);
+}
+
+@media (min-width: 900px) {
+    :root { --riga-spesa: 44px; }
 }
 
 /* ---------------------------------------------------------------- base --- */

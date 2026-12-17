@@ -1,0 +1,46 @@
+@* Blocco richiudibile condiviso (guida dell'area spese, 2026-12-17): una testa che è un pulsante e un corpo
+   che si apre e si chiude. Lo usano le pagine dell'area spese.
+
+   Dentro il <button> della testa ci stanno solo elementi di frase (span, b, small): un <div> o un <p>
+   lì dentro non è HTML valido. Chi scrive Testa deve rispettarlo. Le classi che questo componente
+   stila (con ::deep) sono: .t, il contenitore del titolo, con dentro b (il titolo) e small (la riga
+   sotto); .tot, il totale a destra.
+
+   Il corpo chiuso è inerte: niente focus e niente lettori di schermo su ciò che non si vede.
+   Lo stato aperto/chiuso è della persona: ApertaAllInizio vale solo alla creazione. *@
+@{
+    // Il pulsante della testa è lo stesso nei due livelli: cambia solo il titolo che lo contiene.
+    RenderFragment pulsante = @<button type="button" class="testa-rich" aria-expanded="@(aperta ? "true" : "false")" aria-controls="@idCorpo" @onclick="Inverti">
+        <svg class="freccia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" /></svg>
+        @Testa
+    </button>;
+}
+<section class="rich @(Forma == FormaRichiudibile.Sezione ? "rich-sezione" : "rich-scheda") @(aperta ? "aperta" : null) @Classe">
+    @if (Livello == 2)
+    {
+        <h2 class="rich-h">@pulsante</h2>
+    }
+    else
+    {
+        <h3 class="rich-h">@pulsante</h3>
+    }
+    <div class="richiudi" id="@idCorpo"><div inert="@(!aperta)"><div class="rich-corpo">@ChildContent</div></div></div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public RenderFragment Testa { get; set; } = default!;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public FormaRichiudibile Forma { get; set; } = FormaRichiudibile.Scheda;
+    [Parameter] public bool ApertaAllInizio { get; set; }
+
+    // Il livello del titolo: 2 o 3. Qualunque altro valore dà un h3.
+    [Parameter] public int Livello { get; set; } = 3;
+    [Parameter] public string? Classe { get; set; }
+
+    private readonly string idCorpo = "rc-" + Guid.NewGuid().ToString("N");
+    private bool aperta;
+
+    protected override void OnInitialized() => aperta = ApertaAllInizio;
+
+    private void Inverti() => aperta = !aperta;
+}

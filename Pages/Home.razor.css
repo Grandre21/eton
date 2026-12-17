@@ -20,3 +20,39 @@
 .confronto-frase { color: var(--testo-tenue); font-size: var(--t-sm); }
 
 .confronto-nota { margin-top: var(--s2); color: var(--testo-fioco); font-size: var(--t-xs); }
+
+.fondi-home-blocco { margin: 0 0 var(--s6); }
+
+.fondi-home { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--bordo); }
+
+.fondo-voce {
+    display: block;
+    min-height: 56px;
+    padding: var(--s3) var(--s2);
+    border-bottom: 1px solid var(--bordo);
+    color: var(--testo);
+    text-decoration: none;
+    transition: background-color var(--durata-rapida) var(--curva-colore);
+}
+
+.fondo-voce:hover, .fondo-voce:focus-visible { background: var(--hover-riga); }
+
+.fondo-voce .su-riga { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); }
+
+.fondo-voce .nome { font-weight: 500; overflow-wrap: anywhere; min-width: 0; }
+
+.fondo-voce .val { font: 400 var(--t-md) var(--f-num); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.fondo-voce .barra { display: block; height: 2px; margin: var(--s2) 0; border-radius: 0; background: var(--bordo-forte); }
+
+.riempimento.oltre { background: var(--errore); }
+
+.fondo-voce .di { display: block; font: 400 var(--t-xs)/1.4 var(--f-num); font-variant-numeric: tabular-nums; color: var(--testo-fioco); }
+
+.rimasto { color: var(--testo); }
+.rimasto.zero { color: var(--testo-fioco); }
+.rimasto.neg { color: var(--errore); }
+
+.avvertenza { display: flex; align-items: flex-start; gap: var(--s2); margin: var(--s2) 0 0; font-size: var(--t-sm); color: var(--testo); }
+
+.avvertenza svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--errore); }

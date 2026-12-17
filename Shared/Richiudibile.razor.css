@@ -1,0 +1,81 @@
+.rich { min-width: 0; }
+
+.rich-scheda { background: var(--sfondo-alt); border: 1px solid var(--bordo); border-radius: var(--raggio); }
+
+.rich-h { margin: 0; font: inherit; border-radius: inherit; }
+
+.testa-rich {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--s1) var(--s3);
+    width: 100%;
+    min-height: 56px;
+    padding: var(--s2) var(--s4);
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: var(--testo);
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    transition: background-color var(--durata-rapida) var(--curva-colore);
+}
+
+@media (min-width: 900px) {
+    .testa-rich { min-height: 48px; }
+}
+
+.testa-rich:hover { background: var(--hover-riga); }
+
+.freccia {
+    width: 18px;
+    height: 18px;
+    color: var(--testo-tenue);
+    transition: transform var(--durata-rapida) var(--curva-colore);
+}
+
+.aperta > .rich-h > .testa-rich > .freccia { transform: rotate(90deg); }
+
+.testa-rich ::deep .t { display: grid; gap: 2px; min-width: 0; }
+
+.testa-rich ::deep .t b { font-weight: 500; font-size: var(--t-md); overflow-wrap: anywhere; }
+
+.testa-rich ::deep .t small { font-size: var(--t-xs); line-height: 1.4; color: var(--testo-fioco); }
+
+.testa-rich ::deep .tot {
+    font: 400 var(--t-md)/1.2 var(--f-num);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    text-align: right;
+    color: var(--testo);
+}
+
+.richiudi {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--durata-richiudi) var(--curva-moto);
+}
+
+.aperta > .richiudi { grid-template-rows: 1fr; }
+
+.richiudi > div { min-height: 0; overflow: hidden; }
+
+.rich-corpo { padding: 0 var(--s2) var(--s2); }
+
+.rich-sezione { background: var(--sch-sfondo); }
+
+.rich-sezione + .rich-sezione { margin-top: var(--s5); }
+
+.rich-sezione > .rich-h > .testa-rich {
+    padding: var(--s2) 0;
+    border-top: 1px solid var(--bordo-forte);
+    border-radius: 0;
+}
+
+.rich-sezione > .rich-h .testa-rich ::deep .t b {
+    font: var(--p-titolo) var(--t-lg)/1.2 var(--f-titolo);
+    letter-spacing: var(--sp-titolo);
+}
+
+.rich-sezione > .richiudi .rich-corpo { padding: var(--s2) 0; }

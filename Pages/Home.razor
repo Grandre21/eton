@@ -179,6 +179,35 @@ else
         </a>
     }
 
+    @* La scheda dei fondi (guida dell'area spese, §6): solo i fondi che hanno già uno stato. fondiHome è
+       null finché non sono letti e resta null se la lettura fallisce: in entrambi i casi la scheda non c'è. *@
+    @if (fondiHome?.Where(f => f.Stato is not null).ToList() is { Count: > 0 } conStato)
+    {
+        <section class="fondi-home-blocco">
+            <div class="testa-registro"><span>Fondi</span><a href="expenses/budgets">Budget e fondi</a></div>
+            <ul class="fondi-home">
+                @foreach (var (fondo, stato) in conStato)
+                {
+                    var prossima = CalcoliRicorrenti.Prossima(fondo, DateTime.Today);
+                    <li>
+                        <a class="fondo-voce" href="expenses/recurring/@fondo.Id">
+                            <span class="su-riga"><span class="nome">@fondo.Description</span><span class="val rimasto @(stato!.Rimasto < 0 ? "neg" : stato.Rimasto == 0 ? "zero" : null)"><Cifra Valore="stato.Rimasto" />&#160;€</span></span>
+                            <span class="barra"><span class="riempimento @(stato.Rimasto < 0 ? "oltre" : null)" style="width: @(stato.Quota)%"></span></span>
+                            <span class="di">rimasti di <Cifra Valore="stato.Disponibile" />&#160;€ · speso @(stato.Quota)%</span>
+                            @if (stato.SottoSoglia)
+                            {
+                                <span class="avvertenza">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 2.5 20h19L12 3z" /><path d="M12 10v4M12 17.5v.01" /></svg>
+                                    <span>Resta meno del 20% del fondo.@(prossima is { } pross ? " La prossima ricarica arriva il " + Testi.DataSola(pross) + "." : "")</span>
+                                </span>
+                            }
+                        </a>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
     @* Le due sezioni sono indipendenti: sul telefono si impilano, su schermo largo stanno affiancate
        (v. .griglia-due in app.css). Senza questo contenitore non ci sarebbe niente su cui appoggiare
        la griglia, e su un monitor resterebbero una sotto l'altra in una colonna stretta con metà
@@ -302,6 +331,11 @@ else
     // Contatore della sola lettura del totale del mese: v. il commento su SuSegnata.
     private int generazioneStriscia;
 
+    // I fondi con il loro stato per la scheda «Fondi»: null finché non sono letti o se la lettura fallisce
+    // (la scheda non c'è). Contatore a parte, come per la striscia: vince l'ultima lettura partita.
+    private IReadOnlyList<(RecurringExpense Fondo, StatoFondo? Stato)>? fondiHome;
+    private int generazioneFondi;
+
     // Vero quando i dettagli non si sono potuti leggere. Serve al markup per non affermare cose
     // che non sa: azzerare membri/note prima di leggere evita di mostrare quelli dello spazio
     // precedente, ma "0 membri" e "Ancora nessuna nota" sono affermazioni precise su uno spazio di
@@ -403,23 +437,29 @@ else
         note = [];
         collezioni = [];
         riepilogoSpese = null;
+        fondiHome = null;
         dettagliMancanti = false;
+
+        // Lo spazio si cattura UNA volta sola, prima di ogni await. Rileggere Spazi.Attivo dopo un await
+        // interrogherebbe lo spazio nel frattempo diventato attivo invece di quello per cui la lettura è
+        // partita, e dopo un logout — Dimentica() azzera Attivo — sarebbe direttamente un riferimento nullo.
+        var spazio = Spazi.Attivo;
 
         // Segnato PRIMA degli await, non dopo: mentre la lettura è in volo possono arrivare altri
         // eventi per lo stesso spazio — il selettore della barra ne emette uno a ogni ridisegno
         // dell'elenco — e senza questa riga ciascuno di essi farebbe ripartire la stessa lettura
         // da capo.
-        spazioMostrato = Spazi.Attivo?.Id;
+        spazioMostrato = spazio?.Id;
+
+        // Senza spazio non c'è niente da leggere: la Home si mostra subito.
+        if (spazio is null)
+        {
+            caricato = true;
+            return;
+        }
 
         try
         {
-            if (Spazi.Attivo is null) return;
-
-            // L'id si cattura UNA volta sola. Rileggere Spazi.Attivo dopo un await interrogherebbe lo
-            // spazio nel frattempo diventato attivo invece di quello per cui la lettura è partita, e
-            // dopo un logout — Dimentica() azzera Attivo — sarebbe direttamente un riferimento nullo.
-            var spazio = Spazi.Attivo;
-
             try
             {
                 var quantiMembri = spazio.IsPersonal ? 0 : (await Repository.MembriAsync(spazio.Id)).Count;
@@ -460,9 +500,10 @@ else
                 var miaStriscia = ++generazioneStriscia;
                 var riepilogo = await LeggiRiepilogo(spazio.Id);
                 // Il return passa dal finally qui sotto, che alza 'caricato' se questa lettura è ancora la corrente.
-                if (mia != generazione || miaStriscia != generazioneStriscia) return;
+                if (mia != generazione) return;
 
-                riepilogoSpese = riepilogo;
+                // Sorpassata da una rilettura dopo un salvataggio (v. SuSegnata): il suo totale è più fresco, ma i fondi si leggono lo stesso.
+                if (miaStriscia == generazioneStriscia) riepilogoSpese = riepilogo;
             }
             catch (Exception ex)
             {
@@ -478,6 +519,28 @@ else
             // condizione, la lettura sorpassata rimetterebbe a schermo dati azzerati mentre la nuova è
             // ancora in volo.
             if (mia == generazione) caricato = true;
+        }
+
+        // Dopo il finally: la Home si mostra senza aspettare i fondi, che sono un dettaglio a sé e arrivano dopo.
+        // Qui la lettura è ancora la corrente: ogni ramo sorpassato è uscito con return.
+        StateHasChanged();
+        await LeggiFondi(spazio.Id, mia, "letti");
+    }
+
+    // I fondi della scheda «Fondi». Un guasto fa sparire solo la loro scheda. Vince la lettura partita per ultima
+    // (generazioneFondi) e solo se lo spazio non è cambiato nel frattempo (generazione).
+    private async Task LeggiFondi(Guid spazioId, int mia, string quando)
+    {
+        var miaFondi = ++generazioneFondi;
+        try
+        {
+            var letti = await ExpenseRepository.StatiDeiFondiAsync(spazioId);
+            if (mia == generazione && miaFondi == generazioneFondi)
+                fondiHome = letti;
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Home] Fondi non {quando}: {ex.Message}");
         }
     }
 
@@ -510,14 +573,17 @@ else
         try
         {
             var riepilogo = await LeggiRiepilogo(spazio.Id);
-            if (mia != generazione || miaStriscia != generazioneStriscia) return;
-
-            riepilogoSpese = riepilogo;
+            if (mia == generazione && miaStriscia == generazioneStriscia)
+                riepilogoSpese = riepilogo;
         }
         catch (Exception ex)
         {
             Diagnostica.ErroreGestito($"[Home] Totale del mese non riletto: {ex.Message}");
         }
+
+        // Una spesa pagata da un fondo cambia anche la sua scheda, e la rilettura non dipende dalla striscia.
+        if (esito.Creata?.FundId is not null)
+            await LeggiFondi(spazio.Id, mia, "riletti");
         StateHasChanged();
     });
 

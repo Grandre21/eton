@@ -102,9 +102,19 @@ public static class CalcoliBudget
         }
     }
 
-    /// <summary>La tabella delle spese sul mese, solo spese e senza filtro di categoria: quelle da portare nel budget stanno in altre categorie.</summary>
-    public static string IndirizzoSpeseDelMese(int anno, int mese)
+    /// <summary>La tabella delle spese del mese filtrata sulla categoria: il «Vedi tutte» della scheda di un budget.</summary>
+    public static string IndirizzoSpeseDelMese(int anno, int mese, string categoria)
         => "expenses/table" + new VistaTabella(TipoPeriodo.Libero, new DateTime(anno, mese, 1),
             new DateTime(anno, mese, DateTime.DaysInMonth(anno, mese)),
-            FiltriSpese.Nessuno with { Tipo = TipoMovimento.Spesa }, TabellaSpese.Colonne.Data, true, null).InQuery();
+            FiltriSpese.Nessuno with { Tipo = TipoMovimento.Spesa, Categorie = new HashSet<string>(StringComparer.Ordinal) { categoria } },
+            TabellaSpese.Colonne.Data, true, null).InQuery();
+
+    /// <summary>Le ultime <paramref name="quante"/> spese della categoria fra le righe del mese, le più recenti prima:
+    /// solo quelle che consumano il budget, cioè spese (non entrate) non pagate da un fondo, come CalcoliSpese.PerMese.</summary>
+    public static IReadOnlyList<Expense> UltimeSpese(IEnumerable<Expense> righe, string categoria, int quante = 3)
+        => righe.Where(s => s.Kind != TipoMovimento.Entrata && s.FundId is null && StringComparer.Ordinal.Equals(s.Category, categoria))
+            .OrderByDescending(s => s.SpentOn)
+            .ThenByDescending(s => s.Id)
+            .Take(quante)
+            .ToList();
 }

@@ -7,7 +7,13 @@ namespace Eton.Services;
 public sealed record StatoFondo(DateTime Dal, DateTime? Al, decimal Riporto, decimal Ricaricato, decimal Speso,
     IReadOnlyList<Expense> SpeseDelPeriodo)
 {
+    /// <summary>La soglia dell'avvertenza: il rimasto sotto questa parte di riporto + ricaricato.</summary>
+    public const decimal SogliaAvvertenza = 0.2m;
+
     public decimal Disponibile => Riporto + Ricaricato;
+
+    /// <summary>Il rimasto è sotto il 20% del disponibile (riporto + ricaricato). Vero anche col rimasto negativo.</summary>
+    public bool SottoSoglia => Rimasto < Disponibile * SogliaAvvertenza;
 
     public decimal Rimasto => Disponibile - Speso;
 
