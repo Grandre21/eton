@@ -2,7 +2,12 @@
 
 Approvata il 2026-12-06 — utente (chat): «Sì, va bene D».
 
-- **Pagina di riferimento:** `docs/direzione-visiva.html` (copia del prototipo con la sola variante D visibile; il selettore delle varianti è nascosto).
+**Area spese, approvata il 2026-12-17:** schede e blocchi richiudibili, registro per giorno, «Budget e fondi», filtri a
+chip, dettaglio laterale. Per quell'area vale `docs/direzione-visiva-area-spese.md`, che prevale su questo file dove i
+due si toccano. La guida di prima resta in `storico/docs/direzione-visiva-2026-12-06.md` e `.html`.
+
+- **Pagina di riferimento:** `docs/direzione-visiva.html` (dal 2026-12-17 è la pagina con l'area spese nuova; i numeri
+  di riga `:N` di questo file si riferiscono a `handoff/direzione-visiva/prototipo-app.html`, non a questa pagina).
 - **Fonti:** `handoff/direzione-visiva/prototipo-app.html` (ogni valore qui sotto porta la sua riga, nella forma `:N` = `prototipo-app.html:N`); `handoff/analisi-2026-12-06/semplificazione.md` (le dieci semplificazioni d'uso); `handoff/consenso-2026-12-06/esito.md`, voce 02 «Direzione grafica».
 - **Cos'è D:** la base B (libro mastro: titoli serif, cifre in mono, sezioni ad angoli vivi separate da un filetto) con elementi di A, più tre correzioni prese da C: confronto col mese scorso in forma corta su una riga con la freccia e la nota sotto; etichette in prosa minuscola a 14px; un'etichetta sola per blocco.
 - **Come leggere i valori:** il file ha le variabili di base in `:root` (`:14-50`) e le sovrascritture di D in `:root[data-variante="d"]` (`:123-140`), più regole `:root[data-variante="d"] …` sparse. Qui c'è sempre il **valore finale** per D; dove D rimanda a un'altra variabile è scritto anche il nome. Le regole di A, B e C nel file sono residuo del prototipo e non fanno parte della guida.
