@@ -79,6 +79,8 @@ centro di controllo di gestione»
 - 2026-12-18 da ratificare (coordinatore): stanotte solo ciò che non aspetta altre risposte — U1 carte, U2 schermo
   a schede col saldo di ogni carta, i due ritocchi rimasti dall'unità 18. Fermi: import da file (manca il file
   d'esempio), chiavi per l'agente (informativa e decisioni 5-7), UC1 (colore del bordo, scelta dell'utente).
+- 2026-12-18 utente (chat): «tutti gli script al db in produzione li lanciamo quando hai finito tutto». Quindi: nessun
+  push né pubblicazione finché l'utente non ha lanciato gli script; a lavoro finito gli si consegna l'elenco in ordine.
 - 2026-12-18 da ratificare (coordinatore, risposta all'unità 20): la striscia di 15px a destra a 1280px resta; secondo
   tech-advisor, a memoria e non verificato, nessun ritocco CSS la copre e serve spostare lo scorrimento su un
   contenitore interno (unità sua). Da provare nel browser al rientro: un elemento fisso con `right: -16px` su una
