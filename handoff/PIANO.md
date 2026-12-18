@@ -95,6 +95,10 @@ centro di controllo di gestione»
 - 2026-12-18 utente (chat): «Una per movimento» (Satispay) e «Aggiungi i supermercati» (al posto della ricorrente
   Spesa alimentare). Lo script dei movimenti (fuori dal repository, che è pubblico) l'ha lanciato in produzione:
   116 righe nuove. Aperto: il fondo Hype conta le ricariche dal 19/11/2025, ma le spese Hype ci sono solo da settembre.
+- 2026-12-18 utente (chat): mandata l'esportazione Hype 19/11/2025–30/08/2026; lanciato in produzione lo script delle
+  spese del fondo Hype di quel periodo (riepilogo incollato: 74 righe). Chiuso il punto aperto sopra. Restano per la
+  dashboard: fondo come rabbocco (Satispay), salvadanai e investimenti fuori dalle spese, ricorrenti pagate da Hype
+  fuori dal fondo, budget di categoria che non vede le spese dal fondo.
 - 2026-12-18 utente (chat): «tutti gli script al db in produzione li lanciamo quando hai finito tutto». Quindi: nessun
   push né pubblicazione finché l'utente non ha lanciato gli script; a lavoro finito gli si consegna l'elenco in ordine.
 - 2026-12-18 da ratificare (coordinatore, risposta all'unità 20): la striscia di 15px a destra a 1280px resta; secondo
