@@ -38,14 +38,26 @@ PERIMETRO: `Pages/Budget.razor` (+ .css) · `Pages/Spese.razor` (+ .css) · `Pag
 per la scheda «Fondi» · `Shared/PannelloSpesa.razor`, `Shared/SegnaSpesa.cs`, `Shared/DettaglioSpesa.razor`,
 `Shared/RiepilogoPeriodo.razor`, `Shared/NavigazioneSpese.razor`, `Shared/Navigazione.razor` (solo l'etichetta),
 componenti nuovi in `Shared/` (+ .css) · `wwwroot/css/app.css` solo classi nuove · `Services/CalcoliRegistro.cs` per la
-carta nella riga · i test · `.synapse/memory/` · `handoff/21-schermo-carte/`.
+carta nella riga · `Pages/SpeseTabella.razor` e `Services/ExpenseRepository.cs` solo per fondere le due `SalvaAsync` ·
+`Services/LimitiCampi.cs` · i test · `.synapse/memory/` · `handoff/21-schermo-carte/`.
 NON TOCCARE: `supabase/`, `Models/` e i servizi dell'unità 19 (se manca qualcosa è una domanda al capo),
 `Services/CalcoliSpese.cs`, `Services/CalcoliBudget.cs`, `handoff/PIANO.md`, `handoff/CODA.md`. Nessuna dipendenza nuova.
 
 CAPO: ETON COORD 01
-CONTRATTI: dal resoconto dell'unità 19, ricopiati qui dal capo prima del lancio:
-(da riempire)
-STATO: main dopo l'unione delle unità 19 e 20 (test su main: da riempire). La migration delle carte NON è applicata
+CONTRATTI: dal resoconto dell'unità 19 (`handoff/19-carte/resoconto.md`, sezione CONTRATTI, firme reali con file e
+riga: leggila per intera prima del primo brief). In breve: `Models/Card.cs`, `Models/CardTransfer.cs`, `Expense.CardId`;
+`CalcoliCarte.Elenco(spazioId, DatiCarte, conArchiviate)` → `VoceCarta(Chiave, Carta, Fondo, Nome, Principale,
+Archiviata, Saldo)`, `CalcoliCarte.Principale`, `CalcoliCarte.Movimenti` → `MovimentoCarta` (importo con segno, Chi),
+`CalcoliCarte.PerPersona` → `TotalePersona`; `CarteRepository` (`LeggiDatiAsync`, `CreaAsync`, `RinominaAsync`,
+`ArchiviaAsync`, `ScegliPrincipaleAsync`, `TrasferisciAsync`, `AnnullaTrasferimentoAsync`); `ExpenseRepository.CreaAsync(…,
+fondo, carta = null)` e le due `SalvaAsync` (quella a 7 argomenti non tocca la carta, quella a 8 scrive fondo e carta).
+Regole del database da rispettare nell'interfaccia: con una carta si pagano solo spese, non entrate; una carta-fondo non
+si sceglie come carta di una spesa (si sceglie il fondo); carte archiviate, non cancellate; trasferimenti annullati, non
+modificati; nome massimo 40 caratteri, nota 200.
+Due voci lasciate dall'unità 19 entrano qui: fondere le due `SalvaAsync` passando la carta da `Pages/SpeseTabella.razor`
+(righe 562 e 639 circa), e tradurre in `Services/LimitiCampi.cs` i vincoli `cards_name_lunghezza`, `cards_name_forma`,
+`card_transfers_note_lunghezza` nei messaggi per l'utente.
+STATO: main a 3a32d46 dopo l'unione delle unità 19 e 20 (test 626 su main). La migration delle carte NON è applicata
 (Docker spento, `db_*` negati di notte): la pagina deve reggere una tabella che non esiste ancora — se la lettura
 delle carte fallisce, la sezione Carte mostra i fondi come oggi e un avviso sobrio, senza rompere la pagina.
 GATE: `mcp__synapse__build` e `mcp__synapse__test` verdi, nessun test esistente cambiato se non per l'etichetta
