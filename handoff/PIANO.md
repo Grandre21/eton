@@ -199,7 +199,7 @@ centro di controllo di gestione»
 | **17-pulizia-spese** (lotto S3) | togliere le ripetizioni lasciate in FUORI SCOPE da 15 e 16, senza cambi visibili | `--bg` in `.unita/17-pulizia-spese` | 16 unita | FATTO — unita su main 2026-12-17 (07f6f63); verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 609 passed, 0 skipped — 11.5s — root: G:/Sviluppo/Eton (aggiunta dal capo, da ratificare; tre scelte da ratificare; due voci restano in FUORI SCOPE: flag gemello in SpeseTabella, tratto dell'icona d'avviso) |
 | **collegamento Satispay** | parere tech-advisor in `handoff/analisi-2026-12-17/satispay.md`: nessuna via automatica per un conto privato; import del file esportato dall'app | coordinatore, tech-advisor | — | ASPETTA L'UTENTE — provare l'esportazione dall'app Satispay e dire che file esce |
 | **§7 area spese** | live-testing su 15-16-17, app locale, login di collaudo | coordinatore, subagent | 17 unita | PARZIALE — 2026-12-18: tre difetti (dettaglio, velo e popover legati alla pagina animata invece che alla finestra; prima scheda del riepilogo a filo sotto 900px; popover a 4px invece di 8); la maggior parte non provata: il login del browser integrato è un account di collaudo con due spazi vuoti; ui-critic non lanciato |
-| **18-correzioni-spese** | i tre difetti del §7 | side session | §7 | PIANIFICATA — `handoff/18-correzioni-spese/mandato.md` |
+| **18-correzioni-spese** | i tre difetti del §7 | side session | §7 | FATTO 99c12bf, resoconto 17f4e35, pushato dalla side e pubblicato (deploy 50359638314) — verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 609 passed, 0 skipped — 11.6s — root: G:/Sviluppo/Eton (aperte per l'utente: UC1 bordo dei campi sotto 3:1; 2 da ratificare: popover sotto il suo chip sotto 600px, velo sopra la barra di navigazione) |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
 
@@ -213,6 +213,10 @@ dice se la lista di oggi cambia quell'ordine.
 
 ## PROSSIMA AZIONE
 
+controllo contesto 2026-12-18 19:25: nulla
+2026-12-18 19:25 unità 18 chiusa, main su origin e pubblicato. Aperti con l'utente: UC1 (colore del bordo dei campi),
+2 ratifiche della 18, come provare con dati veri, le tre decisioni del consenso sulle carte (prima del mandato U1).
+
 2026-12-17 19:45 lotti S1-S3 (unità 15, 16, 17) uniti su main, test 609/609; nulla pushato. Il codice che si chiude
 senza l'utente è finito. Al rientro (22:00): togliere `handoff/NOTTE`; resoconto; §7 di 15-16-17 con l'utente (login:
 live-testing e ui-critic su Spese, Ricorrenti, Budget e fondi, Home, a 390 e 1280px); scheda unica delle ratifiche
@@ -225,7 +229,6 @@ prima in `storico/docs/direzione-visiva-2026-12-06.*`), poi lotti di codice: (1)
 con le loro spese; (2) registro per giorno, filtri a chip, dettaglio laterale; (3) import Satispay quando l'utente ha
 un file d'esempio.
 
-controllo contesto 2026-12-14 20:10: nulla
 2026-12-15 copia di sicurezza fatta dall'utente (`G:\Sviluppo\backup-eton-2026-12-14.backup`, 235 kB); script 12, 13,
 14 lanciati da lui nel SQL Editor (revoca: nessuna funzione eseguibile da anon), spostati in `storico/docs/sql/`; push
 54eec18 e rilascio GitHub Pages riuscito (run 49418299154); Docker spento. L'utente spegne il PC: «per adesso spengo il
