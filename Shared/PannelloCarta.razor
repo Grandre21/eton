@@ -1,0 +1,310 @@
+@using Eton.Models
+@using Supabase.Postgrest.Exceptions
+@inject CarteRepository Carte
+@inject AuthStateService AuthState
+
+@* «Nuova carta» e «Gestisci»: stessa struttura di Shared/PannelloSpesa.razor (sempre nel DOM, chiuso con la classe e con inert),
+   stili globali di app.css. Non c'è nessun campo per numeri di carta, IBAN o scadenze: la carta è solo un nome e un saldo. *@
+<div class="velo-pannello @(Aperto ? "aperto" : null)" @onclick="ChiudiSeLibero"></div>
+<aside class="pannello-spesa @(Aperto ? "aperto" : null)" role="dialog" aria-modal="true"
+       aria-labelledby="@idTitolo" inert="@(!Aperto)" @onkeydown="Tasto">
+    <div class="maniglia" aria-hidden="true"></div>
+    <div class="pannello-testa">
+        <div>
+            <p class="pannello-etichetta">In @NomeSpazio</p>
+            <h2 id="@idTitolo">@(Carta is null ? "Nuova carta" : corrente?.Name)</h2>
+        </div>
+        <button type="button" class="btn compatto" @onclick="ChiudiSeLibero" disabled="@occupato">Chiudi</button>
+    </div>
+    <fieldset class="pannello-corpo" disabled="@occupato">
+        <div class="campi-spesa campi-ricorrente">
+            <label class="campo">
+                <span class="etichetta-campo">Nome</span>
+                <input type="text" maxlength="40" autocomplete="off" @bind="nome" @bind:event="oninput" @ref="campoNome" />
+            </label>
+            @if (Carta is null)
+            {
+                <p class="spiega">Un nome che riconosci, come «Conto di casa» o «Prepagata».</p>
+
+                <label class="campo">
+                    <span class="etichetta-campo">Saldo di oggi</span>
+                    <input class="dato" type="text" inputmode="decimal" placeholder="0,00" @bind="saldo" @bind:event="oninput" />
+                </label>
+                <p class="spiega">Quanto c'è oggi sulla carta. Può essere zero o negativo.</p>
+                @if (Testi.MessaggioImporto(EsitoSaldo(out _)) is string erroreSaldo)
+                {
+                    <p class="errore-campo">@erroreSaldo</p>
+                }
+
+                <label class="campo">
+                    <span class="etichetta-campo">Alla data</span>
+                    @* Come in Shared/PannelloSpesa.razor: min e max sono solo un aiuto del browser, la guardia vera è DataRagionevole. *@
+                    <input class="dato" type="date" min="2000-01-01" max="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")" @bind="dataSaldo" />
+                </label>
+                @if (dataSaldo is null)
+                {
+                    <p class="errore-campo">Manca la data del saldo.</p>
+                }
+                else if (!DataRagionevole)
+                {
+                    <p class="errore-campo">L'anno non è verosimile: dev'essere fra il 2000 e l'anno prossimo.</p>
+                }
+            }
+
+            @if (Carta is null || corrente is { Archived: false })
+            {
+                <label class="scelta">
+                    <input type="checkbox" @bind="principale" />
+                    <span class="testi"><span class="titolo">È la carta principale</span></span>
+                </label>
+            }
+        </div>
+
+        @if (Carta is not null && corrente is { } gestita)
+        {
+            <div class="pannello-staccato">
+                <button type="button" class="btn" @onclick="Archivia">@(gestita.Archived ? "Riattiva la carta" : "Archivia la carta")</button>
+                <p class="spiega">Una carta archiviata sparisce dall'elenco e dai moduli, ma i suoi movimenti restano.</p>
+            </div>
+        }
+    </fieldset>
+    <div class="pannello-piede">
+        @if (errore is not null)
+        {
+            <div class="errore" role="alert">@errore</div>
+        }
+        <button type="button" class="btn primario pieno @(occupato ? "occupato" : null)" aria-busy="@(occupato ? "true" : null)"
+                @onclick="Salva" disabled="@(occupato || !ModuloValido)">
+            <span class="ruota" aria-hidden="true"></span>@(occupato ? "Salvo…" : "Salva")
+        </button>
+    </div>
+</aside>
+
+@code {
+    [Parameter] public bool Aperto { get; set; }
+    [Parameter] public Guid SpazioId { get; set; }
+    [Parameter] public string NomeSpazio { get; set; } = "";
+
+    /// <summary>La carta da gestire; null per una carta nuova.</summary>
+    [Parameter] public Card? Carta { get; set; }
+
+    /// <summary>Esiste già una principale nello spazio: in una carta nuova la casella parte spuntata solo se non c'è.</summary>
+    [Parameter] public bool CiSonoAltre { get; set; }
+    [Parameter] public ElementReference? Invocante { get; set; }
+    [Parameter] public EventCallback OnChiudi { get; set; }
+    [Parameter] public EventCallback OnSalvata { get; set; }
+
+    private readonly string idTitolo = "pannello-carta-" + Guid.NewGuid().ToString("N")[..8];
+
+    private string nome = "";
+    private string saldo = "";
+
+    // DateTime? e non DateTime, per lo stesso motivo di Shared/PannelloSpesa.razor: il campo vuoto del browser non deve diventare 0001-01-01.
+    private DateTime? dataSaldo = DateTime.Today;
+    private bool principale;
+    private bool occupato;
+    private string? errore;
+
+    // La carta com'è dopo l'ultima scrittura riuscita: una rinomina riuscita seguita da un errore sulla principale
+    // lascia la versione nuova qui, e il secondo tentativo non va in conflitto con se stesso.
+    private Card? corrente;
+
+    // La carta nuova già scritta quando la scelta della principale è fallita: il secondo tentativo non ne crea una seconda.
+    private Card? creata;
+
+    // Il pannello era aperto al render precedente: distingue l'apertura e la chiusura dallo stato fermo.
+    private bool eraAperto;
+    private bool mettiFuoco;
+    private ElementReference campoNome;
+
+    private bool NomeValido => nome.Trim().Length is > 0 and <= 40;
+    private bool SaldoValido => EsitoSaldo(out _) == EsitoImporto.Valido;
+    private bool DataRagionevole => dataSaldo is { } d && d.Year >= 2000 && d.Year <= DateTime.Today.Year + 1;
+    private bool ModuloValido => NomeValido && (Carta is not null || (SaldoValido && DataRagionevole));
+
+    // Il saldo iniziale può essere vuoto o zero (vale 0) o negativo (un conto in rosso): Denaro.Verifica rifiuta lo zero e i negativi,
+    // quindi si legge il testo senza il «-» iniziale. Un «-» davanti a vuoto, a zero o a un testo che non si legge è un errore.
+    private EsitoImporto EsitoSaldo(out decimal valore)
+    {
+        var testo = saldo.Trim();
+        var negativo = testo.StartsWith('-');
+        var esito = Denaro.Verifica(negativo ? testo[1..] : testo, out var assoluto);
+        valore = negativo ? -assoluto : assoluto;
+        if (esito is EsitoImporto.Vuoto or EsitoImporto.NonPositivo) return negativo ? EsitoImporto.NonNumerico : EsitoImporto.Valido;
+        return esito;
+    }
+
+    // I campi e la carta in gestione si caricano solo al passaggio da chiuso ad aperto; da aperto la fonte è corrente, aggiornata dalle scritture.
+    protected override void OnParametersSet()
+    {
+        if (!Aperto || eraAperto) return;
+
+        errore = null;
+        corrente = Carta;
+        creata = null;
+        nome = Carta?.Name ?? "";
+        saldo = "";
+        dataSaldo = DateTime.Today;
+        principale = Carta is null ? !CiSonoAltre : Carta.IsPrimary;
+        mettiFuoco = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (mettiFuoco && Aperto)
+        {
+            mettiFuoco = false;
+            await campoNome.FocusAsync();
+        }
+
+        if (eraAperto && !Aperto && Invocante is { } invocante)
+        {
+            // L'invocante può non esserci più (la pagina è cambiata): il fuoco resta dov'è, e non è un errore da mostrare.
+            try
+            {
+                await invocante.FocusAsync();
+            }
+            catch (JSException)
+            {
+            }
+        }
+
+        eraAperto = Aperto;
+    }
+
+    private async Task Tasto(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") await ChiudiSeLibero();
+    }
+
+    // Durante il salvataggio il pannello non si chiude: chiuderlo lascerebbe la persona senza sapere come è andata.
+    private async Task ChiudiSeLibero()
+    {
+        if (!occupato) await OnChiudi.InvokeAsync();
+    }
+
+    private Task Salva() => Esegui(async () =>
+    {
+        if (!ModuloValido) return false;
+        if (!Guid.TryParse(await AuthState.GetUserIdAsync(), out var autore))
+        {
+            errore = "La sessione non è più valida: esci e rientra.";
+            return false;
+        }
+
+        return Carta is null ? await Crea(autore) : await Aggiorna();
+    });
+
+    private Task Archivia() => Esegui(async () =>
+    {
+        if (corrente is null) return false;
+        return await EsitoScrittura(await Carte.ArchiviaAsync(corrente.Id, corrente.Version, !corrente.Archived));
+    });
+
+    // OnSalvata chiede alla pagina di rileggere, e va chiamata appena una scrittura è riuscita, anche se il passo dopo fallisce:
+    // la chiusura (OnChiudi) la fa Esegui solo quando è andato tutto bene.
+    private async Task<bool> Crea(Guid autore)
+    {
+        // ModuloValido ha già garantito saldo e data: un saldo vuoto vale zero.
+        EsitoSaldo(out var importo);
+
+        if (creata is null)
+        {
+            creata = await Carte.CreaAsync(SpazioId, autore, nome.Trim(), importo, dataSaldo!.Value);
+            await OnSalvata.InvokeAsync();
+        }
+
+        return !principale || await RendiPrincipale(creata.Id);
+    }
+
+    private async Task<bool> Aggiorna()
+    {
+        if (corrente is null) return false;
+
+        var nomeNuovo = nome.Trim();
+        if (nomeNuovo != corrente.Name)
+        {
+            var risultato = await Carte.RinominaAsync(corrente.Id, corrente.Version, nomeNuovo);
+            if (!await EsitoScrittura(risultato)) return false;
+        }
+
+        var principaleDaCambiare = !corrente.Archived && principale != corrente.IsPrimary;
+        if (!principaleDaCambiare) return true;
+        return await RendiPrincipale(principale ? corrente.Id : null);
+    }
+
+    private async Task<bool> RendiPrincipale(Guid? cartaId)
+    {
+        if (!await Carte.ScegliPrincipaleAsync(SpazioId, cartaId))
+        {
+            errore = "Non è stato possibile renderla principale: può averla archiviata qualcun altro. Riprova.";
+            return false;
+        }
+
+        await OnSalvata.InvokeAsync();
+        return true;
+    }
+
+    // Salvata: la versione nuova diventa quella corrente e la pagina rilegge. Conflitto: la versione nuova c'è già, la si prende
+    // e i campi si ricaricano da lì. Sparita: la pagina rilegge. Rifiutata: solo il messaggio, nulla è cambiato.
+    private async Task<bool> EsitoScrittura(RisultatoSalvataggio<Card> risultato)
+    {
+        switch (risultato.Esito)
+        {
+            case EsitoSalvataggio.Salvata:
+                corrente = risultato.Aggiornata!;
+                await OnSalvata.InvokeAsync();
+                return true;
+            case EsitoSalvataggio.Conflitto:
+                if (risultato.Aggiornata is { } nuova)
+                {
+                    corrente = nuova;
+                    nome = nuova.Name;
+                    principale = nuova.IsPrimary;
+                }
+
+                errore = "Qualcuno l'ha appena cambiata: ora vedi la versione nuova. Controlla e salva di nuovo.";
+                await OnSalvata.InvokeAsync();
+                return false;
+            case EsitoSalvataggio.Sparita:
+                errore = "Questa carta non c'è più.";
+                await OnSalvata.InvokeAsync();
+                return false;
+            default:
+                errore = "Non hai il permesso di cambiarla.";
+                return false;
+        }
+    }
+
+    // occupato è ripristinato in un finally, altrimenti un'eccezione lascerebbe i campi disabilitati per sempre.
+    // Il database non è mai mostrato grezzo: il testo dell'eccezione va in console, all'utente una frase.
+    private async Task Esegui(Func<Task<bool>> azione)
+    {
+        if (occupato) return;
+        occupato = true;
+        errore = null;
+        var chiuso = false;
+        try
+        {
+            if (!await azione()) return;
+            chiuso = true;
+            await OnChiudi.InvokeAsync();
+        }
+        catch (PostgrestException ex) when (LimitiCampi.Messaggio(ex.Content) is { } leggibile)
+        {
+            Diagnostica.ErroreGestito($"[Carte] Salvataggio non riuscito: {ex.Message}");
+            errore = leggibile;
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Carte] Salvataggio non riuscito: {ex.Message}");
+            errore = "Non è stato possibile salvare: riprova fra un momento. Quello che hai scritto è ancora qui.";
+        }
+        finally
+        {
+            occupato = false;
+            // Il fieldset disabilitato toglie il fuoco al campo che lo aveva: dopo un errore si rimette sul nome.
+            if (Aperto && !chiuso) mettiFuoco = true;
+        }
+    }
+}

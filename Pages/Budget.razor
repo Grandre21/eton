@@ -3,9 +3,12 @@
 @inherits PaginaRegistro
 @inject BudgetRepository Repository
 @inject ExpenseRepository Spese
+@inject CarteRepository Carte
+@inject SpaceRepository SpaziRepository
+@inject AuthStateService AuthState
 
-<PageTitle>Budget e fondi — Eton</PageTitle>
-<TestataPagina Titolo="Budget e fondi">
+<PageTitle>Carte e budget — Eton</PageTitle>
+<TestataPagina Titolo="Carte e budget">
     <Azione>
         @if (Spazi.Attivo is not null)
         {
@@ -13,6 +16,7 @@
         }
     </Azione>
     <Aiuto>
+        <p>Una carta mostra quanto ti resta: il saldo da cui parti, più quello che ci trasferisci, meno le spese segnate con la carta. Le spese con la carta contano nel mese e nei budget come sempre.</p>
         <p>Il budget vale ogni mese, senza fine o per il numero di mesi che scegli, e riparte pieno: il residuo non si riporta.</p>
         <p>Ogni spesa della categoria lo consuma, da qualunque pagina la segni.</p>
         <p>Le entrate non lo toccano.</p>
@@ -53,6 +57,104 @@ else
     }
     else
     {
+        var schede = SchedeVisibili;
+        var archiviate = voci.Count(v => v.Archiviata);
+
+        <Richiudibile Forma="FormaRichiudibile.Sezione" ApertaAllInizio="true" Livello="2">
+            <Testa>
+                <span class="t">
+                    <b>Carte</b>
+                    @if (carteNonLette)
+                    {
+                        <small>@(fondiNonLetti ? "non letti" : fondi.Count + (fondi.Count == 1 ? " fondo" : " fondi")) · le spese da qui non contano nei budget</small>
+                    }
+                    else
+                    {
+                        <small>@NumeroCarte @(NumeroCarte == 1 ? "carta" : "carte")</small>
+                    }
+                </span>
+                @if (carteNonLette && fondi.Any(f => f.Stato is not null))
+                {
+                    <span class="tot"><span class="solo-lettori">Rimasti: </span><span class="rimasto @CalcoliBudget.ClasseRimasto(TotaleRimastoFondi)"><Cifra Valore="TotaleRimastoFondi" /></span>&#160;€</span>
+                }
+                else if (!carteNonLette && NumeroCarte > 0)
+                {
+                    <span class="tot"><span class="solo-lettori">Saldo: </span><span class="rimasto @CalcoliBudget.ClasseRimasto(TotaleSaldi)"><Cifra Valore="TotaleSaldi" /></span>&#160;€</span>
+                }
+            </Testa>
+            <ChildContent>
+                @if (carteNonLette)
+                {
+                    <p class="bf-vuoto">Le carte non si leggono ancora: qui vedi i fondi.</p>
+                }
+                @if (fondiNonLetti)
+                {
+                    <p class="bf-vuoto">@(carteNonLette ? "Non sono riuscito a leggere i fondi di questo spazio." : "Non sono riuscito a leggere lo stato dei fondi.")</p>
+                    <button class="btn compatto" @onclick="Riprova" disabled="@rileggendo">Riprova</button>
+                }
+                @if (schede.Count == 0 && !carteNonLette)
+                {
+                    <div class="vuoto">
+                        <p>Ancora nessuna carta.</p>
+                        <p class="spiega">Crea la tua carta principale per vedere quanto ti resta.</p>
+                        <button type="button" class="btn primario" @ref="pulsanteNuova" @onclick="NuovaCarta" disabled="@rileggendo">Nuova carta</button>
+                    </div>
+                }
+                else if (schede.Count > 0)
+                {
+                    <div class="griglia-bf">
+                        @foreach (var voce in schede)
+                        {
+                            if (voce.Fondo is not { } fondo)
+                            {
+                                <Richiudibile @key="voce.Chiave" Forma="FormaRichiudibile.Scheda" Livello="3">
+                                    <Testa>
+                                        @TestaCarta(voce)
+                                    </Testa>
+                                    <ChildContent>
+                                        <SchedaCarta Voce="voce" Dati="datiCarte!" NomeDi="@NomeDi" Condiviso="@spazioCondiviso" Fermo="@rileggendo"
+                                                     OnTrasferisci="r => ApriTrasferimento(voce, r)" OnSegna="r => Pannello.Apri(r, carta: voce.Carta!.Id)"
+                                                     OnGestisci="r => ApriGestisci(voce, r)" OnCambiata="RileggiERidisegna" />
+                                    </ChildContent>
+                                </Richiudibile>
+                            }
+                            else if (fondi.FirstOrDefault(f => f.Fondo.Id == fondo.Id).Stato is { } stato)
+                            {
+                                RenderFragment sotto = @<text>ricarica <Cifra Valore="fondo.Amount" />&#160;€ @CalcoliRicorrenti.Cadenza(fondo.EveryMonths, fondo.DayOfMonth, fondo.StartsOn)@(stato.SottoSoglia ? " · sotto il 20%" : "")</text>;
+                                <Richiudibile @key="voce.Chiave" Forma="FormaRichiudibile.Scheda" Livello="3">
+                                    <Testa>
+                                        @TestaScheda(voce.Nome, sotto, voce.Saldo, stato.Speso, stato.Disponibile, stato.Quota, Pillole(voce))
+                                    </Testa>
+                                    <ChildContent>
+                                        @CorpoFondo(voce, fondo, stato)
+                                    </ChildContent>
+                                </Richiudibile>
+                            }
+                            else
+                            {
+                                var prossima = CalcoliRicorrenti.Prossima(fondo, DateTime.Today);
+                                <p class="bf-vuoto">«@fondo.Description»: @(fondiNonLetti ? "non sono riuscito a leggerne lo stato." : prossima is { } p ? "la prima ricarica arriva il " + Testi.DataSola(p) + "." : "non ha ricariche in corso.")</p>
+                            }
+                        }
+                    </div>
+                }
+
+                @if (!carteNonLette && (schede.Count > 0 || archiviate > 0))
+                {
+                    <div class="bf-azioni">
+                        @if (schede.Count > 0)
+                        {
+                            <button type="button" class="btn compatto primario" @ref="pulsanteNuova" @onclick="NuovaCarta" disabled="@rileggendo">Nuova carta</button>
+                        }
+                        @if (archiviate > 0)
+                        {
+                            <button type="button" class="btn compatto" @onclick="() => mostraArchiviate = !mostraArchiviate">@(mostraArchiviate ? "Nascondi le archiviate" : $"Mostra le archiviate ({archiviate})")</button>
+                        }
+                    </div>
+                }
+            </ChildContent>
+        </Richiudibile>
+
         <div class="mese-bf">
             <div class="testa-registro">
                 <span>@CalcoliSpese.NomeMese(mese) <span class="dato">@anno</span></span>
@@ -135,74 +237,6 @@ else
             </ChildContent>
         </Richiudibile>
 
-        @if (fondi.Count > 0 || fondiNonLetti)
-        {
-            <Richiudibile Forma="FormaRichiudibile.Sezione" ApertaAllInizio="true" Livello="2">
-                <Testa>
-                    <span class="t">
-                        <b>Fondi</b>
-                        <small>@(fondiNonLetti ? "non letti" : fondi.Count + (fondi.Count == 1 ? " fondo" : " fondi")) · le spese da qui non contano nei budget</small>
-                    </span>
-                    @if (fondi.Any(f => f.Stato is not null))
-                    {
-                        <span class="tot"><span class="solo-lettori">Rimasti: </span><span class="rimasto @CalcoliBudget.ClasseRimasto(TotaleRimastoFondi)"><Cifra Valore="TotaleRimastoFondi" /></span>&#160;€</span>
-                    }
-                </Testa>
-                <ChildContent>
-                    @if (fondiNonLetti)
-                    {
-                        <p class="bf-vuoto">Non sono riuscito a leggere i fondi di questo spazio.</p>
-                        <button class="btn compatto" @onclick="Riprova" disabled="@rileggendo">Riprova</button>
-                    }
-                    else
-                    {
-                        <div class="griglia-bf">
-                            @foreach (var (fondo, stato) in fondi)
-                            {
-                                var prossima = CalcoliRicorrenti.Prossima(fondo, DateTime.Today);
-                                if (stato is null)
-                                {
-                                    <p class="bf-vuoto">«@fondo.Description»: @(prossima is { } p ? "la prima ricarica arriva il " + Testi.DataSola(p) + "." : "non ha ricariche in corso.")</p>
-                                }
-                                else
-                                {
-                                    RenderFragment sottoFondo = @<text>ricarica <Cifra Valore="fondo.Amount" />&#160;€ @CalcoliRicorrenti.Cadenza(fondo.EveryMonths, fondo.DayOfMonth, fondo.StartsOn)@(stato.SottoSoglia ? " · sotto il 20%" : "")</text>;
-                                    <Richiudibile @key="fondo.Id" Forma="FormaRichiudibile.Scheda" Livello="3">
-                                        <Testa>
-                                            @TestaScheda(fondo.Description, sottoFondo, stato.Rimasto, stato.Speso, stato.Disponibile, stato.Quota)
-                                        </Testa>
-                                        <ChildContent>
-                                            <div class="bf-riporto"><span>Riporto dal periodo prima</span><span class="num"><Cifra Valore="stato.Riporto" />&#160;€</span></div>
-                                            <p class="bf-periodo">Periodo dal @Testi.DataSola(stato.Dal)@(stato.Al is { } al ? " al " + Testi.DataSola(al) : "")</p>
-                                            @if (stato.SottoSoglia)
-                                            {
-                                                <p class="avvertenza">
-                                                    <Icona Nome="avviso" />
-                                                    <span>Resta meno del 20% del fondo: <b class="num"><Cifra Valore="stato.Rimasto" />&#160;€</b> su <span class="num"><Cifra Valore="stato.Disponibile" />&#160;€</span>.@(prossima is { } pross ? " La prossima ricarica arriva il " + Testi.DataSola(pross) + "." : "")</span>
-                                                </p>
-                                            }
-                                            @if (stato.SpeseDelPeriodo.Count > 0)
-                                            {
-                                                @RigheScheda(stato.SpeseDelPeriodo.Take(3).ToList(), true)
-                                            }
-                                            else
-                                            {
-                                                <p class="bf-vuoto">Nessuna spesa dal fondo in questo periodo.</p>
-                                            }
-                                            <div class="bf-azioni">
-                                                <button type="button" class="btn compatto primario" @ref="pulsantiFondo[fondo.Id]" @onclick="() => SegnaDalFondo(fondo.Id)" disabled="@rileggendo">Segna una spesa dal fondo</button>
-                                                <a class="btn compatto" href="expenses/recurring/@fondo.Id">Vedi tutte</a>
-                                            </div>
-                                        </ChildContent>
-                                    </Richiudibile>
-                                }
-                            }
-                        </div>
-                    }
-                </ChildContent>
-            </Richiudibile>
-        }
-
         @if (budget.Any(b => b.StartsOn.Date > CalcoliBudget.PrimoDelMese(DateTime.Today)))
         {
             <Richiudibile Forma="FormaRichiudibile.Sezione" ApertaAllInizio="true" Livello="2">
@@ -226,7 +260,15 @@ else
             </Richiudibile>
         }
 
-        <p class="spiega legenda-bf">Tocca una scheda per vederne le ultime spese.</p>
+        <p class="spiega legenda-bf">Tocca una scheda per vederne gli ultimi movimenti.</p>
+
+        @* I due pannelli stanno fuori dalle sezioni: sono sempre nel DOM, chiusi, come quello di «Segna una spesa». *@
+        <PannelloCarta Aperto="@pannelloCartaAperto" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name" Carta="@cartaInGestione"
+                       CiSonoAltre="@(CalcoliCarte.Principale(voci) is not null)" Invocante="@invocante"
+                       OnChiudi="ChiudiPannelloCarta" OnSalvata="SuSalvato" />
+        <PannelloTrasferimento Aperto="@pannelloTrasferimentoAperto" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name" Voci="@vociTrasferibili"
+                               Verso="@trasferimentoVerso" Da="@trasferimentoDa" Invocante="@invocante"
+                               OnChiudi="ChiudiPannelloTrasferimento" OnSalvato="SuSalvato" />
     }
 }
 
@@ -237,8 +279,26 @@ else
     private IReadOnlySet<Guid> previste = new HashSet<Guid>();
     private IReadOnlyList<(RecurringExpense Fondo, StatoFondo? Stato)> fondi = [];
     private bool fondiNonLetti;
-    private readonly Dictionary<Guid, ElementReference> pulsantiFondo = new();
+    // I tre pulsanti della scheda di un fondo, per fondo e per tipo: ognuno riporta il fuoco al proprio pulsante alla chiusura del pannello.
+    private const int PulsanteTrasferisci = 0, PulsanteSegna = 1, PulsanteGestisci = 2;
+    private readonly Dictionary<(Guid Fondo, int Pulsante), ElementReference> pulsantiFondo = new();
     private int anno = DateTime.Today.Year, mese = DateTime.Today.Month;
+
+    // Le carte: tutte le voci dello spazio (archiviate comprese) e quello che serve ai pannelli; lo stato di ogni scheda sta in SchedaCarta.
+    private DatiCarte? datiCarte;
+    private bool carteNonLette;
+    private IReadOnlyList<VoceCarta> voci = [];
+    private IReadOnlyList<VoceCarta> vociTrasferibili = [];
+    private IReadOnlyList<Membro> membri = [];
+    private bool spazioCondiviso;
+    private Guid? mioId;
+    private bool mostraArchiviate;
+    private ElementReference pulsanteNuova;
+
+    private bool pannelloCartaAperto, pannelloTrasferimentoAperto;
+    private Card? cartaInGestione;
+    private Guid? trasferimentoVerso, trasferimentoDa;
+    private ElementReference? invocante;
 
     // Il mese di cui i dati a schermo sono stati letti: con lo stesso mese le schede restano durante la rilettura, con un altro no.
     private int annoLetto, meseLetto;
@@ -253,6 +313,13 @@ else
     private decimal TotaleSpeso => stati.Sum(s => s.Speso);
     private decimal TotaleBudget => stati.Sum(s => s.Budget.Amount);
     private decimal TotaleRimastoFondi => fondi.Where(f => f.Stato is not null).Sum(f => f.Stato!.Rimasto);
+    private int NumeroCarte => voci.Count(v => !v.Archiviata);
+    private decimal TotaleSaldi => voci.Where(v => !v.Archiviata).Sum(v => v.Saldo);
+
+    // Con le carte lette le voci (le archiviate solo se richieste); senza, i soli fondi, come prima delle carte.
+    private IReadOnlyList<VoceCarta> SchedeVisibili => carteNonLette
+        ? fondi.Select(f => new VoceCarta(null, f.Fondo, f.Stato?.Rimasto ?? 0)).ToList()
+        : voci.Where(v => mostraArchiviate || !v.Archiviata).ToList();
 
     protected override async Task OnInitializedAsync()
     {
@@ -281,6 +348,13 @@ else
             fondi = [];
             fondiNonLetti = false;
             pulsantiFondo.Clear();
+            datiCarte = null;
+            carteNonLette = false;
+            voci = [];
+            vociTrasferibili = [];
+            membri = [];
+            mostraArchiviate = false;
+            pannelloCartaAperto = pannelloTrasferimentoAperto = false;
             annoLetto = meseLetto = 0;
             spazioLetto = attivo.Id;
         }
@@ -317,8 +391,8 @@ else
         try
         {
             var lettiFondi = await Spese.StatiDeiFondiAsync(attivo.Id);
-            foreach (var id in pulsantiFondo.Keys.Where(id => lettiFondi.All(f => f.Fondo.Id != id)).ToList())
-                pulsantiFondo.Remove(id);
+            foreach (var chiave in pulsantiFondo.Keys.Where(k => lettiFondi.All(f => f.Fondo.Id != k.Fondo)).ToList())
+                pulsantiFondo.Remove(chiave);
             fondi = lettiFondi;
             fondiNonLetti = false;
         }
@@ -328,15 +402,101 @@ else
             fondi = [];
             fondiNonLetti = true;
         }
+
+        // Try separato: le tabelle delle carte possono non esistere ancora, e la pagina non deve rompersi.
+        try
+        {
+            var letti = await Carte.LeggiDatiAsync(attivo.Id);
+            var tutte = CalcoliCarte.Elenco(attivo.Id, letti, true);
+            datiCarte = letti;
+            voci = tutte;
+            vociTrasferibili = tutte.Where(v => v.Carta is not null && !v.Archiviata).ToList();
+            carteNonLette = false;
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Budget] Carte non lette: {ex.Message}");
+            datiCarte = null;
+            voci = [];
+            vociTrasferibili = [];
+            carteNonLette = true;
+        }
+
+        // Try separato: i nomi di chi ha speso servono solo a una riga in più, e il loro errore lascia le schede com'erano.
+        spazioCondiviso = !attivo.IsPersonal;
+        try
+        {
+            mioId ??= Guid.TryParse(await AuthState.GetUserIdAsync(), out var io) ? io : (Guid?)null;
+            membri = [];
+            if (!attivo.IsPersonal) membri = await SpaziRepository.MembriAsync(attivo.Id);
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Budget] Membri non letti: {ex.Message}");
+            membri = [];
+        }
+    }
+
+    // «tu» per chi legge, il nome del membro per gli altri, niente se non si trova; e niente in uno spazio personale.
+    private string? NomeDi(Guid? chi)
+    {
+        if (!spazioCondiviso || chi is null) return null;
+        if (chi == mioId) return "tu";
+        return membri.FirstOrDefault(m => m.UtenteId == chi)?.Nome;
     }
 
     // La testa di una scheda, uguale per budget e fondo: nome con la riga sotto, rimasto, speso di quanto, barra.
-    private RenderFragment TestaScheda(string nome, RenderFragment sotto, decimal rimasto, decimal speso, decimal di, int quota) => @<span class="bf-testa">
-        <span class="bf-nome"><span>@nome</span><small>@sotto</small></span>
+    private RenderFragment TestaScheda(string nome, RenderFragment sotto, decimal rimasto, decimal speso, decimal di, int quota, RenderFragment? pillole = null) => @<span class="bf-testa">
+        <span class="bf-nome"><span>@nome @pillole</span><small>@sotto</small></span>
         <span class="bf-rimasto"><span class="rimasto @CalcoliBudget.ClasseRimasto(rimasto)"><Cifra Valore="rimasto" /></span> <small>€ @(rimasto < 0 ? "oltre" : "rimasti")</small></span>
         <span class="bf-di">speso <span class="num"><Cifra Valore="speso" /></span> di <span class="num"><Cifra Valore="di" /></span>&#160;€</span>
         <span class="barra"><span class="riempimento @(rimasto < 0 ? "oltre" : null)" style="width: @(quota)%"></span></span>
     </span>;
+
+    // La testa di una carta normale: nome e pillole, saldo; non ha né «sotto» né speso, e quindi nemmeno la barra.
+    private RenderFragment TestaCarta(VoceCarta v) => @<span class="bf-testa">
+        <span class="bf-nome"><span>@v.Nome @Pillole(v)</span></span>
+        <span class="bf-rimasto"><span class="rimasto @CalcoliBudget.ClasseRimasto(v.Saldo)"><Cifra Valore="v.Saldo" /></span> <small>€ di saldo</small></span>
+    </span>;
+
+    private RenderFragment Pillole(VoceCarta v) => @<text>@if (v.Principale) { <span class="stato-pill">principale</span> } @if (v.Archiviata) { <span class="stato-pill">archiviata</span> }</text>;
+
+    // Il fondo com'era prima delle carte; se ha una carta collegata e non è archiviata, in più «Trasferisci», e «Gestisci» finché la carta c'è.
+    private RenderFragment CorpoFondo(VoceCarta voce, RecurringExpense fondo, StatoFondo stato)
+    {
+        var prossima = CalcoliRicorrenti.Prossima(fondo, DateTime.Today);
+        return @<text>
+            <div class="bf-riporto"><span>Riporto dal periodo prima</span><span class="num"><Cifra Valore="stato.Riporto" />&#160;€</span></div>
+            <p class="bf-periodo">Periodo dal @Testi.DataSola(stato.Dal)@(stato.Al is { } al ? " al " + Testi.DataSola(al) : "")</p>
+            @if (stato.SottoSoglia)
+            {
+                <p class="avvertenza">
+                    <Icona Nome="avviso" />
+                    <span>Resta meno del 20% del fondo: <b class="num"><Cifra Valore="stato.Rimasto" />&#160;€</b> su <span class="num"><Cifra Valore="stato.Disponibile" />&#160;€</span>.@(prossima is { } pross ? " La prossima ricarica arriva il " + Testi.DataSola(pross) + "." : "")</span>
+                </p>
+            }
+            @if (stato.SpeseDelPeriodo.Count > 0)
+            {
+                @RigheScheda(stato.SpeseDelPeriodo.Take(3).ToList(), true)
+            }
+            else
+            {
+                <p class="bf-vuoto">Nessuna spesa dal fondo in questo periodo.</p>
+            }
+            <div class="bf-azioni">
+                @if (voce.Carta is not null && !voce.Archiviata)
+                {
+                    <button type="button" class="btn compatto primario" @ref="pulsantiFondo[(fondo.Id, PulsanteTrasferisci)]" @onclick="() => ApriTrasferimento(voce, pulsantiFondo[(fondo.Id, PulsanteTrasferisci)])" disabled="@rileggendo">Trasferisci</button>
+                }
+                <button type="button" class="btn compatto @(voce.Carta is null ? "primario" : null)" @ref="pulsantiFondo[(fondo.Id, PulsanteSegna)]" @onclick="() => SegnaDalFondo(fondo.Id)" disabled="@rileggendo">Segna una spesa dal fondo</button>
+                <a class="btn compatto" href="expenses/recurring/@fondo.Id">Vedi tutte</a>
+                @if (voce.Carta is not null)
+                {
+                    <button type="button" class="btn compatto" @ref="pulsantiFondo[(fondo.Id, PulsanteGestisci)]" @onclick="() => ApriGestisci(voce, pulsantiFondo[(fondo.Id, PulsanteGestisci)])" disabled="@rileggendo">Gestisci</button>
+                }
+            </div>
+        </text>;
+    }
 
     // Le ultime spese di una scheda, in righe che portano alla spesa; le previste non hanno pagina.
     private RenderFragment RigheScheda(IReadOnlyList<Expense> spese, bool dalFondo) => @<ul class="righe-s">
@@ -363,9 +523,40 @@ else
     </ul>;
 
     private void SegnaDalFondo(Guid id)
-        => Pannello.Apri(pulsantiFondo.TryGetValue(id, out var r) ? r : null, null, id);
+        => Pannello.Apri(pulsantiFondo.TryGetValue((id, PulsanteSegna), out var r) ? r : null, null, id);
 
-    // Una spesa segnata dal pannello (anche dal fondo) cambia i numeri delle schede: si rilegge il mese
+    private void NuovaCarta()
+    {
+        cartaInGestione = null;
+        invocante = pulsanteNuova;
+        pannelloCartaAperto = true;
+    }
+
+    private void ApriGestisci(VoceCarta voce, ElementReference chiamante)
+    {
+        cartaInGestione = voce.Carta;
+        invocante = chiamante;
+        pannelloCartaAperto = true;
+    }
+
+    // L'origine proposta è la principale, a meno che la destinazione non sia lei: allora si parte da fuori.
+    private void ApriTrasferimento(VoceCarta voce, ElementReference chiamante)
+    {
+        var principale = CalcoliCarte.Principale(voci)?.Carta;
+        trasferimentoVerso = voce.Carta!.Id;
+        trasferimentoDa = principale is not null && principale.Id != voce.Carta.Id ? principale.Id : null;
+        invocante = chiamante;
+        pannelloTrasferimentoAperto = true;
+    }
+
+    private void ChiudiPannelloCarta() => pannelloCartaAperto = false;
+
+    private void ChiudiPannelloTrasferimento() => pannelloTrasferimentoAperto = false;
+
+    // Una carta o un trasferimento scritti cambiano i saldi: si rilegge (la coda e la guardia sul cambio di spazio stanno in Shared/PaginaRegistro.cs).
+    private Task SuSalvato() => RileggiERidisegna();
+
+    // Una spesa segnata dal pannello (anche dal fondo o con una carta) cambia i numeri delle schede: si rilegge il mese
     // (la coda e la guardia sul cambio di spazio stanno in Shared/PaginaRegistro.cs).
     private void SuSegnata(EsitoSegna esito) => _ = InvokeAsync(async () =>
     {

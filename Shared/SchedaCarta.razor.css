@@ -1,0 +1,14 @@
+.carta-persone { list-style: none; margin: 0 0 var(--s1); padding: 0; }
+
+.carta-persone li {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s3);
+    min-height: 44px;
+    align-items: center;
+    padding: 0 var(--s2);
+    font-size: var(--t-sm);
+    color: var(--testo-tenue);
+}
+
+.carta-persone .num { color: var(--testo); }

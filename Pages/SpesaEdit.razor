@@ -7,6 +7,7 @@
 @inject AuthStateService AuthState
 @inject ExpenseCategoryRepository Categorie
 @inject RecurringExpenseRepository RepositoryRegole
+@inject CarteRepository Carte
 
 <PageTitle>@TitoloSchermata — Eton</PageTitle>
 
@@ -132,38 +133,37 @@ else
             <p class="errore-campo">Non è una data valida: dev'essere fra il 2000 e un anno da oggi.</p>
         }
 
-        @if (CampoFondoVisibile)
+        @* La frase sta fuori da CampoPagataConVisibile: con il campo nascosto va detta lo stesso. *@
+        @if (Tipo == TipoMovimento.Spesa && NonLetti)
         {
-            @if (fondiNonLetti)
+            <p class="spiega">Non sono riuscito a leggere carte e fondi dello spazio: il collegamento resta com'è.</p>
+        }
+        else if (CampoPagataConVisibile)
+        {
+            var opzioni = Opzioni;
+            @if (PuoIntervenire)
             {
-                <p class="spiega">Non sono riuscito a leggere i fondi dello spazio: il collegamento al fondo resta com'è.</p>
+                <label class="campo">
+                    <span class="etichetta-campo">Pagata con</span>
+                    <select @bind="pagataCon" disabled="@(occupato || !PuoIntervenire)">
+                        <option value="@PagataCon.Nessuna">Nessuna: i tuoi soldi</option>
+                        @foreach (var v in opzioni)
+                        {
+                            <option value="@PagataCon.Valore(v)">@PagataCon.Etichetta(v)</option>
+                        }
+                    </select>
+                </label>
             }
             else
             {
-                @if (PuoIntervenire)
-                {
-                    <label class="campo">
-                        <span class="etichetta-campo">Pagata da</span>
-                        <select @bind="fondoScelto" disabled="@(occupato || !PuoIntervenire)">
-                            <option value="">I tuoi soldi: conta nel mese</option>
-                            @foreach (var f in FondiSceglibili)
-                            {
-                                <option value="@f.Id">@(f.IsFund ? f.Description : f.Description + " (non più un fondo)")</option>
-                            }
-                        </select>
-                    </label>
-                }
-                else
-                {
-                    <div class="campo campo-lettura">
-                        <span class="etichetta-campo">Pagata da</span>
-                        <p>@(NomeFondoScelto ?? "I tuoi soldi")</p>
-                    </div>
-                }
-                @if (NomeFondoScelto is { } nomeFondo)
-                {
-                    <p class="spiega">Scala quello che resta di «@nomeFondo» e non si somma di nuovo al mese né ai budget: quei soldi sono già usciti con la ricarica.</p>
-                }
+                <div class="campo campo-lettura">
+                    <span class="etichetta-campo">Pagata con</span>
+                    <p>@(Scelta?.Nome ?? "I tuoi soldi")</p>
+                </div>
+            }
+            @if (Scelta is { } scelta)
+            {
+                <p class="spiega">@PagataCon.Spiega(scelta)</p>
             }
         }
     </div>
@@ -246,20 +246,41 @@ else
     private string categoria = CategorieSpesa.Elenco[0];
     private IReadOnlyList<string> personali = [];
 
-    // Le regole dello spazio della spesa, da cui escono i fondi fra cui scegliere. fondoScelto è una
-    // stringa perché il select lega testo: "" = nessun fondo, altrimenti l'id del fondo.
+    // Le regole e le carte dello spazio della spesa, da cui escono i fondi e le carte fra cui scegliere. pagataCon è una
+    // stringa perché il select lega testo: "" = nessuna, altrimenti la scelta codificata da PagataCon.
     private IReadOnlyList<RecurringExpense> regole = [];
-    private bool fondiNonLetti;
-    private string fondoScelto = "";
+    private IReadOnlyList<Card> carte = [];
+    private bool regoleNonLette;
+    private bool carteNonLette;
+    private string pagataCon = PagataCon.Nessuna;
 
-    private static string TestoFondo(Guid? id) => id?.ToString() ?? "";
-    private IReadOnlyList<RecurringExpense> FondiSceglibili => CalcoliFondo.Sceglibili(regole, spesa?.FundId);
-    private string? NomeFondoScelto => fondoScelto == "" ? null : FondiSceglibili.FirstOrDefault(f => f.Id.ToString() == fondoScelto)?.Description;
+    // I fondi non letti, o le carte non lette di una spesa che ha già una carta: il collegamento non si può proporre né cambiare,
+    // resta com'è. Con le sole carte non lette e nessuna carta sulla spesa restano Nessuna e i fondi.
+    private bool NonLetti => regoleNonLette || (carteNonLette && spesa?.CardId is not null);
 
-    // Un'occorrenza di una ricorrente non esce da un fondo (il database lo vieta). Con i fondi non letti il campo
-    // compare solo se la spesa ne ha già uno, per dire che il collegamento resta com'è.
-    private bool CampoFondoVisibile => Tipo == TipoMovimento.Spesa && spesa?.RecurringId is null
-        && (spesa?.FundId is not null || (!fondiNonLetti && FondiSceglibili.Count > 0));
+    // Le voci dello spazio, più quella già collegata alla spesa se l'elenco non la contiene (un fondo che non è più
+    // un fondo, una carta archiviata). Le carte archiviate normali restano fuori, un fondo con la carta archiviata no.
+    // Un'occorrenza di una ricorrente non esce da un fondo (il database lo vieta): solo le carte normali.
+    private IReadOnlyList<VoceCarta> Opzioni
+    {
+        get
+        {
+            var voci = PagataCon.Opzioni(spesa!.SpaceId, carte, regole);
+            var occorrenza = spesa.RecurringId is not null;
+            if (occorrenza) voci.RemoveAll(v => v.Fondo is not null);
+            var fondoAttuale = occorrenza ? null : regole.FirstOrDefault(r => r.Id == spesa.FundId);
+            if (fondoAttuale is not null && voci.All(v => v.Fondo?.Id != fondoAttuale.Id)) voci.Add(new VoceCarta(null, fondoAttuale, 0));
+            var cartaAttuale = carte.FirstOrDefault(c => c.Id == spesa.CardId);
+            if (cartaAttuale is not null && voci.All(v => v.Carta?.Id != cartaAttuale.Id)) voci.Add(new VoceCarta(cartaAttuale, null, 0));
+            return voci;
+        }
+    }
+
+    private VoceCarta? Scelta => pagataCon == PagataCon.Nessuna || spesa is null ? null : Opzioni.FirstOrDefault(v => PagataCon.Valore(v) == pagataCon);
+
+    // Con le carte o i fondi non letti il campo compare solo se la spesa ha già un collegamento, per dire che resta com'è.
+    private bool CampoPagataConVisibile => spesa is not null && Tipo == TipoMovimento.Spesa
+        && (spesa.FundId is not null || spesa.CardId is not null || (!NonLetti && Opzioni.Count > 0));
 
     // DateTime? e non DateTime: quando <input type="date"> si svuota — la "×" che Chrome mostra
     // sul campo, o i segmenti cancellati a mano — il binder generato da Blazor, a conversione
@@ -315,7 +336,7 @@ else
     // nascerebbe già "modificata" sopra i mille euro.
     protected override bool Cambiata => spesa is not null && (importoTesto != Denaro.TestoDigitabile(spesa.Amount) || descrizione != spesa.Description
                                                      || categoria != spesa.Category || data?.Date != spesa.SpentOn.Date
-                                                     || fondoScelto != TestoFondo(spesa.FundId));
+                                                     || pagataCon != PagataCon.Valore(spesa.FundId, spesa.CardId));
 
     // La regola è comune a quattro entità (note, collezioni, elementi di collezione, spese): v.
     // Services/Permessi.cs per il perché di ogni scelta — perché non è un controllo di sicurezza,
@@ -381,24 +402,34 @@ else
                 if (mia != generazione) return;
                 personali = lette;
 
-                // Anche qui un errore non blocca la pagina: i fondi non letti si dicono, e la spesa si salva col fondo che aveva.
+                // Anche qui un errore non blocca la pagina: carte e fondi non letti si dicono, e la spesa si salva col collegamento che aveva.
                 IReadOnlyList<RecurringExpense> regoleLette = [];
-                var nonLette = false;
+                IReadOnlyList<Card> carteLette = [];
+                var fondiFalliti = false;
+                var carteFallite = false;
                 try { regoleLette = await RepositoryRegole.ElencaAsync(spesa.SpaceId); }
                 catch (Exception ex)
                 {
                     Diagnostica.ErroreGestito($"[Spese] Fondi dello spazio non letti: {ex.Message}");
-                    nonLette = true;
+                    fondiFalliti = true;
+                }
+                try { carteLette = await Carte.ElencaAsync(spesa.SpaceId); }
+                catch (Exception ex)
+                {
+                    Diagnostica.ErroreGestito($"[Spese] Carte dello spazio non lette: {ex.Message}");
+                    carteFallite = true;
                 }
                 if (mia != generazione) return;
                 regole = regoleLette;
-                fondiNonLetti = nonLette;
+                carte = carteLette;
+                regoleNonLette = fondiFalliti;
+                carteNonLette = carteFallite;
 
                 importoTesto = Denaro.TestoDigitabile(spesa.Amount);
                 descrizione = spesa.Description;
                 categoria = spesa.Category;
                 data = spesa.SpentOn;
-                fondoScelto = TestoFondo(spesa.FundId);
+                pagataCon = PagataCon.Valore(spesa.FundId, spesa.CardId);
             }
         }
         catch (Exception ex)
@@ -447,9 +478,9 @@ else
     {
         // data!.Value: si arriva qui solo dopo la guardia DataRagionevole in Salva e Sovrascrivi,
         // quindi non è mai null a questo punto.
-        // Con i fondi non letti fondoScelto è ancora quello della spesa, e il collegamento resta com'è.
-        Guid? fondo = Guid.TryParse(fondoScelto, out var idFondo) ? idFondo : null;
-        var esito = await Repository.SalvaAsync(Id, versione, importo, descrizione, categoria, data!.Value, fondo);
+        // Con carte o fondi non letti pagataCon è ancora quello della spesa, e il collegamento resta com'è.
+        var (fondo, carta) = PagataCon.Leggi(pagataCon);
+        var esito = await Repository.SalvaAsync(Id, versione, importo, descrizione, categoria, data!.Value, fondo, carta);
 
         switch (esito.Esito)
         {
@@ -459,7 +490,7 @@ else
                 descrizione = spesa.Description;
                 categoria = spesa.Category;
                 data = spesa.SpentOn;
-                fondoScelto = TestoFondo(spesa.FundId);
+                pagataCon = PagataCon.Valore(spesa.FundId, spesa.CardId);
                 avviso = "Salvata.";
                 break;
 
@@ -491,7 +522,7 @@ else
         descrizione = conflitto.Description;
         categoria = conflitto.Category;
         data = conflitto.SpentOn;
-        fondoScelto = TestoFondo(conflitto.FundId);
+        pagataCon = PagataCon.Valore(conflitto.FundId, conflitto.CardId);
         conflitto = null;
         avviso = "Caricata la versione più recente.";
     }

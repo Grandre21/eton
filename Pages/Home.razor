@@ -184,7 +184,7 @@ else
     @if (fondiHome?.Where(f => f.Stato is not null).ToList() is { Count: > 0 } conStato)
     {
         <section class="fondi-home-blocco">
-            <div class="testa-registro"><span>Fondi</span><a href="expenses/budgets">Budget e fondi</a></div>
+            <div class="testa-registro"><span>Fondi</span><a href="expenses/budgets">Carte e budget</a></div>
             <ul class="fondi-home">
                 @foreach (var (fondo, stato) in conStato)
                 {

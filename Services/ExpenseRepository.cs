@@ -323,33 +323,23 @@ public class ExpenseRepository
     /// come FILTRO, non come valore da scrivere — su version il client non ha nemmeno il
     /// privilegio di colonna. Zero righe toccate significa "non se ne fa niente", ma i motivi
     /// sono tre e vanno distinti, altrimenti si dice all'utente di riprovare quando riprovare
-    /// non serve.
+    /// non serve. Un solo salvataggio, che scrive sempre fondo e carta (null toglie): una spesa
+    /// si paga o da un fondo o con una carta, non con tutti e due.
     /// </summary>
-    public Task<RisultatoSalvataggio<Expense>> SalvaAsync(Guid speseId, int versioneLetta, decimal importo, string descrizione, string categoria, DateTime data, Guid? fondo)
-        => SalvaCorpoAsync(speseId, versioneLetta, importo, descrizione, categoria, data, fondo, null, false);
-
-    /// <summary>Come <see cref="SalvaAsync(Guid, int, decimal, string, string, DateTime, Guid?)"/> ma scrive sempre sia il fondo
-    /// sia la carta: null toglie la carta. Serve perché la tabella delle spese salva con la firma senza carta
-    /// (Pages/SpeseTabella.razor) e non deve togliere la carta in silenzio: quella firma la lascia com'è, salvo quando
-    /// sceglie un fondo, perché una spesa si paga o da un fondo o con una carta.</summary>
-    public Task<RisultatoSalvataggio<Expense>> SalvaAsync(Guid speseId, int versioneLetta, decimal importo, string descrizione, string categoria, DateTime data, Guid? fondo, Guid? carta)
-        => SalvaCorpoAsync(speseId, versioneLetta, importo, descrizione, categoria, data, fondo, carta, true);
-
-    private async Task<RisultatoSalvataggio<Expense>> SalvaCorpoAsync(Guid speseId, int versioneLetta, decimal importo, string descrizione, string categoria, DateTime data, Guid? fondo, Guid? carta, bool scriviCarta)
+    public async Task<RisultatoSalvataggio<Expense>> SalvaAsync(Guid speseId, int versioneLetta, decimal importo, string descrizione, string categoria, DateTime data, Guid? fondo, Guid? carta)
     {
         if (fondo is not null && carta is not null)
             throw new ArgumentException("Una spesa si paga o da un fondo o con una carta, non con tutti e due.", nameof(carta));
         var client = await _supabase.GetClientAsync();
-        var query = client.From<Expense>()
+        var risposta = await client.From<Expense>()
             .Where(e => e.Id == speseId && e.Version == versioneLetta)
             .Set(e => e.Amount, importo)
             .Set(e => e.Description, descrizione.Trim())
             .Set(e => e.Category, categoria.Trim())
             .Set(e => e.SpentOn, PerIlDatabase(data))
-            .Set(e => e.FundId!, fondo);
-        if (scriviCarta || fondo is not null)
-            query = query.Set(e => e.CardId!, carta);
-        var risposta = await query.Update();
+            .Set(e => e.FundId!, fondo)
+            .Set(e => e.CardId!, carta)
+            .Update();
 
         if (risposta.Models.Count > 0)
             return new RisultatoSalvataggio<Expense>(EsitoSalvataggio.Salvata, risposta.Models[0]);

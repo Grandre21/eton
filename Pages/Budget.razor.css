@@ -42,7 +42,8 @@
 
 .bf-testa .barra { display: block; height: 2px; margin: var(--s2) 0 0; border-radius: 0; background: var(--bordo-forte); }
 
-.bf-riporto {
+.bf-riporto,
+.griglia-bf ::deep .bf-riporto {
     display: flex;
     justify-content: space-between;
     gap: var(--s3);
@@ -60,9 +61,11 @@
 
 .bf-periodo { margin: 0 0 var(--s2); padding: 0 var(--s2); font-size: var(--t-xs); color: var(--testo-fioco); }
 
-.bf-azioni { display: flex; flex-wrap: wrap; gap: var(--s2); padding: var(--s3) var(--s2) var(--s2); }
+.bf-azioni,
+.griglia-bf ::deep .bf-azioni { display: flex; flex-wrap: wrap; gap: var(--s2); padding: var(--s3) var(--s2) var(--s2); }
 
-.bf-vuoto { margin: 0; padding: var(--s2); font-size: var(--t-sm); color: var(--testo-tenue); }
+.bf-vuoto,
+.griglia-bf ::deep .bf-vuoto { margin: 0; padding: var(--s2); font-size: var(--t-sm); color: var(--testo-tenue); }
 
 .avvertenza { margin: 0 0 var(--s3); padding: 0 var(--s2); }
 

@@ -2961,6 +2961,8 @@ button.pastiglia {
 /* «Si ripete o è a rate?»: una riga chiusa sotto i campi, che si apre per scegliere come segnare. */
 .si-ripete { border-top: 1px solid var(--bordo); margin-top: var(--s4); }
 
+.pannello-staccato { border-top: 1px solid var(--bordo); margin-top: var(--s4); }
+
 .si-ripete summary {
     min-height: var(--tocco);
     display: flex;

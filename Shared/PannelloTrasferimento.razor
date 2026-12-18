@@ -1,0 +1,212 @@
+@using Eton.Models
+@using Supabase.Postgrest.Exceptions
+@inject CarteRepository Carte
+@inject AuthStateService AuthState
+
+@* «Trasferisci»: stessa struttura di Shared/PannelloSpesa.razor (sempre nel DOM, chiuso con la classe e con inert),
+   stili globali di app.css. Un trasferimento non si modifica: si annulla dalla scheda della carta. *@
+<div class="velo-pannello @(Aperto ? "aperto" : null)" @onclick="ChiudiSeLibero"></div>
+<aside class="pannello-spesa @(Aperto ? "aperto" : null)" role="dialog" aria-modal="true"
+       aria-labelledby="@idTitolo" inert="@(!Aperto)" @onkeydown="Tasto">
+    <div class="maniglia" aria-hidden="true"></div>
+    <div class="pannello-testa">
+        <div>
+            <p class="pannello-etichetta">In @NomeSpazio</p>
+            <h2 id="@idTitolo">Trasferisci</h2>
+        </div>
+        <button type="button" class="btn compatto" @onclick="ChiudiSeLibero" disabled="@occupato">Chiudi</button>
+    </div>
+    <fieldset class="pannello-corpo" disabled="@occupato">
+        <div class="campi-spesa campi-ricorrente">
+            <label class="campo">
+                <span class="etichetta-campo">Da</span>
+                <select @bind="da" @ref="campoDa">
+                    <option value="">Da fuori (stipendio, contanti…)</option>
+                    @foreach (var v in Voci)
+                    {
+                        <option value="@v.Chiave">@PagataCon.Etichetta(v)</option>
+                    }
+                </select>
+            </label>
+
+            <label class="campo">
+                <span class="etichetta-campo">Verso</span>
+                <select @bind="verso">
+                    @foreach (var v in Voci)
+                    {
+                        <option value="@v.Chiave">@PagataCon.Etichetta(v)</option>
+                    }
+                </select>
+            </label>
+            @if (da != "" && da == verso)
+            {
+                <p class="errore-campo">Scegli due carte diverse.</p>
+            }
+
+            <label class="campo">
+                <span class="etichetta-campo">Importo</span>
+                <input class="importo-spesa dato" type="text" inputmode="decimal" placeholder="0,00" @bind="importo" @bind:event="oninput" />
+            </label>
+            @if (Testi.MessaggioImporto(Denaro.Verifica(importo, out _)) is string erroreImporto)
+            {
+                <p class="errore-campo">@erroreImporto</p>
+            }
+
+            <label class="campo">
+                <span class="etichetta-campo">Data</span>
+                @* Come in Shared/PannelloSpesa.razor: min e max sono solo un aiuto del browser, la guardia vera è DataRagionevole. *@
+                <input class="dato" type="date" min="2000-01-01" max="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")" @bind="data" />
+            </label>
+            @if (data is null)
+            {
+                <p class="errore-campo">Manca la data del trasferimento.</p>
+            }
+            else if (!DataRagionevole)
+            {
+                <p class="errore-campo">L'anno non è verosimile: dev'essere fra il 2000 e l'anno prossimo.</p>
+            }
+
+            <label class="campo">
+                <span class="etichetta-campo">Nota</span>
+                <input type="text" maxlength="200" placeholder="Facoltativa" @bind="nota" @bind:event="oninput" />
+            </label>
+        </div>
+    </fieldset>
+    <div class="pannello-piede">
+        @if (errore is not null)
+        {
+            <div class="errore" role="alert">@errore</div>
+        }
+        <button type="button" class="btn primario pieno @(occupato ? "occupato" : null)" aria-busy="@(occupato ? "true" : null)"
+                @onclick="Salva" disabled="@(occupato || !ModuloValido)">
+            <span class="ruota" aria-hidden="true"></span>@(occupato ? "Salvo…" : "Salva")
+        </button>
+    </div>
+</aside>
+
+@code {
+    [Parameter] public bool Aperto { get; set; }
+    [Parameter] public Guid SpazioId { get; set; }
+    [Parameter] public string NomeSpazio { get; set; } = "";
+
+    /// <summary>Le voci che si possono scegliere: solo quelle con una carta, non archiviate (le filtra la pagina).</summary>
+    [Parameter] public IReadOnlyList<VoceCarta> Voci { get; set; } = [];
+
+    /// <summary>La destinazione preselezionata.</summary>
+    [Parameter] public Guid? Verso { get; set; }
+
+    /// <summary>L'origine preselezionata; null = da fuori.</summary>
+    [Parameter] public Guid? Da { get; set; }
+    [Parameter] public ElementReference? Invocante { get; set; }
+    [Parameter] public EventCallback OnChiudi { get; set; }
+    [Parameter] public EventCallback OnSalvato { get; set; }
+
+    private readonly string idTitolo = "pannello-trasferimento-" + Guid.NewGuid().ToString("N")[..8];
+
+    // Una stringa e non un Guid?: il select lega testo, "" in «Da» è «Da fuori». Si converte in Salva.
+    private string da = "";
+    private string verso = "";
+    private string importo = "";
+
+    // DateTime? e non DateTime, per lo stesso motivo di Shared/PannelloSpesa.razor: il campo vuoto del browser non deve diventare 0001-01-01.
+    private DateTime? data = DateTime.Today;
+    private string nota = "";
+    private bool occupato;
+    private string? errore;
+
+    // Il pannello era aperto al render precedente: distingue l'apertura e la chiusura dallo stato fermo.
+    private bool eraAperto;
+    private bool mettiFuoco;
+    private ElementReference campoDa;
+
+    private bool DataRagionevole => data is { } d && d.Year >= 2000 && d.Year <= DateTime.Today.Year + 1;
+    private bool ModuloValido => Denaro.Prova(importo, out _) && DataRagionevole && verso != "" && (da == "" || da != verso);
+
+    // I campi si ricaricano solo al passaggio da chiuso ad aperto.
+    protected override void OnParametersSet()
+    {
+        if (!Aperto || eraAperto) return;
+
+        errore = null;
+        da = Da?.ToString() ?? "";
+        verso = Verso?.ToString() ?? Voci.FirstOrDefault()?.Chiave.ToString() ?? "";
+        importo = "";
+        data = DateTime.Today;
+        nota = "";
+        mettiFuoco = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (mettiFuoco && Aperto)
+        {
+            mettiFuoco = false;
+            await campoDa.FocusAsync();
+        }
+
+        if (eraAperto && !Aperto && Invocante is { } invocante)
+        {
+            // L'invocante può non esserci più (la pagina è cambiata): il fuoco resta dov'è, e non è un errore da mostrare.
+            try
+            {
+                await invocante.FocusAsync();
+            }
+            catch (JSException)
+            {
+            }
+        }
+
+        eraAperto = Aperto;
+    }
+
+    private async Task Tasto(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") await ChiudiSeLibero();
+    }
+
+    // Durante il salvataggio il pannello non si chiude: chiuderlo lascerebbe la persona senza sapere come è andata.
+    private async Task ChiudiSeLibero()
+    {
+        if (!occupato) await OnChiudi.InvokeAsync();
+    }
+
+    // occupato è ripristinato in un finally, altrimenti un'eccezione lascerebbe i campi disabilitati per sempre.
+    // Il database non è mai mostrato grezzo: il testo dell'eccezione va in console, all'utente una frase.
+    private async Task Salva()
+    {
+        if (occupato || !ModuloValido || !Denaro.Prova(importo, out var somma) || !Guid.TryParse(verso, out var aCarta)) return;
+        occupato = true;
+        errore = null;
+        var chiuso = false;
+        try
+        {
+            if (!Guid.TryParse(await AuthState.GetUserIdAsync(), out var autore))
+            {
+                errore = "La sessione non è più valida: esci e rientra.";
+                return;
+            }
+
+            Guid? daCarta = Guid.TryParse(da, out var origine) ? origine : null;
+            await Carte.TrasferisciAsync(SpazioId, autore, daCarta, aCarta, somma, data!.Value, nota);
+            await OnSalvato.InvokeAsync();
+            chiuso = true;
+            await OnChiudi.InvokeAsync();
+        }
+        catch (PostgrestException ex) when (LimitiCampi.Messaggio(ex.Content) is { } leggibile)
+        {
+            Diagnostica.ErroreGestito($"[Carte] Trasferimento non riuscito: {ex.Message}");
+            errore = leggibile;
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Carte] Trasferimento non riuscito: {ex.Message}");
+            errore = "Non è stato possibile salvare: riprova fra un momento. Quello che hai scritto è ancora qui.";
+        }
+        finally
+        {
+            occupato = false;
+            // Il fieldset disabilitato toglie il fuoco al campo che lo aveva: dopo un errore si rimette sul primo campo.
+            if (Aperto && !chiuso) mettiFuoco = true;
+        }
+    }
+}

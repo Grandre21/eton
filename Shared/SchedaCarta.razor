@@ -1,0 +1,150 @@
+@using Eton.Models
+@inject CarteRepository Carte
+
+@* Il corpo della scheda di una carta normale: gli ultimi movimenti (tutti, se la scheda è estesa), chi ha speso quanto,
+   il trasferimento armato per l'annullamento, le azioni. Lo stato della scheda sta qui; la pagina apre i pannelli e rilegge. *@
+@{
+    var mostrati = estesa ? tutti : tutti.Take(3).ToList();
+    var armato = movimentoArmato is { } idArmato ? Dati.Trasferimenti.FirstOrDefault(t => t.Id == idArmato) : null;
+}
+@if (mostrati.Count == 0)
+{
+    <p class="bf-vuoto">Nessun movimento ancora.</p>
+}
+else
+{
+    <ul class="righe-s">
+        @foreach (var mov in mostrati)
+        {
+            var chi = NomeDi(mov.Chi);
+            <li>
+                @if (mov.Tipo is TipoMovimentoCarta.TrasferimentoEntrata or TipoMovimentoCarta.TrasferimentoUscita)
+                {
+                    <button type="button" class="riga-s" aria-expanded="@(armato is not null && movimentoArmato == mov.Id ? "true" : "false")" @onclick="() => Arma(mov.Id)">
+                        @RigaMovimento(mov, chi)
+                    </button>
+                }
+                else
+                {
+                    <a class="riga-s" href="expenses/@mov.Id">@RigaMovimento(mov, chi)</a>
+                }
+            </li>
+        }
+    </ul>
+    @if (Condiviso)
+    {
+        <ul class="carta-persone">
+            @foreach (var p in CalcoliCarte.PerPersona(tutti))
+            {
+                <li><span>@(NomeDi(p.Chi) ?? "altri")</span><span class="num">−<Cifra Valore="p.Uscite" /> · +<Cifra Valore="p.Entrate" />&#160;€</span></li>
+            }
+        </ul>
+    }
+}
+@if (armato is not null)
+{
+    <div class="bf-riporto"><span>Trasferimento di <Cifra Valore="armato.Amount" />&#160;€ del @Testi.DataSola(armato.TransferredOn)</span></div>
+    <div class="bf-azioni">
+        <ConfermaAzione Etichetta="Annulla il trasferimento" EtichettaConferma="Sì, annullalo" Occupato="@occupato"
+                        OnConferma="() => Annulla(armato.Id)" Chiave="@armato.Id" />
+    </div>
+}
+@if (messaggio is not null)
+{
+    <div class="errore" role="alert">@messaggio</div>
+}
+<div class="bf-azioni">
+    @if (!Voce.Archiviata)
+    {
+        <button type="button" class="btn compatto primario" @ref="pulsanteTrasferisci" @onclick="() => OnTrasferisci.InvokeAsync(pulsanteTrasferisci)" disabled="@Fermo">Trasferisci</button>
+        <button type="button" class="btn compatto" @ref="pulsanteSegna" @onclick="() => OnSegna.InvokeAsync(pulsanteSegna)" disabled="@Fermo">Segna una spesa con la carta</button>
+        @if (tutti.Count > 3)
+        {
+            <button type="button" class="btn compatto" @onclick="() => estesa = !estesa">@(estesa ? "Mostra solo gli ultimi" : "Vedi tutti i movimenti")</button>
+        }
+    }
+    <button type="button" class="btn compatto" @ref="pulsanteGestisci" @onclick="() => OnGestisci.InvokeAsync(pulsanteGestisci)" disabled="@Fermo">Gestisci</button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public VoceCarta Voce { get; set; } = default!;
+
+    /// <summary>I dati letti: i movimenti della carta e i nomi delle altre carte dei trasferimenti.</summary>
+    [Parameter, EditorRequired] public DatiCarte Dati { get; set; } = default!;
+
+    /// <summary>Il nome di una persona («tu» per chi guarda); null se non si sa o lo spazio non è condiviso.</summary>
+    [Parameter, EditorRequired] public Func<Guid?, string?> NomeDi { get; set; } = default!;
+
+    /// <summary>Spazio condiviso: sotto le righe il totale per persona.</summary>
+    [Parameter] public bool Condiviso { get; set; }
+
+    /// <summary>La pagina sta rileggendo: i pulsanti che aprono un pannello si spengono.</summary>
+    [Parameter] public bool Fermo { get; set; }
+
+    [Parameter] public EventCallback<ElementReference> OnTrasferisci { get; set; }
+    [Parameter] public EventCallback<ElementReference> OnSegna { get; set; }
+    [Parameter] public EventCallback<ElementReference> OnGestisci { get; set; }
+
+    /// <summary>Dopo un annullamento riuscito o no: i saldi sono cambiati, la pagina rilegge.</summary>
+    [Parameter] public EventCallback OnCambiata { get; set; }
+
+    private IReadOnlyList<MovimentoCarta> tutti = [];
+    private bool estesa;
+    private Guid? movimentoArmato;
+    private string? messaggio;
+    private bool occupato;
+    private ElementReference pulsanteTrasferisci, pulsanteSegna, pulsanteGestisci;
+
+    protected override void OnParametersSet() => tutti = CalcoliCarte.Movimenti(Voce, Dati);
+
+    // Un trasferimento sta in due schede (uscita dall'una, entrata nell'altra): ognuna arma il suo.
+    private void Arma(Guid movimento)
+    {
+        messaggio = null;
+        movimentoArmato = movimentoArmato == movimento ? null : movimento;
+    }
+
+    private async Task Annulla(Guid id)
+    {
+        if (occupato) return;
+        occupato = true;
+        messaggio = null;
+        try
+        {
+            if (await Carte.AnnullaTrasferimentoAsync(id))
+                movimentoArmato = null;
+            else
+                messaggio = "Non è stato annullato: può annullarlo chi l'ha fatto o chi possiede lo spazio.";
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Carte] Trasferimento non annullato: {ex.Message}");
+            messaggio = "Non è stato possibile annullare il trasferimento: riprova fra un momento.";
+        }
+        finally
+        {
+            occupato = false;
+        }
+
+        await OnCambiata.InvokeAsync();
+    }
+
+    // Una riga di movimento: la voce (testo e data, e chi) e l'importo con segno.
+    private RenderFragment RigaMovimento(MovimentoCarta mov, string? chi) => @<text>
+        <span class="voce"><span class="n">@TestoMovimento(mov)</span><span class="sotto"><span>@Testi.DataSola(mov.Data)</span>@if (chi is not null) { <span>· @chi</span> }</span></span>
+        <span class="importo num @(mov.Importo > 0 ? "verde" : null)">@(mov.Importo > 0 ? "+" : "−")<Cifra Valore="Math.Abs(mov.Importo)" />&#160;€</span>
+    </text>;
+
+    private string TestoMovimento(MovimentoCarta mov)
+    {
+        if (mov.Tipo == TipoMovimentoCarta.Spesa) return mov.Descrizione;
+        if (mov.Tipo == TipoMovimentoCarta.Ricarica) return "Ricarica";
+
+        var trasferimento = Dati.Trasferimenti.FirstOrDefault(t => t.Id == mov.Id);
+        string NomeCarta(Guid? id) => Dati.Carte.FirstOrDefault(c => c.Id == id)?.Name ?? "un'altra carta";
+        var testo = mov.Tipo == TipoMovimentoCarta.TrasferimentoEntrata
+            ? (trasferimento?.FromCardId is null ? "Da fuori" : "Da " + NomeCarta(trasferimento.FromCardId))
+            : "Verso " + NomeCarta(trasferimento?.ToCardId);
+        return mov.Descrizione.Length == 0 ? testo : testo + " · " + mov.Descrizione;
+    }
+}
