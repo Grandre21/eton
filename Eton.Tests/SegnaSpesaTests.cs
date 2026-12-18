@@ -36,6 +36,21 @@ public class SegnaSpesaTests
     }
 
     [Fact]
+    public void Apri_dalla_carta_porta_la_carta_e_una_riapertura_senza_la_toglie()
+    {
+        var stato = new SegnaSpesa();
+        var carta = Guid.NewGuid();
+
+        stato.Apri(null, carta: carta);
+        Assert.Equal(carta, stato.Carta);
+        Assert.Null(stato.Fondo);
+
+        stato.Chiudi();
+        stato.Apri(null);
+        Assert.Null(stato.Carta);
+    }
+
+    [Fact]
     public void Chiudi_porta_il_pannello_a_chiuso_e_a_pannello_chiuso_non_avvisa()
     {
         var stato = new SegnaSpesa();
@@ -97,4 +112,43 @@ public class SegnaSpesaTests
         Assert.Equal("Affitto, ogni mese, il 5", esito.Dettaglio);
         Assert.True(esito.Regola);
     }
+}
+
+public class PagataConTests
+{
+    [Fact]
+    public void Il_valore_dice_fondo_carta_o_nessuna()
+    {
+        var fondo = Guid.NewGuid();
+        var carta = Guid.NewGuid();
+
+        Assert.Equal(PagataCon.Nessuna, PagataCon.Valore(null, null));
+        Assert.Equal("fondo:" + fondo, PagataCon.Valore(fondo, null));
+        Assert.Equal("carta:" + carta, PagataCon.Valore(null, carta));
+    }
+
+    [Fact]
+    public void Il_valore_con_fondo_e_carta_insieme_non_si_puo_scrivere()
+        => Assert.Throws<ArgumentException>(() => PagataCon.Valore(Guid.NewGuid(), Guid.NewGuid()));
+
+    [Fact]
+    public void Leggi_e_l_inverso_di_Valore()
+    {
+        var fondo = Guid.NewGuid();
+        var carta = Guid.NewGuid();
+
+        Assert.Equal((fondo, (Guid?)null), PagataCon.Leggi(PagataCon.Valore(fondo, null)));
+        Assert.Equal(((Guid?)null, carta), PagataCon.Leggi(PagataCon.Valore(null, carta)));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("carta:non-un-guid")]
+    [InlineData("fondo:non-un-guid")]
+    [InlineData("carta:")]
+    [InlineData("banca:00000000-0000-0000-0000-000000000001")]
+    [InlineData("00000000-0000-0000-0000-000000000001")]
+    public void Leggi_un_valore_che_non_e_nostro_da_nessuno(string? valore)
+        => Assert.Equal(((Guid?)null, (Guid?)null), PagataCon.Leggi(valore));
 }

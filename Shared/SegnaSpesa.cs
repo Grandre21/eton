@@ -15,8 +15,11 @@ public sealed class SegnaSpesa
     /// <summary>La preselezione arrivando da un budget; null altrimenti.</summary>
     public string? Categoria { get; private set; }
 
-    /// <summary>Il fondo da preselezionare in «Pagata da», arrivando da una scheda di fondo; null altrimenti.</summary>
+    /// <summary>Il fondo da preselezionare in «Pagata con», arrivando da una scheda di fondo; null altrimenti.</summary>
     public Guid? Fondo { get; private set; }
+
+    /// <summary>La carta da preselezionare in «Pagata con», arrivando dalla scheda di una carta; null altrimenti.</summary>
+    public Guid? Carta { get; private set; }
 
     /// <summary>Dove torna il fuoco alla chiusura; null se chi apre non ha un elemento da ritrovare.</summary>
     public ElementReference? Invocante { get; private set; }
@@ -27,12 +30,13 @@ public sealed class SegnaSpesa
     /// <summary>Ascoltato da Home e Spese, che alla notizia rileggono ciò che mostrano.</summary>
     public event Action<EsitoSegna>? Segnata;
 
-    public void Apri(ElementReference? invocante, string? categoria = null, Guid? fondo = null)
+    public void Apri(ElementReference? invocante, string? categoria = null, Guid? fondo = null, Guid? carta = null)
     {
         if (Aperto) return;
         Invocante = invocante;
         Categoria = categoria;
         Fondo = fondo;
+        Carta = carta;
         Aperto = true;
         Cambiato?.Invoke();
     }
@@ -45,6 +49,57 @@ public sealed class SegnaSpesa
     }
 
     public void Annuncia(EsitoSegna esito) => Segnata?.Invoke(esito);
+}
+
+/// <summary>Codifica in un testo la scelta di «Pagata con» (fondo, carta o nessuna), perché un select lega solo stringhe.</summary>
+public static class PagataCon
+{
+    public const string Nessuna = "";
+
+    private const string PrefissoFondo = "fondo:";
+    private const string PrefissoCarta = "carta:";
+
+    public static string Valore(Guid? fondo, Guid? carta)
+    {
+        if (fondo is not null && carta is not null)
+            throw new ArgumentException("Una spesa si paga o da un fondo o con una carta, non con tutti e due.", nameof(carta));
+        if (fondo is { } f) return PrefissoFondo + f;
+        if (carta is { } c) return PrefissoCarta + c;
+        return Nessuna;
+    }
+
+    /// <summary>Una carta collegata a un fondo si sceglie come il fondo.</summary>
+    public static string Valore(VoceCarta voce)
+        => voce.Fondo is { } f ? Valore(f.Id, null) : Valore(null, voce.Carta!.Id);
+
+    public static (Guid? Fondo, Guid? Carta) Leggi(string? valore)
+    {
+        if (valore is not null)
+        {
+            if (valore.StartsWith(PrefissoFondo, StringComparison.Ordinal) && Guid.TryParse(valore.AsSpan(PrefissoFondo.Length), out var fondo))
+                return (fondo, null);
+            if (valore.StartsWith(PrefissoCarta, StringComparison.Ordinal) && Guid.TryParse(valore.AsSpan(PrefissoCarta.Length), out var carta))
+                return (null, carta);
+        }
+        return (null, null);
+    }
+
+    /// <summary>Il testo dell'opzione di «Pagata con».</summary>
+    public static string Etichetta(VoceCarta v) => v.Fondo is { IsFund: true } ? v.Nome + " (fondo)"
+        : v.Fondo is not null ? v.Nome + " (non più un fondo)"
+        : v.Carta is { Archived: true } ? v.Nome + " (archiviata)"
+        : v.Nome;
+
+    /// <summary>Le voci che si possono scegliere in «Pagata con»: tutte le carte non archiviate e tutti i fondi,
+    /// anche quelli la cui carta collegata è archiviata. Il saldo non conta: servono nome e ordine.</summary>
+    public static List<VoceCarta> Opzioni(Guid spazioId, IReadOnlyList<Card> carte, IReadOnlyList<RecurringExpense> regole)
+        => CalcoliCarte.Elenco(spazioId, new DatiCarte(carte, regole, [], []), conArchiviate: true)
+            .Where(v => !v.Archiviata || v.Fondo is not null).ToList();
+
+    /// <summary>La frase sotto il campo, che dice cosa cambia scegliendo questa voce.</summary>
+    public static string Spiega(VoceCarta v) => v.Fondo is not null
+        ? $"Scala quello che resta di «{v.Nome}» e non si somma di nuovo al mese né ai budget: quei soldi sono già usciti con la ricarica."
+        : $"Conta nel mese come sempre, e scala il saldo di «{v.Nome}».";
 }
 
 /// <summary>Come si segna ciò che si è inserito: una volta sola, come ricorrente, o a rate.</summary>

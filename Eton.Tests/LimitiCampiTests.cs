@@ -34,6 +34,17 @@ public class LimitiCampiTests
     public void I_vincoli_delle_categorie_hanno_una_frase(string vincolo)
         => Assert.NotNull(LimitiCampi.Messaggio(Corpo("23514", "expense_categories", vincolo)));
 
+    [Theory]
+    [InlineData("cards", "cards_name_lunghezza")]
+    [InlineData("cards", "cards_name_forma")]
+    [InlineData("card_transfers", "card_transfers_note_lunghezza")]
+    public void I_vincoli_delle_carte_hanno_una_frase(string tabella, string vincolo)
+        => Assert.NotNull(LimitiCampi.Messaggio(Corpo("23514", tabella, vincolo)));
+
+    [Fact]
+    public void La_forma_del_nome_della_carta_dice_cosa_manca()
+        => Assert.Contains("nome", LimitiCampi.Messaggio(Corpo("23514", "cards", "cards_name_forma")), StringComparison.OrdinalIgnoreCase);
+
     [Fact]
     public void Un_vincolo_non_nostro_non_arriva()
         => Assert.Null(LimitiCampi.Messaggio(Corpo("23514", "reviews", "reviews_non_vuota")));
@@ -56,8 +67,8 @@ public class LimitiCampiTests
     [Fact]
     public void Ogni_vincolo_tradotto_esiste_nella_migrazione()
     {
-        // I vincoli delle categorie personali stanno nella loro migrazione, gli altri in quella dei limiti.
-        string[] migrazioni = ["20261207010000_limiti_campi.sql", "20261215000000_categorie_personali.sql"];
+        // I vincoli delle categorie personali e quelli delle carte stanno nelle loro migrazioni, gli altri in quella dei limiti.
+        string[] migrazioni = ["20261207010000_limiti_campi.sql", "20261215000000_categorie_personali.sql", "20261218000000_carte.sql"];
         var partenza = AppContext.BaseDirectory;
         var testo = "";
         foreach (var nomeFile in migrazioni)

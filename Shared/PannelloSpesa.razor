@@ -2,6 +2,7 @@
 @implements IDisposable
 @inject ExpenseRepository Repository
 @inject RecurringExpenseRepository Ricorrenti
+@inject CarteRepository Carte
 @inject SpaceStateService Spazi
 @inject ExpenseCategoryRepository Categorie
 @inject AuthStateService AuthState
@@ -90,21 +91,21 @@
                 <p class="errore-campo">L'anno non è verosimile: dev'essere fra il 2000 e l'anno prossimo.</p>
             }
 
-            @if (CampoFondoVisibile)
+            @if (CampoPagataConVisibile)
             {
                 <label class="campo">
-                    <span class="etichetta-campo">Pagata da</span>
-                    <select @bind="fondoScelto">
-                        <option value="">I tuoi soldi: conta nel mese</option>
-                        @foreach (var f in fondi)
+                    <span class="etichetta-campo">Pagata con</span>
+                    <select @bind="pagataCon">
+                        <option value="@PagataCon.Nessuna">Nessuna: i tuoi soldi</option>
+                        @foreach (var v in voci)
                         {
-                            <option value="@f.Id">@f.Description</option>
+                            <option value="@PagataCon.Valore(v)">@PagataCon.Etichetta(v)</option>
                         }
                     </select>
                 </label>
-                @if (fondoScelto != "" && fondi.FirstOrDefault(f => f.Id.ToString() == fondoScelto) is { } fondoNome)
+                @if (pagataCon != PagataCon.Nessuna && voci.FirstOrDefault(v => PagataCon.Valore(v) == pagataCon) is { } scelta)
                 {
-                    <p class="spiega">Scala quello che resta di «@fondoNome.Description» e non si somma di nuovo al mese né ai budget: quei soldi sono già usciti con la ricarica.</p>
+                    <p class="spiega">@PagataCon.Spiega(scelta)</p>
                 }
             }
         </div>
@@ -211,11 +212,11 @@
     private string nuovaCategoria = CategorieSpesa.Elenco[0];
     private IReadOnlyList<string> personali = [];
     private Guid? spazioPersonali;
-    private IReadOnlyList<RecurringExpense> fondi = [];
-    private Guid? spazioFondi;
+    private IReadOnlyList<VoceCarta> voci = [];
+    private Guid? spazioPagataCon;
 
-    // Una stringa e non un Guid?: il select lega testo, "" è «I tuoi soldi». Si converte in Salva.
-    private string fondoScelto = "";
+    // Una stringa e non un Guid?: il select lega testo, "" è «I tuoi soldi». Si converte in Salva (PagataCon).
+    private string pagataCon = PagataCon.Nessuna;
     private string nuovoTipo = TipoMovimento.Spesa;
     private FormaSpesa forma = FormaSpesa.UnaVolta;
     private int numeroRate = 3;
@@ -255,8 +256,8 @@
     // arbitrario apposta.
     private bool DataRagionevole => nuovaData is { } d && d.Year >= 2000 && d.Year <= DateTime.Today.Year + 1;
 
-    // Un fondo si sceglie solo per una spesa di una volta sola: una regola o un piano non escono da un fondo.
-    private bool CampoFondoVisibile => nuovoTipo == TipoMovimento.Spesa && forma == FormaSpesa.UnaVolta && fondi.Count > 0;
+    // Un fondo o una carta si scelgono solo per una spesa di una volta sola: una regola o un piano non escono da un fondo né da una carta.
+    private bool CampoPagataConVisibile => nuovoTipo == TipoMovimento.Spesa && forma == FormaSpesa.UnaVolta && voci.Count > 0;
 
     private bool ModuloValido => Denaro.Prova(nuovoImporto, out var importo) && !string.IsNullOrWhiteSpace(nuovaDescrizione) && DataRagionevole
         && (forma != FormaSpesa.ARate || CalcoliRicorrenti.RataValida(importo, numeroRate))
@@ -298,14 +299,14 @@
             categoriaDaBudget = null;
         }
         _ = LeggiPersonaliAsync();
-        _ = LeggiFondiAsync();
-        if (Stato.Fondo is { } idFondo)
+        _ = LeggiPagateConAsync();
+        if (Stato.Fondo is not null || Stato.Carta is not null)
         {
-            // Dopo LeggiFondiAsync: prima del suo primo await azzera la scelta, e dopo la lettura la tiene se il fondo c'è.
+            // Dopo LeggiPagateConAsync: prima del suo primo await azzera la scelta, e dopo la lettura la tiene se il fondo o la carta ci sono.
             nuovoTipo = TipoMovimento.Spesa;
             RiallineaCategoria();
             forma = FormaSpesa.UnaVolta;
-            fondoScelto = idFondo.ToString();
+            pagataCon = Stato.Carta is { } carta ? PagataCon.Valore(null, carta) : PagataCon.Valore(Stato.Fondo, null);
         }
         mettiFuocoImporto = true;
     }
@@ -362,7 +363,7 @@
         nuovoTipo = tipo;
         // Un'entrata può ripetersi, ma non si paga a rate.
         if (tipo == TipoMovimento.Entrata && forma == FormaSpesa.ARate) forma = FormaSpesa.UnaVolta;
-        if (tipo == TipoMovimento.Entrata) fondoScelto = "";
+        if (tipo == TipoMovimento.Entrata) pagataCon = PagataCon.Nessuna;
         // Tornando a Spesa da un budget si riprende la sua categoria.
         if (tipo == TipoMovimento.Spesa && categoriaDaBudget is not null)
             nuovaCategoria = categoriaDaBudget;
@@ -405,30 +406,41 @@
         await InvokeAsync(StateHasChanged);
     }
 
-    // I fondi dello spazio attivo, letti a ogni apertura come le personali. Un errore di lettura lascia l'elenco
-    // com'era; una lettura arrivata dopo un cambio di spazio si scarta. La scelta torna a «I tuoi soldi» se lo
-    // spazio cambia o se il fondo scelto non c'è più.
-    private async Task LeggiFondiAsync()
+    // Le carte e i fondi dello spazio attivo, letti a ogni apertura come le personali. Un errore di lettura delle regole lascia
+    // l'elenco com'era; le carte si leggono a parte (la tabella può non esistere ancora) e se falliscono restano i soli fondi;
+    // una lettura arrivata dopo un cambio di spazio si scarta. La scelta torna a «I tuoi soldi» se lo spazio cambia o se la voce
+    // scelta non c'è più. Il saldo qui non serve: conta l'elenco e il suo ordine.
+    private async Task LeggiPagateConAsync()
     {
         var spazio = Spazi.Attivo?.Id;
-        if (spazio != spazioFondi)
+        if (spazio != spazioPagataCon)
         {
-            fondi = [];
-            spazioFondi = spazio;
-            fondoScelto = "";
+            voci = [];
+            spazioPagataCon = spazio;
+            pagataCon = PagataCon.Nessuna;
         }
         if (spazio is null) return;
 
-        IReadOnlyList<RecurringExpense> letti;
-        try { letti = CalcoliFondo.Sceglibili(await Ricorrenti.ElencaAsync(spazio.Value), null); }
+        IReadOnlyList<RecurringExpense> regole;
+        try { regole = await Ricorrenti.ElencaAsync(spazio.Value); }
         catch (Exception ex)
         {
             Diagnostica.ErroreGestito($"[Pannello] Fondi dello spazio non letti: {ex.Message}");
             return;
         }
+        IReadOnlyList<Card> carte = [];
+        try { carte = await Carte.ElencaAsync(spazio.Value); }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Pannello] Carte dello spazio non lette: {ex.Message}");
+        }
         if (Spazi.Attivo?.Id != spazio) return;
-        fondi = letti;
-        if (fondoScelto != "" && !fondi.Any(f => f.Id.ToString() == fondoScelto)) fondoScelto = "";
+        // Con le archiviate: un fondo la cui carta è archiviata resta un fondo da scegliere; le carte archiviate normali restano fuori.
+        voci = PagataCon.Opzioni(spazio.Value, carte, regole);
+        // Una carta collegata a un fondo si sceglie come il suo fondo.
+        if (PagataCon.Leggi(pagataCon).Carta is { } cartaScelta && voci.FirstOrDefault(v => v.Carta?.Id == cartaScelta) is { } collegata)
+            pagataCon = PagataCon.Valore(collegata);
+        if (pagataCon != PagataCon.Nessuna && !voci.Any(v => PagataCon.Valore(v) == pagataCon)) pagataCon = PagataCon.Nessuna;
         await InvokeAsync(StateHasChanged);
     }
 
@@ -475,8 +487,8 @@
                     esito = EsitoSegna.Ricorrente(attivo.Id, nuovoTipo, dati);
                     break;
                 default:
-                    Guid? fondo = CampoFondoVisibile && Guid.TryParse(fondoScelto, out var idFondo) ? idFondo : null;
-                    var creata = await Repository.CreaAsync(attivo.Id, pagante, importo, nuovaDescrizione, nuovaCategoria, nuovaData!.Value, nuovoTipo, fondo);
+                    var (fondo, carta) = CampoPagataConVisibile ? PagataCon.Leggi(pagataCon) : (null, null);
+                    var creata = await Repository.CreaAsync(attivo.Id, pagante, importo, nuovaDescrizione, nuovaCategoria, nuovaData!.Value, nuovoTipo, fondo, carta);
                     esito = EsitoSegna.Singola(attivo.Id, creata);
                     break;
             }
@@ -488,7 +500,7 @@
             nuovoImporto = "";
             nuovaDescrizione = "";
             // A differenza di data e categoria, un fondo rimasto scelto per sbaglio toglierebbe la spesa successiva dal mese senza che si veda.
-            fondoScelto = "";
+            pagataCon = PagataCon.Nessuna;
             if (forma != FormaSpesa.UnaVolta) nuovaData = DateTime.Today;
             forma = FormaSpesa.UnaVolta;
             ogniMesi = 1;

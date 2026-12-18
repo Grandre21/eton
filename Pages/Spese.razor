@@ -6,6 +6,7 @@
 @inject AuthStateService AuthState
 @inject RecurringExpenseRepository Ricorrenti
 @inject BudgetRepository Budget
+@inject CarteRepository Carte
 @inject NavigationManager Navigation
 
 <PageTitle>Spese — Eton</PageTitle>
@@ -105,7 +106,11 @@ else
         }
         @if (daSpendere is { } resto && !soloFondo)
         {
-            <p class="riepilogo-nota">Da spendere nei budget <span class="num"><Cifra Valore="resto" /> €</span> · <a href="expenses/budgets">Vedi budget e fondi</a></p>
+            <p class="riepilogo-nota">Da spendere nei budget <span class="num"><Cifra Valore="resto" /> €</span> · <a href="expenses/budgets">Vedi carte e budget</a></p>
+        }
+        @if (principale is { } p && !soloFondo)
+        {
+            <p class="riepilogo-nota">Carta principale «@p.Nome»: saldo <span class="num"><Cifra Valore="p.Saldo" /> €</span> · <a href="expenses/budgets">Vedi le carte</a></p>
         }
 
         <div class="chip-riga" role="group" aria-label="Filtri">
@@ -277,7 +282,7 @@ else
 @{
     var sd = spesaDelDettaglio;
 }
-<DettaglioSpesa Spesa="sd" NomeFondo="@NomeFondo(sd?.FundId)" Pagante="@(sd is null ? null : Pagante(sd))"
+<DettaglioSpesa Spesa="sd" NomeFondo="@NomeFondo(sd?.FundId)" NomeCarta="@NomeCarta(sd?.CardId)" Pagante="@(sd is null ? null : Pagante(sd))"
                 PuoModificare="@(sd is not null && Permessi.PuoIntervenire(mioId, sd.PaidBy, sd.SpaceId, Spazi.Elenco))" OnChiudi="ChiudiDettaglio" />
 
 @code {
@@ -291,6 +296,13 @@ else
     private IReadOnlyList<Membro> membri = [];
     // Tutti i fondi dello spazio, anche quelli terminati: servono i nomi delle spese passate.
     private IReadOnlyList<RecurringExpense> fondi = [];
+    // Le carte dello spazio con le archiviate (servono i nomi delle spese passate), e la principale fra quelle attive.
+    private IReadOnlyList<VoceCarta> voci = [];
+    private VoceCarta? principale;
+    // Lo spazio di cui il saldo della principale è già letto: finché non cambia, un nuovo mese non lo rilegge.
+    private Guid? datiCartePer;
+    // Cresce a ogni spesa segnata: una lettura del saldo partita prima non deve più dichiararlo letto.
+    private int generazioneSaldo;
 
     // I filtri del registro: si azzerano quando cambia lo spazio, non quando cambia il mese.
     private FiltriRegistro filtri = new();
@@ -433,6 +445,9 @@ else
         avvisoPiano = esito.Regola ? $"{esito.Titolo}: {esito.Dettaglio}." : null;
         if (esito.Regola) spazioDelPiano = esito.SpazioId;
         ultimaSpesaCreataId = esito.Creata?.Id;
+        // Una spesa nuova può toccare il saldo della principale: si rilegge.
+        datiCartePer = null;
+        generazioneSaldo++;
 
         // La rilettura con il ridisegno prima dell'attesa sta in Shared/PaginaRegistro.cs (RileggiERidisegna).
         await RileggiERidisegna();
@@ -454,6 +469,12 @@ else
         inArrivo = [];
         membri = [];
         fondi = [];
+        voci = [];
+        if (attivo.Id != datiCartePer)
+        {
+            principale = null;
+            datiCartePer = null;
+        }
 
         // I filtri sono di uno spazio: cambiando spazio si azzerano; cambiando mese restano.
         if (attivo.Id != spazioDeiFiltri)
@@ -530,6 +551,45 @@ else
         catch (Exception ex)
         {
             Diagnostica.ErroreGestito($"[Spese] Fondi non disponibili: {ex.Message}");
+        }
+
+        // Try separato, come i fondi: senza le carte manca solo il nome sulla riga. Le carte si rileggono a ogni lettura,
+        // con le archiviate in voci per i nomi delle spese passate: bastano loro, senza movimenti.
+        try
+        {
+            var carte = await Carte.ElencaAsync(attivo.Id);
+            voci = CalcoliCarte.Elenco(attivo.Id, new DatiCarte(carte, [], [], []), conArchiviate: true);
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Spese] Carte non disponibili: {ex.Message}");
+        }
+
+        // Il saldo della principale costa la lettura di trasferimenti e spese: si rifà solo quando lo spazio è nuovo o è
+        // appena stata segnata una spesa (datiCartePer a null), non a ogni cambio di mese. Un errore lascia il saldo fuori dalla testata.
+        if (!voci.Any(v => v.Principale && !v.Archiviata))
+        {
+            principale = null;
+            datiCartePer = null;
+        }
+        else if (datiCartePer != attivo.Id)
+        {
+            try
+            {
+                var generazione = generazioneSaldo;
+                var dati = await Carte.LeggiDatiAsync(attivo.Id);
+                // Una spesa segnata mentre si leggeva rende questa lettura vecchia: datiCartePer resta null e il giro accodato la rifà.
+                if (generazione == generazioneSaldo)
+                {
+                    principale = CalcoliCarte.Principale(CalcoliCarte.Elenco(attivo.Id, dati));
+                    datiCartePer = attivo.Id;
+                }
+            }
+            catch (Exception ex)
+            {
+                principale = null;
+                Diagnostica.ErroreGestito($"[Spese] Saldo della carta principale non disponibile: {ex.Message}");
+            }
         }
     }
 
@@ -609,6 +669,10 @@ else
                     {
                         <span>· @pagante</span>
                     }
+                    @if (NomeCarta(s.CardId) is { } carta)
+                    {
+                        <span>· @carta</span>
+                    }
                     @* L'importo si vede ma non è nel totale del mese: i soldi sono già usciti con la ricarica del fondo. *@
                     @if (dalFondo)
                     {
@@ -659,6 +723,8 @@ else
     private string? TestoCercato => string.IsNullOrWhiteSpace(filtri.Testo) ? null : filtri.Testo.Trim();
 
     private string? NomeFondo(Guid? id) => id is null ? null : fondi.FirstOrDefault(f => f.Id == id)?.Description;
+
+    private string? NomeCarta(Guid? id) => id is null ? null : voci.FirstOrDefault(v => v.Carta?.Id == id)?.Nome;
 
     private void ApriDettaglio(Expense spesa)
     {

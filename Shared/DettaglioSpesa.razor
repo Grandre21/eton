@@ -27,12 +27,17 @@
                 @if (!entrata)
                 {
                     <div>
-                        <dt>Pagata da</dt>
+                        <dt>Pagata con</dt>
                         <dd>
                             @if (s.FundId is not null)
                             {
                                 <text>Fondo @NomeFondo</text>
                                 <span class="spiega">Scala il fondo: non conta di nuovo nel mese né nei budget.</span>
+                            }
+                            else if (s.CardId is not null)
+                            {
+                                <text>Carta @(NomeCarta ?? "")</text>
+                                <span class="spiega">Conta nel mese e scala il saldo della carta.</span>
                             }
                             else
                             {
@@ -70,6 +75,9 @@
 
     // Il nome del fondo se la spesa è pagata da un fondo.
     [Parameter] public string? NomeFondo { get; set; }
+
+    // Il nome della carta se la spesa è pagata con una carta.
+    [Parameter] public string? NomeCarta { get; set; }
 
     // Il nome di chi ha pagato; null quando non va mostrato.
     [Parameter] public string? Pagante { get; set; }
