@@ -12,8 +12,6 @@
 .riepilogo-nota .num { color: var(--testo-tenue); }
 
 .chip-riga {
-    /* Àncora del popover dei chip sotto 600px (Shared/ChipFiltro.razor.css); niente z-index, per non creare un contesto di impilamento. */
-    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
