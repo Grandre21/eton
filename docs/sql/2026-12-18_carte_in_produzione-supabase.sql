@@ -1,5 +1,5 @@
 -- database: Supabase di produzione (progetto Eton), da incollare nel SQL Editor del sito di Supabase - copia di supabase/migrations/20261218000000_carte.sql
--- Lanciare PRIMA di pubblicare il client delle carte. Idempotente: provata due volte sul database locale il 2026-12-18, 41 controlli ok.
+-- Lanciare PRIMA di pubblicare il client delle carte. Idempotente: provata due volte sul database locale il 2026-12-18, 41 controlli ok; corretta lo stesso giorno perché passi anche senza la funzione dell'assistente, che in produzione non c'è.
 
 -- =====================================================================================
 -- Eton — carte: i contenitori dove stanno i soldi (conto, carta, Satispay), con un saldo
@@ -324,7 +324,8 @@ begin
      where n.nspname = 'public'
        and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
        and has_function_privilege('anon', p.oid, 'EXECUTE')
-       and p.oid <> 'public.assistant_add_expense(text,text,numeric,text,text,date)'::regprocedure;
+       -- to_regprocedure e non ::regprocedure: dove l'assistente non è installato (produzione) la funzione non esiste, e il cast fallirebbe.
+       and p.oid is distinct from to_regprocedure('public.assistant_add_expense(text,text,numeric,text,text,date)');
     if v_nomi is not null then
         raise exception 'funzioni di public ancora eseguibili da anon: %', v_nomi;
     end if;

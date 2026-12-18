@@ -82,7 +82,8 @@ select 'nessuna funzione di public eseguibile da anon oltre assistant_add_expens
                  where n.nspname = 'public'
                    and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
                    and has_function_privilege('anon', p.oid, 'EXECUTE')
-                   and p.oid <> 'public.assistant_add_expense(text,text,numeric,text,text,date)'::regprocedure)
+                   -- to_regprocedure e non ::regprocedure: dove l'assistente non e installato (produzione) la funzione non esiste e il cast fallirebbe
+                   and p.oid is distinct from to_regprocedure('public.assistant_add_expense(text,text,numeric,text,text,date)'))
             then 'ok' else 'KO' end
 
 union all
