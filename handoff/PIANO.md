@@ -92,6 +92,9 @@ centro di controllo di gestione»
 - 2026-12-18 utente (chat): «hype come fondo da cui pago la ricarica di claude e dal prossimo mese anche le ricariche
   gtt». Quindi scelta A: la ricarica Hype è la spesa del mese, Claude (e da gennaio 2027 il GTT) sono spese dal fondo
   Hype. Il GTT di settembre-dicembre resta da Mediolanum.
+- 2026-12-18 utente (chat): «Una per movimento» (Satispay) e «Aggiungi i supermercati» (al posto della ricorrente
+  Spesa alimentare). Lo script dei movimenti (fuori dal repository, che è pubblico) l'ha lanciato in produzione:
+  116 righe nuove. Aperto: il fondo Hype conta le ricariche dal 19/11/2025, ma le spese Hype ci sono solo da settembre.
 - 2026-12-18 utente (chat): «tutti gli script al db in produzione li lanciamo quando hai finito tutto». Quindi: nessun
   push né pubblicazione finché l'utente non ha lanciato gli script; a lavoro finito gli si consegna l'elenco in ordine.
 - 2026-12-18 da ratificare (coordinatore, risposta all'unità 20): la striscia di 15px a destra a 1280px resta; secondo
