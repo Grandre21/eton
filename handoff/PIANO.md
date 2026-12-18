@@ -65,9 +65,13 @@ centro di controllo di gestione»
   muove singolarmente, la 1 come da raccomandazione» e «procedi in modo /autonomo fino a completamento di tutto il
   lavoro, hai tempo fino alle 3 di notte». Decisione 1: fondo e carta sono lo stesso concetto (il fondo diventa una
   carta che la ricorrente ricarica). Decisione 3: la carta può stare nello spazio Personale o in uno spazio condiviso.
-- 2026-12-18 da ratificare (coordinatore): decisione 2 non risposta; nel mese contano le spese fatte con la carta,
-  divise per categoria, non il trasferimento (come fa già il fondo). Annullabile cambiando il conteggio in un servizio
-  puro, con un test da invertire.
+- 2026-12-18 da ratificare (coordinatore, dopo il parere di tech-advisor): decisione 2 non risposta, e la domanda
+  all'utente conteneva un errore mio («è come funziona già il fondo»: oggi il fondo conta la ricarica,
+  `Services/CalcoliSpese.cs:36-37`, test `Eton.Tests/CalcoliSpeseTests.cs:82-94`). Stanotte nessun totale esistente
+  cambia: `ContaNelMese` resta com'è, la ricarica del fondo resta una spesa, le spese con la carta nuova contano come
+  ogni spesa, i trasferimenti fra carte non contano mai. Al rientro la domanda corretta: il mese mostra quanto metti
+  nella carta-fondo (oggi) o in cosa lo spendi (regola unica «contano le uscite verso l'esterno», solo client,
+  annullabile con un commit).
 - 2026-12-18 da ratificare (coordinatore): «se creata da uno spazio ogni persona la muove singolarmente» letto così: la
   carta dello spazio condiviso la vedono tutti i membri, ogni trasferimento e ogni spesa registra chi l'ha fatto, e la
   scheda mostra il saldo totale con i movimenti per persona. Lettura alternativa: un saldo separato per ciascuna persona.
@@ -215,6 +219,9 @@ centro di controllo di gestione»
 | **collegamento Satispay** | parere tech-advisor in `handoff/analisi-2026-12-17/satispay.md`: nessuna via automatica per un conto privato; import del file esportato dall'app | coordinatore, tech-advisor | — | ASPETTA L'UTENTE — provare l'esportazione dall'app Satispay e dire che file esce |
 | **§7 area spese** | live-testing su 15-16-17, app locale, login di collaudo | coordinatore, subagent | 17 unita | PARZIALE — 2026-12-18: tre difetti (dettaglio, velo e popover legati alla pagina animata invece che alla finestra; prima scheda del riepilogo a filo sotto 900px; popover a 4px invece di 8); la maggior parte non provata: il login del browser integrato è un account di collaudo con due spazi vuoti; ui-critic non lanciato |
 | **18-correzioni-spese** | i tre difetti del §7 | side session | §7 | FATTO 99c12bf, resoconto 17f4e35, pushato dalla side e pubblicato (deploy 50359638314) — verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 609 passed, 0 skipped — 11.6s — root: G:/Sviluppo/Eton (aperte per l'utente: UC1 bordo dei campi sotto 3:1; 2 da ratificare: popover sotto il suo chip sotto 600px, velo sopra la barra di navigazione) |
+| **19-carte** (lotto C1) | carte, trasferimenti, saldo, il fondo diventa carta: modelli, migration additiva, servizi, test | `--bg` in `.unita/19-carte` | consenso 2026-12-18 | IN CORSO |
+| **20-ritocchi-registro** (lotto C1) | striscia di 15px a 1280px, popover che copre la riga sotto a 390px | `--bg` in `.unita/20-ritocchi-registro` | 18 | IN CORSO |
+| **21-schermo-carte** (lotto C2) | «Carte e budget» a schede col saldo di ogni carta, «Trasferisci», saldo della principale nel registro, scelta della carta nel modulo | `--bg` | 19, 20 | PIANIFICATA |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
 
