@@ -63,17 +63,26 @@
     from { opacity: 0; transform: translateY(-4px); }
 }
 
-/* Sotto 600px in orizzontale il popover si àncora a .chip-riga (Pages/Spese.razor.css, position: relative; .chip-box
-   è static), parte dal bordo sinistro della riga, largo al più 320px come dice la guida; in verticale top: auto lo mette alla sua posizione statica, cioè subito sotto il
-   chip, e margin-top: 8px dà gli 8px della guida. Per questo .chip-box torna block (in un contenitore flex la posizione
-   statica di un figlio assoluto è l'inizio del contenitore, sopra il chip) e il chip diventa un blocco flex (con
-   inline-flex la riga di testo sarebbe più alta del chip). Prima era un foglio fisso in basso che con una lista lunga copriva il chip. */
+/* Sotto 600px il popover non galleggia più: prima era assoluto e, aperto su un chip, copriva i chip della riga sotto.
+   Ora entra nel flusso di .chip-riga (Pages/Spese.razor.css, flex con wrap): .chip-box sparisce dal layout
+   (display: contents) e chip, velo e popover diventano figli flex della riga. La larghezza esterna del popover vale il
+   100% della riga (320px al più di larghezza, il resto è margine destro: le percentuali dei margini di un figlio flex
+   si risolvono sulla larghezza del contenitore), perciò va a capo su una riga sua subito dopo il chip che l'ha aperto,
+   a 8px da lui grazie al gap della riga; i chip che lo seguono, anche sulla stessa riga, scendono sotto di lui.
+   Non si usa flex-basis: 100% con max-width: il max-width riduce la dimensione ipotetica e il popover resterebbe
+   sulla riga del chip. */
 @media (max-width: 599px) {
-    .chip-box { position: static; display: block; }
+    .chip-box { display: contents; }
 
-    .chip { display: flex; margin: 0; }
-
-    .popover { position: absolute; left: 0; right: auto; width: min(320px, 100%); top: auto; bottom: auto; margin-top: 8px; min-width: 0; max-width: none; }
+    .popover {
+        position: relative;
+        top: auto; left: auto; right: auto; bottom: auto;
+        flex: none;
+        width: min(320px, 100%);
+        min-width: 0;
+        max-width: none;
+        margin: 0 calc(100% - min(320px, 100%)) 0 0;
+    }
 }
 
 .popover ::deep .opz {
