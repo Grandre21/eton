@@ -51,7 +51,18 @@ centro di controllo di gestione»
   direttamente nel fondo satispay / migliorerei la gestione di spese che secondo me sta diventando tanto grande per il
   poco spazio che le abbiamo dato, ti chiedo di fare un potenziamento generale dell'applicazione sulla
   /direzione-grafica hai massima libertà nella scelta dei riferimenti, proponimi qualcosa alla fine».
-- 2026-12-17 da ratificare (coordinatore): «massima libertà nella scelta dei riferimenti» letto come scelta dei
+- 2026-12-18 utente (chat), verbatim: «stavo pensando che sarebbe utile replicare anche la situazione reale delle
+  carte, senza mettere numeri di carta o altro, ma anche solo il nome delle varie carte, cosi posso gestire intanto il
+  saldo della mia carta principale, e poi gestire quanto mi trasferisco su ogni carta, inoltre vorrei che queste cose
+  vengano allineate da un ia, tipo vorrei potertici fare connettere mandandoti le mie spese (se posso esportare dalle
+  carte le mie spese) cosi che tu allinei la situazione, diciamo che vorrei che un utente possa far uscire una sorta di
+  apikey da eton per connetterla al proprio agente (DI CUI SI PRENDE LA RESPONSABILITA' DEI DATI) in modo che gli
+  gestisca la situazione finanziaria complicata quindi possiamo anche fare un analisi lanciando un /consenso su come
+  potenziare al massimo quella parte e invece mostrare all'utente le informazioni nel modo più semplificato e agevole
+  possibile».
+- 2026-12-18 utente (chat), alla scheda unica delle ratifiche (14 e 17 dicembre, unità 10-17, mandato 17 aggiunto dal
+  capo): «Sì, ratifico tutte» — tutte ratificate come raccomandate.
+- 2026-12-17 ratificata 2026-12-18 (coordinatore): «massima libertà nella scelta dei riferimenti» letto come scelta dei
   riferimenti lasciata al coordinatore e sì alla rete verso le loro pagine pubbliche soltanto (come il 2026-12-06):
   Actual Budget (demo), Mercury (demo), Linear. Ambito: il mestiere (scale, spazi, stati, movimento) più la struttura
   della gestione spese; colori e caratteri restano quelli della guida D. Annullabile: la candidata non entra in `docs/`
@@ -60,7 +71,7 @@ centro di controllo di gestione»
   collassabili nelle spese e meno tabella excel». Correzione applicata e provata nel browser integrato; la candidata
   diventa la guida dell'area spese (`docs/direzione-visiva-area-spese.md`, `docs/direzione-visiva.html`), la guida di
   prima in `storico/docs/direzione-visiva-2026-12-06.*`. Approvazione letta come «sì con la correzione», senza
-  rimostrargliela prima di scriverla in `docs/` — da ratificare: annullabile riportando i due file da `storico/`.
+  rimostrargliela prima di scriverla in `docs/` — ratificata 2026-12-18: annullabile riportando i due file da `storico/`.
 - 2026-12-17 utente (chat), verbatim: «ok si segui lo sviluppo in modo /autonomo io torno per le 22 stasera, fai tutto
   cio che ce da fare, e spiegami poi al mio rientro come collegare satispay (se hai previsto di farlo non ho visto
   niente in merito nella tua risposta)». `handoff/NOTTE` scade 2026-12-17T22:00, `modo: autonomo`. La scheda
@@ -72,16 +83,16 @@ centro di controllo di gestione»
 - 2026-12-14 utente (chat), su Satispay: «al momento segno solo la ricarica, ma sarebbe carino poter anche segnare le
   spese, quindi satispay dovrebbe essere una spesa ma che a sua volta diventi un contenitore di budget su cui
   registrare spese». Diventa l'unità 13.
-- 2026-12-14 da ratificare (capo): lotti della notte — 10 e 11 insieme (file disgiunti, una sola migration), poi 12,
+- 2026-12-14 ratificata 2026-12-18 (capo): lotti della notte — 10 e 11 insieme (file disgiunti, una sola migration), poi 12,
   poi 13 (migration ciascuna, file condivisi). Docker acceso dal capo per tutta la notte, spento al rientro.
 
 - 2026-12-14 utente (chat): «ho segnalato al team di muse della necessità di gestire quali notifiche vede, intanto che
   loro ci lavorano noi sviluppiamo la parte che abbiamo e non connetto muse fino a quando non saprò che l'hanno fatto».
   Risposte al popup: Muse «di un azienda, meta»; spazio «Solo Personale»; «Scrive diretto».
-- 2026-12-14 da ratificare (capo): tetto di 30 spese al giorno per chiave e 500 € per spesa; nessuna colonna nuova
+- 2026-12-14 ratificata 2026-12-18 (capo): tetto di 30 spese al giorno per chiave e 500 € per spesa; nessuna colonna nuova
   sulle spese, le voci di Muse si riconoscono dal registro. Annullabile cambiando i valori nella migration dell'unità 11
   prima della produzione.
-- 2026-12-14 da ratificare (capo): le categorie personali appartengono allo spazio, non alla persona. Annullabile
+- 2026-12-14 ratificata 2026-12-18 (capo): le categorie personali appartengono allo spazio, non alla persona. Annullabile
   riscrivendo il mandato 12 prima del lancio.
 - 2026-12-14 utente (chat), appunti: categorie personali per i budget; ricorrente come contenitore di budget
   (Satispay); il numero grande del registro deve essere il saldo («se prendo 1361 e spendo 361 mi aspetto di vedere li
@@ -278,7 +289,7 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
   224 kB, schemi public e auth, fuori dal repository); i tre script del 2026-12-07 (inviti, tetti, foto) lanciati
   dall'utente nel SQL Editor di Supabase, «Success» ciascuno, foto da svuotare 0; spostati in `storico/docs/sql/`.
   Prima, sul Supabase locale, `verifica-rls.sql` sezioni 1-20 con gli esiti attesi.
-- 2026-12-14 risposta del capo all'unità 14 (da ratificare): le funzioni future non nascono più eseguibili da
+- 2026-12-14 risposta del capo all'unità 14 (ratificata 2026-12-18): le funzioni future non nascono più eseguibili da
   tutti (`alter default privileges ... revoke execute on functions from public` nella migration); perimetro allargato
   a `Eton.Tests/PrivilegiInsertTests.cs` per una riga del suo filtro. D'ora in poi ogni funzione chiamata dall'app
   richiede un grant esplicito.
