@@ -60,6 +60,21 @@ centro di controllo di gestione»
   gestisca la situazione finanziaria complicata quindi possiamo anche fare un analisi lanciando un /consenso su come
   potenziare al massimo quella parte e invece mostrare all'utente le informazioni nel modo più semplificato e agevole
   possibile».
+- 2026-12-18 utente (chat), alle tre decisioni del consenso sulle carte: «io farei una visualizzazione a card del
+  saldo di ogni carta, la carta puo essere sia personale che dello spazio, se creata da uno spazio ogni persona la
+  muove singolarmente, la 1 come da raccomandazione» e «procedi in modo /autonomo fino a completamento di tutto il
+  lavoro, hai tempo fino alle 3 di notte». Decisione 1: fondo e carta sono lo stesso concetto (il fondo diventa una
+  carta che la ricorrente ricarica). Decisione 3: la carta può stare nello spazio Personale o in uno spazio condiviso.
+- 2026-12-18 da ratificare (coordinatore): decisione 2 non risposta; nel mese contano le spese fatte con la carta,
+  divise per categoria, non il trasferimento (come fa già il fondo). Annullabile cambiando il conteggio in un servizio
+  puro, con un test da invertire.
+- 2026-12-18 da ratificare (coordinatore): «se creata da uno spazio ogni persona la muove singolarmente» letto così: la
+  carta dello spazio condiviso la vedono tutti i membri, ogni trasferimento e ogni spesa registra chi l'ha fatto, e la
+  scheda mostra il saldo totale con i movimenti per persona. Lettura alternativa: un saldo separato per ciascuna persona.
+  Annullabile perché il movimento porta già chi l'ha fatto: il saldo per persona è un filtro in più.
+- 2026-12-18 da ratificare (coordinatore): stanotte solo ciò che non aspetta altre risposte — U1 carte, U2 schermo
+  a schede col saldo di ogni carta, i due ritocchi rimasti dall'unità 18. Fermi: import da file (manca il file
+  d'esempio), chiavi per l'agente (informativa e decisioni 5-7), UC1 (colore del bordo, scelta dell'utente).
 - 2026-12-18 utente (chat), alla scheda unica delle ratifiche (14 e 17 dicembre, unità 10-17, mandato 17 aggiunto dal
   capo): «Sì, ratifico tutte» — tutte ratificate come raccomandate.
 - 2026-12-17 ratificata 2026-12-18 (coordinatore): «massima libertà nella scelta dei riferimenti» letto come scelta dei
