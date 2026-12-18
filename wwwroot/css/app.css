@@ -2781,9 +2781,13 @@ button.pastiglia {
    riga-entra (v. sopra, sezione elenchi) esteso alla pagina intera, ma con una
    durata più lunga e uno spostamento più corto: un oggetto grande che si sposta
    quanto una riga sembra sbattuto, mentre una riga piccola può permettersi un
-   balzo che qui diventerebbe un salto. */
+   balzo che qui diventerebbe un salto.
+   Il fill-mode è `backwards` e non `both`/`forwards`: un'animazione di transform
+   che resta in vigore a fine corsa fa da blocco contenitore per i `position: fixed`
+   dentro la pagina (dettaglio, velo e popover dei filtri), che devono
+   invece riferirsi alla finestra. */
 .pagina-entra {
-    animation: pagina-entra 200ms var(--curva) both;
+    animation: pagina-entra 200ms var(--curva) backwards;
 }
 
 @keyframes pagina-entra {

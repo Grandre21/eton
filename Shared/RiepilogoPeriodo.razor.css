@@ -20,6 +20,8 @@
         margin: 0 calc(var(--s4) * -1);
         padding-left: var(--s4);
         padding-right: var(--s4);
+        /* Senza, l'aggancio porta la prima scheda a filo del bordo dello schermo invece che a 16px come titolo e pillole. */
+        scroll-padding-inline: var(--s4);
     }
 
     .riepilogo3 > div { flex: 0 0 auto; min-width: 156px; scroll-snap-align: start; }
