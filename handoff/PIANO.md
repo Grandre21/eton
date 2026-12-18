@@ -79,6 +79,19 @@ centro di controllo di gestione»
 - 2026-12-18 da ratificare (coordinatore): stanotte solo ciò che non aspetta altre risposte — U1 carte, U2 schermo
   a schede col saldo di ogni carta, i due ritocchi rimasti dall'unità 18. Fermi: import da file (manca il file
   d'esempio), chiavi per l'agente (informativa e decisioni 5-7), UC1 (colore del bordo, scelta dell'utente).
+- 2026-12-18 utente (chat), provando le carte in produzione: «il nome della carta principale è Mediolanum mentre l'altra
+  carta è Hype, poi informiamoci per capire se possiamo esportare le spese cosi le confrontiamo con quelle segnate e
+  segnamo quelle mancanti, sia da sati, sia da mediolanum e sia da hype, tieni anche in considerazione che su satispay e
+  su hype ho dei salvadanai su cui metto soldi da parte, quindi probabilmente andrà potenziata la dashboard della carta
+  considerando che ogni tot metto da parte dei soldi nei salvadanai e in satispay ho anche dei profili di investimento».
+- 2026-12-18 coordinatore, su richiesta dell'utente in chat: create in produzione le carte «Mediolanum» (principale,
+  saldo al 18/12) e «Hype» (saldo al 18/12, senza salvadanai). Il repository è pubblico: importi e movimenti
+  personali stanno solo in `handoff/analisi-2026-12-18/`, esclusa da git in locale (.git/info/exclude).
+- 2026-12-18 utente (chat): GTT e Youtube family «entrambi da mediolanum, prima di registrare le spese nelle carte
+  conviene che capiamo come tirare fuori i dati».
+- 2026-12-18 utente (chat): «hype come fondo da cui pago la ricarica di claude e dal prossimo mese anche le ricariche
+  gtt». Quindi scelta A: la ricarica Hype è la spesa del mese, Claude (e da gennaio 2027 il GTT) sono spese dal fondo
+  Hype. Il GTT di settembre-dicembre resta da Mediolanum.
 - 2026-12-18 utente (chat): «tutti gli script al db in produzione li lanciamo quando hai finito tutto». Quindi: nessun
   push né pubblicazione finché l'utente non ha lanciato gli script; a lavoro finito gli si consegna l'elenco in ordine.
 - 2026-12-18 da ratificare (coordinatore, risposta all'unità 20): la striscia di 15px a destra a 1280px resta; secondo
@@ -243,7 +256,7 @@ dice se la lista di oggi cambia quell'ordine.
 
 ## PROSSIMA AZIONE
 
-controllo contesto 2026-12-18 20:59: nulla
+controllo contesto 2026-12-18 23:21: nulla
 2026-12-18 21:00 /autonomo chiuso in anticipo, lavoro finito (19, 20, 21 su main, test 641; nulla pushato). Prossimo:
 l'utente lancia `docs/sql/2026-12-18_carte_in_produzione-supabase.sql` nel SQL Editor (NON
 `2026-12-14_chiave-assistente…`, che resta fermo), poi push e pubblicazione, poi §7 delle carte coi suoi dati (10 punti
