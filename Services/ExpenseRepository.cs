@@ -31,17 +31,20 @@ public class ExpenseRepository
     // più grande del tetto ogni risposta sarebbe corta e ci si fermerebbe al primo giro.
     internal const int RighePerBlocco = 1000;
 
+    internal static Task<IReadOnlyList<Expense>> LeggiABlocchiAsync(Func<int, int, Task<IReadOnlyList<Expense>>> blocco)
+        => LeggiABlocchiAsync(blocco, e => e.Id);
+
     // Separato da ElencaAsync per provarlo senza il client: blocco(da, a) chiede le righe
     // con estremi inclusi, come .Range. L'offset conta le righe lette, duplicati compresi;
-    // in fondo si deduplica per Id e vince la prima occorrenza.
-    internal static async Task<IReadOnlyList<Expense>> LeggiABlocchiAsync(Func<int, int, Task<IReadOnlyList<Expense>>> blocco)
+    // in fondo si deduplica per chiave (l'Id della riga) e vince la prima occorrenza.
+    internal static async Task<IReadOnlyList<T>> LeggiABlocchiAsync<T>(Func<int, int, Task<IReadOnlyList<T>>> blocco, Func<T, Guid> chiave)
     {
-        var spese = new List<Expense>();
+        var righeLette = new List<T>();
         while (true)
         {
-            var righe = await blocco(spese.Count, spese.Count + RighePerBlocco - 1);
-            spese.AddRange(righe);
-            if (righe.Count < RighePerBlocco) return spese.DistinctBy(e => e.Id).ToList();
+            var righe = await blocco(righeLette.Count, righeLette.Count + RighePerBlocco - 1);
+            righeLette.AddRange(righe);
+            if (righe.Count < RighePerBlocco) return righeLette.DistinctBy(chiave).ToList();
         }
     }
 
@@ -144,6 +147,22 @@ public class ExpenseRepository
 
         var oggi = DateTime.Today;
         return CalcoliRicorrenti.Fondi([.. ricariche, .. dalFondo], [fondo], fondo.StartsOn, oggi, oggi).Righe;
+    }
+
+    /// <summary>Le spese pagate con una delle <paramref name="carte"/> (card_id), tutte, senza intervallo di date: il saldo di
+    /// una carta le vuole dal suo saldo iniziale in poi. Non materializza e non aggiunge previste. Senza carte non fa richieste.</summary>
+    public async Task<IReadOnlyList<Expense>> SpeseDelleCarteAsync(Guid spazioId, IReadOnlyCollection<Guid> carte)
+    {
+        if (carte.Count == 0) return [];
+        var client = await _supabase.GetClientAsync();
+        var ids = carte.Cast<object>().ToList();
+        return await LeggiABlocchiAsync(async (inizio, fine) => (await client.From<Expense>()
+                .Where(e => e.SpaceId == spazioId)
+                .Filter("card_id", Constants.Operator.In, ids)
+                .Order("spent_on", Constants.Ordering.Descending)
+                .Order("id", Constants.Ordering.Descending)
+                .Range(inizio, fine)
+                .Get(default, Constants.CountType.Exact)).Models);
     }
 
     /// <summary>I fondi di spesa dello spazio (stesso elenco e ordine di <see cref="CalcoliFondo.Sceglibili"/>) col loro
@@ -252,8 +271,10 @@ public class ExpenseRepository
     /// sceglie per il modello — che nessuno ci ha promesso di mantenere.
     /// </para>
     /// </summary>
-    public async Task<Expense> CreaAsync(Guid spazioId, Guid pagante, decimal importo, string descrizione, string categoria, DateTime data, string tipo, Guid? fondo)
+    public async Task<Expense> CreaAsync(Guid spazioId, Guid pagante, decimal importo, string descrizione, string categoria, DateTime data, string tipo, Guid? fondo, Guid? carta = null)
     {
+        if (fondo is not null && carta is not null)
+            throw new ArgumentException("Una spesa si paga o da un fondo o con una carta, non con tutti e due.", nameof(carta));
         var client = await _supabase.GetClientAsync();
         var risposta = await client.From<Expense>().Insert(new Expense
         {
@@ -266,7 +287,8 @@ public class ExpenseRepository
             Category    = categoria.Trim(),
             SpentOn     = PerIlDatabase(data),
             // Un'entrata non esce da un fondo.
-            FundId      = tipo == TipoMovimento.Spesa ? fondo : null
+            FundId      = tipo == TipoMovimento.Spesa ? fondo : null,
+            CardId      = tipo == TipoMovimento.Spesa ? carta : null
         });
 
         return risposta.Models.FirstOrDefault()
@@ -303,17 +325,31 @@ public class ExpenseRepository
     /// sono tre e vanno distinti, altrimenti si dice all'utente di riprovare quando riprovare
     /// non serve.
     /// </summary>
-    public async Task<RisultatoSalvataggio<Expense>> SalvaAsync(Guid speseId, int versioneLetta, decimal importo, string descrizione, string categoria, DateTime data, Guid? fondo)
+    public Task<RisultatoSalvataggio<Expense>> SalvaAsync(Guid speseId, int versioneLetta, decimal importo, string descrizione, string categoria, DateTime data, Guid? fondo)
+        => SalvaCorpoAsync(speseId, versioneLetta, importo, descrizione, categoria, data, fondo, null, false);
+
+    /// <summary>Come <see cref="SalvaAsync(Guid, int, decimal, string, string, DateTime, Guid?)"/> ma scrive sempre sia il fondo
+    /// sia la carta: null toglie la carta. Serve perché la tabella delle spese salva con la firma senza carta
+    /// (Pages/SpeseTabella.razor) e non deve togliere la carta in silenzio: quella firma la lascia com'è, salvo quando
+    /// sceglie un fondo, perché una spesa si paga o da un fondo o con una carta.</summary>
+    public Task<RisultatoSalvataggio<Expense>> SalvaAsync(Guid speseId, int versioneLetta, decimal importo, string descrizione, string categoria, DateTime data, Guid? fondo, Guid? carta)
+        => SalvaCorpoAsync(speseId, versioneLetta, importo, descrizione, categoria, data, fondo, carta, true);
+
+    private async Task<RisultatoSalvataggio<Expense>> SalvaCorpoAsync(Guid speseId, int versioneLetta, decimal importo, string descrizione, string categoria, DateTime data, Guid? fondo, Guid? carta, bool scriviCarta)
     {
+        if (fondo is not null && carta is not null)
+            throw new ArgumentException("Una spesa si paga o da un fondo o con una carta, non con tutti e due.", nameof(carta));
         var client = await _supabase.GetClientAsync();
-        var risposta = await client.From<Expense>()
+        var query = client.From<Expense>()
             .Where(e => e.Id == speseId && e.Version == versioneLetta)
             .Set(e => e.Amount, importo)
             .Set(e => e.Description, descrizione.Trim())
             .Set(e => e.Category, categoria.Trim())
             .Set(e => e.SpentOn, PerIlDatabase(data))
-            .Set(e => e.FundId!, fondo)
-            .Update();
+            .Set(e => e.FundId!, fondo);
+        if (scriviCarta || fondo is not null)
+            query = query.Set(e => e.CardId!, carta);
+        var risposta = await query.Update();
 
         if (risposta.Models.Count > 0)
             return new RisultatoSalvataggio<Expense>(EsitoSalvataggio.Salvata, risposta.Models[0]);
