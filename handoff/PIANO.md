@@ -99,6 +99,12 @@ centro di controllo di gestione»
   spese del fondo Hype di quel periodo (riepilogo incollato: 74 righe). Chiuso il punto aperto sopra. Restano per la
   dashboard: fondo come rabbocco (Satispay), salvadanai e investimenti fuori dalle spese, ricorrenti pagate da Hype
   fuori dal fondo, budget di categoria che non vede le spese dal fondo.
+- 2026-12-19 utente (chat, popup sulla dashboard delle carte): su «Satispay e Hype carte vere» → «penso di non aver
+  capito bene cosa vuoi cambiare, io pensavo di automatizzare il più possibile considerando che i momenti ripetuti
+  dovrebbero esserci tutti»; sugli investimenti → «non possiamo metterli sotto satispay in una nuova sotto sezione
+  investimenti in cui segnamo tutti gli investimenti e impostiamo che ogni mese nei casi dei 30 + 30 si levano da una
+  carta e finiscono li»; sullo storico → «Converti tutto». Parere tech-advisor: carte vere al posto dei fondi, sezioni
+  figlie (risparmio, investimento) alimentate da trasferimenti, carta sulla ricorrente.
 - 2026-12-18 utente (chat): «tutti gli script al db in produzione li lanciamo quando hai finito tutto». Quindi: nessun
   push né pubblicazione finché l'utente non ha lanciato gli script; a lavoro finito gli si consegna l'elenco in ordine.
 - 2026-12-18 da ratificare (coordinatore, risposta all'unità 20): la striscia di 15px a destra a 1280px resta; secondo
@@ -250,6 +256,10 @@ centro di controllo di gestione»
 | **21-schermo-carte** (lotto C2) | «Carte e budget» a schede col saldo di ogni carta, «Trasferisci», saldo della principale nel registro, scelta della carta nel modulo | `--bg` in `.unita/21-schermo-carte` | 19, 20 | FATTO — unita su main 2026-12-18 (df0a618); verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 641 passed, 0 skipped — 16.2s — root: G:/Sviluppo/Eton (7 scelte da ratificare; Home senza carte, FUORI SCOPE; §7 in 10 punti nel resoconto, da fare con l'utente dopo la migration in produzione: l'app locale punta al Supabase di produzione) |
 | **migration carte in locale** | applicata due volte al Supabase locale, poi `handoff/19-carte/verifica-carte.sql` | coordinatore | 19 | FATTO — script di produzione in `docs/sql/2026-12-18_carte_in_produzione-supabase.sql`; verifica: docker exec -i supabase_db_Eton psql -U postgres -d postgres -At -F ' | ' -f - < handoff/19-carte/verifica-carte.sql 2>&1 | grep -c ' | ok$' → 41 (nessuna riga KO; seconda applicazione exit=0) |
 | **22-guardia-carte** | la guardia finale cadeva in produzione (funzione dell'assistente assente, 42883) | side session | 19 | FATTO — 7c43870, resoconto 6fe553c; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 641 passed, 0 skipped — 18.0s — root: G:/Sviluppo/Eton (script corretto lanciato dall'utente in produzione il 2026-12-18: `cards` e `card_transfers` esistono; script in `storico/docs/sql/`) |
+| **23-sezioni-carte** (lotto D1) | salvadanai e investimenti come sezioni sotto una carta, «Disponibile» e «Messo da parte» | side session | DECISIONI 2026-12-19 | IN CORSO — `handoff/23-sezioni-carte/mandato.md` |
+| **24-passaggi-ricorrenti** (lotto D1) | trasferimenti ricorrenti automatici fra carte e sezioni, compreso il rabbocco fino a una cifra | side session | 23 | PIANIFICATA |
+| **25-carta-sulle-ricorrenti** (lotto D1) | la carta sulla spesa ricorrente, copiata nelle occorrenze | side session | 24 | PIANIFICATA |
+| **26-conversione-storico** (lotto D1) | Satispay e Hype da fondi a carte vere, storico convertito: lettura di prova coi totali prima e dopo, poi script dell'utente | side session | 25 | PIANIFICATA |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
 
@@ -263,7 +273,9 @@ dice se la lista di oggi cambia quell'ordine.
 
 ## PROSSIMA AZIONE
 
-controllo contesto 2026-12-18 23:21: nulla
+controllo contesto 2026-12-19 00:01: delegato ricognizione a scout, parere sul modello a tech-advisor
+2026-12-19: utente «Sì, procedi» sulla proposta riformulata (carte vere, passaggi ricorrenti automatici, sezione
+Investimenti sotto Satispay, storico convertito). Lotto D1 in fila: 23 aperta come side; poi 24, 25, 26 dalla coda.
 2026-12-18 21:00 /autonomo chiuso in anticipo, lavoro finito (19, 20, 21 su main, test 641; nulla pushato). Prossimo:
 l'utente lancia `docs/sql/2026-12-18_carte_in_produzione-supabase.sql` nel SQL Editor (NON
 `2026-12-14_chiave-assistente…`, che resta fermo), poi push e pubblicazione, poi §7 delle carte coi suoi dati (10 punti

@@ -1,9 +1,14 @@
-# Coda — /autonomo del 2026-12-18, chiuso alle 21:05 a lavoro finito
+# Coda — lotto D1, dashboard delle carte (2026-12-19)
 
-Si rilegge a ogni resoconto e dopo una compaction.
+Si rilegge a ogni resoconto e dopo una compaction. Side session, una alla volta (scrivono codice).
+Si ferma alla voce successiva, che resta proposta, se l'utente non c'è.
 
-Fatte e unite su main: 20 (test 609), 19 (test 626), 21 (test 641). Coda vuota. Nulla pushato.
-
-Aspetta l'utente: script `docs/sql/2026-12-18_carte_in_produzione-supabase.sql` in produzione, poi push e pubblicazione,
-§7 delle carte, ratifiche. Fermi: import da file (file d'esempio), chiavi per l'agente (informativa, decisioni 5-7),
-UC1, carte in Home.
+In corso: 23-sezioni-carte.
+Dopo, in ordine:
+1. 24-passaggi-ricorrenti — trasferimenti ricorrenti automatici (Mediolanum → Satispay rabbocco fino a 200 il 13;
+   Mediolanum → Hype 175 due volte al mese; Satispay → Investimenti 30 + 30 il 16; Satispay → Salvadanaio 10 a
+   settimana), più un «allinea saldo» per gli scarti.
+2. 25-carta-sulle-ricorrenti — carta sulla ricorrente, copiata nelle occorrenze; carta archiviata gestita senza
+   fermare la materializzazione in silenzio.
+3. 26-conversione-storico — da fondi a carte vere, ricariche in trasferimenti, azioni nella sezione Investimenti;
+   lettura di prova coi totali prima e dopo, poi script di produzione dell'utente.
