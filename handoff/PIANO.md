@@ -79,6 +79,10 @@ centro di controllo di gestione»
 - 2026-12-18 da ratificare (coordinatore): stanotte solo ciò che non aspetta altre risposte — U1 carte, U2 schermo
   a schede col saldo di ogni carta, i due ritocchi rimasti dall'unità 18. Fermi: import da file (manca il file
   d'esempio), chiavi per l'agente (informativa e decisioni 5-7), UC1 (colore del bordo, scelta dell'utente).
+- 2026-12-18 da ratificare (coordinatore, risposta all'unità 20): la striscia di 15px a destra a 1280px resta; secondo
+  tech-advisor, a memoria e non verificato, nessun ritocco CSS la copre e serve spostare lo scorrimento su un
+  contenitore interno (unità sua). Da provare nel browser al rientro: un elemento fisso con `right: -16px` su una
+  pagina corta.
 - 2026-12-18 utente (chat), alla scheda unica delle ratifiche (14 e 17 dicembre, unità 10-17, mandato 17 aggiunto dal
   capo): «Sì, ratifico tutte» — tutte ratificate come raccomandate.
 - 2026-12-17 ratificata 2026-12-18 (coordinatore): «massima libertà nella scelta dei riferimenti» letto come scelta dei
@@ -220,7 +224,7 @@ centro di controllo di gestione»
 | **§7 area spese** | live-testing su 15-16-17, app locale, login di collaudo | coordinatore, subagent | 17 unita | PARZIALE — 2026-12-18: tre difetti (dettaglio, velo e popover legati alla pagina animata invece che alla finestra; prima scheda del riepilogo a filo sotto 900px; popover a 4px invece di 8); la maggior parte non provata: il login del browser integrato è un account di collaudo con due spazi vuoti; ui-critic non lanciato |
 | **18-correzioni-spese** | i tre difetti del §7 | side session | §7 | FATTO 99c12bf, resoconto 17f4e35, pushato dalla side e pubblicato (deploy 50359638314) — verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 609 passed, 0 skipped — 11.6s — root: G:/Sviluppo/Eton (aperte per l'utente: UC1 bordo dei campi sotto 3:1; 2 da ratificare: popover sotto il suo chip sotto 600px, velo sopra la barra di navigazione) |
 | **19-carte** (lotto C1) | carte, trasferimenti, saldo, il fondo diventa carta: modelli, migration additiva, servizi, test | `--bg` in `.unita/19-carte` | consenso 2026-12-18 | IN CORSO |
-| **20-ritocchi-registro** (lotto C1) | striscia di 15px a 1280px, popover che copre la riga sotto a 390px | `--bg` in `.unita/20-ritocchi-registro` | 18 | IN CORSO |
+| **20-ritocchi-registro** (lotto C1) | striscia di 15px a 1280px, popover che copre la riga sotto a 390px | `--bg` in `.unita/20-ritocchi-registro` | 18 | FATTO — unita su main 2026-12-18 (9280af1); verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 609 passed, 0 skipped — 11.5s — root: G:/Sviluppo/Eton (striscia di 15px lasciata, risposta del capo da ratificare; popover sotto 600px ora spinge giù i chip che seguono, da ratificare; §7 al rientro) |
 | **21-schermo-carte** (lotto C2) | «Carte e budget» a schede col saldo di ogni carta, «Trasferisci», saldo della principale nel registro, scelta della carta nel modulo | `--bg` | 19, 20 | PIANIFICATA |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
