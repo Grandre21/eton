@@ -256,10 +256,11 @@ centro di controllo di gestione»
 | **21-schermo-carte** (lotto C2) | «Carte e budget» a schede col saldo di ogni carta, «Trasferisci», saldo della principale nel registro, scelta della carta nel modulo | `--bg` in `.unita/21-schermo-carte` | 19, 20 | FATTO — unita su main 2026-12-18 (df0a618); verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 641 passed, 0 skipped — 16.2s — root: G:/Sviluppo/Eton (7 scelte da ratificare; Home senza carte, FUORI SCOPE; §7 in 10 punti nel resoconto, da fare con l'utente dopo la migration in produzione: l'app locale punta al Supabase di produzione) |
 | **migration carte in locale** | applicata due volte al Supabase locale, poi `handoff/19-carte/verifica-carte.sql` | coordinatore | 19 | FATTO — script di produzione in `docs/sql/2026-12-18_carte_in_produzione-supabase.sql`; verifica: docker exec -i supabase_db_Eton psql -U postgres -d postgres -At -F ' | ' -f - < handoff/19-carte/verifica-carte.sql 2>&1 | grep -c ' | ok$' → 41 (nessuna riga KO; seconda applicazione exit=0) |
 | **22-guardia-carte** | la guardia finale cadeva in produzione (funzione dell'assistente assente, 42883) | side session | 19 | FATTO — 7c43870, resoconto 6fe553c; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 641 passed, 0 skipped — 18.0s — root: G:/Sviluppo/Eton (script corretto lanciato dall'utente in produzione il 2026-12-18: `cards` e `card_transfers` esistono; script in `storico/docs/sql/`) |
-| **23-sezioni-carte** (lotto D1) | salvadanai e investimenti come sezioni sotto una carta, «Disponibile» e «Messo da parte» | side session | DECISIONI 2026-12-19 | IN CORSO — `handoff/23-sezioni-carte/mandato.md` |
-| **24-passaggi-ricorrenti** (lotto D1) | trasferimenti ricorrenti automatici fra carte e sezioni, compreso il rabbocco fino a una cifra | side session | 23 | PIANIFICATA |
+| **23-sezioni-carte** (lotto D1) | salvadanai e investimenti come sezioni sotto una carta, «Disponibile» e «Messo da parte» | side session | DECISIONI 2026-12-19 | FATTO — 4c83df1, resoconto d2a6d88; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 649 passed, 0 skipped — 20.6s — root: G:/Sviluppo/Eton (script `docs/sql/2026-12-19_sezioni-carte_in_produzione-supabase.sql` da lanciare dall'utente; §7 in 7 punti nel resoconto, dopo lo script; 5 scelte da ratificare; FUORI SCOPE A-BE1 deciso dal capo: resta com'è, da ratificare) |
+| **24-passaggi-ricorrenti** (lotto D1) | trasferimenti ricorrenti automatici fra carte e sezioni, compreso il rabbocco fino a una cifra | side session | 23 | IN CORSO — `handoff/24-passaggi-ricorrenti/mandato.md` |
 | **25-carta-sulle-ricorrenti** (lotto D1) | la carta sulla spesa ricorrente, copiata nelle occorrenze | side session | 24 | PIANIFICATA |
-| **26-conversione-storico** (lotto D1) | Satispay e Hype da fondi a carte vere, storico convertito: lettura di prova coi totali prima e dopo, poi script dell'utente | side session | 25 | PIANIFICATA |
+| **26-allinea-saldo** (lotto D1) | «allinea saldo» di una carta o sezione per gli scarti (arrotondamenti, prelievi), soldi che escono verso fuori | side session | 25 | PIANIFICATA |
+| **27-conversione-storico** (lotto D1) | Satispay e Hype da fondi a carte vere, storico convertito: lettura di prova coi totali prima e dopo, poi script dell'utente | side session | 26 | PIANIFICATA |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
 
@@ -275,7 +276,10 @@ dice se la lista di oggi cambia quell'ordine.
 
 controllo contesto 2026-12-19 00:01: delegato ricognizione a scout, parere sul modello a tech-advisor
 2026-12-19: utente «Sì, procedi» sulla proposta riformulata (carte vere, passaggi ricorrenti automatici, sezione
-Investimenti sotto Satispay, storico convertito). Lotto D1 in fila: 23 aperta come side; poi 24, 25, 26 dalla coda.
+Investimenti sotto Satispay, storico convertito). Lotto D1 in fila: 23 FATTO; 24 aperta come side; poi 25, 26, 27.
+2026-12-19 da ratificare (coordinatore, FUORI SCOPE A-BE1 dell'unità 23): il controllo dei permessi pubblici copiato in
+coda a ogni migration resta com'è; una funzione unica sarebbe una migration a sé senza effetti visibili. Si annulla
+aprendo quell'unità. «Allinea saldo» separato dai passaggi ricorrenti (unità 26), per un risultato per unità.
 2026-12-18 21:00 /autonomo chiuso in anticipo, lavoro finito (19, 20, 21 su main, test 641; nulla pushato). Prossimo:
 l'utente lancia `docs/sql/2026-12-18_carte_in_produzione-supabase.sql` nel SQL Editor (NON
 `2026-12-14_chiave-assistente…`, che resta fermo), poi push e pubblicazione, poi §7 delle carte coi suoi dati (10 punti
