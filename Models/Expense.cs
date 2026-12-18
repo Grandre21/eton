@@ -43,6 +43,11 @@ public class Expense : BaseModel
     // creazione e si cambia dall'editor; un'occorrenza ricorrente non lo porta mai.
     [Column("fund_id")] public Guid? FundId { get; set; }
 
+    // La carta con cui è stata pagata la spesa: conta nel mese come ogni altra, perché la carta è solo il portafoglio
+    // da cui escono i soldi. Mai insieme a FundId (vincolo expenses_carta_o_fondo); il trigger expenses_carta_valida
+    // vuole una carta dello stesso spazio, non archiviata e non collegata a un fondo.
+    [Column("card_id")] public Guid? CardId { get; set; }
+
     // Il tipo, 'expense' o 'income': concesso solo in INSERT come recurring_id, e il trigger di
     // aggiornamento lo rimette com'era. Su un'occorrenza lo copia dalla regola il trigger di insert.
     [Column("kind", ignoreOnUpdate: true)] public string Kind { get; set; } = TipoMovimento.Spesa;

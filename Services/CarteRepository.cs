@@ -1,0 +1,160 @@
+using Eton.Models;
+using Supabase.Postgrest;
+using Supabase.Postgrest.Responses;
+
+namespace Eton.Services;
+
+/// <summary>Come BudgetRepository: client ripreso a ogni metodo; l'autorizzazione spetta alla RLS.</summary>
+public class CarteRepository
+{
+    private readonly SupabaseService _supabase;
+    private readonly ExpenseRepository _spese;
+    private readonly RecurringExpenseRepository _ricorrenti;
+
+    public CarteRepository(SupabaseService supabase, ExpenseRepository spese, RecurringExpenseRepository ricorrenti)
+    {
+        _supabase = supabase;
+        _spese = spese;
+        _ricorrenti = ricorrenti;
+    }
+
+    /// <summary>Tutte le carte dello spazio, archiviate comprese, dalla più vecchia.</summary>
+    public async Task<IReadOnlyList<Card>> ElencaAsync(Guid spazioId)
+    {
+        var client = await _supabase.GetClientAsync();
+        var risposta = await client.From<Card>().Where(c => c.SpaceId == spazioId)
+            .Order("created_at", Constants.Ordering.Ascending).Get();
+        return risposta.Models;
+    }
+
+    public async Task<Card?> LeggiAsync(Guid cartaId)
+    {
+        var client = await _supabase.GetClientAsync();
+        var risposta = await client.From<Card>().Where(c => c.Id == cartaId).Get();
+        return risposta.Models.FirstOrDefault();
+    }
+
+    /// <summary>Una carta collegata a un fondo prende il saldo dal fondo: il saldo iniziale deve essere zero.</summary>
+    public async Task<Card> CreaAsync(Guid spazioId, Guid autore, string nome, decimal saldoIniziale, DateTime dataSaldo, Guid? fondo = null)
+    {
+        if (fondo is not null && saldoIniziale != 0)
+            throw new ArgumentException("Una carta collegata a un fondo non ha un saldo iniziale: il saldo è quello del fondo.", nameof(saldoIniziale));
+        var client = await _supabase.GetClientAsync();
+        var risposta = await client.From<Card>().Insert(new Card
+        {
+            Id = Guid.NewGuid(), SpaceId = spazioId, CreatedBy = autore, Name = nome.Trim(),
+            OpeningBalance = saldoIniziale, OpeningBalanceOn = ExpenseRepository.PerIlDatabase(dataSaldo), FundId = fondo
+        });
+        return risposta.Models.FirstOrDefault()
+            ?? throw new InvalidOperationException("Il database non ha restituito la carta appena creata.");
+    }
+
+    public async Task<RisultatoSalvataggio<Card>> RinominaAsync(Guid cartaId, int versioneLetta, string nome)
+    {
+        var client = await _supabase.GetClientAsync();
+        // Version è solo filtro: il trigger la incrementa e il grant non consente di scriverla.
+        var risposta = await client.From<Card>().Where(c => c.Id == cartaId && c.Version == versioneLetta)
+            .Set(c => c.Name, nome.Trim()).Update();
+        return await Esito(risposta, cartaId, versioneLetta);
+    }
+
+    /// <summary>Archiviare toglie anche la principale: lo fa il trigger del database, il client scrive solo archived.</summary>
+    public async Task<RisultatoSalvataggio<Card>> ArchiviaAsync(Guid cartaId, int versioneLetta, bool archiviata)
+    {
+        var client = await _supabase.GetClientAsync();
+        var risposta = await client.From<Card>().Where(c => c.Id == cartaId && c.Version == versioneLetta)
+            .Set(c => c.Archived, archiviata).Update();
+        return await Esito(risposta, cartaId, versioneLetta);
+    }
+
+    /// <summary>Sceglie la principale dello spazio, o nessuna con <c>null</c>. Con una carta è un solo UPDATE: la vecchia
+    /// principale la toglie il trigger <c>handle_card_update</c> nello stesso UPDATE. Se la carta non va bene (archiviata,
+    /// sparita o non visibile) non è scritto niente e la vecchia principale resta. False se la carta non è stata toccata.</summary>
+    public async Task<bool> ScegliPrincipaleAsync(Guid spazioId, Guid? cartaId)
+    {
+        var client = await _supabase.GetClientAsync();
+        if (cartaId is not { } carta)
+        {
+            await client.From<Card>().Where(c => c.SpaceId == spazioId).Filter("is_primary", Constants.Operator.Equals, "true")
+                .Set(c => c.IsPrimary, false).Update();
+            return true;
+        }
+
+        var risposta = await client.From<Card>().Where(c => c.Id == carta && c.SpaceId == spazioId)
+            .Filter("archived", Constants.Operator.Equals, "false")
+            .Set(c => c.IsPrimary, true).Update();
+        return risposta.Models.Count > 0;
+    }
+
+    // Zero righe distingue cancellazione, concorrenza e RLS, come in BudgetRepository.Esito.
+    private async Task<RisultatoSalvataggio<Card>> Esito(ModeledResponse<Card> risposta, Guid cartaId, int versioneLetta)
+    {
+        if (risposta.Models.Count > 0)
+            return new(EsitoSalvataggio.Salvata, risposta.Models[0]);
+        var attuale = await LeggiAsync(cartaId);
+        if (attuale is null) return new(EsitoSalvataggio.Sparita, null);
+        return attuale.Version != versioneLetta
+            ? new(EsitoSalvataggio.Conflitto, attuale)
+            : new(EsitoSalvataggio.Rifiutata, attuale);
+    }
+
+    /// <summary>Tutti i trasferimenti dello spazio, dal più recente, letti a blocchi come le spese
+    /// (<see cref="ExpenseRepository.LeggiABlocchiAsync{T}"/>).</summary>
+    public async Task<IReadOnlyList<CardTransfer>> TrasferimentiAsync(Guid spazioId)
+    {
+        var client = await _supabase.GetClientAsync();
+        return await ExpenseRepository.LeggiABlocchiAsync<CardTransfer>(async (inizio, fine) => (await client.From<CardTransfer>()
+                .Where(t => t.SpaceId == spazioId)
+                .Order("transferred_on", Constants.Ordering.Descending)
+                .Order("id", Constants.Ordering.Descending)
+                .Range(inizio, fine)
+                .Get(default, Constants.CountType.Exact)).Models, t => t.Id);
+    }
+
+    /// <summary>Sposta denaro su <paramref name="aCarta"/>, da <paramref name="daCarta"/> o, se null, da fuori.</summary>
+    public async Task<CardTransfer> TrasferisciAsync(Guid spazioId, Guid autore, Guid? daCarta, Guid aCarta, decimal importo, DateTime data, string? nota)
+    {
+        if (importo <= 0)
+            throw new ArgumentException("L'importo di un trasferimento è maggiore di zero.", nameof(importo));
+        if (daCarta == aCarta)
+            throw new ArgumentException("Un trasferimento va da una carta a un'altra.", nameof(aCarta));
+        var client = await _supabase.GetClientAsync();
+        var risposta = await client.From<CardTransfer>().Insert(new CardTransfer
+        {
+            Id = Guid.NewGuid(), SpaceId = spazioId, FromCardId = daCarta, ToCardId = aCarta, Amount = importo,
+            TransferredOn = ExpenseRepository.PerIlDatabase(data), CreatedBy = autore,
+            Note = string.IsNullOrWhiteSpace(nota) ? null : nota.Trim()
+        });
+        return risposta.Models.FirstOrDefault()
+            ?? throw new InvalidOperationException("Il database non ha restituito il trasferimento appena creato.");
+    }
+
+    public async Task<bool> AnnullaTrasferimentoAsync(Guid trasferimentoId)
+    {
+        var client = await _supabase.GetClientAsync();
+        // Le due letture distinguono una riga assente da una DELETE filtrata dalla RLS.
+        var prima = await client.From<CardTransfer>().Where(t => t.Id == trasferimentoId).Get();
+        if (prima.Models.Count == 0) return false;
+        await client.From<CardTransfer>().Where(t => t.Id == trasferimentoId).Delete();
+        var dopo = await client.From<CardTransfer>().Where(t => t.Id == trasferimentoId).Get();
+        return dopo.Models.Count == 0;
+    }
+
+    /// <summary>Tutto ciò che serve a <see cref="CalcoliCarte"/>: carte, regole, trasferimenti e le spese delle carte più i
+    /// movimenti di ogni fondo (quelli scelti fra i sceglibili e quelli collegati a una carta). La ricarica di un fondo
+    /// pagata con una carta sta in entrambe le letture: si unisce per Id.</summary>
+    public async Task<DatiCarte> LeggiDatiAsync(Guid spazioId)
+    {
+        var carte = await ElencaAsync(spazioId);
+        var regole = await _ricorrenti.ElencaAsync(spazioId);
+        var trasferimenti = await TrasferimentiAsync(spazioId);
+
+        var spese = (await _spese.SpeseDelleCarteAsync(spazioId, carte.Select(c => c.Id).ToList())).ToList();
+        var fondi = CalcoliFondo.Sceglibili(regole, null).Concat(regole.Where(r => carte.Any(c => c.FundId == r.Id)))
+            .DistinctBy(r => r.Id);
+        foreach (var fondo in fondi)
+            spese.AddRange(await _spese.MovimentiDelFondoAsync(fondo));
+
+        return new DatiCarte(carte, regole, trasferimenti, spese.DistinctBy(e => e.Id).ToList());
+    }
+}
