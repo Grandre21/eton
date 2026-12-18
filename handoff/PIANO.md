@@ -242,7 +242,11 @@ dice se la lista di oggi cambia quell'ordine.
 
 ## PROSSIMA AZIONE
 
-controllo contesto 2026-12-18 19:25: nulla
+controllo contesto 2026-12-18 20:59: nulla
+2026-12-18 21:00 /autonomo chiuso in anticipo, lavoro finito (19, 20, 21 su main, test 641; nulla pushato). Prossimo:
+l'utente lancia `docs/sql/2026-12-18_carte_in_produzione-supabase.sql` nel SQL Editor (NON
+`2026-12-14_chiave-assistente…`, che resta fermo), poi push e pubblicazione, poi §7 delle carte coi suoi dati (10 punti
+nel resoconto 21) e scheda unica delle ratifiche (decisione 2 corretta, 20, 19, 21).
 2026-12-18 19:25 unità 18 chiusa, main su origin e pubblicato. Aperti con l'utente: UC1 (colore del bordo dei campi),
 2 ratifiche della 18, come provare con dati veri, le tre decisioni del consenso sulle carte (prima del mandato U1).
 
