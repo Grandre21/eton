@@ -229,6 +229,7 @@ centro di controllo di gestione»
 | **20-ritocchi-registro** (lotto C1) | striscia di 15px a 1280px, popover che copre la riga sotto a 390px | `--bg` in `.unita/20-ritocchi-registro` | 18 | FATTO — unita su main 2026-12-18 (9280af1); verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 609 passed, 0 skipped — 11.5s — root: G:/Sviluppo/Eton (striscia di 15px lasciata, risposta del capo da ratificare; popover sotto 600px ora spinge giù i chip che seguono, da ratificare; §7 al rientro) |
 | **21-schermo-carte** (lotto C2) | «Carte e budget» a schede col saldo di ogni carta, «Trasferisci», saldo della principale nel registro, scelta della carta nel modulo | `--bg` in `.unita/21-schermo-carte` | 19, 20 | FATTO — unita su main 2026-12-18 (df0a618); verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 641 passed, 0 skipped — 16.2s — root: G:/Sviluppo/Eton (7 scelte da ratificare; Home senza carte, FUORI SCOPE; §7 in 10 punti nel resoconto, da fare con l'utente dopo la migration in produzione: l'app locale punta al Supabase di produzione) |
 | **migration carte in locale** | applicata due volte al Supabase locale, poi `handoff/19-carte/verifica-carte.sql` | coordinatore | 19 | FATTO — script di produzione in `docs/sql/2026-12-18_carte_in_produzione-supabase.sql`; verifica: docker exec -i supabase_db_Eton psql -U postgres -d postgres -At -F ' | ' -f - < handoff/19-carte/verifica-carte.sql 2>&1 | grep -c ' | ok$' → 41 (nessuna riga KO; seconda applicazione exit=0) |
+| **22-guardia-carte** | la guardia finale cadeva in produzione (funzione dell'assistente assente, 42883) | side session | 19 | FATTO — 7c43870, resoconto 6fe553c; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 641 passed, 0 skipped — 18.0s — root: G:/Sviluppo/Eton (script corretto lanciato dall'utente in produzione il 2026-12-18: `cards` e `card_transfers` esistono; script in `storico/docs/sql/`) |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
 
@@ -310,9 +311,8 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
 
 ## APERTO
 
-- ASPETTA L'UTENTE (2026-12-18): main contiene il client delle carte; NON pushare né pubblicare prima che l'utente
-  abbia lanciato `supabase/migrations/20261218000000_carte.sql` nel SQL Editor di Supabase (ogni spesa nuova manda
-  `card_id`). Prima ancora, prova in locale con Docker e `handoff/19-carte/verifica-carte.sql`.
+- CHIUSO 2026-12-18: migration delle carte lanciata dall'utente in produzione (prima prova fallita senza effetti, NULL
+  su entrambe le tabelle; seconda, corretta dall'unità 22, riuscita: utente (chat) incolla `cards` e `card_transfers`).
 - ASPETTA L'UTENTE (2026-12-14): Muse non si collega finché Meta non permette di scegliere quali notifiche legge;
   produzione della migration dell'unità 11 e chiave solo dopo.
 
