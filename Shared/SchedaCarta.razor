@@ -57,7 +57,10 @@ else
     @if (!Voce.Archiviata)
     {
         <button type="button" class="btn compatto primario" @ref="pulsanteTrasferisci" @onclick="() => OnTrasferisci.InvokeAsync(pulsanteTrasferisci)" disabled="@Fermo">Trasferisci</button>
-        <button type="button" class="btn compatto" @ref="pulsanteSegna" @onclick="() => OnSegna.InvokeAsync(pulsanteSegna)" disabled="@Fermo">Segna una spesa con la carta</button>
+        @if (!Voce.Sezione)
+        {
+            <button type="button" class="btn compatto" @ref="pulsanteSegna" @onclick="() => OnSegna.InvokeAsync(pulsanteSegna)" disabled="@Fermo">Segna una spesa con la carta</button>
+        }
         @if (tutti.Count > 3)
         {
             <button type="button" class="btn compatto" @onclick="() => estesa = !estesa">@(estesa ? "Mostra solo gli ultimi" : "Vedi tutti i movimenti")</button>

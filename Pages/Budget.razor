@@ -17,6 +17,7 @@
     </Azione>
     <Aiuto>
         <p>Una carta mostra quanto ti resta: il saldo da cui parti, più quello che ci trasferisci, meno le spese segnate con la carta. Le spese con la carta contano nel mese e nei budget come sempre.</p>
+        <p>Salvadanai e investimenti sono sezioni di una carta: ci sposti i soldi con un trasferimento, che non conta nel mese. Per un investimento il numero è quanto hai versato, non quanto vale oggi.</p>
         <p>Il budget vale ogni mese, senza fine o per il numero di mesi che scegli, e riparte pieno: il residuo non si riporta.</p>
         <p>Ogni spesa della categoria lo consuma, da qualunque pagina la segni.</p>
         <p>Le entrate non lo toccano.</p>
@@ -58,7 +59,7 @@ else
     else
     {
         var schede = SchedeVisibili;
-        var archiviate = voci.Count(v => v.Archiviata);
+        var archiviate = CalcoliCarte.ConSezioni(voci).Count(v => v.Archiviata);
 
         <Richiudibile Forma="FormaRichiudibile.Sezione" ApertaAllInizio="true" Livello="2">
             <Testa>
@@ -115,6 +116,7 @@ else
                                         <SchedaCarta Voce="voce" Dati="datiCarte!" NomeDi="@NomeDi" Condiviso="@spazioCondiviso" Fermo="@rileggendo"
                                                      OnTrasferisci="r => ApriTrasferimento(voce, r)" OnSegna="r => Pannello.Apri(r, carta: voce.Carta!.Id)"
                                                      OnGestisci="r => ApriGestisci(voce, r)" OnCambiata="RileggiERidisegna" />
+                                        @CorpoSezioni(voce)
                                     </ChildContent>
                                 </Richiudibile>
                             }
@@ -265,6 +267,8 @@ else
         @* I due pannelli stanno fuori dalle sezioni: sono sempre nel DOM, chiusi, come quello di «Segna una spesa». *@
         <PannelloCarta Aperto="@pannelloCartaAperto" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name" Carta="@cartaInGestione"
                        CiSonoAltre="@(CalcoliCarte.Principale(voci) is not null)" Invocante="@invocante"
+                       Madri="@CalcoliCarte.Madri(voci, cartaInGestione?.Id)" PuoDiventareSezione="@PuoDiventareSezione"
+                       MotivoArchiviazioneBloccata="@MotivoArchiviazioneBloccata"
                        OnChiudi="ChiudiPannelloCarta" OnSalvata="SuSalvato" />
         <PannelloTrasferimento Aperto="@pannelloTrasferimentoAperto" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name" Voci="@vociTrasferibili"
                                Verso="@trasferimentoVerso" Da="@trasferimentoDa" Invocante="@invocante"
@@ -314,7 +318,14 @@ else
     private decimal TotaleBudget => stati.Sum(s => s.Budget.Amount);
     private decimal TotaleRimastoFondi => fondi.Where(f => f.Stato is not null).Sum(f => f.Stato!.Rimasto);
     private int NumeroCarte => voci.Count(v => !v.Archiviata);
-    private decimal TotaleSaldi => voci.Where(v => !v.Archiviata).Sum(v => v.Saldo);
+    private decimal TotaleSaldi => CalcoliCarte.ConSezioni(voci).Where(v => !v.Archiviata).Sum(v => v.Saldo);
+
+    private bool PuoDiventareSezione => cartaInGestione is { } c && datiCarte is { } dati
+        && CalcoliCarte.PuoDiventareSezione(c, voci, dati.Spese);
+
+    // Perché la carta in gestione non si archivia o non si riattiva, se non si può.
+    private string? MotivoArchiviazioneBloccata
+        => cartaInGestione is { } c ? CalcoliCarte.MotivoArchiviazioneBloccata(c.Id, voci) : null;
 
     // Con le carte lette le voci (le archiviate solo se richieste); senza, i soli fondi, come prima delle carte.
     private IReadOnlyList<VoceCarta> SchedeVisibili => carteNonLette
@@ -410,7 +421,7 @@ else
             var tutte = CalcoliCarte.Elenco(attivo.Id, letti, true);
             datiCarte = letti;
             voci = tutte;
-            vociTrasferibili = tutte.Where(v => v.Carta is not null && !v.Archiviata).ToList();
+            vociTrasferibili = CalcoliCarte.ConSezioni(tutte).Where(v => v.Carta is not null && !v.Archiviata).ToList();
             carteNonLette = false;
         }
         catch (Exception ex)
@@ -453,11 +464,51 @@ else
         <span class="barra"><span class="riempimento @(rimasto < 0 ? "oltre" : null)" style="width: @(quota)%"></span></span>
     </span>;
 
-    // La testa di una carta normale: nome e pillole, saldo; non ha né «sotto» né speso, e quindi nemmeno la barra.
+    // La testa di una carta normale: nome e pillole, disponibile ed eventuale messo da parte; non ha né «sotto» né speso, e quindi nemmeno la barra.
     private RenderFragment TestaCarta(VoceCarta v) => @<span class="bf-testa">
         <span class="bf-nome"><span>@v.Nome @Pillole(v)</span></span>
-        <span class="bf-rimasto"><span class="rimasto @CalcoliBudget.ClasseRimasto(v.Saldo)"><Cifra Valore="v.Saldo" /></span> <small>€ di saldo</small></span>
+        <span class="bf-rimasto"><span class="rimasto @CalcoliBudget.ClasseRimasto(v.Saldo)"><Cifra Valore="v.Saldo" /></span> <small>€ disponibili</small></span>
+        @if (v.Sezioni.Any(s => !s.Archiviata))
+        {
+            <span class="bf-di">messo da parte <span class="num"><Cifra Valore="v.MessoDaParte" /></span>&#160;€</span>
+        }
     </span>;
+
+    // La testa di una sezione: come quella di una carta, con il tipo sotto il nome e il numero che dice di cosa si tratta.
+    private RenderFragment TestaSezione(VoceCarta v) => @<span class="bf-testa">
+        <span class="bf-nome"><span>@v.Nome @Pillole(v)</span><small>@(v.Carta!.Kind == TipoCarta.Risparmio ? "salvadanaio" : "investimento")</small></span>
+        <span class="bf-rimasto"><span class="rimasto @CalcoliBudget.ClasseRimasto(v.Saldo)"><Cifra Valore="v.Saldo" /></span> <small>€ @(v.Carta!.Kind == TipoCarta.Risparmio ? "da parte" : "versati")</small></span>
+    </span>;
+
+    // Le sezioni di una carta, a gruppi (prima i salvadanai, poi gli investimenti), ognuna richiudibile come una carta.
+    private RenderFragment CorpoSezioni(VoceCarta voce)
+    {
+        var visibili = voce.Sezioni.Where(s => mostraArchiviate || !s.Archiviata).ToList();
+        if (visibili.Count == 0) return _ => { };
+
+        var salvadanai = visibili.Where(s => s.Carta!.Kind == TipoCarta.Risparmio).ToList();
+        var investimenti = visibili.Where(s => s.Carta!.Kind == TipoCarta.Investimento).ToList();
+        RenderFragment Gruppo(string titolo, decimal totale, IReadOnlyList<VoceCarta> sezioni) => @<text>
+            <div class="bf-riporto"><span>@titolo</span><span class="num"><Cifra Valore="totale" />&#160;€</span></div>
+            @foreach (var s in sezioni)
+            {
+                <Richiudibile @key="s.Chiave" Forma="FormaRichiudibile.Scheda" Livello="3">
+                    <Testa>
+                        @TestaSezione(s)
+                    </Testa>
+                    <ChildContent>
+                        <SchedaCarta Voce="s" Dati="datiCarte!" NomeDi="@NomeDi" Condiviso="@spazioCondiviso" Fermo="@rileggendo"
+                                     OnTrasferisci="r => ApriTrasferimento(s, r)" OnGestisci="r => ApriGestisci(s, r)" OnCambiata="RileggiERidisegna" />
+                    </ChildContent>
+                </Richiudibile>
+            }
+        </text>;
+
+        return @<div class="bf-sezioni">
+            @if (salvadanai.Count > 0) { @Gruppo("Salvadanai", voce.Salvadanai, salvadanai) }
+            @if (investimenti.Count > 0) { @Gruppo("Investimenti · versato", voce.Investimenti, investimenti) }
+        </div>;
+    }
 
     private RenderFragment Pillole(VoceCarta v) => @<text>@if (v.Principale) { <span class="stato-pill">principale</span> } @if (v.Archiviata) { <span class="stato-pill">archiviata</span> }</text>;
 
@@ -540,11 +591,13 @@ else
     }
 
     // L'origine proposta è la principale, a meno che la destinazione non sia lei: allora si parte da fuori.
+    // Per una sezione è la sua madre.
     private void ApriTrasferimento(VoceCarta voce, ElementReference chiamante)
     {
         var principale = CalcoliCarte.Principale(voci)?.Carta;
         trasferimentoVerso = voce.Carta!.Id;
-        trasferimentoDa = principale is not null && principale.Id != voce.Carta.Id ? principale.Id : null;
+        trasferimentoDa = voce.Sezione ? voce.Carta.ParentId
+            : principale is not null && principale.Id != voce.Carta.Id ? principale.Id : null;
         invocante = chiamante;
         pannelloTrasferimentoAperto = true;
     }

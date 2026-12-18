@@ -1,5 +1,6 @@
 using Eton.Models;
 using Eton.Services;
+using Eton.Shared;
 
 namespace Eton.Tests;
 
@@ -10,11 +11,12 @@ public class CalcoliCarteTests
     private static readonly Guid AltroSpazio = Guid.NewGuid();
 
     private static Card Carta(string nome = "Carta", decimal iniziale = 0, int giornoIniziale = 1, bool principale = false,
-        bool archiviata = false, Guid? fondo = null, Guid? spazio = null)
+        bool archiviata = false, Guid? fondo = null, Guid? spazio = null, string tipo = TipoCarta.Pagamento, Card? madre = null)
         => new()
         {
             Id = Guid.NewGuid(), SpaceId = spazio ?? Spazio, Name = nome, OpeningBalance = iniziale,
-            OpeningBalanceOn = new DateTime(2026, 9, giornoIniziale), IsPrimary = principale, Archived = archiviata, FundId = fondo
+            OpeningBalanceOn = new DateTime(2026, 9, giornoIniziale), IsPrimary = principale, Archived = archiviata, FundId = fondo,
+            Kind = tipo, ParentId = madre?.Id
         };
 
     private static Expense Spesa(Card carta, decimal importo, int mese, int giorno, Guid? pagante = null)
@@ -221,5 +223,143 @@ public class CalcoliCarteTests
         Assert.Equal(luca, persone[1].Chi);
         Assert.Equal(50m, persone[1].Entrate);
         Assert.Equal(20m, persone[1].Uscite);
+    }
+
+    [Fact]
+    public void Le_sezioni_non_stanno_in_elenco_ma_sotto_la_madre()
+    {
+        var m = Carta("Madre");
+        var s = Carta("Vacanze", tipo: TipoCarta.Risparmio, madre: m);
+        // Il nome dell'investimento viene prima: conta il tipo, non il nome.
+        var i = Carta("Azioni", tipo: TipoCarta.Investimento, madre: m);
+
+        var elenco = CalcoliCarte.Elenco(Spazio, Dati([m, i, s]));
+
+        var voce = Assert.Single(elenco);
+        Assert.Equal(m.Id, voce.Chiave);
+        Assert.Equal([s.Id, i.Id], voce.Sezioni.Select(v => v.Chiave));
+        Assert.All(voce.Sezioni, v => Assert.True(v.Sezione));
+        Assert.False(voce.Sezione);
+    }
+
+    [Fact]
+    public void Messo_da_parte_somma_le_sezioni_e_non_tocca_il_disponibile()
+    {
+        var m = Carta("Madre", iniziale: 1000);
+        var s = Carta("Vacanze", tipo: TipoCarta.Risparmio, madre: m);
+        var i = Carta("Azioni", tipo: TipoCarta.Investimento, madre: m);
+        var dati = Dati([m, s, i], trasferimenti: [Trasferimento(m, s, 300, 9, 5), Trasferimento(m, i, 200, 9, 6)]);
+
+        var voce = Assert.Single(CalcoliCarte.Elenco(Spazio, dati));
+
+        Assert.Equal(500m, voce.Saldo);
+        Assert.Equal(300m, voce.Salvadanai);
+        Assert.Equal(200m, voce.Investimenti);
+        Assert.Equal(500m, voce.MessoDaParte);
+        Assert.Equal(0m, CalcoliSpese.PerMese(dati.Spese, 2026, 9).Totale);
+    }
+
+    [Fact]
+    public void Le_sezioni_archiviate_restano_fuori_dal_messo_da_parte()
+    {
+        var m = Carta("Madre", iniziale: 1000);
+        var s = Carta("Vacanze", tipo: TipoCarta.Risparmio, madre: m, archiviata: true);
+        var dati = Dati([m, s], trasferimenti: [Trasferimento(m, s, 300, 9, 5)]);
+
+        var senza = Assert.Single(CalcoliCarte.Elenco(Spazio, dati));
+        var con = Assert.Single(CalcoliCarte.Elenco(Spazio, dati, conArchiviate: true));
+
+        Assert.Empty(senza.Sezioni);
+        Assert.Equal(0m, senza.MessoDaParte);
+        Assert.Equal(s.Id, Assert.Single(con.Sezioni).Chiave);
+        Assert.Equal(0m, con.Salvadanai);
+        Assert.Equal(0m, con.MessoDaParte);
+    }
+
+    [Fact]
+    public void Le_madri_sono_carte_di_pagamento_attive_senza_fondo()
+    {
+        var m = Carta("Madre");
+        var altra = Carta("Altra");
+        var esclusa = Carta("Esclusa");
+        var archiviata = Carta("Vecchia", archiviata: true);
+        var fondo = Fondo();
+        var conFondo = Carta("Hype", fondo: fondo.Id);
+        var s = Carta("Vacanze", tipo: TipoCarta.Risparmio, madre: m);
+        var dati = Dati([m, altra, esclusa, archiviata, conFondo, s], regole: [fondo]);
+        var elenco = CalcoliCarte.Elenco(Spazio, dati, conArchiviate: true);
+
+        var madri = CalcoliCarte.Madri(CalcoliCarte.ConSezioni(elenco), esclusa.Id);
+
+        Assert.Equal(new[] { altra.Id, m.Id }.Order(), madri.Select(v => v.Chiave).Order());
+    }
+
+    [Fact]
+    public void Puo_diventare_sezione_solo_una_carta_di_pagamento_libera()
+    {
+        var libera = Carta("Libera");
+        var principale = Carta("Principale", principale: true);
+        var fondo = Fondo();
+        var conFondo = Carta("Hype", fondo: fondo.Id);
+        var madre = Carta("Madre");
+        var sezione = Carta("Vacanze", tipo: TipoCarta.Risparmio, madre: madre);
+        var conSpesa = Carta("Con spesa");
+        var spese = new[] { Spesa(conSpesa, 10, 9, 5) };
+        var dati = Dati([libera, principale, conFondo, madre, sezione, conSpesa], regole: [fondo], spese: spese);
+        var elenco = CalcoliCarte.Elenco(Spazio, dati, conArchiviate: true);
+
+        bool Puo(Card c) => CalcoliCarte.PuoDiventareSezione(c, elenco, spese);
+
+        Assert.True(Puo(libera));
+        Assert.False(Puo(principale));
+        Assert.False(Puo(conFondo));
+        Assert.False(Puo(madre));
+        Assert.False(Puo(conSpesa));
+        Assert.False(Puo(sezione));
+    }
+
+    [Fact]
+    public void Archiviabile_solo_senza_sezioni_attive()
+    {
+        var madre = Carta("Madre");
+        var attiva = Carta("Attiva", tipo: TipoCarta.Risparmio, madre: madre);
+        var madreArchiviata = Carta("Madre vecchia", archiviata: true);
+        var sezioneVecchia = Carta("Sezione vecchia", tipo: TipoCarta.Risparmio, madre: madreArchiviata, archiviata: true);
+        var altraMadre = Carta("Altra madre");
+        var sezioneAltra = Carta("Sezione altra", tipo: TipoCarta.Investimento, madre: altraMadre, archiviata: true);
+
+        var elenco = CalcoliCarte.Elenco(Spazio, Dati([madre, attiva, madreArchiviata, sezioneVecchia, altraMadre, sezioneAltra]), conArchiviate: true);
+
+        Assert.NotNull(CalcoliCarte.MotivoArchiviazioneBloccata(madre.Id, elenco));
+        Assert.Null(CalcoliCarte.MotivoArchiviazioneBloccata(altraMadre.Id, elenco));
+        Assert.Null(CalcoliCarte.MotivoArchiviazioneBloccata(attiva.Id, elenco));
+        Assert.NotNull(CalcoliCarte.MotivoArchiviazioneBloccata(sezioneVecchia.Id, elenco));
+        Assert.Null(CalcoliCarte.MotivoArchiviazioneBloccata(sezioneAltra.Id, elenco));
+    }
+
+    [Fact]
+    public void Pagata_con_non_offre_le_sezioni()
+    {
+        var m = Carta("Madre");
+        var s = Carta("Vacanze", tipo: TipoCarta.Risparmio, madre: m);
+
+        var opzioni = PagataCon.Opzioni(Spazio, [m, s], []);
+
+        Assert.Equal(m.Id, Assert.Single(opzioni).Chiave);
+    }
+
+    [Fact]
+    public void Rifiuto_delle_regole_delle_carte()
+    {
+        const string corpo = "{\"code\":\"23503\",\"details\":null,\"hint\":null,\"message\":\"la madre è archiviata\"}";
+        Assert.True(CalcoliCarte.RifiutoDelleRegole(corpo));
+        Assert.False(CalcoliCarte.RifiutoDelleRegole(null));
+        Assert.False(CalcoliCarte.RifiutoDelleRegole(""));
+        Assert.False(CalcoliCarte.RifiutoDelleRegole("   "));
+        Assert.False(CalcoliCarte.RifiutoDelleRegole("non json"));
+        Assert.False(CalcoliCarte.RifiutoDelleRegole("[]"));
+        Assert.False(CalcoliCarte.RifiutoDelleRegole("{\"code\":23503}"));
+        Assert.False(CalcoliCarte.RifiutoDelleRegole("{\"code\":\"23514\"}"));
+        Assert.False(CalcoliCarte.RifiutoDelleRegole("{\"message\":\"23503\"}"));
     }
 }

@@ -34,28 +34,51 @@ public class CarteRepository
         return risposta.Models.FirstOrDefault();
     }
 
-    /// <summary>Una carta collegata a un fondo prende il saldo dal fondo: il saldo iniziale deve essere zero.</summary>
-    public async Task<Card> CreaAsync(Guid spazioId, Guid autore, string nome, decimal saldoIniziale, DateTime dataSaldo, Guid? fondo = null)
+    /// <summary>Una carta collegata a un fondo prende il saldo dal fondo: il saldo iniziale deve essere zero. Una sezione
+    /// (salvadanaio o investimento) vuole la madre e nessun fondo; una carta di pagamento nessuna madre.</summary>
+    public async Task<Card> CreaAsync(Guid spazioId, Guid autore, string nome, decimal saldoIniziale, DateTime dataSaldo, Guid? fondo = null,
+        string tipo = TipoCarta.Pagamento, Guid? madre = null)
     {
         if (fondo is not null && saldoIniziale != 0)
             throw new ArgumentException("Una carta collegata a un fondo non ha un saldo iniziale: il saldo è quello del fondo.", nameof(saldoIniziale));
+        ControllaTipo(tipo, madre, fondo);
         var client = await _supabase.GetClientAsync();
         var risposta = await client.From<Card>().Insert(new Card
         {
             Id = Guid.NewGuid(), SpaceId = spazioId, CreatedBy = autore, Name = nome.Trim(),
-            OpeningBalance = saldoIniziale, OpeningBalanceOn = ExpenseRepository.PerIlDatabase(dataSaldo), FundId = fondo
+            OpeningBalance = saldoIniziale, OpeningBalanceOn = ExpenseRepository.PerIlDatabase(dataSaldo), FundId = fondo,
+            Kind = tipo, ParentId = madre
         });
         return risposta.Models.FirstOrDefault()
             ?? throw new InvalidOperationException("Il database non ha restituito la carta appena creata.");
     }
 
-    public async Task<RisultatoSalvataggio<Card>> RinominaAsync(Guid cartaId, int versioneLetta, string nome)
+    /// <summary>Un solo UPDATE col filtro di versione: il nome e, se <paramref name="cambioTipo"/> non è null, anche il tipo e la
+    /// madre (da pagamento a sezione o al contrario). Kind e ParentId si scrivono solo allora: il trigger del database
+    /// scatta se la colonna è nel SET anche a valore invariato. Il database rifiuta una carta con spese o con sezioni,
+    /// una principale o con fondo.</summary>
+    public async Task<RisultatoSalvataggio<Card>> AggiornaAsync(Guid cartaId, int versioneLetta, string nome, (string Tipo, Guid? Madre)? cambioTipo)
     {
         var client = await _supabase.GetClientAsync();
         // Version è solo filtro: il trigger la incrementa e il grant non consente di scriverla.
-        var risposta = await client.From<Card>().Where(c => c.Id == cartaId && c.Version == versioneLetta)
-            .Set(c => c.Name, nome.Trim()).Update();
+        var query = client.From<Card>().Where(c => c.Id == cartaId && c.Version == versioneLetta)
+            .Set(c => c.Name, nome.Trim());
+        if (cambioTipo is { } cambio)
+        {
+            ControllaTipo(cambio.Tipo, cambio.Madre, null);
+            query = query.Set(c => c.Kind, cambio.Tipo).Set(c => c.ParentId!, cambio.Madre);
+        }
+
+        var risposta = await query.Update();
         return await Esito(risposta, cartaId, versioneLetta);
+    }
+
+    private static void ControllaTipo(string tipo, Guid? madre, Guid? fondo)
+    {
+        if (tipo != TipoCarta.Pagamento && (madre is null || fondo is not null))
+            throw new ArgumentException("Una sezione sta dentro una carta e non ha un fondo.", nameof(madre));
+        if (tipo == TipoCarta.Pagamento && madre is not null)
+            throw new ArgumentException("Una carta di pagamento non ha una madre.", nameof(madre));
     }
 
     /// <summary>Archiviare toglie anche la principale: lo fa il trigger del database, il client scrive solo archived.</summary>

@@ -40,6 +40,10 @@
 
 .bf-di { font-size: var(--t-sm); color: var(--testo-tenue); }
 
+.bf-sezioni { display: grid; gap: var(--s2); padding: var(--s2) 0 0; }
+
+.bf-sezioni .bf-rimasto { font-size: var(--t-lg); }
+
 .bf-testa .barra { display: block; height: 2px; margin: var(--s2) 0 0; border-radius: 0; background: var(--bordo-forte); }
 
 .bf-riporto,

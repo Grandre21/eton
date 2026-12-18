@@ -25,12 +25,45 @@
             @if (Carta is null)
             {
                 <p class="spiega">Un nome che riconosci, come «Conto di casa» o «Prepagata».</p>
+            }
 
+            @if (TipoModificabile)
+            {
                 <label class="campo">
-                    <span class="etichetta-campo">Saldo di oggi</span>
+                    <span class="etichetta-campo">Tipo</span>
+                    <select @bind="tipo">
+                        <option value="@TipoCarta.Pagamento">Carta di pagamento</option>
+                        <option value="@TipoCarta.Risparmio">Salvadanaio (dentro una carta)</option>
+                        <option value="@TipoCarta.Investimento">Investimento (dentro una carta)</option>
+                    </select>
+                </label>
+            }
+
+            @if (IsSezione)
+            {
+                <label class="campo">
+                    <span class="etichetta-campo">Dentro la carta</span>
+                    <select @bind="madre">
+                        @if (MadreAttualeFuoriElenco)
+                        {
+                            <option value="@madre">La carta di adesso</option>
+                        }
+                        @foreach (var m in Madri)
+                        {
+                            <option value="@m.Chiave">@m.Nome</option>
+                        }
+                    </select>
+                </label>
+                <p class="spiega">Ci entrano e ne escono soldi con i trasferimenti dalla carta, che non contano nel mese. Non si usa per pagare.@(tipo == TipoCarta.Investimento ? " Il numero è quanto hai versato, non quanto vale oggi." : "")</p>
+            }
+
+            @if (Carta is null)
+            {
+                <label class="campo">
+                    <span class="etichetta-campo">@(tipo == TipoCarta.Risparmio ? "Già da parte oggi" : tipo == TipoCarta.Investimento ? "Già versato oggi" : "Saldo di oggi")</span>
                     <input class="dato" type="text" inputmode="decimal" placeholder="0,00" @bind="saldo" @bind:event="oninput" />
                 </label>
-                <p class="spiega">Quanto c'è oggi sulla carta. Può essere zero o negativo.</p>
+                <p class="spiega">@(IsSezione ? "Quanto c'è già dentro. Può essere zero." : "Quanto c'è oggi sulla carta. Può essere zero o negativo.")</p>
                 @if (Testi.MessaggioImporto(EsitoSaldo(out _)) is string erroreSaldo)
                 {
                     <p class="errore-campo">@erroreSaldo</p>
@@ -51,7 +84,7 @@
                 }
             }
 
-            @if (Carta is null || corrente is { Archived: false })
+            @if (!IsSezione && (Carta is null || corrente is { Archived: false }))
             {
                 <label class="scelta">
                     <input type="checkbox" @bind="principale" />
@@ -63,8 +96,8 @@
         @if (Carta is not null && corrente is { } gestita)
         {
             <div class="pannello-staccato">
-                <button type="button" class="btn" @onclick="Archivia">@(gestita.Archived ? "Riattiva la carta" : "Archivia la carta")</button>
-                <p class="spiega">Una carta archiviata sparisce dall'elenco e dai moduli, ma i suoi movimenti restano.</p>
+                <button type="button" class="btn" @onclick="Archivia" disabled="@(MotivoArchiviazioneBloccata is not null)">@(gestita.Archived ? "Riattiva la carta" : "Archivia la carta")</button>
+                <p class="spiega">@(MotivoArchiviazioneBloccata ?? "Una carta archiviata sparisce dall'elenco e dai moduli, ma i suoi movimenti restano.")</p>
             </div>
         }
     </fieldset>
@@ -90,6 +123,15 @@
 
     /// <summary>Esiste già una principale nello spazio: in una carta nuova la casella parte spuntata solo se non c'è.</summary>
     [Parameter] public bool CiSonoAltre { get; set; }
+
+    /// <summary>Le carte che possono fare da madre a una sezione (v. <see cref="CalcoliCarte.Madri"/>).</summary>
+    [Parameter] public IReadOnlyList<VoceCarta> Madri { get; set; } = [];
+
+    /// <summary>La carta in gestione è di pagamento e vuota: può diventare una sezione.</summary>
+    [Parameter] public bool PuoDiventareSezione { get; set; }
+
+    /// <summary>Perché «Archivia» o «Riattiva» non si può usare (v. <see cref="CalcoliCarte.MotivoArchiviazioneBloccata"/>); null se si può.</summary>
+    [Parameter] public string? MotivoArchiviazioneBloccata { get; set; }
     [Parameter] public ElementReference? Invocante { get; set; }
     [Parameter] public EventCallback OnChiudi { get; set; }
     [Parameter] public EventCallback OnSalvata { get; set; }
@@ -102,6 +144,10 @@
     // DateTime? e non DateTime, per lo stesso motivo di Shared/PannelloSpesa.razor: il campo vuoto del browser non deve diventare 0001-01-01.
     private DateTime? dataSaldo = DateTime.Today;
     private bool principale;
+
+    // Il tipo (TipoCarta.*) e la carta madre scelta (il Guid come testo, vuoto se nessuna): contano solo per una sezione.
+    private string tipo = TipoCarta.Pagamento;
+    private string madre = "";
     private bool occupato;
     private string? errore;
 
@@ -120,7 +166,18 @@
     private bool NomeValido => nome.Trim().Length is > 0 and <= 40;
     private bool SaldoValido => EsitoSaldo(out _) == EsitoImporto.Valido;
     private bool DataRagionevole => dataSaldo is { } d && d.Year >= 2000 && d.Year <= DateTime.Today.Year + 1;
-    private bool ModuloValido => NomeValido && (Carta is not null || (SaldoValido && DataRagionevole));
+    private bool IsSezione => tipo != TipoCarta.Pagamento;
+
+    // Una carta nuova sceglie il tipo se c'è una madre possibile; una sezione sempre; una carta di pagamento solo se può diventarlo.
+    private bool TipoModificabile => Carta is null ? Madri.Count > 0
+        : corrente is { Kind: not TipoCarta.Pagamento } || (PuoDiventareSezione && Madri.Count > 0);
+
+    private bool MadreAttualeFuoriElenco => madre != "" && Madri.All(m => m.Chiave.ToString() != madre);
+    private Guid? MadreScelta => IsSezione && Guid.TryParse(madre, out var g) ? g : null;
+    private bool ModuloValido => NomeValido && (!IsSezione || MadreScelta is not null) && (Carta is not null || (SaldoValido && DataRagionevole));
+
+    // La madre proposta quando la carta non ne ha ancora una: la prima fra quelle possibili.
+    private string PrimaMadre => Madri.Count > 0 ? Madri[0].Chiave.ToString() : "";
 
     // Il saldo iniziale può essere vuoto o zero (vale 0) o negativo (un conto in rosso): Denaro.Verifica rifiuta lo zero e i negativi,
     // quindi si legge il testo senza il «-» iniziale. Un «-» davanti a vuoto, a zero o a un testo che non si legge è un errore.
@@ -146,6 +203,8 @@
         saldo = "";
         dataSaldo = DateTime.Today;
         principale = Carta is null ? !CiSonoAltre : Carta.IsPrimary;
+        tipo = Carta?.Kind ?? TipoCarta.Pagamento;
+        madre = Carta?.ParentId?.ToString() ?? PrimaMadre;
         mettiFuoco = true;
     }
 
@@ -210,11 +269,11 @@
 
         if (creata is null)
         {
-            creata = await Carte.CreaAsync(SpazioId, autore, nome.Trim(), importo, dataSaldo!.Value);
+            creata = await Carte.CreaAsync(SpazioId, autore, nome.Trim(), importo, dataSaldo!.Value, tipo: tipo, madre: MadreScelta);
             await OnSalvata.InvokeAsync();
         }
 
-        return !principale || await RendiPrincipale(creata.Id);
+        return IsSezione || !principale || await RendiPrincipale(creata.Id);
     }
 
     private async Task<bool> Aggiorna()
@@ -222,13 +281,14 @@
         if (corrente is null) return false;
 
         var nomeNuovo = nome.Trim();
-        if (nomeNuovo != corrente.Name)
+        (string Tipo, Guid? Madre)? cambioTipo = tipo != corrente.Kind || MadreScelta != corrente.ParentId ? (tipo, MadreScelta) : null;
+        if (nomeNuovo != corrente.Name || cambioTipo is not null)
         {
-            var risultato = await Carte.RinominaAsync(corrente.Id, corrente.Version, nomeNuovo);
+            var risultato = await Carte.AggiornaAsync(corrente.Id, corrente.Version, nomeNuovo, cambioTipo);
             if (!await EsitoScrittura(risultato)) return false;
         }
 
-        var principaleDaCambiare = !corrente.Archived && principale != corrente.IsPrimary;
+        var principaleDaCambiare = !IsSezione && !corrente.Archived && principale != corrente.IsPrimary;
         if (!principaleDaCambiare) return true;
         return await RendiPrincipale(principale ? corrente.Id : null);
     }
@@ -261,6 +321,8 @@
                     corrente = nuova;
                     nome = nuova.Name;
                     principale = nuova.IsPrimary;
+                    tipo = nuova.Kind;
+                    madre = nuova.ParentId?.ToString() ?? PrimaMadre;
                 }
 
                 errore = "Qualcuno l'ha appena cambiata: ora vedi la versione nuova. Controlla e salva di nuovo.";
@@ -294,6 +356,13 @@
         {
             Diagnostica.ErroreGestito($"[Carte] Salvataggio non riuscito: {ex.Message}");
             errore = leggibile;
+        }
+        catch (PostgrestException ex) when (CalcoliCarte.RifiutoDelleRegole(ex.Content))
+        {
+            // Una regola delle sezioni (madre archiviata, carta con spese o sezioni) è scattata perché i dati sono cambiati: si rilegge.
+            Diagnostica.ErroreGestito($"[Carte] Salvataggio rifiutato dal database: {ex.Message}");
+            errore = "Non si può: la carta o le sue sezioni sono cambiate nel frattempo. Ho riletto i dati: controlla e riprova.";
+            await OnSalvata.InvokeAsync();
         }
         catch (Exception ex)
         {
