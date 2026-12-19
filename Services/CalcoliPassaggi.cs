@@ -15,7 +15,8 @@ public static class CalcoliPassaggi
     /// <summary>I giorni della settimana, da lunedì (indice 0, weekday 1) a domenica.</summary>
     public static readonly IReadOnlyList<string> Giorni = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"];
 
-    /// <summary>Il periodo di una data: il primo del mese per la cadenza mensile, il lunedì della settimana per la settimanale.</summary>
+    /// <summary>Il periodo di una data: il primo del mese per la cadenza mensile, il lunedì della settimana per la settimanale
+    /// (anche ogni due settimane: le occorrenze distano 14 giorni, quindi i periodi restano distinti).</summary>
     public static DateTime Periodo(CardTransferRule r, DateTime data) => r.Cadence switch
     {
         CadenzaPassaggio.Mensile => CalcoliBudget.PrimoDelMese(data),
@@ -26,9 +27,21 @@ public static class CalcoliPassaggi
     /// <summary>1 = lunedì … 7 = domenica, come la colonna weekday.</summary>
     public static int GiornoIso(DateTime data) => data.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)data.DayOfWeek;
 
+    // Il giorno della settimana di una regola settimanale, dopo aver controllato giorno (1..7) e intervallo (1..2).
+    private static int GiornoSettimanaValido(CardTransferRule r)
+    {
+        var giorno = r.Weekday ?? throw new ArgumentOutOfRangeException(nameof(r), "Una regola settimanale ha il giorno della settimana.");
+        ArgumentOutOfRangeException.ThrowIfLessThan(giorno, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(giorno, 7);
+        ArgumentOutOfRangeException.ThrowIfLessThan(r.IntervalWeeks, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(r.IntervalWeeks, 2);
+        return giorno;
+    }
+
     /// <summary>Le date dovute in <c>[max(da, StartsOn), a]</c>, crescenti. Come <see cref="CalcoliRicorrenti.Dovuti"/>, un
     /// giorno fuori intervallo o assente per la cadenza lancia: degradare darebbe una data plausibile e sbagliata.
-    /// Il giorno del mese è troncato all'ultimo del mese.</summary>
+    /// Il giorno del mese è troncato all'ultimo del mese. Per la settimanale il ritmo parte da StartsOn: la prima data è il primo
+    /// giorno della settimana da lì, poi ogni 7 × IntervalWeeks giorni, qualunque sia <paramref name="da"/>.</summary>
     public static IReadOnlyList<DateTime> Date(CardTransferRule r, DateTime da, DateTime a)
     {
         if (r.Cadence == CadenzaPassaggio.Mensile)
@@ -40,14 +53,12 @@ public static class CalcoliPassaggi
         if (r.Cadence != CadenzaPassaggio.Settimanale)
             throw new ArgumentOutOfRangeException(nameof(r), r.Cadence, "Cadenza sconosciuta.");
 
-        var giornoSettimana = r.Weekday ?? throw new ArgumentOutOfRangeException(nameof(r), "Una regola settimanale ha il giorno della settimana.");
-        ArgumentOutOfRangeException.ThrowIfLessThan(giornoSettimana, 1);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(giornoSettimana, 7);
+        var giornoSettimana = GiornoSettimanaValido(r);
 
-        var inizio = da.Date > r.StartsOn.Date ? da.Date : r.StartsOn.Date;
         var risultato = new List<DateTime>();
-        for (var data = inizio.AddDays((giornoSettimana - GiornoIso(inizio) + 7) % 7); data <= a.Date; data = data.AddDays(7))
-            risultato.Add(data);
+        var primo = r.StartsOn.Date.AddDays((giornoSettimana - GiornoIso(r.StartsOn) + 7) % 7);
+        for (var data = primo; data <= a.Date; data = data.AddDays(7 * r.IntervalWeeks))
+            if (data >= da.Date) risultato.Add(data);
         return risultato;
     }
 
@@ -110,16 +121,14 @@ public static class CalcoliPassaggi
         return risultato;
     }
 
-    /// <summary>La cadenza in una frase italiana: «ogni mese, il 13», «ogni lunedì». Stessa validazione di <see cref="Date"/>.</summary>
+    /// <summary>La cadenza in una frase italiana: «ogni mese, il 13», «ogni lunedì», «ogni due settimane, il sabato». Stessa validazione di <see cref="Date"/>.</summary>
     public static string Cadenza(CardTransferRule r)
     {
         if (r.Cadence == CadenzaPassaggio.Mensile)
             return CalcoliRicorrenti.Cadenza(1, r.DayOfMonth ?? throw new ArgumentOutOfRangeException(nameof(r), "Una regola mensile ha il giorno del mese."), r.StartsOn);
 
-        var giorno = r.Weekday ?? throw new ArgumentOutOfRangeException(nameof(r), "Una regola settimanale ha il giorno della settimana.");
-        ArgumentOutOfRangeException.ThrowIfLessThan(giorno, 1);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(giorno, 7);
-        return $"ogni {Giorni[giorno - 1]}";
+        var giorno = GiornoSettimanaValido(r);
+        return r.IntervalWeeks == 2 ? $"ogni due settimane, il {Giorni[giorno - 1]}" : $"ogni {Giorni[giorno - 1]}";
     }
 
     /// <summary>La nota di un trasferimento generato: «Automatico», seguito dalla nota della regola se c'è.</summary>

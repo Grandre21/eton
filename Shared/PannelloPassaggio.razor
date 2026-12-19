@@ -83,9 +83,10 @@
 
             <label class="campo">
                 <span class="etichetta-campo">Ogni</span>
-                <select @bind="cadenza">
+                <select @bind="Ogni">
                     <option value="@CadenzaPassaggio.Mensile">Mese</option>
                     <option value="@CadenzaPassaggio.Settimanale">Settimana</option>
+                    <option value="@DueSettimane">Due settimane</option>
                 </select>
             </label>
 
@@ -111,6 +112,10 @@
                         }
                     </select>
                 </label>
+                @if (settimane == 2)
+                {
+                    <p class="spiega">Il ritmo parte dalla data «A partire dal»: la prima volta è il primo @CalcoliPassaggi.Giorni[giornoSettimana - 1] da quel giorno.</p>
+                }
             }
 
             <label class="campo">
@@ -183,6 +188,21 @@
     private string modo = ModoPassaggio.Fisso;
     private string importo = "";
     private string cadenza = CadenzaPassaggio.Mensile;
+    private int settimane = 1;
+
+    private const string DueSettimane = "due-settimane";
+
+    // Il select «Ogni» ha tre voci ma la regola due campi (cadenza e settimane): qui si traducono l'una nell'altra.
+    private string Ogni
+    {
+        get => cadenza == CadenzaPassaggio.Settimanale && settimane == 2 ? DueSettimane : cadenza;
+        set
+        {
+            cadenza = value == DueSettimane ? CadenzaPassaggio.Settimanale : value;
+            settimane = value == DueSettimane ? 2 : 1;
+        }
+    }
+
     // Stringa e non int: un input type="number" può contenere testo non valido, e deve restare visibile come errore.
     private string giornoMese = "";
     private int giornoSettimana = 1;
@@ -242,6 +262,7 @@
             modo = ModoPassaggio.Fisso;
             importo = "";
             cadenza = CadenzaPassaggio.Mensile;
+            settimane = 1;
             giornoMese = DateTime.Today.Day.ToString();
             giornoSettimana = CalcoliPassaggi.GiornoIso(DateTime.Today);
             data = DateTime.Today;
@@ -257,6 +278,7 @@
         modo = r.Mode;
         importo = Denaro.TestoDigitabile(r.Amount);
         cadenza = r.Cadence;
+        settimane = r.IntervalWeeks;
         giornoMese = (r.DayOfMonth ?? DateTime.Today.Day).ToString();
         giornoSettimana = r.Weekday ?? CalcoliPassaggi.GiornoIso(DateTime.Today);
         data = r.StartsOn;
@@ -305,7 +327,7 @@
 
         var mensile = cadenza == CadenzaPassaggio.Mensile;
         var dati = new DatiPassaggio(modo, somma, cadenza,
-            mensile ? int.Parse(giornoMese) : null, mensile ? null : giornoSettimana, data!.Value, nota);
+            mensile ? int.Parse(giornoMese) : null, mensile ? null : giornoSettimana, data!.Value, nota, mensile ? 1 : settimane);
 
         if (corrente is { } esistente)
             return await EsitoScrittura(await Passaggi.SalvaAsync(esistente.Id, esistente.Version, dati));

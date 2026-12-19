@@ -37,11 +37,11 @@ public class CalcoliPassaggiTests
             Cadence = CadenzaPassaggio.Mensile, DayOfMonth = giorno, StartsOn = inizio, MaterializedThrough = materializzato
         };
 
-    private static CardTransferRule Settimanale(Card da, Card a, string modo, decimal importo, int giornoSettimana, DateTime inizio)
+    private static CardTransferRule Settimanale(Card da, Card a, string modo, decimal importo, int giornoSettimana, DateTime inizio, int settimane = 1)
         => new()
         {
             Id = Guid.NewGuid(), SpaceId = Spazio, FromCardId = da.Id, ToCardId = a.Id, Mode = modo, Amount = importo,
-            Cadence = CadenzaPassaggio.Settimanale, Weekday = giornoSettimana, StartsOn = inizio
+            Cadence = CadenzaPassaggio.Settimanale, Weekday = giornoSettimana, IntervalWeeks = settimane, StartsOn = inizio
         };
 
     private static DatiCarte Dati(IEnumerable<Card> carte, IEnumerable<CardTransferRule> regole,
@@ -198,6 +198,64 @@ public class CalcoliPassaggiTests
     }
 
     [Fact]
+    public void Ogni_due_settimane_il_ritmo_parte_dalla_data_di_inizio()
+    {
+        var da = Carta("Madre"); var a = Carta("Arrivo");
+        var regola = Settimanale(da, a, ModoPassaggio.Fisso, 175, 6, new DateTime(2026, 12, 5), settimane: 2);
+
+        var date = CalcoliPassaggi.Date(regola, new DateTime(2026, 12, 1), new DateTime(2027, 1, 31));
+
+        DateTime[] attese = [new(2026, 12, 5), new(2026, 12, 19), new(2027, 1, 2), new(2027, 1, 16), new(2027, 1, 30)];
+        Assert.Equal(attese, date);
+    }
+
+    [Fact]
+    public void Ogni_due_settimane_da_una_data_successiva_mantiene_il_ritmo()
+    {
+        var da = Carta("Madre"); var a = Carta("Arrivo");
+        var regola = Settimanale(da, a, ModoPassaggio.Fisso, 175, 6, new DateTime(2026, 12, 5), settimane: 2);
+
+        Assert.Equal([new DateTime(2026, 12, 19), new DateTime(2027, 1, 2)],
+            CalcoliPassaggi.Date(regola, new DateTime(2026, 12, 6), new DateTime(2027, 1, 10)));
+        Assert.Empty(CalcoliPassaggi.Date(regola, new DateTime(2026, 12, 12), new DateTime(2026, 12, 18)));
+    }
+
+    [Fact]
+    public void Ogni_due_settimane_con_inizio_fuori_dal_giorno_parte_dal_primo_giorno_utile()
+    {
+        var da = Carta("Madre"); var a = Carta("Arrivo");
+        var regola = Settimanale(da, a, ModoPassaggio.Fisso, 175, 6, new DateTime(2026, 12, 2), settimane: 2);
+
+        Assert.Equal([new DateTime(2026, 12, 5), new DateTime(2026, 12, 19)],
+            CalcoliPassaggi.Date(regola, new DateTime(2026, 12, 1), new DateTime(2026, 12, 31)));
+    }
+
+    [Fact]
+    public void Ogni_due_settimane_non_genera_doppioni_rigenerando()
+    {
+        var da = Carta("Madre"); var a = Carta("Arrivo");
+        var regola = Settimanale(da, a, ModoPassaggio.Fisso, 175, 6, new DateTime(2026, 12, 5), settimane: 2);
+
+        var dovuti = CalcoliPassaggi.Dovuti(Spazio, Dati([da, a], [regola]), new DateTime(2027, 1, 5));
+
+        Assert.Equal([new DateTime(2026, 12, 5), new DateTime(2026, 12, 19), new DateTime(2027, 1, 2)], dovuti.Select(d => d.Data));
+        DateTime[] periodi = [new(2026, 11, 30), new(2026, 12, 14), new(2026, 12, 28)];
+        Assert.Equal(periodi, dovuti.Select(d => d.Periodo));
+
+        var scritti = dovuti.Select(d =>
+        {
+            var t = Trasferimento(da, a, 175, 12, 5, regola, d.Periodo);
+            t.TransferredOn = d.Data;
+            return t;
+        }).ToList();
+        regola.MaterializedThrough = new DateTime(2026, 12, 28);
+
+        Assert.Empty(CalcoliPassaggi.Dovuti(Spazio, Dati([da, a], [regola], scritti), new DateTime(2027, 1, 5)));
+        var dopo = Assert.Single(CalcoliPassaggi.Dovuti(Spazio, Dati([da, a], [regola], scritti), new DateTime(2027, 1, 16)));
+        Assert.Equal(new DateTime(2027, 1, 16), dopo.Data);
+    }
+
+    [Fact]
     public void Il_periodo_settimanale_e_il_lunedi_anche_per_la_domenica()
     {
         var da = Carta("Madre"); var a = Carta("Arrivo");
@@ -291,6 +349,15 @@ public class CalcoliPassaggiTests
         Assert.Equal("ogni mese, il 13", CalcoliPassaggi.Cadenza(Mensile(da, a, ModoPassaggio.Fisso, 10, 13, new DateTime(2026, 9, 1))));
         Assert.Equal("ogni lunedì", CalcoliPassaggi.Cadenza(Settimanale(da, a, ModoPassaggio.Fisso, 10, 1, new DateTime(2026, 9, 1))));
         Assert.Equal("ogni domenica", CalcoliPassaggi.Cadenza(Settimanale(da, a, ModoPassaggio.Fisso, 10, 7, new DateTime(2026, 9, 1))));
+    }
+
+    [Fact]
+    public void Cadenza_ogni_due_settimane_dice_il_giorno()
+    {
+        var da = Carta("Madre"); var a = Carta("Arrivo");
+
+        Assert.Equal("ogni due settimane, il sabato",
+            CalcoliPassaggi.Cadenza(Settimanale(da, a, ModoPassaggio.Fisso, 175, 6, new DateTime(2026, 12, 5), settimane: 2)));
     }
 
     [Fact]

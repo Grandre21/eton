@@ -28,6 +28,8 @@ public class CardTransferRule : BaseModel
     [Column("cadence")] public string Cadence { get; set; } = CadenzaPassaggio.Mensile;
     [Column("day_of_month")] public int? DayOfMonth { get; set; }
     [Column("weekday")] public int? Weekday { get; set; }
+    // Ogni quante settimane, per la cadenza settimanale: 1 o 2 (il ritmo parte da StartsOn). Per la mensile è sempre 1.
+    [Column("interval_weeks")] public int IntervalWeeks { get; set; } = 1;
 
     // DateTime e non DateOnly: v. Expense.SpentOn per la catena di serializzazione e trimming.
     [Column("starts_on")] public DateTime StartsOn { get; set; }

@@ -7,8 +7,9 @@ namespace Eton.Services;
 
 /// <summary>I dati di un passaggio ricorrente per <see cref="PassaggiRepository.CreaAsync"/> e
 /// <see cref="PassaggiRepository.SalvaAsync"/>. Le carte non sono qui: si danno solo in creazione. Giorno vale per la
-/// cadenza mensile, GiornoSettimana (1 = lunedì … 7) per la settimanale: l'altro è null.</summary>
-public sealed record DatiPassaggio(string Modo, decimal Importo, string Cadenza, int? Giorno, int? GiornoSettimana, DateTime Inizio, string? Nota);
+/// cadenza mensile, GiornoSettimana (1 = lunedì … 7) per la settimanale: l'altro è null. Settimane (1 o 2) è ogni quante
+/// settimane, solo per la settimanale (il ritmo parte da Inizio): per la mensile vale 1.</summary>
+public sealed record DatiPassaggio(string Modo, decimal Importo, string Cadenza, int? Giorno, int? GiornoSettimana, DateTime Inizio, string? Nota, int Settimane = 1);
 
 /// <summary>
 /// Accesso ai passaggi ricorrenti fra carte e alla loro generazione. Come <see cref="RecurringExpenseRepository"/>: ogni
@@ -50,7 +51,7 @@ public class PassaggiRepository
         {
             Id = Guid.NewGuid(), SpaceId = spazioId, CreatedBy = autore, FromCardId = daCarta, ToCardId = aCarta,
             Mode = dati.Modo, Amount = dati.Importo, Cadence = dati.Cadenza, DayOfMonth = dati.Giorno, Weekday = dati.GiornoSettimana,
-            StartsOn = ExpenseRepository.PerIlDatabase(dati.Inizio), Note = NotaPulita(dati.Nota)
+            IntervalWeeks = dati.Settimane, StartsOn = ExpenseRepository.PerIlDatabase(dati.Inizio), Note = NotaPulita(dati.Nota)
         });
         return risposta.Models.FirstOrDefault()
             ?? throw new InvalidOperationException("Il database non ha restituito il passaggio appena creato.");
@@ -70,6 +71,7 @@ public class PassaggiRepository
             .Set(r => r.Cadence, dati.Cadenza)
             .Set(r => r.DayOfMonth!, dati.Giorno)
             .Set(r => r.Weekday!, dati.GiornoSettimana)
+            .Set(r => r.IntervalWeeks, dati.Settimane)
             .Set(r => r.StartsOn, ExpenseRepository.PerIlDatabase(dati.Inizio))
             .Set(r => r.Note!, NotaPulita(dati.Nota))
             .Update();
@@ -178,8 +180,8 @@ public class PassaggiRepository
     {
         var coerente = dati.Cadenza switch
         {
-            CadenzaPassaggio.Mensile => dati.Giorno is >= 1 and <= 31 && dati.GiornoSettimana is null,
-            CadenzaPassaggio.Settimanale => dati.GiornoSettimana is >= 1 and <= 7 && dati.Giorno is null,
+            CadenzaPassaggio.Mensile => dati.Giorno is >= 1 and <= 31 && dati.GiornoSettimana is null && dati.Settimane == 1,
+            CadenzaPassaggio.Settimanale => dati.GiornoSettimana is >= 1 and <= 7 && dati.Giorno is null && dati.Settimane is 1 or 2,
             _ => false
         };
         if (!coerente)
