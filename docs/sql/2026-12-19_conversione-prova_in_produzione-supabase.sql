@@ -13,8 +13,11 @@
 --   carta     il saldo di ogni carta e fondo, prima e dopo; per una carta nuova il prima è il saldo che
 --             l'app mostra oggi per il suo fondo (le sezioni nuove non hanno il prima)
 --   righe     quante righe ha toccato ogni tipo di modifica
---   controllo «saldo Mediolanum invariato», «saldo Satispay = riporto del fondo − azioni» e
---             «saldo Hype = riporto del fondo» devono dire ok
+--   tolte, ci pensa il passaggio automatico   ogni ricarica datata dal saldo iniziale della Mediolanum in poi:
+--             tolta senza trasferimento; dice se il passaggio automatico la rifà quel giorno o se va
+--             sistemata con «Allinea saldo»
+--   controllo «saldo Mediolanum invariato», «saldo Satispay = riporto del fondo − ricariche tolte − azioni» e
+--             «saldo Hype = riporto del fondo − ricariche tolte» devono dire ok
 --
 -- Dipende dagli script del 2026-12-19: sezioni-carte, passaggi-ricorrenti, carta-ricorrenti,
 -- allinea-saldo, passaggi-due-settimane, più lo script personale delle azioni (tabella
@@ -276,6 +279,7 @@ $$;
 -- trasferimento di V (senza nessuna di queste date, oggi): per una carta senza fondo l'app conta spese e
 -- trasferimenti solo dal giorno del saldo iniziale (CalcoliCarte.cs:219 e :225), così il saldo di C
 -- coincide col riporto del fondo di oggi e la scheda della carta mostra tutto lo storico.
+-- Le ricariche dal saldo iniziale della Mediolanum in poi si tolgono senza trasferimento (ci pensa il passaggio automatico).
 do $$
 declare
     ctx record;
@@ -290,8 +294,19 @@ declare
 begin
     select * into ctx from pg_temp.cd1_ctx;
 
-    -- Prima di scrivere qualsiasi cosa: una ricarica datata dal giorno del saldo iniziale della
-    -- Mediolanum in poi cambierebbe il suo saldo di oggi.
+    -- Le ricariche datate dal giorno del saldo iniziale della Mediolanum in poi non diventano trasferimenti: dalla
+    -- Mediolanum cambierebbero il suo saldo di oggi. Si tolgono dalle spese con la riga intera in riserva
+    -- ('ricarica_tolta'); al loro posto ci pensa il passaggio automatico del passo 9, dal suo giorno d'inizio.
+    for rec_o in select o.*
+                   from public.expenses o
+                   join pg_temp.cd1_fondi f on f.fondo = o.recurring_id
+                  where o.space_id = ctx.s and o.spent_on >= ctx.m_dal
+                  order by o.spent_on, o.id loop
+        perform pg_temp.cd1_riserva('ricarica_tolta', 'expenses', rec_o.id, to_jsonb(rec_o));
+        delete from public.expenses where id = rec_o.id;
+    end loop;
+
+    -- Rete: dopo il giro qui sopra nessuna ricarica resta dal saldo iniziale della Mediolanum in poi.
     if exists (select 1
                  from public.expenses o
                  join pg_temp.cd1_fondi f on f.fondo = o.recurring_id
@@ -503,8 +518,35 @@ select 'carta',
 insert into pg_temp.cd1_esito (sezione, voce, prima, dopo)
 select 'righe', t.tipo, '', (select count(*) from public.conversione_d1_riserva r where r.tipo = t.tipo)::text
   from (values ('carta_nuova'), ('carta_archiviata'), ('carta_segnaposto'), ('ricorrente_finita'),
-               ('spesa_tolta'), ('spesa_spostata'), ('trasferimento_nuovo'),
+               ('spesa_tolta'), ('ricarica_tolta'), ('spesa_spostata'), ('trasferimento_nuovo'),
                ('trasferimento_spostato'), ('regola_nuova')) as t (tipo);
+
+-- Le ricariche tolte senza trasferimento: data e importo, e se il passaggio automatico nuovo verso la stessa carta
+-- cade quel giorno (dal suo inizio, con la regola di CalcoliPassaggi.Date). Se no, va sistemata con «Allinea saldo».
+insert into pg_temp.cd1_esito (sezione, voce, prima, dopo)
+select 'tolte, ci pensa il passaggio automatico',
+       f.nome || ' ' || to_char(q.giorno, 'YYYY-MM-DD'),
+       to_char(q.importo, 'FM999999990.00'),
+       case when exists (select 1
+                           from public.card_transfer_rules g
+                          cross join lateral (select g.starts_on
+                                 + ((g.weekday - extract(isodow from g.starts_on)::int + 7) % 7) as primo) s
+                          where g.to_card_id = f.c   -- carta nata al passo 6: le sue regole sono quelle del passo 9
+                            and q.giorno >= g.starts_on
+                            and ((g.cadence = 'mensile'
+                                  and extract(day from q.giorno)
+                                      = least(g.day_of_month,
+                                              extract(day from (date_trunc('month', q.giorno) + interval '1 month - 1 day'))))
+                              or (g.cadence = 'settimanale'
+                                  and q.giorno >= s.primo
+                                  and (q.giorno - s.primo) % (7 * g.interval_weeks) = 0)))
+            then 'il passaggio automatico la rifà quel giorno'
+            else 'nessun passaggio automatico quel giorno: sistemala con Allinea saldo' end
+  from (select r.n, (r.prima ->> 'recurring_id')::uuid as fondo, (r.prima ->> 'spent_on')::date as giorno,
+               (r.prima ->> 'amount')::numeric as importo
+          from public.conversione_d1_riserva r where r.tipo = 'ricarica_tolta') q
+  join pg_temp.cd1_fondi f on f.fondo = q.fondo
+ order by q.n;
 
 insert into pg_temp.cd1_esito (sezione, voce, prima, dopo)
 select 'controllo', t.voce, '', case when coalesce(t.ok, false) then 'ok' else 'KO' end
@@ -513,13 +555,21 @@ select 'controllo', t.voce, '', case when coalesce(t.ok, false) then 'ok' else '
            ('saldo Mediolanum invariato',
             (select p.saldo from pg_temp.cd1_saldi_prima p where p.chiave = x.m)
               = (select d.saldo from pg_temp.cd1_saldi_dopo d where d.chiave = x.m)),
-           ('saldo Satispay = riporto del fondo − azioni',
+           ('saldo Satispay = riporto del fondo − ricariche tolte − azioni',
             (select d.saldo from pg_temp.cd1_saldi_dopo d where d.chiave = x.sat)
               = (select p.saldo from pg_temp.cd1_saldi_prima p join pg_temp.cd1_fondi f on f.fondo = p.chiave where f.c = x.sat)
+                - (select coalesce(sum((r.prima ->> 'amount')::numeric), 0)
+                     from public.conversione_d1_riserva r
+                     join pg_temp.cd1_fondi f on f.fondo = (r.prima ->> 'recurring_id')::uuid
+                    where r.tipo = 'ricarica_tolta' and r.prima ->> 'kind' = 'expense' and f.c = x.sat)
                 - (select coalesce(sum(t2.amount), 0) from public.card_transfers t2 where t2.to_card_id = x.inv)),
-           ('saldo Hype = riporto del fondo',
+           ('saldo Hype = riporto del fondo − ricariche tolte',
             (select d.saldo from pg_temp.cd1_saldi_dopo d where d.chiave = x.hype)
-              = (select p.saldo from pg_temp.cd1_saldi_prima p join pg_temp.cd1_fondi f on f.fondo = p.chiave where f.c = x.hype))
+              = (select p.saldo from pg_temp.cd1_saldi_prima p join pg_temp.cd1_fondi f on f.fondo = p.chiave where f.c = x.hype)
+                - (select coalesce(sum((r.prima ->> 'amount')::numeric), 0)
+                     from public.conversione_d1_riserva r
+                     join pg_temp.cd1_fondi f on f.fondo = (r.prima ->> 'recurring_id')::uuid
+                    where r.tipo = 'ricarica_tolta' and r.prima ->> 'kind' = 'expense' and f.c = x.hype))
        ) as t (voce, ok);
 -- ===== fine del corpo comune =====
 

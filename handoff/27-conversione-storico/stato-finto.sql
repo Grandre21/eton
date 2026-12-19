@@ -5,14 +5,16 @@
 --
 -- Cosa crea (utente a1, spazio b1):
 --   Mediolanum (c1): principale, saldo 1000 al 2026-12-10
---   fondo Satispay (f1): 150 il 27 da settembre, tre ricariche; carta-fondo Satispay (c2) collegata
---   fondo Hype (f2): 120 il 14 da ottobre, due ricariche; NESSUNA carta collegata (prova il ramo segnaposto)
+--   fondo Satispay (f1): 150 il 27 da settembre, tre ricariche, piu e0e dopo il saldo iniziale della Mediolanum; carta-fondo Satispay (c2) collegata
+--   fondo Hype (f2): 120 il 14 da ottobre, due ricariche, piu e0f dopo il saldo iniziale della Mediolanum; NESSUNA carta collegata (prova il ramo segnaposto)
+--   due ricariche dal saldo iniziale della Mediolanum in poi: e0e Satispay 150 il 2026-12-12, e0f Hype 120 il 2026-12-19
 --   quattro spese pagate dai fondi (due per fondo): una Hype piu vecchia della prima ricarica Hype
 --   un trasferimento da fuori verso la carta-fondo Satispay, piu vecchio della prima ricarica Satispay
 --   due spese "azioni" (senza fondo ne carta) e due spese normali (una sulla Mediolanum)
 -- Giorno d'inizio atteso delle carte nuove (il piu vecchio fra ricarica, spesa del fondo, trasferimento della carta-fondo):
 --   Satispay 2026-08-25 (il trasferimento da fuori), Hype 2026-09-30 (la spesa).
--- Saldi di oggi dei fondi: Satispay 468.20 (450 - 18.20 + 36.40), Hype 217.40 (240 - 22.60).
+-- Saldi di oggi dei fondi: Satispay 618.20 (600 - 18.20 + 36.40), Hype 337.40 (360 - 22.60).
+-- Dopo la conversione: e0e ed e0f tolte, i saldi delle carte nuove restano 268.20 e 217.40.
 
 begin;
 
@@ -67,6 +69,16 @@ insert into public.expenses
      120, 'Hype', 'Altro', '2026-10-14', '00000000-0000-0000-0027-0000000000f2', '2026-10-01'),
     ('00000000-0000-0000-0027-000000000e05', '00000000-0000-0000-0027-0000000000b1', '00000000-0000-0000-0027-0000000000a1',
      120, 'Hype', 'Altro', '2026-11-14', '00000000-0000-0000-0027-0000000000f2', '2026-11-01');
+
+-- Due ricariche datate dal saldo iniziale della Mediolanum (2026-12-10) in poi: la conversione le toglie senza
+-- trasferimento, e al loro posto ci pensa il passaggio automatico. e0e (Satispay, il 12) non coincide con nessun
+-- passaggio automatico; e0f (Hype, il 19) coincide con quello di Hype se oggi e il 19.
+insert into public.expenses
+    (id, space_id, paid_by, amount, description, category, spent_on, recurring_id, recurring_period) values
+    ('00000000-0000-0000-0027-000000000e0e', '00000000-0000-0000-0027-0000000000b1', '00000000-0000-0000-0027-0000000000a1',
+     150, 'Satispay', 'Altro', '2026-12-12', '00000000-0000-0000-0027-0000000000f1', '2026-12-01'),
+    ('00000000-0000-0000-0027-000000000e0f', '00000000-0000-0000-0027-0000000000b1', '00000000-0000-0000-0027-0000000000a1',
+     120, 'Hype', 'Altro', '2026-12-19', '00000000-0000-0000-0027-0000000000f2', '2026-12-01');
 
 -- ---------- spese pagate dai fondi ----------
 -- Una delle Hype (e08) e datata prima della prima ricarica Hype (2026-10-14): il giorno d'inizio di Hype e la sua data.

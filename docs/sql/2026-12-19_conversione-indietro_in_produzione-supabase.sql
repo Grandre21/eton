@@ -53,7 +53,7 @@ begin
              where id = rec_r.id;
             get diagnostics v_righe = row_count;
 
-        elsif rec_r.tipo = 'spesa_tolta' then
+        elsif rec_r.tipo in ('spesa_tolta', 'ricarica_tolta') then
             -- Con tutte le colonne di `prima`: id, version, created_at e updated_at compresi.
             insert into public.expenses
             select (jsonb_populate_record(null::public.expenses, rec_r.prima)).*;

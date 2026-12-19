@@ -4,7 +4,7 @@
 -- docker exec -i supabase_db_Eton psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f - < G:/Sviluppo/Eton/handoff/27-conversione-storico/verifica-conversione.sql
 -- Si puo lanciare due volte di fila: da' lo stesso esito.
 -- Ids dello stato finto (stato-finto.sql): spazio b1, utente a1, Mediolanum c1, carta-fondo Satispay c2,
--- fondi f1 (Satispay) e f2 (Hype), trasferimento da fuori d01, spese e01..e0d.
+-- fondi f1 (Satispay) e f2 (Hype), trasferimento da fuori d01, spese e01..e0f.
 
 begin;
 
@@ -116,6 +116,27 @@ select '02f il trasferimento manuale da fuori punta alla nuova Satispay',
                             and t.from_card_id is null and t.to_card_id = (select sat from k))
             then 'ok' else 'KO' end;
 
+insert into esiti
+select '02g le ricariche dal saldo iniziale della Mediolanum in poi (e0e, e0f): sparite da expenses, in riserva come ricarica_tolta con la riga intera, senza trasferimento',
+       case when not exists (select 1 from public.expenses e
+                              where e.id in ('00000000-0000-0000-0027-000000000e0e', '00000000-0000-0000-0027-000000000e0f'))
+             and (select count(*) from public.conversione_d1_riserva r where r.tipo = 'ricarica_tolta') = 2
+             and (select count(*) from public.conversione_d1_riserva r
+                   cross join lateral jsonb_populate_record(null::public.expenses, r.prima) x
+                  join (values ('00000000-0000-0000-0027-000000000e0e'::uuid, 150::numeric, date '2026-12-12',
+                                '00000000-0000-0000-0027-0000000000f1'::uuid, 'Satispay'),
+                               ('00000000-0000-0000-0027-000000000e0f'::uuid, 120::numeric, date '2026-12-19',
+                                '00000000-0000-0000-0027-0000000000f2'::uuid, 'Hype'))
+                       as a (id, importo, giorno, fondo, descrizione)
+                    on a.id = r.id and x.id = a.id and x.amount = a.importo and x.spent_on = a.giorno
+                   and x.recurring_id = a.fondo and x.description = a.descrizione
+                  where r.tipo = 'ricarica_tolta' and x.recurring_period = '2026-12-01'
+                    and x.paid_by = '00000000-0000-0000-0027-0000000000a1') = 2
+             and not exists (select 1 from public.card_transfers t
+                              where t.space_id = '00000000-0000-0000-0027-0000000000b1'
+                                and t.transferred_on >= '2026-12-10' and t.note = 'Ricarica')
+            then 'ok' else 'KO' end;
+
 -- ---------- punto 3: sezioni e azioni ----------
 insert into esiti
 select '03a sezioni Salvadanaio (risparmio) e Investimenti (investimento) sotto la nuova Satispay, saldo 0 dal suo giorno',
@@ -155,14 +176,15 @@ insert into esiti
 select '04a saldo Mediolanum = 971.60 (come prima della conversione)',
        case when pg_temp.saldo_carta('00000000-0000-0000-0027-0000000000c1') = 971.60 then 'ok' else 'KO' end;
 
--- Satispay: riporto del fondo 468.20 (ricariche 450 - spese 18.20 + trasferimento da fuori 36.40), meno le azioni (117 + 83).
+-- Satispay: riporto del fondo 618.20 (ricariche 600 - spese 18.20 + trasferimento da fuori 36.40), meno la ricarica
+-- tolta e0e (150) e le azioni (117 + 83).
 insert into esiti
-select '04b saldo carta nuova Satispay = 268.20 (riporto del fondo 468.20 - azioni 200)',
+select '04b saldo carta nuova Satispay = 268.20 (riporto del fondo 618.20 - ricarica tolta e0e 150 - azioni 200)',
        case when pg_temp.saldo_carta((select sat from k)) = 268.20 then 'ok' else 'KO' end;
 
--- Hype: riporto del fondo, ricariche 240 - spese 22.60.
+-- Hype: riporto del fondo 337.40 (ricariche 360 - spese 22.60), meno la ricarica tolta e0f (120).
 insert into esiti
-select '04c saldo carta nuova Hype = 217.40 (riporto del fondo)',
+select '04c saldo carta nuova Hype = 217.40 (riporto del fondo 337.40 - ricarica tolta e0f 120)',
        case when pg_temp.saldo_carta((select hype from k)) = 217.40 then 'ok' else 'KO' end;
 
 -- ---------- punto 5: le sei regole ----------
@@ -230,14 +252,14 @@ select '05g nessun trasferimento nato da una regola (nessun arretrato)',
 -- ---------- punto 6: il totale contato di ogni mese ----------
 -- dopo = prima - occorrenze dei fondi del mese + spese dei fondi del mese - azioni del mese. Il prima si
 -- ricostruisce dalla riserva: le spese di adesso che non sono in riserva, piu quelle spostate e quelle tolte
--- com'erano. Le occorrenze sono le tolte con recurring_id, le azioni le altre tolte.
+-- com'erano. Le occorrenze sono le tolte con recurring_id (spesa_tolta e ricarica_tolta), le azioni le spesa_tolta senza.
 insert into esiti
 with ora as (
     select e.id, e.amount, e.kind, e.fund_id, e.spent_on from public.expenses e
      where e.space_id = '00000000-0000-0000-0027-0000000000b1'),
 in_riserva as (
     select r.tipo, (jsonb_populate_record(null::public.expenses, r.prima)).* from public.conversione_d1_riserva r
-     where r.tipo in ('spesa_spostata', 'spesa_tolta')),
+     where r.tipo in ('spesa_spostata', 'spesa_tolta', 'ricarica_tolta')),
 prima as (
     select id, amount, kind, fund_id, spent_on from ora where id not in (select id from in_riserva)
     union all select id, amount, kind, fund_id, spent_on from in_riserva),
@@ -247,7 +269,7 @@ conto as (
     select m.mese,
            coalesce((select sum(p.amount) from prima p where to_char(p.spent_on, 'YYYY-MM') = m.mese and p.kind = 'expense' and p.fund_id is null), 0) as p_prima,
            coalesce((select sum(o.amount) from ora o where to_char(o.spent_on, 'YYYY-MM') = m.mese and o.kind = 'expense' and o.fund_id is null), 0) as p_dopo,
-           coalesce((select sum(i.amount) from in_riserva i where to_char(i.spent_on, 'YYYY-MM') = m.mese and i.tipo = 'spesa_tolta' and i.recurring_id is not null), 0) as occorrenze,
+           coalesce((select sum(i.amount) from in_riserva i where to_char(i.spent_on, 'YYYY-MM') = m.mese and i.tipo in ('spesa_tolta', 'ricarica_tolta') and i.recurring_id is not null), 0) as occorrenze,
            coalesce((select sum(i.amount) from in_riserva i where to_char(i.spent_on, 'YYYY-MM') = m.mese and i.tipo = 'spesa_spostata'), 0) as dei_fondi,
            coalesce((select sum(i.amount) from in_riserva i where to_char(i.spent_on, 'YYYY-MM') = m.mese and i.tipo = 'spesa_tolta' and i.recurring_id is null), 0) as azioni
       from mesi m)
