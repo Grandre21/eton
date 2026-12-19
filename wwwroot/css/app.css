@@ -3161,3 +3161,24 @@ button.riga-s:hover, button.riga-s:focus-visible { background: var(--hover-riga)
     color: var(--testo-tenue);
     white-space: nowrap;
 }
+
+/* Il riepilogo `dl.allineamento` dei pannelli «Allinea saldo», «Aggiorna il valore» e «Allinea tutto». Le prime righe sono quelle
+   di Shared/PannelloAllineamento.razor.css, rese globali: un CSS isolato non arriva ai due pannelli nuovi. */
+.allineamento { margin: 0; padding: 0; }
+
+.allineamento > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--s3);
+    min-height: 44px;
+    align-items: center;
+    padding: 0 var(--s2);
+    font-size: var(--t-sm);
+    color: var(--testo-tenue);
+}
+
+.allineamento dt,
+.allineamento dd { margin: 0; }
+
+.allineamento dd { color: var(--testo); text-align: right; }

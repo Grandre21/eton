@@ -78,6 +78,10 @@ else
     @if (!Voce.Archiviata)
     {
         <button type="button" class="btn compatto primario" @ref="pulsanteTrasferisci" @onclick="() => OnTrasferisci.InvokeAsync(pulsanteTrasferisci)" disabled="@Fermo">Trasferisci</button>
+        @if (Voce.Carta is { Kind: TipoCarta.Investimento })
+        {
+            <button type="button" class="btn compatto" @ref="pulsanteValore" @onclick="() => OnAggiornaValore.InvokeAsync(pulsanteValore)" disabled="@Fermo">Aggiorna il valore</button>
+        }
         @if (Voce.Fondo is null)
         {
             <button type="button" class="btn compatto" @ref="pulsanteAllinea" @onclick="() => OnAllinea.InvokeAsync(pulsanteAllinea)" disabled="@Fermo">Allinea saldo</button>
@@ -115,6 +119,9 @@ else
     [Parameter] public EventCallback<ElementReference> OnAllinea { get; set; }
     [Parameter] public EventCallback<ElementReference> OnGestisci { get; set; }
 
+    /// <summary>«Aggiorna il valore» di un investimento, con il pulsante che lo ha aperto.</summary>
+    [Parameter] public EventCallback<ElementReference> OnAggiornaValore { get; set; }
+
     /// <summary>Un passaggio automatico da modificare, o null per crearne uno dalla scheda; con il pulsante che lo ha aperto.</summary>
     [Parameter] public EventCallback<(CardTransferRule? Regola, ElementReference Riferimento)> OnPassaggio { get; set; }
 
@@ -126,7 +133,7 @@ else
     private Guid? movimentoArmato;
     private string? messaggio;
     private bool occupato;
-    private ElementReference pulsanteTrasferisci, pulsanteSegna, pulsanteGestisci, pulsantePassaggio, pulsanteAllinea;
+    private ElementReference pulsanteTrasferisci, pulsanteSegna, pulsanteGestisci, pulsantePassaggio, pulsanteAllinea, pulsanteValore;
     private readonly Dictionary<Guid, ElementReference> riferimenti = new();
     private IReadOnlyList<CardTransferRule> passaggi = [];
 

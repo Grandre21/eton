@@ -91,6 +91,20 @@ public class SegnaSpesaTests
     }
 
     [Fact]
+    public void EsitoSegna_spiccioli_cambia_solo_il_testo_dell_avviso()
+    {
+        var spesa = EsitoSegna.Singola(Guid.NewGuid(), new Expense { Description = "Pane", Amount = 3.1m, Kind = TipoMovimento.Spesa });
+
+        var esito = EsitoSegna.Spiccioli(spesa, 0.90m, "Investimenti");
+
+        Assert.Equal("Spiccioli", esito.Titolo);
+        Assert.Equal("0,90 € in Investimenti", esito.Dettaglio);
+        Assert.Same(spesa.Creata, esito.Creata);
+        Assert.Equal(spesa.Tipo, esito.Tipo);
+        Assert.Equal(spesa.SpazioId, esito.SpazioId);
+    }
+
+    [Fact]
     public void L_esito_di_un_piano_dice_quante_rate_e_di_quanto()
     {
         var esito = EsitoSegna.Piano(Guid.NewGuid(), 100m, 3);

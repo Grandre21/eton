@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Eton.Models;
 
@@ -37,6 +38,10 @@ public sealed record VoceCarta(Card? Carta, RecurringExpense? Fondo, decimal Sal
 }
 
 public sealed record TotalePersona(Guid? Chi, decimal Entrate, decimal Uscite) { public decimal Netto => Entrate - Uscite; }
+
+/// <summary>I totali degli investimenti attivi di una carta. Valore: quello segnato, o il versato per chi non ne ha
+/// (<see cref="SenzaValore"/> li conta). Percentuale null se il versato non è maggiore di zero.</summary>
+public sealed record TotaliInvestimenti(decimal Versato, decimal Valore, decimal Guadagno, decimal? Percentuale, int SenzaValore);
 
 /// <summary>
 /// Calcoli puri sulle carte: il saldo non sta in una colonna, si ricava da saldo iniziale, trasferimenti e spese.
@@ -149,6 +154,92 @@ public static class CalcoliCarte
                 return false;
         }
     }
+
+    /// <summary>Quanto manca all'euro superiore, in centesimi interi: 1,10 → 0,90; 2,00 → 0; 0,01 → 0,99. Lancia
+    /// ArgumentOutOfRangeException se l'importo non è maggiore di zero o ha più di due decimali.</summary>
+    public static decimal Spiccioli(decimal importo)
+    {
+        if (!InCentesimi(importo))
+            throw new ArgumentOutOfRangeException(nameof(importo), importo, "Gli spiccioli si calcolano su un importo positivo con al massimo due decimali.");
+        var resto = (100 - (long)(importo * 100m) % 100) % 100;
+        return resto / 100m;
+    }
+
+    private static bool InCentesimi(decimal importo) => importo > 0 && importo * 100m == decimal.Truncate(importo * 100m);
+
+    /// <summary>La domanda degli spiccioli per una spesa di <paramref name="importo"/> pagata con <paramref name="cartaId"/>,
+    /// o null: la carta (fra <paramref name="carte"/>) è di pagamento, non archiviata, senza fondo, con SpiccioliVerso; la
+    /// sezione è fra le carte, con ParentId = la carta, stesso SpaceId, Kind diverso da pagamento, non archiviata; gli spiccioli > 0.</summary>
+    public static (Card Sezione, decimal Importo)? DomandaSpiccioli(Guid cartaId, IReadOnlyList<Card> carte, decimal importo)
+    {
+        if (!InCentesimi(importo)) return null;
+        if (carte.FirstOrDefault(c => c.Id == cartaId) is not { Kind: TipoCarta.Pagamento, Archived: false, FundId: null, SpiccioliVerso: { } verso } carta) return null;
+        if (carte.FirstOrDefault(c => c.Id == verso) is not { Archived: false } sezione
+            || sezione.ParentId != carta.Id || sezione.SpaceId != carta.SpaceId || sezione.Kind == TipoCarta.Pagamento) return null;
+        var spiccioli = Spiccioli(importo);
+        return spiccioli > 0 ? (sezione, spiccioli) : null;
+    }
+
+    /// <summary>Dopo quanti giorni senza allineare una carta l'app lo ricorda.</summary>
+    public const int GiorniPromemoria = 30;
+
+    /// <summary>Il guadagno di un investimento: la differenza in euro fra <paramref name="valore"/> e <paramref name="versato"/>
+    /// e la percentuale sul versato, a un decimale. Percentuale null se il versato non è maggiore di zero: niente divisione per
+    /// zero, e su un versato negativo la percentuale non avrebbe senso.</summary>
+    public static (decimal Euro, decimal? Percentuale) Guadagno(decimal versato, decimal valore)
+    {
+        var euro = Math.Round(valore - versato, 2, MidpointRounding.AwayFromZero);
+        return (euro, versato > 0 ? Math.Round(euro / versato * 100m, 1, MidpointRounding.AwayFromZero) : null);
+    }
+
+    /// <summary>I totali degli investimenti fra <paramref name="sezioni"/>: conta solo chi è un investimento non archiviato. Il versato
+    /// è il saldo, il valore è quello segnato o, per chi non ne ha, il versato.</summary>
+    public static TotaliInvestimenti InvestimentiDi(IEnumerable<VoceCarta> sezioni)
+    {
+        var investimenti = sezioni.Where(v => v.Carta is { Kind: TipoCarta.Investimento, Archived: false }).ToList();
+        var versato = investimenti.Sum(v => v.Saldo);
+        var valore = investimenti.Sum(v => v.Carta!.Valore ?? v.Saldo);
+        var (euro, percentuale) = Guadagno(versato, valore);
+        return new TotaliInvestimenti(versato, valore, euro, percentuale, investimenti.Count(v => v.Carta!.Valore is null));
+    }
+
+    /// <summary>La percentuale per lo schermo: un decimale, la virgola, il segno vero («+12,3%», «−4,0%», «0,0%»).</summary>
+    public static string TestoPercentuale(decimal percentuale)
+    {
+        var numero = Math.Abs(percentuale).ToString("0.0", CultureInfo.InvariantCulture).Replace('.', ',');
+        return percentuale > 0 ? $"+{numero}%" : percentuale < 0 ? $"\u2212{numero}%" : $"{numero}%";
+    }
+
+    /// <summary>La classe CSS del guadagno: verde se positivo, rossa se negativo, neutra a zero (le stesse di <see cref="CalcoliBudget.ClasseRimasto"/>).</summary>
+    public static string ClasseGuadagno(decimal euro) => euro > 0 ? "verde" : "rimasto " + CalcoliBudget.ClasseRimasto(euro);
+
+    /// <summary>Legge il valore di un investimento scritto a mano: come <see cref="ProvaSaldo"/> ma solo zero o più, un negativo
+    /// non è un valore. Con false <paramref name="valore"/> vale 0.</summary>
+    public static bool ProvaValore(string? testo, out decimal valore)
+    {
+        if (ProvaSaldo(testo, out valore) && valore >= 0) return true;
+        valore = 0;
+        return false;
+    }
+
+    /// <summary>Da quanti giorni, a <paramref name="oggi"/>, non si allinea lo spazio: il giorno dell'allineamento più recente fra le
+    /// carte dello spazio (anche archiviate: un allineamento fatto resta fatto), o null se nessuna è mai stata allineata.</summary>
+    public static int? GiorniDallUltimoAllineamento(IEnumerable<Card> carte, Guid spazioId, DateTime oggi)
+    {
+        DateTime? ultimo = carte.Where(c => c.SpaceId == spazioId).Max(c => c.AllineataIl is { } quando
+            ? (quando.Kind == DateTimeKind.Utc ? quando.ToLocalTime() : quando).Date
+            : (DateTime?)null);
+        return ultimo is { } giorno ? Math.Max(0, (oggi.Date - giorno).Days) : null;
+    }
+
+    /// <summary>Se è ora di ricordare l'allineamento: sono passati almeno <see cref="GiorniPromemoria"/> giorni.</summary>
+    public static bool ServePromemoria(int? giorni) => giorni >= GiorniPromemoria;
+
+    /// <summary>Le voci dell'allineamento guidato, nell'ordine dell'elenco: le carte che si allineano (quelle di <see cref="Madri"/>), ognuna
+    /// seguita dalle sue sezioni non archiviate. Un investimento chiede il valore di oggi, le altre il saldo vero: lo dice il Kind della voce.
+    /// I fondi senza carta e le carte con fondo non entrano: il loro saldo è quello del fondo (<see cref="MotivoAllineamentoBloccato"/>).</summary>
+    public static IReadOnlyList<VoceCarta> PassiAllineamento(IReadOnlyList<VoceCarta> elenco)
+        => ConSezioni(Madri(elenco, null)).Where(v => !v.Archiviata).ToList();
 
     /// <summary>Ogni voce dell'elenco seguita dalle sue sezioni: tutto ciò che ha un saldo e si può scegliere in un trasferimento.</summary>
     public static IReadOnlyList<VoceCarta> ConSezioni(IEnumerable<VoceCarta> elenco)

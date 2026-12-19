@@ -58,13 +58,14 @@ public class CarteRepository
     /// <summary>Un solo UPDATE col filtro di versione: il nome e, se <paramref name="cambioTipo"/> non è null, anche il tipo e la
     /// madre (da pagamento a sezione o al contrario). Kind e ParentId si scrivono solo allora: il trigger del database
     /// scatta se la colonna è nel SET anche a valore invariato. Il database rifiuta una carta con spese o con sezioni,
-    /// una principale o con fondo.</summary>
-    public async Task<RisultatoSalvataggio<Card>> AggiornaAsync(Guid cartaId, int versioneLetta, string nome, (string Tipo, Guid? Madre)? cambioTipo)
+    /// una principale o con fondo. <paramref name="spiccioliVerso"/> (la sezione degli spiccioli, o null) si scrive sempre:
+    /// il trigger guarda la colonna solo se il valore cambia, quindi riscriverla uguale non fa niente.</summary>
+    public async Task<RisultatoSalvataggio<Card>> AggiornaAsync(Guid cartaId, int versioneLetta, string nome, (string Tipo, Guid? Madre)? cambioTipo, Guid? spiccioliVerso)
     {
         var client = await _supabase.GetClientAsync();
         // Version è solo filtro: il trigger la incrementa e il grant non consente di scriverla.
         var query = client.From<Card>().Where(c => c.Id == cartaId && c.Version == versioneLetta)
-            .Set(c => c.Name, nome.Trim());
+            .Set(c => c.Name, nome.Trim()).Set(c => c.SpiccioliVerso!, spiccioliVerso);
         if (cambioTipo is { } cambio)
         {
             ControllaTipo(cambio.Tipo, cambio.Madre, null);
@@ -155,14 +156,53 @@ public class CarteRepository
     }
 
     /// <summary>Registra un allineamento del saldo di <paramref name="cartaId"/>: <paramref name="differenza"/> positiva entra
-    /// da fuori, negativa esce verso fuori (<see cref="CalcoliCarte.TrasferimentoDiAllineamento"/>).</summary>
+    /// da fuori, negativa esce verso fuori (<see cref="CalcoliCarte.TrasferimentoDiAllineamento"/>). Poi segna la carta come
+    /// allineata (<see cref="SegnaAllineataAsync"/>); se quel segno fallisce l'errore è solo registrato, perché il trasferimento
+    /// è già salvato.</summary>
     public async Task<CardTransfer> AllineaAsync(Guid spazioId, Guid autore, Guid cartaId, decimal differenza, DateTime data, string? nota)
     {
         var trasferimento = CalcoliCarte.TrasferimentoDiAllineamento(spazioId, cartaId, differenza, ExpenseRepository.PerIlDatabase(data), nota, autore);
         var client = await _supabase.GetClientAsync();
         var risposta = await client.From<CardTransfer>().Insert(trasferimento);
-        return risposta.Models.FirstOrDefault()
+        var creato = risposta.Models.FirstOrDefault()
             ?? throw new InvalidOperationException("Il database non ha restituito il trasferimento appena creato.");
+        try
+        {
+            await SegnaAllineataAsync(cartaId);
+        }
+        catch (Exception ex)
+        {
+            // Il promemoria sbagliato di un giorno non vale un errore a schermo dopo un trasferimento già salvato.
+            Diagnostica.ErroreGestito($"[Carte] Allineamento non segnato: {ex.Message}");
+        }
+        return creato;
+    }
+
+    /// <summary>Segna il valore di oggi di un investimento e il giorno a cui si riferisce; il database segna anche l'allineamento.
+    /// False se nessuna riga è stata toccata (la carta non c'è più o non è visibile). Il database rifiuta un valore su una carta che
+    /// non è un investimento.</summary>
+    public async Task<bool> AggiornaValoreAsync(Guid cartaId, decimal valore, DateTime data)
+    {
+        if (valore < 0)
+            throw new ArgumentOutOfRangeException(nameof(valore), valore, "Il valore di un investimento è zero o più.");
+        var client = await _supabase.GetClientAsync();
+        // Nessun filtro di versione: l'ultimo valore scritto vince, come un allineamento.
+        // AllineataIl è solo il segnale (l'ora la scrive il database): senza, riscrivere lo stesso valore con lo stesso giorno non
+        // cambierebbe niente per il trigger e l'allineamento non conterebbe.
+        var risposta = await client.From<Card>().Where(c => c.Id == cartaId)
+            .Set(c => c.Valore!, (decimal?)valore).Set(c => c.ValoreAl!, (DateTime?)ExpenseRepository.PerIlDatabase(data))
+            .Set(c => c.AllineataIl!, (DateTime?)DateTime.UtcNow).Update();
+        return risposta.Models.Count > 0;
+    }
+
+    /// <summary>Segna che la carta è stata allineata adesso: l'ora la scrive il database, quella mandata è solo il segnale.
+    /// False se nessuna riga è stata toccata.</summary>
+    public async Task<bool> SegnaAllineataAsync(Guid cartaId)
+    {
+        var client = await _supabase.GetClientAsync();
+        var risposta = await client.From<Card>().Where(c => c.Id == cartaId)
+            .Set(c => c.AllineataIl!, (DateTime?)DateTime.UtcNow).Update();
+        return risposta.Models.Count > 0;
     }
 
     public async Task<bool> AnnullaTrasferimentoAsync(Guid trasferimentoId)

@@ -1,0 +1,397 @@
+@using Eton.Models
+@using Supabase.Postgrest.Exceptions
+@inject CarteRepository Carte
+@inject AuthStateService AuthState
+
+@* «Allinea tutto»: la procedura guidata, un passo per carta (il saldo vero) e un passo per investimento (il valore di oggi).
+   Stessa struttura di Shared/PannelloAllineamento.razor (sempre nel DOM, chiuso con la classe e con inert), stili globali di app.css.
+   Ogni conferma scrive subito: ciò che è confermato resta anche uscendo a metà. La data è sempre oggi. *@
+<div class="velo-pannello @(Aperto ? "aperto" : null)" @onclick="ChiudiSeLibero"></div>
+<aside class="pannello-spesa @(Aperto ? "aperto" : null)" role="dialog" aria-modal="true"
+       aria-labelledby="@idTitolo" inert="@(!Aperto)" @onkeydown="Tasto">
+    <div class="maniglia" aria-hidden="true"></div>
+    <div class="pannello-testa">
+        <div>
+            <p class="pannello-etichetta">In @NomeSpazio@(finito || passi.Count == 0 ? null : $" · passo {indice + 1} di {passi.Count}")</p>
+            <h2 id="@idTitolo">Allinea tutto</h2>
+        </div>
+        <button type="button" class="btn compatto" @onclick="ChiudiSeLibero" disabled="@occupato">Chiudi</button>
+    </div>
+    <fieldset class="pannello-corpo" disabled="@occupato">
+        <div class="campi-spesa campi-ricorrente">
+            @if (passi.Count == 0)
+            {
+                <p class="spiega">Non c'è niente da allineare: crea una carta per cominciare.</p>
+            }
+            else if (finito)
+            {
+                <p class="spiega">@(esiti.Count == 0 ? "Non hai cambiato niente." : "Ecco cosa è cambiato.")</p>
+                <dl class="allineamento">
+                    @foreach (var (chiave, nome, _) in passi)
+                    {
+                        <div>
+                            <dt>@nome</dt>
+                            <dd>@(esiti.TryGetValue(chiave, out var esito) ? esito : "saltato")</dd>
+                        </div>
+                    }
+                </dl>
+            }
+            else if (Dati is null)
+            {
+                <p class="spiega">Non riesco a leggere le carte adesso: chiudi e riprova.</p>
+            }
+            else if (Corrente is not { Carta: { } carta } voce || Passo is not { } passo)
+            {
+                <p class="spiega">Questa carta non c'è più.</p>
+            }
+            else if (!passo.Investimento)
+            {
+                var inEton = CalcoliCarte.SaldoAFineDi(carta.Id, Dati, DateTime.Today);
+                var motivo = CalcoliCarte.MotivoAllineamentoBloccato(carta, DateTime.Today);
+                <p class="spiega"><strong>@voce.Nome</strong> · @(carta.Kind == TipoCarta.Risparmio ? "salvadanaio" : "carta"). Scrivi il saldo che vedi nella banca o nell'app: Eton registra la differenza come un movimento da fuori o verso fuori.</p>
+
+                <dl class="allineamento">
+                    <div>
+                        <dt>In Eton adesso</dt>
+                        <dd class="num">@(inEton < 0 ? "−" : null)<Cifra Valore="Math.Abs(inEton)" />&#160;€</dd>
+                    </div>
+                </dl>
+
+                <label class="campo">
+                    <span class="etichetta-campo">Saldo vero</span>
+                    <input class="importo-spesa dato" type="text" inputmode="decimal" placeholder="0,00" @bind="testo" @bind:event="oninput" @ref="campo" />
+                </label>
+                @if (testo.Length > 0 && !CalcoliCarte.ProvaSaldo(testo, out _))
+                {
+                    <p class="errore-campo">Scrivi un importo, per esempio 1234,56 o −20.</p>
+                }
+                @if (motivo is not null)
+                {
+                    <p class="errore-campo">@motivo</p>
+                }
+
+                <div aria-live="polite">
+                    @if (motivo is null && SaldoLetto is { } vero)
+                    {
+                        var differenza = CalcoliCarte.DifferenzaAllineamento(carta.Id, Dati, DateTime.Today, vero);
+                        if (differenza == 0)
+                        {
+                            <p class="spiega">Il saldo è già giusto: non c'è niente da allineare.</p>
+                        }
+                        else
+                        {
+                            <dl class="allineamento">
+                                <div>
+                                    <dt>Differenza</dt>
+                                    <dd><span class="num @(differenza > 0 ? "verde" : null)">@(differenza > 0 ? "+" : "−")<Cifra Valore="Math.Abs(differenza)" />&#160;€</span> · @(differenza > 0 ? "entra da fuori" : "esce verso fuori")</dd>
+                                </div>
+                            </dl>
+                        }
+                    }
+                </div>
+                <p class="spiega">Tutto con la data di oggi.</p>
+            }
+            else
+            {
+                <p class="spiega"><strong>@voce.Nome</strong> · investimento. Scrivi quanto vale oggi.</p>
+
+                <dl class="allineamento">
+                    <div>
+                        <dt>Versato</dt>
+                        <dd class="num"><Cifra Valore="voce.Saldo" />&#160;€</dd>
+                    </div>
+                    <div>
+                        <dt>Valore segnato</dt>
+                        <dd class="num">@(carta is { Valore: { } segnato, ValoreAl: { } segnatoAl } ? $"{Denaro.Testo(segnato)} € al {Testi.DataSola(segnatoAl)}" : "mai segnato")</dd>
+                    </div>
+                </dl>
+
+                <label class="campo">
+                    <span class="etichetta-campo">Valore di oggi</span>
+                    <input class="importo-spesa dato" type="text" inputmode="decimal" placeholder="0,00" @bind="testo" @bind:event="oninput" @ref="campo" />
+                </label>
+                @if (testo.Length > 0 && !CalcoliCarte.ProvaValore(testo, out _))
+                {
+                    <p class="errore-campo">Scrivi un importo, zero o più, per esempio 1234,56.</p>
+                }
+                @if (!InvestimentoAttivo(voce))
+                {
+                    <p class="errore-campo">Non è più un investimento attivo: salta questo passo.</p>
+                }
+
+                <div aria-live="polite">
+                    @if (ValoreLetto is { } valore)
+                    {
+                        var (euro, percentuale) = CalcoliCarte.Guadagno(voce.Saldo, valore);
+                        <dl class="allineamento">
+                            <div>
+                                <dt>Guadagno</dt>
+                                <dd><Guadagno Euro="euro" Percentuale="percentuale" /></dd>
+                            </div>
+                        </dl>
+                    }
+                </div>
+                <p class="spiega">Tutto con la data di oggi.</p>
+            }
+        </div>
+    </fieldset>
+    <div class="pannello-piede">
+        @if (errore is not null)
+        {
+            <div class="errore" role="alert">@errore</div>
+        }
+        @if (passi.Count == 0)
+        {
+            <button type="button" class="btn primario pieno" @onclick="ChiudiSeLibero" @ref="pulsanteFuoco">Chiudi</button>
+        }
+        else if (finito)
+        {
+            <div class="azioni">
+                <button type="button" class="btn compatto" @onclick="Indietro">Indietro</button>
+            </div>
+            <button type="button" class="btn primario pieno" @onclick="ChiudiSeLibero" @ref="pulsanteFuoco">Chiudi</button>
+        }
+        else
+        {
+            <div class="azioni">
+                <button type="button" class="btn compatto" @onclick="Indietro" disabled="@(occupato || indice == 0)">Indietro</button>
+                <button type="button" class="btn compatto" @onclick="Salta" disabled="@occupato" @ref="pulsanteFuoco">Salta</button>
+            </div>
+            <button type="button" class="btn primario pieno @(occupato ? "occupato" : null)" aria-busy="@(occupato ? "true" : null)"
+                    @onclick="Conferma" disabled="@(occupato || !PuoConfermare)">
+                <span class="ruota" aria-hidden="true"></span>@(occupato ? "Salvo…" : "Conferma")
+            </button>
+        }
+    </div>
+</aside>
+
+@code {
+    [Parameter] public bool Aperto { get; set; }
+    [Parameter] public Guid SpazioId { get; set; }
+    [Parameter] public string NomeSpazio { get; set; } = "";
+
+    /// <summary>Le voci della pagina, archiviate comprese: i passi si prendono all'apertura, ma la voce di un passo si rilegge da qui a ogni render.</summary>
+    [Parameter] public IReadOnlyList<VoceCarta> Voci { get; set; } = [];
+
+    /// <summary>I dati letti dalla pagina: servono a calcolare il saldo di Eton.</summary>
+    [Parameter] public DatiCarte? Dati { get; set; }
+
+    /// <summary>La pagina sta rileggendo: il saldo «in Eton» potrebbe essere vecchio, e una seconda conferma registrerebbe la differenza due volte.</summary>
+    [Parameter] public bool Fermo { get; set; }
+    [Parameter] public ElementReference? Invocante { get; set; }
+    [Parameter] public EventCallback OnChiudi { get; set; }
+    [Parameter] public EventCallback OnSalvato { get; set; }
+
+    private readonly string idTitolo = "pannello-allinea-tutto-" + Guid.NewGuid().ToString("N")[..8];
+
+    // Il nome si salva con il passo: il riepilogo e il passo lo usano anche quando la voce non si ritrova più. Investimento: il passo chiede il valore e non il saldo.
+    private List<(Guid Chiave, string Nome, bool Investimento)> passi = [];
+    private int indice;
+    private string testo = "";
+    private readonly Dictionary<Guid, string> esiti = new();
+    private bool finito;
+    private bool occupato;
+    private string? errore;
+
+    // Il pannello era aperto al render precedente: distingue l'apertura e la chiusura dallo stato fermo.
+    private bool eraAperto;
+    private bool mettiFuoco;
+    private ElementReference campo;
+
+    // Il pulsante del piede che prende il fuoco quando il passo non ha un campo: «Chiudi» o «Salta».
+    private ElementReference pulsanteFuoco;
+
+    private (Guid Chiave, string Nome, bool Investimento)? Passo => !finito && indice >= 0 && indice < passi.Count ? passi[indice] : null;
+
+    // La voce del passo si cerca a ogni render: dopo ogni conferma la pagina rilegge, e il saldo e il valore sono quelli nuovi.
+    private VoceCarta? Corrente => Passo is { } p ? CalcoliCarte.ConSezioni(Voci).FirstOrDefault(v => v.Chiave == p.Chiave) : null;
+
+    // Il campo c'è solo in un passo che si può leggere e la cui carta si ritrova: lo dice lo stesso ramo del markup.
+    private bool HaCampo => Passo is not null && Dati is not null && Corrente is { Carta: not null };
+
+    private decimal? SaldoLetto => CalcoliCarte.ProvaSaldo(testo, out var saldo) ? saldo : null;
+    private decimal? ValoreLetto => CalcoliCarte.ProvaValore(testo, out var valore) ? valore : null;
+
+    private static bool InvestimentoAttivo(VoceCarta voce) => voce is { Archiviata: false, Carta.Kind: TipoCarta.Investimento };
+
+    private bool PuoConfermare => !Fermo && Dati is not null && Corrente is { Carta: { } carta } voce && Passo is { } passo
+        && (passo.Investimento
+            ? InvestimentoAttivo(voce) && ValoreLetto is not null
+            : SaldoLetto is not null && CalcoliCarte.MotivoAllineamentoBloccato(carta, DateTime.Today) is null);
+
+    private static string Importo(decimal importo) => (importo < 0 ? "−" : "") + Denaro.Testo(Math.Abs(importo)) + " €";
+
+    // I passi si prendono solo al passaggio da chiuso ad aperto: una rilettura a metà non li rimescola.
+    protected override void OnParametersSet()
+    {
+        if (!Aperto || eraAperto) return;
+
+        errore = null;
+        testo = "";
+        indice = 0;
+        finito = false;
+        esiti.Clear();
+        passi = CalcoliCarte.PassiAllineamento(Voci).Select(v => (v.Chiave, v.Nome, Investimento: v.Carta!.Kind == TipoCarta.Investimento)).ToList();
+        mettiFuoco = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (mettiFuoco && Aperto)
+        {
+            mettiFuoco = false;
+            // Senza un campo (riepilogo, nessun passo, carta non ritrovata, carte non lette) il fuoco va sul pulsante del piede:
+            // mai fuori dal pannello, così Escape lo chiude sempre.
+            try
+            {
+                await (HaCampo ? campo : pulsanteFuoco).FocusAsync();
+            }
+            catch (Exception ex) when (ex is JSException or InvalidOperationException)
+            {
+            }
+        }
+
+        if (eraAperto && !Aperto && Invocante is { } invocante)
+        {
+            // L'invocante può non esserci più (la pagina è cambiata): il fuoco resta dov'è, e non è un errore da mostrare.
+            try
+            {
+                await invocante.FocusAsync();
+            }
+            catch (JSException)
+            {
+            }
+        }
+
+        eraAperto = Aperto;
+    }
+
+    private async Task Tasto(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") await ChiudiSeLibero();
+    }
+
+    // Durante il salvataggio il pannello non si chiude: chiuderlo lascerebbe la persona senza sapere come è andata.
+    private async Task ChiudiSeLibero()
+    {
+        if (!occupato) await OnChiudi.InvokeAsync();
+    }
+
+    // Dopo l'ultimo passo, il riepilogo.
+    private void Avanti()
+    {
+        testo = "";
+        errore = null;
+        mettiFuoco = true;
+        if (indice + 1 >= passi.Count) finito = true;
+        else indice++;
+    }
+
+    private void Salta()
+    {
+        if (!occupato) Avanti();
+    }
+
+    // Dal riepilogo si torna all'ultimo passo.
+    private void Indietro()
+    {
+        if (occupato) return;
+        testo = "";
+        errore = null;
+        mettiFuoco = true;
+        if (finito) finito = false;
+        else if (indice > 0) indice--;
+    }
+
+    // occupato è ripristinato in un finally, altrimenti un'eccezione lascerebbe i campi disabilitati per sempre.
+    // Il database non è mai mostrato grezzo: il testo dell'eccezione va in console, all'utente una frase.
+    private async Task Conferma()
+    {
+        if (occupato || !PuoConfermare || Passo is not { } passo || Corrente is not { Carta: { } carta }) return;
+        occupato = true;
+        errore = null;
+        try
+        {
+            var esito = await (passo.Investimento ? ScriviValore(carta) : ScriviSaldo(carta));
+            if (esito is null) return;
+
+            // Riconfermare un passo già confermato non cancella la prima conferma: l'esito si accoda.
+            esiti[passo.Chiave] = esiti.TryGetValue(passo.Chiave, out var prima) ? $"{prima}; poi {esito}" : esito;
+            await OnSalvato.InvokeAsync();
+            Avanti();
+        }
+        catch (PostgrestException ex) when (LimitiCampi.Messaggio(ex.Content) is { } leggibile)
+        {
+            Diagnostica.ErroreGestito($"[Carte] Allineamento guidato non riuscito: {ex.Message}");
+            errore = leggibile;
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Carte] Allineamento guidato non riuscito: {ex.Message}");
+            errore = "Non è stato possibile salvare: riprova fra un momento. Quello che hai scritto è ancora qui.";
+        }
+        finally
+        {
+            occupato = false;
+            // Il fieldset disabilitato toglie il fuoco al campo che lo aveva: dopo un errore si rimette sul campo.
+            if (Aperto && !finito) mettiFuoco = true;
+        }
+    }
+
+    // Scrive il saldo vero: un trasferimento da o verso fuori per la differenza, o solo il segno dell'allineamento se il saldo è già giusto.
+    // Torna l'esito per il riepilogo, o null dopo aver scritto errore.
+    private async Task<string?> ScriviSaldo(Card carta)
+    {
+        if (Dati is null)
+        {
+            errore = "Non riesco a leggere le carte adesso: chiudi e riprova.";
+            return null;
+        }
+
+        if (SaldoLetto is not { } vero)
+        {
+            errore = "Scrivi un importo, per esempio 1234,56 o −20.";
+            return null;
+        }
+
+        var oggi = DateTime.Today;
+        var differenza = CalcoliCarte.DifferenzaAllineamento(carta.Id, Dati, oggi, vero);
+        if (differenza != 0)
+        {
+            if (!Guid.TryParse(await AuthState.GetUserIdAsync(), out var autore))
+            {
+                errore = "La sessione non è più valida: esci e rientra.";
+                return null;
+            }
+
+            await Carte.AllineaAsync(SpazioId, autore, carta.Id, differenza, oggi, "Allineamento");
+            return $"saldo da {Importo(vero - differenza)} a {Importo(vero)}";
+        }
+
+        if (!await Carte.SegnaAllineataAsync(carta.Id))
+        {
+            errore = "Questa carta non c'è più o non puoi modificarla: chiudi e ricarica la pagina.";
+            return null;
+        }
+
+        return $"saldo già giusto, {Importo(vero)}";
+    }
+
+    // Scrive il valore di oggi dell'investimento. Torna l'esito per il riepilogo, o null dopo aver scritto errore.
+    private async Task<string?> ScriviValore(Card carta)
+    {
+        if (ValoreLetto is not { } valore)
+        {
+            errore = "Scrivi un importo, zero o più, per esempio 1234,56.";
+            return null;
+        }
+
+        if (!await Carte.AggiornaValoreAsync(carta.Id, valore, DateTime.Today))
+        {
+            errore = "Questo investimento non c'è più o non puoi modificarlo: chiudi e ricarica la pagina.";
+            return null;
+        }
+
+        return carta.Valore is { } prima ? $"valore da {Importo(prima)} a {Importo(valore)}" : $"valore {Importo(valore)}";
+    }
+}

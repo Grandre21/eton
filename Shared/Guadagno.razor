@@ -1,0 +1,7 @@
+@* Il guadagno di un investimento: euro col segno (verde sopra, rosso sotto) e, se c'è, la percentuale sul versato. Una sola resa
+   per le schede, il gruppo Investimenti e i due pannelli. *@
+<span class="num @CalcoliCarte.ClasseGuadagno(Euro)">@(Euro > 0 ? "+" : null)<Cifra Valore="Euro" />&#160;€@(Percentuale is { } p ? " · " + CalcoliCarte.TestoPercentuale(p) : null)</span>
+@code {
+    [Parameter] public decimal Euro { get; set; }
+    [Parameter] public decimal? Percentuale { get; set; }
+}

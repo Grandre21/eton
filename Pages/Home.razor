@@ -6,6 +6,7 @@
 @inject NoteRepository NoteRepository
 @inject CollectionRepository CollectionRepository
 @inject ExpenseRepository ExpenseRepository
+@inject CarteRepository Carte
 @inject NavigationManager Navigation
 @implements IDisposable
 
@@ -179,6 +180,11 @@ else
         </a>
     }
 
+    @if (CalcoliCarte.ServePromemoria(giorniAllineamento))
+    {
+        <p class="avvertenza"><Icona Nome="avviso" /><span>Sono passati @giorniAllineamento giorni dall'ultimo allineamento.</span> <a class="btn compatto" href="expenses/budgets?allinea=true">Allinea tutto</a></p>
+    }
+
     @* La scheda dei fondi (guida dell'area spese, §6): solo i fondi che hanno già uno stato. fondiHome è
        null finché non sono letti e resta null se la lettura fallisce: in entrambi i casi la scheda non c'è. *@
     @if (fondiHome?.Where(f => f.Stato is not null).ToList() is { Count: > 0 } conStato)
@@ -336,6 +342,9 @@ else
     private IReadOnlyList<(RecurringExpense Fondo, StatoFondo? Stato)>? fondiHome;
     private int generazioneFondi;
 
+    // Da quanti giorni non si allineano le carte, per il promemoria: null finché non è letto, se la lettura fallisce o se non si è mai allineato.
+    private int? giorniAllineamento;
+
     // Vero quando i dettagli non si sono potuti leggere. Serve al markup per non affermare cose
     // che non sa: azzerare membri/note prima di leggere evita di mostrare quelli dello spazio
     // precedente, ma "0 membri" e "Ancora nessuna nota" sono affermazioni precise su uno spazio di
@@ -438,6 +447,7 @@ else
         collezioni = [];
         riepilogoSpese = null;
         fondiHome = null;
+        giorniAllineamento = null;
         dettagliMancanti = false;
 
         // Lo spazio si cattura UNA volta sola, prima di ogni await. Rileggere Spazi.Attivo dopo un await
@@ -525,6 +535,25 @@ else
         // Qui la lettura è ancora la corrente: ogni ramo sorpassato è uscito con return.
         StateHasChanged();
         await LeggiFondi(spazio.Id, mia, "letti");
+        await LeggiAllineamento(spazio.Id, mia);
+        StateHasChanged();
+    }
+
+    // Il promemoria dell'allineamento. Un guasto lo fa sparire e basta. Ha un solo chiamante, in coda a una lettura della Home:
+    // basta il contatore di quella lettura (generazione), non ne serve uno a parte.
+    private async Task LeggiAllineamento(Guid spazioId, int mia)
+    {
+        try
+        {
+            var carte = await Carte.ElencaAsync(spazioId);
+            var giorni = CalcoliCarte.GiorniDallUltimoAllineamento(carte, spazioId, DateTime.Today);
+            if (mia == generazione)
+                giorniAllineamento = giorni;
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Home] Allineamento non letto: {ex.Message}");
+        }
     }
 
     // I fondi della scheda «Fondi». Un guasto fa sparire solo la loro scheda. Vince la lettura partita per ultima

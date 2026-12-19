@@ -1,3 +1,4 @@
+using System.Globalization;
 using Eton.Models;
 using Eton.Services;
 using Eton.Shared;
@@ -11,12 +12,12 @@ public class CalcoliCarteTests
     private static readonly Guid AltroSpazio = Guid.NewGuid();
 
     private static Card Carta(string nome = "Carta", decimal iniziale = 0, int giornoIniziale = 1, bool principale = false,
-        bool archiviata = false, Guid? fondo = null, Guid? spazio = null, string tipo = TipoCarta.Pagamento, Card? madre = null)
+        bool archiviata = false, Guid? fondo = null, Guid? spazio = null, string tipo = TipoCarta.Pagamento, Card? madre = null, Card? spiccioli = null)
         => new()
         {
             Id = Guid.NewGuid(), SpaceId = spazio ?? Spazio, Name = nome, OpeningBalance = iniziale,
             OpeningBalanceOn = new DateTime(2026, 9, giornoIniziale), IsPrimary = principale, Archived = archiviata, FundId = fondo,
-            Kind = tipo, ParentId = madre?.Id
+            Kind = tipo, ParentId = madre?.Id, SpiccioliVerso = spiccioli?.Id
         };
 
     private static Expense Spesa(Card carta, decimal importo, int mese, int giorno, Guid? pagante = null)
@@ -478,5 +479,259 @@ public class CalcoliCarteTests
             Assert.False(CalcoliCarte.ProvaSaldo(testo, out var saldo));
             Assert.Equal(0m, saldo);
         }
+    }
+
+    [Theory]
+    [InlineData("1.10", "0.90")]
+    [InlineData("2.00", "0")]
+    [InlineData("0.01", "0.99")]
+    [InlineData("12.99", "0.01")]
+    public void Spiccioli_e_quanto_manca_all_euro_superiore(string importo, string atteso)
+        => Assert.Equal(decimal.Parse(atteso, CultureInfo.InvariantCulture), CalcoliCarte.Spiccioli(decimal.Parse(importo, CultureInfo.InvariantCulture)));
+
+    [Theory]
+    [InlineData("12.345")]
+    [InlineData("0")]
+    [InlineData("-1.50")]
+    public void Spiccioli_rifiuta_un_importo_nullo_negativo_o_con_tre_decimali(string importo)
+        => Assert.Throws<ArgumentOutOfRangeException>(() => CalcoliCarte.Spiccioli(decimal.Parse(importo, CultureInfo.InvariantCulture)));
+
+    private static (Card Madre, Card Sezione) CartaConSezione(string tipo = TipoCarta.Investimento)
+    {
+        var madre = Carta("Mediolanum");
+        var sezione = Carta("Investimenti", tipo: tipo, madre: madre);
+        madre.SpiccioliVerso = sezione.Id;
+        return (madre, sezione);
+    }
+
+    [Fact]
+    public void DomandaSpiccioli_senza_impostazione_non_chiede_niente()
+    {
+        var madre = Carta();
+        var sezione = Carta("Investimenti", tipo: TipoCarta.Investimento, madre: madre);
+
+        Assert.Null(CalcoliCarte.DomandaSpiccioli(madre.Id, [madre, sezione], 1.10m));
+    }
+
+    [Fact]
+    public void DomandaSpiccioli_con_sezione_valida_porta_sezione_e_importo()
+    {
+        var (madre, sezione) = CartaConSezione();
+
+        var domanda = CalcoliCarte.DomandaSpiccioli(madre.Id, [madre, sezione], 1.10m);
+
+        Assert.NotNull(domanda);
+        Assert.Same(sezione, domanda.Value.Sezione);
+        Assert.Equal(0.90m, domanda.Value.Importo);
+    }
+
+    [Fact]
+    public void DomandaSpiccioli_con_importo_tondo_non_chiede_niente()
+    {
+        var (madre, sezione) = CartaConSezione();
+
+        Assert.Null(CalcoliCarte.DomandaSpiccioli(madre.Id, [madre, sezione], 2.00m));
+    }
+
+    [Fact]
+    public void DomandaSpiccioli_con_sezione_archiviata_non_chiede_niente()
+    {
+        var (madre, sezione) = CartaConSezione();
+        sezione.Archived = true;
+
+        Assert.Null(CalcoliCarte.DomandaSpiccioli(madre.Id, [madre, sezione], 1.10m));
+    }
+
+    [Fact]
+    public void DomandaSpiccioli_con_sezione_di_un_altra_carta_non_chiede_niente()
+    {
+        var madre = Carta("Mediolanum");
+        var altra = Carta("Altra");
+        var sezione = Carta("Investimenti", tipo: TipoCarta.Investimento, madre: altra);
+        madre.SpiccioliVerso = sezione.Id;
+
+        Assert.Null(CalcoliCarte.DomandaSpiccioli(madre.Id, [madre, altra, sezione], 1.10m));
+    }
+
+    [Fact]
+    public void DomandaSpiccioli_con_carta_archiviata_non_chiede_niente()
+    {
+        var (madre, sezione) = CartaConSezione();
+        madre.Archived = true;
+
+        Assert.Null(CalcoliCarte.DomandaSpiccioli(madre.Id, [madre, sezione], 1.10m));
+    }
+
+    [Fact]
+    public void DomandaSpiccioli_con_carta_che_non_e_fra_le_carte_non_chiede_niente()
+    {
+        var (madre, sezione) = CartaConSezione();
+
+        Assert.Null(CalcoliCarte.DomandaSpiccioli(Guid.NewGuid(), [madre, sezione], 1.10m));
+    }
+
+    [Fact]
+    public void DomandaSpiccioli_con_importo_a_tre_decimali_non_lancia_e_non_chiede()
+    {
+        var (madre, sezione) = CartaConSezione();
+
+        Assert.Null(CalcoliCarte.DomandaSpiccioli(madre.Id, [madre, sezione], 12.345m));
+        Assert.Null(CalcoliCarte.DomandaSpiccioli(madre.Id, [madre, sezione], 0m));
+    }
+
+    [Fact]
+    public void Guadagno_positivo_in_euro_e_percentuale()
+    {
+        var (euro, percentuale) = CalcoliCarte.Guadagno(1000m, 1123.45m);
+
+        Assert.Equal(123.45m, euro);
+        Assert.Equal(12.3m, percentuale);
+    }
+
+    [Fact]
+    public void Guadagno_negativo()
+    {
+        var (euro, percentuale) = CalcoliCarte.Guadagno(1000m, 900m);
+
+        Assert.Equal(-100m, euro);
+        Assert.Equal(-10.0m, percentuale);
+    }
+
+    [Fact]
+    public void Guadagno_zero()
+    {
+        var (euro, percentuale) = CalcoliCarte.Guadagno(1000m, 1000m);
+
+        Assert.Equal(0m, euro);
+        Assert.Equal(0m, percentuale);
+    }
+
+    [Fact]
+    public void Guadagno_con_versato_zero_non_divide()
+    {
+        var (euro, percentuale) = CalcoliCarte.Guadagno(0m, 50m);
+        Assert.Equal(50m, euro);
+        Assert.Null(percentuale);
+
+        Assert.Null(CalcoliCarte.Guadagno(-100m, 50m).Percentuale);
+    }
+
+    [Fact]
+    public void InvestimentiDi_con_un_titolo_senza_valore_conta_il_versato()
+    {
+        var madre = Carta("Mediolanum");
+        var conValore = Carta("Azioni", tipo: TipoCarta.Investimento, madre: madre);
+        conValore.Valore = 1200m;
+        var senzaValore = Carta("Obbligazioni", tipo: TipoCarta.Investimento, madre: madre);
+        var salvadanaio = Carta("Vacanze", tipo: TipoCarta.Risparmio, madre: madre);
+        var archiviato = Carta("Vecchio", tipo: TipoCarta.Investimento, madre: madre, archiviata: true);
+        archiviato.Valore = 9999m;
+
+        var totali = CalcoliCarte.InvestimentiDi([
+            new VoceCarta(conValore, null, 1000m), new VoceCarta(senzaValore, null, 500m),
+            new VoceCarta(salvadanaio, null, 300m), new VoceCarta(archiviato, null, 700m)]);
+
+        Assert.Equal(1500m, totali.Versato);
+        Assert.Equal(1700m, totali.Valore);
+        Assert.Equal(200m, totali.Guadagno);
+        Assert.Equal(13.3m, totali.Percentuale);
+        Assert.Equal(1, totali.SenzaValore);
+    }
+
+    [Fact]
+    public void GiorniDallUltimoAllineamento_a_29_giorni_non_serve_il_promemoria()
+    {
+        var carta = Carta();
+        carta.AllineataIl = Oggi.AddDays(-29);
+
+        var giorni = CalcoliCarte.GiorniDallUltimoAllineamento([carta], Spazio, Oggi);
+
+        Assert.Equal(29, giorni);
+        Assert.False(CalcoliCarte.ServePromemoria(giorni));
+    }
+
+    [Fact]
+    public void GiorniDallUltimoAllineamento_a_30_giorni_serve_il_promemoria()
+    {
+        var carta = Carta();
+        carta.AllineataIl = Oggi.AddDays(-30);
+
+        var giorni = CalcoliCarte.GiorniDallUltimoAllineamento([carta], Spazio, Oggi);
+
+        Assert.Equal(30, giorni);
+        Assert.True(CalcoliCarte.ServePromemoria(giorni));
+    }
+
+    [Fact]
+    public void GiorniDallUltimoAllineamento_senza_allineamenti_e_null_e_nessun_promemoria()
+    {
+        var giorni = CalcoliCarte.GiorniDallUltimoAllineamento([Carta()], Spazio, Oggi);
+
+        Assert.Null(giorni);
+        Assert.False(CalcoliCarte.ServePromemoria(giorni));
+    }
+
+    [Fact]
+    public void GiorniDallUltimoAllineamento_prende_il_piu_recente_dello_spazio()
+    {
+        var vecchia = Carta("Vecchia");
+        vecchia.AllineataIl = Oggi.AddDays(-40);
+        var archiviata = Carta("Archiviata", archiviata: true);
+        archiviata.AllineataIl = Oggi.AddDays(-12);
+        var altroSpazio = Carta("Altro", spazio: AltroSpazio);
+        altroSpazio.AllineataIl = Oggi.AddDays(-1);
+
+        Assert.Equal(12, CalcoliCarte.GiorniDallUltimoAllineamento([vecchia, archiviata, altroSpazio], Spazio, Oggi));
+    }
+
+    [Fact]
+    public void PassiAllineamento_carta_poi_sezioni_senza_fondi_ne_archiviate()
+    {
+        var madre = Carta("Madre", principale: true);
+        var salvadanaio = Carta("Salvadanaio", tipo: TipoCarta.Risparmio, madre: madre);
+        var titoli = Carta("Titoli", tipo: TipoCarta.Investimento, madre: madre);
+        var vecchio = Carta("Vecchio", tipo: TipoCarta.Investimento, madre: madre, archiviata: true);
+        var fondoCollegato = Fondo(descrizione: "Buoni pasto");
+        var conFondo = Carta("Con fondo", fondo: fondoCollegato.Id);
+        var archiviata = Carta("Archiviata", archiviata: true);
+        var elenco = CalcoliCarte.Elenco(Spazio,
+            Dati([madre, salvadanaio, titoli, vecchio, conFondo, archiviata], [fondoCollegato, Fondo(descrizione: "Satispay")]), conArchiviate: true);
+
+        var passi = CalcoliCarte.PassiAllineamento(elenco);
+
+        Assert.Equal(
+            [("Madre", TipoCarta.Pagamento), ("Salvadanaio", TipoCarta.Risparmio), ("Titoli", TipoCarta.Investimento)],
+            passi.Select(v => (v.Nome, v.Carta!.Kind)).ToArray());
+    }
+
+    [Fact]
+    public void ProvaValore_accetta_zero_e_rifiuta_negativi()
+    {
+        Assert.True(CalcoliCarte.ProvaValore("1234,50", out var valore));
+        Assert.Equal(1234.50m, valore);
+        Assert.True(CalcoliCarte.ProvaValore("0", out var zero));
+        Assert.Equal(0m, zero);
+
+        foreach (var testo in new[] { "-12,50", "\u221212,50", "", "abc", "1,234" })
+        {
+            Assert.False(CalcoliCarte.ProvaValore(testo, out var rifiutato));
+            Assert.Equal(0m, rifiutato);
+        }
+    }
+
+    [Fact]
+    public void TestoPercentuale_segno_vero_e_virgola()
+    {
+        Assert.Equal("+12,3%", CalcoliCarte.TestoPercentuale(12.3m));
+        Assert.Equal("\u22124,0%", CalcoliCarte.TestoPercentuale(-4.0m));
+        Assert.Equal("0,0%", CalcoliCarte.TestoPercentuale(0m));
+    }
+
+    [Fact]
+    public void ClasseGuadagno_verde_rossa_o_zero()
+    {
+        Assert.Equal("verde", CalcoliCarte.ClasseGuadagno(10m));
+        Assert.Equal("rimasto neg", CalcoliCarte.ClasseGuadagno(-10m));
+        Assert.Equal("rimasto zero", CalcoliCarte.ClasseGuadagno(0m));
     }
 }

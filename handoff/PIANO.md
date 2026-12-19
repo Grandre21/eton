@@ -110,6 +110,12 @@ centro di controllo di gestione»
   la prova della conversione (prima fermata su una ricarica Hype datata oggi, corretta dall'unità 27b) e la
   conversione vera. Il riepilogo della conversione vera è identico a quello della prova, coi tre controlli «ok».
   Gli script lanciati sono in `storico/docs/sql/`. Importi e saldi stanno solo in chat: il repository è pubblico.
+- 2026-12-19 utente (chat), sui salvadanai di Satispay: «i salvadanai sono due, il primo si chiama salvadanaio
+  remunerato e ha un automazione di 30 euro ogni 15 del mese, mentre l'altro salvadanaio lo uso come contenitore per
+  spostarci eventuali soldi che rimangono prima della ricarica del mese di satispay». E: «direi di aprire subito il
+  lavoro degli spiccioli, cosi quando segno una spesa sul budget di satispay in automatico mi chiede se voglio segnare
+  lo spicciolo nel fondo e al mio ok li mette li». Investimenti allineati sui fondi al valore di oggi più le azioni al
+  prezzo pagato (versato dei fondi sconosciuto).
 - 2026-12-18 utente (chat): «tutti gli script al db in produzione li lanciamo quando hai finito tutto». Quindi: nessun
   push né pubblicazione finché l'utente non ha lanciato gli script; a lavoro finito gli si consegna l'elenco in ordine.
 - 2026-12-18 da ratificare (coordinatore, risposta all'unità 20): la striscia di 15px a destra a 1280px resta; secondo
@@ -267,6 +273,8 @@ centro di controllo di gestione»
 | **26-allinea-saldo** (lotto D1) | «allinea saldo» di una carta o sezione per gli scarti (arrotondamenti, prelievi), soldi che escono verso fuori | side session | 25 | FATTO — 68d8fe3, resoconto 5a2ee2b; test 691 su 691; prove locali lanciate dal coordinatore dopo il riavvio; verifica: docker exec -i supabase_db_Eton psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f - < G:/Sviluppo/Eton/supabase/migrations/20261219300000_allinea_saldo.sql > /dev/null; echo "seconda EXIT=$?" → seconda EXIT=0 (anche la prima EXIT=0; `verifica-allinea-saldo.sql`: 20 righe «ok» su 20; §7 in 7 punti; 6 scelte da ratificare) |
 | **27-conversione-storico** (lotto D1) | Satispay e Hype da fondi a carte vere, storico convertito: lettura di prova coi totali prima e dopo, poi script dell'utente | side session | 26 | FATTO — 4220372, resoconto 847570c; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 696 passed, 0 skipped — 14.6s — root: G:/Sviluppo/Eton (prove locali nel resoconto: prova che lascia il database com'era, vero con 29 controlli ok, indietro che rimette lo stato di partenza; script personale delle azioni in `handoff/analisi-2026-12-18/`, escluso da git; 9 scelte da ratificare; §7 dopo il lancio) |
 | **27b-ricarica-dopo-saldo** (lotto D1) | la prova della conversione in produzione si è fermata su una ricarica Hype datata oggi, dopo il saldo iniziale della Mediolanum: toglierla e lasciare il posto al passaggio automatico | side session | 27 | FATTO — ffe915f, resoconto d8db3e9 (sul locale: prova A=B, vero, verifica 30 ok e 0 KO, indietro A=C); verifica: diff <(sed -n '/^begin;/,/fine del corpo comune/p' G:/Sviluppo/Eton/docs/sql/2026-12-19_conversione-prova_in_produzione-supabase.sql) → CORPO-IDENTICO (prova e vero hanno lo stesso corpo; scelta del capo da ratificare: le ricariche dal saldo iniziale della Mediolanum in poi si tolgono, in riserva, e le rifà il passaggio automatico) |
+| **28-spiccioli** | arrotondamento di una spesa all'euro verso una sezione della carta, su conferma (Satispay → Investimenti) | side session | 27b, lotto D1 in produzione | FATTO — 0f70e90, resoconto 0915ada; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 712 passed, 0 skipped — 14.4s — root: G:/Sviluppo/Eton (sul locale migration due volte EXIT=0 e verifica 28 ok dal resoconto; script `docs/sql/2026-12-19_spiccioli_in_produzione-supabase.sql` PRIMA di pubblicare; Pages/Budget.razor fuori elenco, una riga, motivo accettato; 6 scelte da ratificare; §7 in 9 punti dopo la pubblicazione; fuori scope: il «Sì» ritentato dopo una risposta persa può duplicare il trasferimento, come ogni trasferimento) |
+| **29-investimenti-e-allineamento** | un titolo per sezione con versato e valore di mercato, allineamento guidato di tutte le carte, promemoria dopo 30 giorni | side session | 28 (stessi file) | FATTO — 99c7f24, resoconto 6d52f52; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 725 passed, 0 skipped — 11.8s — root: G:/Sviluppo/Eton (sul locale migration due volte e verifica 19 ok dal resoconto; script `docs/sql/2026-12-19_investimenti-valore_in_produzione-supabase.sql` PRIMA di pubblicare; un foglio di stile e Guadagno.razor fuori elenco, motivo accettato; 7 scelte da ratificare; §7 in 6 punti dopo la pubblicazione); dopo la pubblicazione il coordinatore divide Investimenti nei quattro titoli dall'app (cifre in `handoff/analisi-2026-12-18/`, fuori da git) e gli spiccioli puntano a Bilanciato; passaggi: via Mediolanum → Satispay 60 il 15 e Satispay → Investimenti 30+30 il 16, al loro posto Mediolanum → Bilanciato 30 e Mediolanum → Azionario globale 30 il 15 (utente in chat 2026-12-19: «le automazioni sono 30 euro ogni 15 del mese sia su azionario globale che su bilanciato e prendono i soldi da mediolanum») |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
 
@@ -280,7 +288,12 @@ dice se la lista di oggi cambia quell'ordine.
 
 ## PROSSIMA AZIONE
 
-controllo contesto 2026-12-19 01:14: nulla
+controllo contesto 2026-12-19 13:00: nulla
+2026-12-19 13:00 utente (chat), sugli investimenti: «io direi di tenere traccia dei soldi che investo io e io ogni tot
+allineo i guadagni totali di tutto, magari con una procedura guidata, quindi negli investimenti bisogna differenziare le
+varie cose. e metterei un alert ogni 30 giorni dall'ultimo salvataggio che mi ricorda di allineare tutte le cose che
+devo allineare» → unità 29, dopo la 28. Da ratificare (coordinatore): promemoria solo dentro l'app, niente notifiche
+push; un titolo = una sezione investimento.
 2026-12-19 02:20 utente (chat): «ok allora fermiamoci per oggi, continuiamo domani». Alla ripresa, in ordine:
 1) dopo il riavvio del PC, provare a cancellare `%LOCALAPPDATA%\Docker\run\dockerInference` e
 `%LOCALAPPDATA%\docker-secrets-engine\engine.sock` e accendere Docker (segnalazione

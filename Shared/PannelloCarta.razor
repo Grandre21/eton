@@ -91,6 +91,21 @@
                     <span class="testi"><span class="titolo">È la carta principale</span></span>
                 </label>
             }
+
+            @if (Carta is not null && !IsSezione && corrente is { Archived: false } && SezioniAttive.Count > 0)
+            {
+                <label class="campo">
+                    <span class="etichetta-campo">Spiccioli verso</span>
+                    <select @bind="spiccioli">
+                        <option value="">Nessuna</option>
+                        @foreach (var s in SezioniAttive)
+                        {
+                            <option value="@s.Chiave">@s.Nome</option>
+                        }
+                    </select>
+                </label>
+                <p class="spiega">Quando segni una spesa con questa carta, Eton ti chiede se arrotondarla all'euro e mettere la differenza qui. Con «Nessuna» non chiede niente.</p>
+            }
         </div>
 
         @if (Carta is not null && corrente is { } gestita)
@@ -130,6 +145,9 @@
     /// <summary>La carta in gestione è di pagamento e vuota: può diventare una sezione.</summary>
     [Parameter] public bool PuoDiventareSezione { get; set; }
 
+    /// <summary>Le sezioni della carta in gestione, archiviate comprese.</summary>
+    [Parameter] public IReadOnlyList<VoceCarta> Sezioni { get; set; } = [];
+
     /// <summary>Perché «Archivia» o «Riattiva» non si può usare (v. <see cref="CalcoliCarte.MotivoArchiviazioneBloccata"/>); null se si può.</summary>
     [Parameter] public string? MotivoArchiviazioneBloccata { get; set; }
     [Parameter] public ElementReference? Invocante { get; set; }
@@ -148,6 +166,13 @@
     // Il tipo (TipoCarta.*) e la carta madre scelta (il Guid come testo, vuoto se nessuna): contano solo per una sezione.
     private string tipo = TipoCarta.Pagamento;
     private string madre = "";
+
+    // La sezione degli spiccioli scelta (il Guid come testo, vuoto se nessuna): conta solo per una carta di pagamento.
+    private string spiccioli = "";
+
+    // Com'era al caricamento: il select mostra «Nessuna» anche per un valore che non riconosce (la scelta di un'altra persona, una sezione
+    // solo archiviata), e scriverlo senza che la persona l'abbia scelto la cancellerebbe.
+    private string spiccioliCaricato = "";
     private bool occupato;
     private string? errore;
 
@@ -167,6 +192,7 @@
     private bool SaldoValido => EsitoSaldo(out _) == EsitoImporto.Valido;
     private bool DataRagionevole => dataSaldo is { } d && d.Year >= 2000 && d.Year <= DateTime.Today.Year + 1;
     private bool IsSezione => tipo != TipoCarta.Pagamento;
+    private IReadOnlyList<VoceCarta> SezioniAttive => Sezioni.Where(s => !s.Archiviata).ToList();
 
     // Una carta nuova sceglie il tipo se c'è una madre possibile; una sezione sempre; una carta di pagamento solo se può diventarlo.
     private bool TipoModificabile => Carta is null ? Madri.Count > 0
@@ -205,8 +231,13 @@
         principale = Carta is null ? !CiSonoAltre : Carta.IsPrimary;
         tipo = Carta?.Kind ?? TipoCarta.Pagamento;
         madre = Carta?.ParentId?.ToString() ?? PrimaMadre;
+        spiccioli = spiccioliCaricato = SpiccioliDi(Carta);
         mettiFuoco = true;
     }
+
+    // Una sezione non più valida (archiviata o spostata) si mostra come «Nessuna».
+    private string SpiccioliDi(Card? carta)
+        => carta?.SpiccioliVerso is { } s && SezioniAttive.Any(x => x.Chiave == s) ? s.ToString() : "";
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -282,9 +313,11 @@
 
         var nomeNuovo = nome.Trim();
         (string Tipo, Guid? Madre)? cambioTipo = tipo != corrente.Kind || MadreScelta != corrente.ParentId ? (tipo, MadreScelta) : null;
-        if (nomeNuovo != corrente.Name || cambioTipo is not null)
+        var spiccioliToccato = spiccioli != spiccioliCaricato;
+        Guid? spiccioliScelti = IsSezione ? null : spiccioliToccato ? (Guid.TryParse(spiccioli, out var g) ? g : null) : corrente.SpiccioliVerso;
+        if (nomeNuovo != corrente.Name || cambioTipo is not null || spiccioliScelti != corrente.SpiccioliVerso)
         {
-            var risultato = await Carte.AggiornaAsync(corrente.Id, corrente.Version, nomeNuovo, cambioTipo);
+            var risultato = await Carte.AggiornaAsync(corrente.Id, corrente.Version, nomeNuovo, cambioTipo, spiccioliScelti);
             if (!await EsitoScrittura(risultato)) return false;
         }
 
@@ -323,6 +356,7 @@
                     principale = nuova.IsPrimary;
                     tipo = nuova.Kind;
                     madre = nuova.ParentId?.ToString() ?? PrimaMadre;
+                    spiccioli = spiccioliCaricato = SpiccioliDi(nuova);
                 }
 
                 errore = "Qualcuno l'ha appena cambiata: ora vedi la versione nuova. Controlla e salva di nuovo.";

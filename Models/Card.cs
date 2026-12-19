@@ -35,6 +35,19 @@ public class Card : BaseModel
     // La carta madre di una sezione, null per una carta di pagamento; il database ne vieta gli incroci incoerenti.
     [Column("parent_id")] public Guid? ParentId { get; set; }
 
+    // La sezione di questa carta in cui mettere gli spiccioli delle spese (arrotondamento all'euro); null = nessuna.
+    // Solo in update: una carta nuova non ha ancora sezioni, e il grant di insert non la comprende.
+    [Column("roundup_to_id", ignoreOnInsert: true)] public Guid? SpiccioliVerso { get; set; }
+
+    // Quanto vale oggi un investimento, scritto a mano, e il giorno a cui si riferisce; null = mai segnato. Non è un movimento: il
+    // saldo resta il versato. Solo in update, come SpiccioliVerso: il grant di insert non le comprende.
+    [Column("market_value", ignoreOnInsert: true)] public decimal? Valore { get; set; }
+    // DateTime e non DateOnly: v. Expense.SpentOn per la catena di serializzazione e trimming.
+    [Column("market_value_on", ignoreOnInsert: true)] public DateTime? ValoreAl { get; set; }
+    // L'ultima volta che la carta è stata allineata (saldo o valore). L'ora la scrive il database: il client manda un valore
+    // qualunque solo per dire «segnala adesso».
+    [Column("aligned_at", ignoreOnInsert: true)] public DateTime? AllineataIl { get; set; }
+
     // La versione si usa come filtro, mai come valore: la scrive il trigger, come in Expense.cs.
     [Column("version", ignoreOnInsert: true, ignoreOnUpdate: true)] public int Version { get; set; }
     [Column("created_at", ignoreOnInsert: true, ignoreOnUpdate: true)] public DateTime CreatedAt { get; set; }
