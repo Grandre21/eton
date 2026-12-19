@@ -105,6 +105,11 @@ centro di controllo di gestione»
   investimenti in cui segnamo tutti gli investimenti e impostiamo che ogni mese nei casi dei 30 + 30 si levano da una
   carta e finiscono li»; sullo storico → «Converti tutto». Parere tech-advisor: carte vere al posto dei fondi, sezioni
   figlie (risparmio, investimento) alimentate da trasferimenti, carta sulla ricorrente.
+- 2026-12-19 utente (chat): ha lanciato in produzione, uno alla volta, gli script del lotto D1: sezioni-carte,
+  passaggi-ricorrenti, carta-ricorrenti, allinea-saldo, passaggi-due-settimane, lo script personale delle azioni,
+  la prova della conversione (prima fermata su una ricarica Hype datata oggi, corretta dall'unità 27b) e la
+  conversione vera. Il riepilogo della conversione vera è identico a quello della prova, coi tre controlli «ok».
+  Gli script lanciati sono in `storico/docs/sql/`. Importi e saldi stanno solo in chat: il repository è pubblico.
 - 2026-12-18 utente (chat): «tutti gli script al db in produzione li lanciamo quando hai finito tutto». Quindi: nessun
   push né pubblicazione finché l'utente non ha lanciato gli script; a lavoro finito gli si consegna l'elenco in ordine.
 - 2026-12-18 da ratificare (coordinatore, risposta all'unità 20): la striscia di 15px a destra a 1280px resta; secondo
