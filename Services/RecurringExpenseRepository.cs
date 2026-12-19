@@ -7,8 +7,8 @@ namespace Eton.Services;
 /// <see cref="RecurringExpenseRepository.SalvaAsync"/>: due interi adiacenti come
 /// <c>ogniMesi</c> e <c>giorno</c> scambiati compilano lo stesso se sono argomenti posizionali,
 /// con i nomi no. Kind vale solo in creazione. Rate e TotalePiano valorizzati = piano a rate (v. <see cref="CalcoliRicorrenti.DatiPiano"/>).
-/// Fondo: la regola fa da fondo (v. <see cref="CalcoliFondo"/>).</summary>
-public sealed record DatiRegola(decimal Importo, string Descrizione, string Categoria, int OgniMesi, int Giorno, DateTime Inizio, int? Rate = null, decimal? TotalePiano = null, string Kind = TipoMovimento.Spesa, bool Fondo = false);
+/// Fondo: la regola fa da fondo (v. <see cref="CalcoliFondo"/>). Carta: la carta da cui escono le spese della regola (null = nessuna).</summary>
+public sealed record DatiRegola(decimal Importo, string Descrizione, string Categoria, int OgniMesi, int Giorno, DateTime Inizio, int? Rate = null, decimal? TotalePiano = null, string Kind = TipoMovimento.Spesa, bool Fondo = false, Guid? Carta = null);
 
 /// <summary>
 /// Accesso alle regole di spesa ricorrente. Come <see cref="ExpenseRepository"/>: ogni metodo
@@ -73,6 +73,7 @@ public class RecurringExpenseRepository
             Installments         = dati.Rate,
             PlanTotal            = dati.TotalePiano,
             IsFund               = dati.Fondo,
+            CardId               = dati.Carta,
             MaterializedThrough  = null
         };
 
@@ -94,6 +95,7 @@ public class RecurringExpenseRepository
             .Set(r => r.EveryMonths, dati.OgniMesi)
             .Set(r => r.DayOfMonth, dati.Giorno)
             .Set(r => r.IsFund, dati.Fondo)
+            .Set(r => r.CardId!, dati.Carta)
             .Set(r => r.StartsOn, ExpenseRepository.PerIlDatabase(dati.Inizio));
 
         // Senza Rate non si tocca ends_on, altrimenti salvare una regola terminata la riaprirebbe.

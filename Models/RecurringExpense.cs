@@ -43,6 +43,11 @@ public class RecurringExpense : BaseModel
     // La regola fa da fondo (per esempio la ricarica mensile di Satispay): le spese possono dirsi pagate da lei, v. CalcoliFondo.
     [Column("is_fund")] public bool IsFund { get; set; }
 
+    // La carta da cui esce la spesa: il database la copia nelle occorrenze quando nascono (se la carta è ancora
+    // usabile, altrimenti l'occorrenza nasce senza carta). Mai insieme a IsFund e mai su un'entrata (vincolo
+    // recurring_expenses_carta_solo_spese). V. Expense.CardId.
+    [Column("card_id")] public Guid? CardId { get; set; }
+
     // Mai scritte dal client: v. Expense.Version.
     [Column("version",    ignoreOnInsert: true, ignoreOnUpdate: true)] public int      Version   { get; set; }
     [Column("created_at", ignoreOnInsert: true, ignoreOnUpdate: true)] public DateTime CreatedAt { get; set; }

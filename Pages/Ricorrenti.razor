@@ -3,6 +3,7 @@
 @inherits PaginaRegistro
 @inject RecurringExpenseRepository Repository
 @inject ExpenseRepository Spese
+@inject CarteRepository Carte
 
 <PageTitle>Spese ricorrenti — Eton</PageTitle>
 
@@ -17,6 +18,7 @@
         <p>Le entrate ricorrenti, come lo stipendio, stanno in un gruppo a sé: non entrano nei totali delle spese né nella quota da mettere da parte.</p>
         <p>Una spesa ricorrente si segna da sola nel registro, nel mese in cui è dovuta, quando chi la paga apre Eton: fino ad allora gli altri membri la vedono come «prevista».</p>
         <p>Una spesa ricorrente può fare da fondo, come la ricarica di Satispay: le spese pagate da lì non si sommano di nuovo al mese, e nella ricorrente vedi quanto ne resta.</p>
+        <p>Una spesa ricorrente può uscire da una carta: ogni volta che si segna ne scala il saldo. Se la carta viene archiviata, le spese nascono senza carta, e la riga lo dice.</p>
         <p>Per fermarla la si termina, e le spese già segnate restano. Eliminarla si può solo finché non ne ha segnata nessuna.</p>
     </Aiuto>
 </TestataPagina>
@@ -96,6 +98,7 @@ else
     private IReadOnlyList<RecurringExpense> regole = [];
     private IReadOnlyList<SezioneDiRicorrenti> sezioni = [];
     private Dictionary<Guid, StatoFondo> stati = [];
+    private IReadOnlyList<Card> carte = [];
     private decimal quota;
     private DateTime oggi = DateTime.Today;
 
@@ -151,6 +154,17 @@ else
                         {
                             <span>terminata</span>
                         }
+                        @if (carte.FirstOrDefault(c => c.Id == r.CardId) is { } cartaUsata)
+                        {
+                            @if (CalcoliRicorrenti.AvvisoCarta(cartaUsata) is { } avvisoCarta)
+                            {
+                                <span class="sotto-soglia"><Icona Nome="avviso" /> @avvisoCarta</span>
+                            }
+                            else
+                            {
+                                <span>· @cartaUsata.Name</span>
+                            }
+                        }
                     </small>
                 </span>
                 <span class="imp @(entrata ? "verde" : null)">
@@ -178,6 +192,7 @@ else
         regole = [];
         sezioni = [];
         stati = [];
+        carte = [];
         quota = 0;
 
         try
@@ -202,6 +217,16 @@ else
         catch (Exception ex)
         {
             Diagnostica.ErroreGestito($"[Ricorrenti] Stato dei fondi non disponibile: {ex.Message}");
+        }
+
+        // Try separato anche qui: senza le carte le righe restano, solo senza il nome della carta.
+        try
+        {
+            carte = await Carte.ElencaAsync(attivo.Id);
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Ricorrenti] Carte dello spazio non lette: {ex.Message}");
         }
     }
 }

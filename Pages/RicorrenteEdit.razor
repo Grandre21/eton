@@ -8,6 +8,7 @@
 @inject AuthStateService AuthState
 @inject ExpenseCategoryRepository Categorie
 @inject ExpenseRepository RepositorySpese
+@inject CarteRepository Carte
 
 <PageTitle>@TitoloSchermata — Eton</PageTitle>
 
@@ -239,6 +240,50 @@ else
         <p class="spiega"><a href="expenses/categories">Aggiungi una categoria tua</a></p>
     }
 
+    @* La frase sta fuori dal select: con le carte non lette va detta lo stesso. Come in Pages/SpesaEdit.razor:136-168. *@
+    @if (tipo == TipoMovimento.Spesa && !fondo && carteNonLette)
+    {
+        <p class="spiega">Non sono riuscito a leggere le carte dello spazio: la carta resta com'è.</p>
+    }
+    else if (CampoCartaVisibile)
+    {
+        @if (PuoIntervenire)
+        {
+            <label class="campo">
+                <span class="etichetta-campo">Pagata con</span>
+                <select @bind="carta" disabled="@(occupato || !PuoIntervenire)">
+                    <option value="">Nessuna: i tuoi soldi</option>
+                    @foreach (var c in Sceglibili)
+                    {
+                        <option value="@c.Id">@c.Name</option>
+                    }
+                    @if (AttualeFuori)
+                    {
+                        <option value="@CartaAttuale!.Id">@(CartaAttuale.Archived ? PagataCon.Etichetta(Voce(CartaAttuale)) : $"{CartaAttuale.Name} (non usabile)")</option>
+                    }
+                </select>
+            </label>
+        }
+        else
+        {
+            <div class="campo campo-lettura">
+                <span class="etichetta-campo">Pagata con</span>
+                <p>@(Scelta?.Name ?? "I tuoi soldi")</p>
+            </div>
+        }
+        @if (Scelta is { } scelta)
+        {
+            @if (CalcoliRicorrenti.AvvisoCarta(scelta) is { } avvisoCarta)
+            {
+                <p class="spiega">@avvisoCarta. Scegline un'altra, o «Nessuna».</p>
+            }
+            else
+            {
+                <p class="spiega">@PagataCon.Spiega(Voce(scelta))</p>
+            }
+        }
+    }
+
     @if (tipo == TipoMovimento.Spesa && !Piano)
     {
         <label class="interruttore">
@@ -420,6 +465,21 @@ else
     private int giorno = DateTime.Today.Day;
     private bool fondo;
 
+    // Le carte dello spazio, per «Pagata con»; carteNonLette dice che la lettura è fallita e la carta della regola resta com'è.
+    private IReadOnlyList<Card> carte = [];
+    private bool carteNonLette;
+    private Guid? carta;
+
+    // Le carte che «Pagata con» offre, la carta che la regola ha adesso (anche se non è più sceglibile) e quella selezionata ora.
+    private IReadOnlyList<Card> Sceglibili => CalcoliRicorrenti.CarteSceglibili(regola?.SpaceId ?? Spazi.Attivo?.Id ?? Guid.Empty, carte);
+    private Card? CartaAttuale => carte.FirstOrDefault(c => c.Id == regola?.CardId);
+    private bool AttualeFuori => CartaAttuale is { } attuale && !CalcoliRicorrenti.CartaUsabile(attuale);
+    private static VoceCarta Voce(Card c) => new(c, null, 0);
+    private Card? Scelta => carte.FirstOrDefault(c => c.Id == carta);
+
+    // Con le carte non lette il campo non compare: la frase che lo dice sta fuori, nel markup.
+    private bool CampoCartaVisibile => tipo == TipoMovimento.Spesa && !fondo && !carteNonLette && (Sceglibili.Count > 0 || CartaAttuale is not null);
+
     // Il residuo del fondo, letto solo per una regola salvata che è un fondo; fondoNonLetto dice che la lettura è fallita.
     private StatoFondo? statoFondo;
     private bool fondoNonLetto;
@@ -477,7 +537,7 @@ else
     private void ScegliTipo(string scelto)
     {
         tipo = scelto;
-        if (tipo == TipoMovimento.Entrata) fondo = false;
+        if (tipo == TipoMovimento.Entrata) { fondo = false; carta = null; }
         if (!CategorieSpesa.Conosciuta(categoria, tipo, personali)) categoria = CategorieSpesa.Di(tipo, personali)[0];
     }
 
@@ -487,14 +547,20 @@ else
     // devono passare dalla stessa funzione o la pagina nascerebbe già "modificata" sopra i mille euro.
     // In creazione contano solo i campi scritti, come in Pages/BudgetEdit.razor (stessa regola): una
     // scelta senza niente di scritto non è lavoro che si perde.
-    protected override bool Cambiata => Nuova
-        ? !string.IsNullOrWhiteSpace(importoTesto) || !string.IsNullOrWhiteSpace(descrizione)
-        : regola is not null && (Piano
-            ? totaleTesto != Denaro.TestoDigitabile(regola.PlanTotal ?? 0) || rate != regola.Installments
-              || descrizione != regola.Description || categoria != regola.Category || inizio?.Date != regola.StartsOn.Date
-            : importoTesto != Denaro.TestoDigitabile(regola.Amount) || descrizione != regola.Description
-                                  || categoria != regola.Category || ogniMesi != regola.EveryMonths || giorno != regola.DayOfMonth
-                                  || inizio?.Date != regola.StartsOn.Date || fondo != regola.IsFund);
+    protected override bool Cambiata
+    {
+        get
+        {
+            if (Nuova) return !string.IsNullOrWhiteSpace(importoTesto) || !string.IsNullOrWhiteSpace(descrizione);
+            if (regola is null) return false;
+            if (!carteNonLette && carta != regola.CardId) return true;
+            if (descrizione != regola.Description || categoria != regola.Category || inizio?.Date != regola.StartsOn.Date) return true;
+            return Piano
+                ? totaleTesto != Denaro.TestoDigitabile(regola.PlanTotal ?? 0) || rate != regola.Installments
+                : importoTesto != Denaro.TestoDigitabile(regola.Amount) || ogniMesi != regola.EveryMonths
+                  || giorno != regola.DayOfMonth || fondo != regola.IsFund;
+        }
+    }
 
     // Nuova per prima, come in Pages/NoteEdit.razor:157-161: su /expenses/recurring/new la regola
     // non esiste ancora, e chiedere a Permessi il permesso su un oggetto non creato risponderebbe no.
@@ -512,6 +578,8 @@ else
         sparita = false;
         statoFondo = null;
         fondoNonLetto = false;
+        carte = [];
+        carteNonLette = false;
 
         try
         {
@@ -536,6 +604,9 @@ else
                 giorno = DateTime.Today.Day;
                 inizio = DateTime.Today;
                 fondo = false;
+                carta = null;
+                await CaricaCarteAsync(Spazi.Attivo?.Id);
+                if (mia != generazione) return;
                 caricato = true;
                 return;
             }
@@ -563,6 +634,9 @@ else
                 giorno = regola.DayOfMonth;
                 inizio = regola.StartsOn;
                 fondo = regola.IsFund;
+                carta = regola.CardId;
+                await CaricaCarteAsync(regola.SpaceId);
+                if (mia != generazione) return;
                 await CaricaFondoAsync();
                 if (mia != generazione) return;
             }
@@ -578,6 +652,26 @@ else
         }
 
         caricato = true;
+    }
+
+    // Le carte dello spazio: un errore non blocca la pagina, si dice sotto «Pagata con» e va in console.
+    // Una lettura partita per una regola che poi è cambiata si scarta, come in CaricaFondoAsync.
+    private async Task CaricaCarteAsync(Guid? spazio)
+    {
+        var mia = generazione;
+        if (spazio is not { } id) return;
+        try
+        {
+            var lette = await Carte.ElencaAsync(id);
+            if (mia != generazione) return;
+            carte = lette;
+        }
+        catch (Exception ex)
+        {
+            if (mia != generazione) return;
+            Diagnostica.ErroreGestito($"[Ricorrenti] Carte dello spazio non lette: {ex.Message}");
+            carteNonLette = true;
+        }
     }
 
     // Il residuo del fondo, solo se la regola salvata lo è. Un errore non blocca la pagina: si dice nella sezione e va in console.
@@ -656,7 +750,7 @@ else
             return;
         }
 
-        var creata = await Repository.CreaAsync(attivo.Id, pagante, new DatiRegola(importo, descrizione, categoria, ogniMesi, giorno, inizio!.Value, Kind: tipo, Fondo: fondo && tipo == TipoMovimento.Spesa));
+        var creata = await Repository.CreaAsync(attivo.Id, pagante, new DatiRegola(importo, descrizione, categoria, ogniMesi, giorno, inizio!.Value, Kind: tipo, Fondo: fondo && tipo == TipoMovimento.Spesa, Carta: CartaDaSalvare));
 
         // replace: true ed Esci, non NavigateTo: qui la guardia va disarmata, la creazione è
         // riuscita (v. Shared/PaginaEditor.Esci) e /expenses/recurring/new non è un posto in cui
@@ -673,13 +767,28 @@ else
         {
             // Senza Rate: il repository non tocca ends_on, e un piano terminato in anticipo resta terminato.
             var r = conflitto ?? regola!;
-            return new DatiRegola(r.Amount, descrizione, categoria, r.EveryMonths, r.DayOfMonth, r.StartsOn);
+            return new DatiRegola(r.Amount, descrizione, categoria, r.EveryMonths, r.DayOfMonth, r.StartsOn, Carta: CartaDaSalvare);
         }
         if (!DataRagionevole(inizio)) return null;
         if (!Piano)
-            return Denaro.Prova(importoTesto, out var i) ? new DatiRegola(i, descrizione, categoria, ogniMesi, giorno, inizio!.Value, Fondo: fondo && tipo == TipoMovimento.Spesa) : null;
+            return Denaro.Prova(importoTesto, out var i) ? new DatiRegola(i, descrizione, categoria, ogniMesi, giorno, inizio!.Value, Fondo: fondo && tipo == TipoMovimento.Spesa, Carta: CartaDaSalvare) : null;
         return Denaro.Prova(totaleTesto, out var t) && CalcoliRicorrenti.RataValida(t, rate)
-            ? CalcoliRicorrenti.DatiPiano(t, rate, descrizione, categoria, inizio!.Value) : null;
+            ? CalcoliRicorrenti.DatiPiano(t, rate, descrizione, categoria, inizio!.Value) with { Carta = CartaDaSalvare } : null;
+    }
+
+    private Guid? CartaDaSalvare
+    {
+        get
+        {
+            // Un'entrata non ha carta.
+            if (tipo != TipoMovimento.Spesa) return null;
+            // Un fondo non ha carta (il database non li vuole insieme); un piano non salva mai il fondo.
+            if (fondo && !Piano) return null;
+            // Carte non lette: resta la carta della versione più recente del server (dopo un conflitto quella nuova),
+            // così Sovrascrivi non rimette la carta vecchia.
+            if (carteNonLette) return (conflitto ?? regola)?.CardId;
+            return carta;
+        }
     }
 
     private async Task SalvaCon(int versione, DatiRegola dati)
@@ -699,6 +808,7 @@ else
                 giorno = regola.DayOfMonth;
                 inizio = regola.StartsOn;
                 fondo = regola.IsFund;
+                carta = regola.CardId;
                 // Il fondo può essere appena stato acceso o spento: il residuo si rilegge.
                 await CaricaFondoAsync();
                 avviso = "Salvata.";
@@ -734,6 +844,7 @@ else
         giorno = conflitto.DayOfMonth;
         inizio = conflitto.StartsOn;
         fondo = conflitto.IsFund;
+        carta = conflitto.CardId;
         conflitto = null;
         avviso = "Caricata la versione più recente.";
         await CaricaFondoAsync();

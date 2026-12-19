@@ -172,8 +172,32 @@ public static class CalcoliRicorrenti
             Category        = r.Category,
             SpentOn         = d.Data,
             RecurringId     = r.Id,
-            RecurringPeriod = new DateTime(d.Data.Year, d.Data.Month, 1)
+            RecurringPeriod = new DateTime(d.Data.Year, d.Data.Month, 1),
+            CardId          = r.CardId
         };
+    }
+
+    /// <summary>Una carta a cui una ricorrente può far uscire le spese: le stesse condizioni del trigger
+    /// expenses_carta_dalla_ricorrente (carta dello spazio, non archiviata, non collegata a un fondo, di pagamento:
+    /// check_expense_card rifiuta una spesa su una sezione).</summary>
+    public static bool CartaUsabile(Card c) => !c.Archived && c.FundId is null && c.Kind == TipoCarta.Pagamento;
+
+    /// <summary>Le carte dello spazio che «Pagata con» offre a una ricorrente: quelle di primo livello (le sezioni no),
+    /// usabili, con la principale per prima e poi per nome, come in <see cref="CalcoliCarte.Elenco"/>.</summary>
+    public static IReadOnlyList<Card> CarteSceglibili(Guid spazioId, IReadOnlyList<Card> carte)
+        => CalcoliCarte.Elenco(spazioId, new DatiCarte(carte, [], [], [])).Select(v => v.Carta!).Where(CartaUsabile).ToList();
+
+    /// <summary>La frase per una carta che una ricorrente non può più usare (le sue spese nascono senza carta);
+    /// null se la carta è usabile.</summary>
+    public static string? AvvisoCarta(Card carta)
+    {
+        if (CartaUsabile(carta))
+            return null;
+        if (carta.Archived)
+            return $"«{carta.Name}» è archiviata: le spese nascono senza carta";
+        if (carta.FundId is not null)
+            return $"«{carta.Name}» è alimentata da un fondo: le spese nascono senza carta";
+        return $"«{carta.Name}» è una sezione: le spese nascono senza carta";
     }
 
     /// <summary>L'importo di ogni rata, arrotondato per difetto a due decimali.</summary>

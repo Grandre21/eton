@@ -90,8 +90,8 @@ public static class CalcoliPassaggi
         var copia = dati;
         foreach (var (regola, periodo, data) in candidati.OrderBy(c => c.Data).ThenBy(c => c.Regola.Id))
         {
-            // SaldoPrimaDi non conta il giorno stesso: i passaggi automatici di questo giorno, scritti o appena calcolati, si aggiungono qui; i movimenti manuali del giorno restano fuori.
-            var delGiorno = copia.Trasferimenti.Where(t => t.RuleId is not null && t.TransferredOn.Date == data.Date).Sum(t =>
+            // SaldoPrimaDi non conta il giorno stesso: i passaggi automatici di questo giorno, scritti o appena calcolati, si aggiungono qui; i movimenti manuali del giorno restano fuori. Contano anche i passaggi di una regola eliminata oggi (rule_id annullato, rule_period resta).
+            var delGiorno = copia.Trasferimenti.Where(t => t.RulePeriod is not null && t.TransferredOn.Date == data.Date).Sum(t =>
                 (t.ToCardId == regola.ToCardId ? t.Amount : 0) - (t.FromCardId == regola.ToCardId ? t.Amount : 0));
             var importo = regola.Mode == ModoPassaggio.Rabbocco
                 ? Math.Max(0, regola.Amount - (CalcoliCarte.SaldoPrimaDi(regola.ToCardId, copia, data) + delGiorno))

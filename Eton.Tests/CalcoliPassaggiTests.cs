@@ -142,6 +142,20 @@ public class CalcoliPassaggiTests
     }
 
     [Fact]
+    public void Un_passaggio_di_una_regola_eliminata_oggi_conta_per_il_rabbocco_dello_stesso_giorno()
+    {
+        var primo = Carta("Madre"); var secondo = Carta("Altra"); var a = Carta("Arrivo");
+        var periodo = new DateTime(2026, 9, 1);
+        var rabbocco = Mensile(secondo, a, ModoPassaggio.Rabbocco, 200, 13, periodo);
+        var scritto = Trasferimento(primo, a, 50, 9, 13, regola: null, periodo: periodo);
+
+        var dovuti = CalcoliPassaggi.Dovuti(Spazio, Dati([primo, secondo, a], [rabbocco], [scritto]), new DateTime(2026, 9, 20));
+
+        var d = Assert.Single(dovuti);
+        Assert.Equal(150m, d.Importo);
+    }
+
+    [Fact]
     public void Un_fisso_mensile_il_31_in_un_mese_di_30_giorni_cade_il_30()
     {
         var da = Carta("Madre"); var a = Carta("Arrivo");
