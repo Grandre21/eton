@@ -294,7 +294,12 @@ allineo i guadagni totali di tutto, magari con una procedura guidata, quindi neg
 varie cose. e metterei un alert ogni 30 giorni dall'ultimo salvataggio che mi ricorda di allineare tutte le cose che
 devo allineare» → unità 29, dopo la 28. Unità 28 e 29 pubblicate il 2026-12-19 (script lanciati dall'utente); poi
 il coordinatore dall'app: Investimenti divisa in quattro titoli con versato e valore, passaggi degli investimenti da
-Mediolanum il 15, spiccioli di Satispay verso Bilanciato. Restano i §7 delle unità 28 (9 punti) e 29 (6 punti). Da ratificare (coordinatore): promemoria solo dentro l'app, niente notifiche
+Mediolanum il 15, spiccioli di Satispay verso Bilanciato. Poi, su richiesta dell'utente, dentro Hype i salvadanai
+Risparmi e Varie con i loro passaggi mensili, spiccioli di Hype verso Risparmi; saldi allineati dall'utente.
+2026-12-19 utente (chat): «possiamo chiudere per oggi». Alla ripresa: §7 delle unità 21, 23-29 con l'utente (le unità
+28 e 29 si provano dal vero: una spesa con Satispay o Hype); una scheda unica delle scelte da ratificare (le 4 di
+DECISIONI, quelle delle unità 19-29 e del coordinatore); poi l'importazione dai file della banca. Docker spento: al
+prossimo avvio rinominare `%LOCALAPPDATA%\Docker\run` e chiedere all'utente il `wsl rm` di `engine.sock`. Da ratificare (coordinatore): promemoria solo dentro l'app, niente notifiche
 push; un titolo = una sezione investimento.
 2026-12-19 02:20 utente (chat): «ok allora fermiamoci per oggi, continuiamo domani». Alla ripresa, in ordine:
 1) dopo il riavvio del PC, provare a cancellare `%LOCALAPPDATA%\Docker\run\dockerInference` e
