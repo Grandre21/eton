@@ -275,6 +275,14 @@ dice se la lista di oggi cambia quell'ordine.
 ## PROSSIMA AZIONE
 
 controllo contesto 2026-12-19 01:14: nulla
+2026-12-19 02:20 utente (chat): «ok allora fermiamoci per oggi, continuiamo domani». Alla ripresa, in ordine:
+1) dopo il riavvio del PC, provare a cancellare `%LOCALAPPDATA%\Docker\run\dockerInference` e
+`%LOCALAPPDATA%\docker-secrets-engine\engine.sock` e accendere Docker (segnalazione
+`2026-12-19-docker-si-chiude-per-il-socket-dockerinference`; la cartella `Docker\run.vecchia-2026-12-19` è la vecchia,
+rinominata, non cancellata); 2) le tre prove locali dell'unità 26 (comandi in SCOSTAMENTI del suo resoconto), poi
+26 FATTO; 3) mandato e apertura della 27; 4) a fine lotto gli script di produzione in ordine (sezioni-carte,
+passaggi-ricorrenti, carta-ricorrenti, allinea-saldo, conversione), push e pubblicazione, §7 con l'utente, scheda unica
+delle ratifiche. La side dell'unità 26 è ancora aperta, da archiviare.
 2026-12-19 da ratificare (coordinatore, FUORI SCOPE dell'unità 24): i divieti «non verso una carta-fondo» e «da una
 sezione solo verso la madre» restano sulle sole regole, non sui trasferimenti manuali (A-BE1: i fondi spariscono con la
 27, e un trasferimento manuale da una sezione verso fuori può servire); la verifica SQL resta nella forma delle unità
