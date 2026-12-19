@@ -3,8 +3,8 @@ using Supabase.Postgrest.Models;
 
 namespace Eton.Models;
 
-/// <summary>Un trasferimento di denaro fra due carte dello spazio, o dall'esterno verso una carta. Non si modifica:
-/// si annulla e si rifà.</summary>
+/// <summary>Un trasferimento di denaro fra due carte dello spazio, dall'esterno verso una carta o da una carta verso
+/// l'esterno (un allineamento del saldo). Non si modifica: si annulla e si rifà.</summary>
 [Table("card_transfers")]
 public class CardTransfer : BaseModel
 {
@@ -15,7 +15,8 @@ public class CardTransfer : BaseModel
     [Column("space_id", ignoreOnUpdate: true)] public Guid SpaceId { get; set; }
     // Null = soldi che arrivano da fuori.
     [Column("from_card_id", ignoreOnUpdate: true)] public Guid? FromCardId { get; set; }
-    [Column("to_card_id", ignoreOnUpdate: true)] public Guid ToCardId { get; set; }
+    // Null = soldi che escono verso fuori (un allineamento del saldo); mai entrambe null.
+    [Column("to_card_id", ignoreOnUpdate: true)] public Guid? ToCardId { get; set; }
     [Column("amount", ignoreOnUpdate: true)] public decimal Amount { get; set; }
     // DateTime e non DateOnly: v. Expense.SpentOn per la catena di serializzazione e trimming.
     [Column("transferred_on", ignoreOnUpdate: true)] public DateTime TransferredOn { get; set; }

@@ -88,6 +88,22 @@ public class CalcoliPassaggiTests
     }
 
     [Fact]
+    public void Il_rabbocco_conta_un_trasferimento_verso_fuori_della_carta_di_arrivo()
+    {
+        var da = Carta("Madre"); var a = Carta("Arrivo", iniziale: 100);
+        var regola = Mensile(da, a, ModoPassaggio.Rabbocco, 100, 13, new DateTime(2026, 9, 1));
+        var versoFuori = new CardTransfer
+        {
+            Id = Guid.NewGuid(), SpaceId = Spazio, FromCardId = a.Id, ToCardId = null, Amount = 30, TransferredOn = new DateTime(2026, 9, 12)
+        };
+
+        var dovuti = CalcoliPassaggi.Dovuti(Spazio, Dati([da, a], [regola], [versoFuori]), new DateTime(2026, 9, 20));
+
+        var d = Assert.Single(dovuti);
+        Assert.Equal(30m, d.Importo);
+    }
+
+    [Fact]
     public void Due_mesi_di_rabbocco_di_seguito_il_secondo_vede_il_primo()
     {
         var da = Carta("Madre"); var a = Carta("Arrivo");

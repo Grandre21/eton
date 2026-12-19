@@ -78,6 +78,10 @@ else
     @if (!Voce.Archiviata)
     {
         <button type="button" class="btn compatto primario" @ref="pulsanteTrasferisci" @onclick="() => OnTrasferisci.InvokeAsync(pulsanteTrasferisci)" disabled="@Fermo">Trasferisci</button>
+        @if (Voce.Fondo is null)
+        {
+            <button type="button" class="btn compatto" @ref="pulsanteAllinea" @onclick="() => OnAllinea.InvokeAsync(pulsanteAllinea)" disabled="@Fermo">Allinea saldo</button>
+        }
         <button type="button" class="btn compatto" @ref="pulsantePassaggio" @onclick="() => OnPassaggio.InvokeAsync((null, pulsantePassaggio))" disabled="@Fermo">Passaggio automatico</button>
         @if (!Voce.Sezione)
         {
@@ -108,6 +112,7 @@ else
 
     [Parameter] public EventCallback<ElementReference> OnTrasferisci { get; set; }
     [Parameter] public EventCallback<ElementReference> OnSegna { get; set; }
+    [Parameter] public EventCallback<ElementReference> OnAllinea { get; set; }
     [Parameter] public EventCallback<ElementReference> OnGestisci { get; set; }
 
     /// <summary>Un passaggio automatico da modificare, o null per crearne uno dalla scheda; con il pulsante che lo ha aperto.</summary>
@@ -121,7 +126,7 @@ else
     private Guid? movimentoArmato;
     private string? messaggio;
     private bool occupato;
-    private ElementReference pulsanteTrasferisci, pulsanteSegna, pulsanteGestisci, pulsantePassaggio;
+    private ElementReference pulsanteTrasferisci, pulsanteSegna, pulsanteGestisci, pulsantePassaggio, pulsanteAllinea;
     private readonly Dictionary<Guid, ElementReference> riferimenti = new();
     private IReadOnlyList<CardTransferRule> passaggi = [];
 
@@ -179,9 +184,16 @@ else
         if (mov.Tipo == TipoMovimentoCarta.Ricarica) return "Ricarica";
 
         var trasferimento = Dati.Trasferimenti.FirstOrDefault(t => t.Id == mov.Id);
-        var testo = mov.Tipo == TipoMovimentoCarta.TrasferimentoEntrata
-            ? (trasferimento?.FromCardId is null ? "Da fuori" : "Da " + NomeCarta(trasferimento.FromCardId))
-            : "Verso " + NomeCarta(trasferimento?.ToCardId);
+        string testo;
+        if (mov.Tipo == TipoMovimentoCarta.TrasferimentoEntrata)
+        {
+            testo = trasferimento?.FromCardId is null ? "Da fuori" : "Da " + NomeCarta(trasferimento.FromCardId);
+        }
+        else
+        {
+            // Un trasferimento non trovato non è «fuori»: resta «un'altra carta».
+            testo = trasferimento is { ToCardId: null } ? "Verso fuori" : "Verso " + NomeCarta(trasferimento?.ToCardId);
+        }
         return mov.Descrizione.Length == 0 ? testo : testo + " · " + mov.Descrizione;
     }
 }

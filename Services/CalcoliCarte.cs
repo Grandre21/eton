@@ -93,6 +93,63 @@ public static class CalcoliCarte
         return carta.OpeningBalance + MovimentiDi(carta, fondo, dati).Where(m => m.Data.Date < data.Date).Sum(m => m.Importo);
     }
 
+    /// <summary>Il saldo di una carta alla fine del giorno <paramref name="data"/>: quello che la banca mostra la sera.</summary>
+    public static decimal SaldoAFineDi(Guid cartaId, DatiCarte dati, DateTime data)
+        => SaldoPrimaDi(cartaId, dati, data.Date.AddDays(1));
+
+    /// <summary>Quanto manca perché il saldo di Eton alla fine del giorno <paramref name="data"/> sia <paramref name="saldoVero"/>:
+    /// positivo se entra da fuori, negativo se esce verso fuori, 0 se è già giusto.</summary>
+    public static decimal DifferenzaAllineamento(Guid cartaId, DatiCarte dati, DateTime data, decimal saldoVero)
+        => saldoVero - SaldoAFineDi(cartaId, dati, data);
+
+    /// <summary>La frase che spiega perché la carta non si può allineare a <paramref name="data"/>, o <c>null</c>: ha il saldo del
+    /// suo fondo, è archiviata, o la data è prima del saldo iniziale (i trasferimenti di prima non entrano nel saldo).</summary>
+    public static string? MotivoAllineamentoBloccato(Card carta, DateTime data)
+    {
+        if (carta.FundId is not null) return "Questa carta ha il saldo del suo fondo: non si allinea.";
+        if (carta.Archived) return "È archiviata: riattivala per allinearla.";
+        return data.Date < carta.OpeningBalanceOn.Date
+            ? $"Prima del saldo iniziale ({Testi.DataSola(carta.OpeningBalanceOn)}) non si allinea: scegli quel giorno o uno dopo."
+            : null;
+    }
+
+    /// <summary>Il trasferimento che porta il saldo al valore vero: da fuori verso la carta se <paramref name="differenza"/> è
+    /// positiva, dalla carta verso fuori se è negativa. Lancia <see cref="ArgumentException"/> con differenza 0.</summary>
+    public static CardTransfer TrasferimentoDiAllineamento(Guid spazioId, Guid cartaId, decimal differenza, DateTime data, string? nota, Guid? autore)
+    {
+        if (differenza == 0) throw new ArgumentException("Con differenza zero non c'è niente da allineare.", nameof(differenza));
+        return new CardTransfer
+        {
+            Id = Guid.NewGuid(), SpaceId = spazioId,
+            FromCardId = differenza > 0 ? null : cartaId, ToCardId = differenza > 0 ? cartaId : null,
+            Amount = Math.Abs(differenza), TransferredOn = data.Date,
+            Note = string.IsNullOrWhiteSpace(nota) ? null : nota.Trim(), CreatedBy = autore
+        };
+    }
+
+    /// <summary>Legge il saldo vero scritto a mano: come <see cref="Denaro.Verifica"/>, ma accetta anche lo zero e un solo segno
+    /// iniziale «-» o «−» (una carta di credito può essere in negativo). Con false <paramref name="saldo"/> vale 0.</summary>
+    public static bool ProvaSaldo(string? testo, out decimal saldo)
+    {
+        saldo = 0;
+        var pulito = (testo ?? "").Trim();
+        var negativo = pulito.StartsWith('-') || pulito.StartsWith('\u2212');
+        var resto = negativo ? pulito[1..] : pulito;
+        var dopoIlSegno = resto.TrimStart();
+        if (dopoIlSegno.StartsWith('+') || dopoIlSegno.StartsWith('-') || dopoIlSegno.StartsWith('\u2212')) return false;
+
+        switch (Denaro.Verifica(resto, out var valore))
+        {
+            case EsitoImporto.Valido:
+                saldo = negativo ? -valore : valore;
+                return true;
+            case EsitoImporto.NonPositivo:
+                return true; // tolto il segno, NonPositivo può essere solo lo zero
+            default:
+                return false;
+        }
+    }
+
     /// <summary>Ogni voce dell'elenco seguita dalle sue sezioni: tutto ciò che ha un saldo e si può scegliere in un trasferimento.</summary>
     public static IReadOnlyList<VoceCarta> ConSezioni(IEnumerable<VoceCarta> elenco)
         => elenco.SelectMany(v => new[] { v }.Concat(v.Sezioni)).ToList();

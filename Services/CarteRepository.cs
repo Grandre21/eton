@@ -154,6 +154,17 @@ public class CarteRepository
             ?? throw new InvalidOperationException("Il database non ha restituito il trasferimento appena creato.");
     }
 
+    /// <summary>Registra un allineamento del saldo di <paramref name="cartaId"/>: <paramref name="differenza"/> positiva entra
+    /// da fuori, negativa esce verso fuori (<see cref="CalcoliCarte.TrasferimentoDiAllineamento"/>).</summary>
+    public async Task<CardTransfer> AllineaAsync(Guid spazioId, Guid autore, Guid cartaId, decimal differenza, DateTime data, string? nota)
+    {
+        var trasferimento = CalcoliCarte.TrasferimentoDiAllineamento(spazioId, cartaId, differenza, ExpenseRepository.PerIlDatabase(data), nota, autore);
+        var client = await _supabase.GetClientAsync();
+        var risposta = await client.From<CardTransfer>().Insert(trasferimento);
+        return risposta.Models.FirstOrDefault()
+            ?? throw new InvalidOperationException("Il database non ha restituito il trasferimento appena creato.");
+    }
+
     public async Task<bool> AnnullaTrasferimentoAsync(Guid trasferimentoId)
     {
         var client = await _supabase.GetClientAsync();

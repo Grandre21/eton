@@ -362,4 +362,121 @@ public class CalcoliCarteTests
         Assert.False(CalcoliCarte.RifiutoDelleRegole("{\"code\":\"23514\"}"));
         Assert.False(CalcoliCarte.RifiutoDelleRegole("{\"message\":\"23503\"}"));
     }
+
+    [Fact]
+    public void Allineamento_con_saldo_vero_piu_alto_entra_da_fuori()
+    {
+        var x = Carta(iniziale: 100);
+        var dati = Dati([x], spese: [Spesa(x, 30, 9, 5)]);
+        var data = new DateTime(2026, 9, 10);
+
+        var differenza = CalcoliCarte.DifferenzaAllineamento(x.Id, dati, data, 80);
+        var trasferimento = CalcoliCarte.TrasferimentoDiAllineamento(Spazio, x.Id, differenza, data, "  Allineamento ", null);
+
+        Assert.Equal(10m, differenza);
+        Assert.Null(trasferimento.FromCardId);
+        Assert.Equal(x.Id, trasferimento.ToCardId);
+        Assert.Equal(10m, trasferimento.Amount);
+        Assert.Equal("Allineamento", trasferimento.Note);
+        Assert.Equal(80m, CalcoliCarte.SaldoAFineDi(x.Id, Dati([x], [], [trasferimento], dati.Spese), data));
+    }
+
+    [Fact]
+    public void Allineamento_con_saldo_vero_piu_basso_esce_verso_fuori()
+    {
+        var x = Carta(iniziale: 100);
+        var dati = Dati([x], spese: [Spesa(x, 30, 9, 5)]);
+        var data = new DateTime(2026, 9, 10);
+
+        var differenza = CalcoliCarte.DifferenzaAllineamento(x.Id, dati, data, 50);
+        var trasferimento = CalcoliCarte.TrasferimentoDiAllineamento(Spazio, x.Id, differenza, data, null, null);
+        var dopo = Dati([x], [], [trasferimento], dati.Spese);
+
+        Assert.Equal(-20m, differenza);
+        Assert.Equal(x.Id, trasferimento.FromCardId);
+        Assert.Null(trasferimento.ToCardId);
+        Assert.Equal(20m, trasferimento.Amount);
+        Assert.Null(trasferimento.Note);
+        Assert.Equal(50m, CalcoliCarte.SaldoAFineDi(x.Id, dopo, data));
+        Assert.Equal(50m, Assert.Single(CalcoliCarte.Elenco(Spazio, dopo)).Saldo);
+    }
+
+    [Fact]
+    public void Allineamento_con_saldo_uguale_non_ha_differenza()
+    {
+        var x = Carta(iniziale: 100);
+        var dati = Dati([x], spese: [Spesa(x, 30, 9, 5)]);
+        var data = new DateTime(2026, 9, 10);
+
+        var differenza = CalcoliCarte.DifferenzaAllineamento(x.Id, dati, data, 70);
+
+        Assert.Equal(0m, differenza);
+        Assert.Throws<ArgumentException>(() => CalcoliCarte.TrasferimentoDiAllineamento(Spazio, x.Id, differenza, data, null, null));
+    }
+
+    [Fact]
+    public void Allineamento_a_una_data_passata_da_il_saldo_giusto_a_quella_data_e_lascia_le_altre_carte()
+    {
+        var a = Carta("A", iniziale: 100);
+        var b = Carta("B", iniziale: 50);
+        var spese = new[] { Spesa(a, 30, 9, 5), Spesa(a, 10, 9, 15) };
+        var prima = Dati([a, b], spese: spese, trasferimenti: [Trasferimento(a, b, 5, 9, 12)]);
+        var data = new DateTime(2026, 9, 10);
+
+        var differenza = CalcoliCarte.DifferenzaAllineamento(a.Id, prima, data, 60);
+        var trasferimento = CalcoliCarte.TrasferimentoDiAllineamento(Spazio, a.Id, differenza, data, null, null);
+        var dopo = Dati([a, b], spese: spese, trasferimenti: [.. prima.Trasferimenti, trasferimento]);
+
+        Assert.Equal(-10m, differenza);
+        Assert.Equal(60m, CalcoliCarte.SaldoAFineDi(a.Id, dopo, data));
+        Assert.Equal(70m, CalcoliCarte.SaldoAFineDi(a.Id, dopo, new DateTime(2026, 9, 9)));
+        Assert.Equal(70m, CalcoliCarte.SaldoAFineDi(a.Id, prima, new DateTime(2026, 9, 9)));
+        Assert.Equal(45m, CalcoliCarte.Elenco(Spazio, dopo).Single(v => v.Chiave == a.Id).Saldo);
+        Assert.Equal(
+            CalcoliCarte.Elenco(Spazio, prima).Single(v => v.Chiave == b.Id).Saldo,
+            CalcoliCarte.Elenco(Spazio, dopo).Single(v => v.Chiave == b.Id).Saldo);
+    }
+
+    [Fact]
+    public void Allineamento_bloccato_su_carta_fondo_archiviata_o_prima_del_saldo_iniziale()
+    {
+        var conFondo = Carta(fondo: Fondo().Id);
+        var archiviata = Carta(archiviata: true);
+        var normale = Carta(giornoIniziale: 10);
+
+        Assert.NotNull(CalcoliCarte.MotivoAllineamentoBloccato(conFondo, new DateTime(2026, 9, 20)));
+        Assert.NotNull(CalcoliCarte.MotivoAllineamentoBloccato(archiviata, new DateTime(2026, 9, 20)));
+        Assert.NotNull(CalcoliCarte.MotivoAllineamentoBloccato(normale, new DateTime(2026, 9, 9)));
+        Assert.Null(CalcoliCarte.MotivoAllineamentoBloccato(normale, new DateTime(2026, 9, 10)));
+        Assert.Null(CalcoliCarte.MotivoAllineamentoBloccato(normale, new DateTime(2026, 9, 20)));
+    }
+
+    [Fact]
+    public void Saldo_vero_accetta_il_meno_e_lo_zero()
+    {
+        Assert.True(CalcoliCarte.ProvaSaldo("\u221212,50", out var conMenoVero));
+        Assert.Equal(-12.50m, conMenoVero);
+        Assert.True(CalcoliCarte.ProvaSaldo("-12,50", out var conTrattino));
+        Assert.Equal(-12.50m, conTrattino);
+        Assert.True(CalcoliCarte.ProvaSaldo("0", out var zero));
+        Assert.Equal(0m, zero);
+        Assert.True(CalcoliCarte.ProvaSaldo("0,00", out var zeroDecimali));
+        Assert.Equal(0m, zeroDecimali);
+
+        foreach (var testo in new[] { "1.234,5", "", "--3", "-+3", "abc", "1,234" })
+        {
+            Assert.False(CalcoliCarte.ProvaSaldo(testo, out var saldo));
+            Assert.Equal(0m, saldo);
+        }
+    }
+
+    [Fact]
+    public void Saldo_vero_rifiuta_un_doppio_segno_con_spazio()
+    {
+        foreach (var testo in new[] { "- -3", "- +3", "\u2212 \u22123" })
+        {
+            Assert.False(CalcoliCarte.ProvaSaldo(testo, out var saldo));
+            Assert.Equal(0m, saldo);
+        }
+    }
 }

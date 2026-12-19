@@ -114,7 +114,7 @@ else
                                     </Testa>
                                     <ChildContent>
                                         <SchedaCarta Voce="voce" Dati="datiCarte!" NomeDi="@NomeDi" Condiviso="@spazioCondiviso" Fermo="@rileggendo"
-                                                     OnTrasferisci="r => ApriTrasferimento(voce, r)" OnSegna="r => Pannello.Apri(r, carta: voce.Carta!.Id)"
+                                                     OnTrasferisci="r => ApriTrasferimento(voce, r)" OnAllinea="r => ApriAllineamento(voce, r)" OnSegna="r => Pannello.Apri(r, carta: voce.Carta!.Id)"
                                                      OnGestisci="r => ApriGestisci(voce, r)" OnPassaggio="e => ApriPassaggio(voce, e)" OnCambiata="RileggiERidisegna" />
                                         @CorpoSezioni(voce)
                                     </ChildContent>
@@ -264,7 +264,7 @@ else
 
         <p class="spiega legenda-bf">Tocca una scheda per vederne gli ultimi movimenti.</p>
 
-        @* I due pannelli stanno fuori dalle sezioni: sono sempre nel DOM, chiusi, come quello di «Segna una spesa». *@
+        @* I pannelli stanno fuori dalle sezioni: sono sempre nel DOM, chiusi, come quello di «Segna una spesa». *@
         <PannelloCarta Aperto="@pannelloCartaAperto" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name" Carta="@cartaInGestione"
                        CiSonoAltre="@(CalcoliCarte.Principale(voci) is not null)" Invocante="@invocante"
                        Madri="@CalcoliCarte.Madri(voci, cartaInGestione?.Id)" PuoDiventareSezione="@PuoDiventareSezione"
@@ -273,6 +273,8 @@ else
         <PannelloTrasferimento Aperto="@pannelloTrasferimentoAperto" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name" Voci="@vociTrasferibili"
                                Verso="@trasferimentoVerso" Da="@trasferimentoDa" Invocante="@invocante"
                                OnChiudi="ChiudiPannelloTrasferimento" OnSalvato="SuSalvato" />
+        <PannelloAllineamento Aperto="@pannelloAllineamentoAperto" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name" Voce="@voceInAllineamento"
+                              Dati="@datiCarte" Invocante="@invocante" OnChiudi="ChiudiPannelloAllineamento" OnSalvato="SuSalvato" />
         <PannelloPassaggio Aperto="@pannelloPassaggioAperto" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name" Voci="@vociTrasferibili"
                            Carte="@(datiCarte?.Carte ?? [])" Regola="@passaggioInGestione" Da="@passaggioDa" Invocante="@invocante"
                            OnChiudi="ChiudiPannelloPassaggio" OnSalvato="SuSalvato" />
@@ -302,8 +304,9 @@ else
     private bool mostraArchiviate;
     private ElementReference pulsanteNuova;
 
-    private bool pannelloCartaAperto, pannelloTrasferimentoAperto, pannelloPassaggioAperto;
+    private bool pannelloCartaAperto, pannelloTrasferimentoAperto, pannelloPassaggioAperto, pannelloAllineamentoAperto;
     private Card? cartaInGestione;
+    private VoceCarta? voceInAllineamento;
     private Guid? trasferimentoVerso, trasferimentoDa;
     private CardTransferRule? passaggioInGestione;
     private Guid? passaggioDa;
@@ -370,7 +373,7 @@ else
             vociTrasferibili = [];
             membri = [];
             mostraArchiviate = false;
-            pannelloCartaAperto = pannelloTrasferimentoAperto = pannelloPassaggioAperto = false;
+            pannelloCartaAperto = pannelloTrasferimentoAperto = pannelloPassaggioAperto = pannelloAllineamentoAperto = false;
             passaggioInGestione = null;
             passaggioDa = null;
             annoLetto = meseLetto = 0;
@@ -505,7 +508,7 @@ else
                     </Testa>
                     <ChildContent>
                         <SchedaCarta Voce="s" Dati="datiCarte!" NomeDi="@NomeDi" Condiviso="@spazioCondiviso" Fermo="@rileggendo"
-                                     OnTrasferisci="r => ApriTrasferimento(s, r)" OnGestisci="r => ApriGestisci(s, r)" OnPassaggio="e => ApriPassaggio(s, e)" OnCambiata="RileggiERidisegna" />
+                                     OnTrasferisci="r => ApriTrasferimento(s, r)" OnAllinea="r => ApriAllineamento(s, r)" OnGestisci="r => ApriGestisci(s, r)" OnPassaggio="e => ApriPassaggio(s, e)" OnCambiata="RileggiERidisegna" />
                     </ChildContent>
                 </Richiudibile>
             }
@@ -609,6 +612,13 @@ else
         pannelloTrasferimentoAperto = true;
     }
 
+    private void ApriAllineamento(VoceCarta voce, ElementReference chiamante)
+    {
+        voceInAllineamento = voce;
+        invocante = chiamante;
+        pannelloAllineamentoAperto = true;
+    }
+
     // Un passaggio nuovo parte dalla carta della scheda; uno esistente si apre con le sue carte.
     private void ApriPassaggio(VoceCarta voce, (CardTransferRule? Regola, ElementReference Riferimento) e)
     {
@@ -623,6 +633,8 @@ else
     private void ChiudiPannelloPassaggio() => pannelloPassaggioAperto = false;
 
     private void ChiudiPannelloTrasferimento() => pannelloTrasferimentoAperto = false;
+
+    private void ChiudiPannelloAllineamento() => pannelloAllineamentoAperto = false;
 
     // Una carta o un trasferimento scritti cambiano i saldi: si rilegge (la coda e la guardia sul cambio di spazio stanno in Shared/PaginaRegistro.cs).
     private Task SuSalvato() => RileggiERidisegna();
