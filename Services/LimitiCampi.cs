@@ -29,6 +29,7 @@ public static class LimitiCampi
         ["cards_name_lunghezza"] = FraseTesto,
         ["cards_name_forma"] = "Il nome della carta non può essere vuoto: scrivine uno.",
         ["card_transfers_note_lunghezza"] = FraseTesto,
+        ["card_transfer_rules_note_lunghezza"] = FraseTesto,
     };
 
     // Il tetto degli spazi (50 per persona) non passa da qui: è un raise exception (P0001) e lo

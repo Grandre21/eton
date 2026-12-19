@@ -10,12 +10,14 @@ public class CarteRepository
     private readonly SupabaseService _supabase;
     private readonly ExpenseRepository _spese;
     private readonly RecurringExpenseRepository _ricorrenti;
+    private readonly PassaggiRepository _passaggi;
 
-    public CarteRepository(SupabaseService supabase, ExpenseRepository spese, RecurringExpenseRepository ricorrenti)
+    public CarteRepository(SupabaseService supabase, ExpenseRepository spese, RecurringExpenseRepository ricorrenti, PassaggiRepository passaggi)
     {
         _supabase = supabase;
         _spese = spese;
         _ricorrenti = ricorrenti;
+        _passaggi = passaggi;
     }
 
     /// <summary>Tutte le carte dello spazio, archiviate comprese, dalla più vecchia.</summary>
@@ -165,11 +167,26 @@ public class CarteRepository
 
     /// <summary>Tutto ciò che serve a <see cref="CalcoliCarte"/>: carte, regole, trasferimenti e le spese delle carte più i
     /// movimenti di ogni fondo (quelli scelti fra i sceglibili e quelli collegati a una carta). La ricarica di un fondo
-    /// pagata con una carta sta in entrambe le letture: si unisce per Id.</summary>
+    /// pagata con una carta sta in entrambe le letture: si unisce per Id. Legge anche i passaggi ricorrenti e scrive quelli
+    /// dovuti fino a oggi (<see cref="PassaggiRepository.GeneraAsync"/>), che entrano nei trasferimenti.</summary>
     public async Task<DatiCarte> LeggiDatiAsync(Guid spazioId)
     {
         var carte = await ElencaAsync(spazioId);
         var regole = await _ricorrenti.ElencaAsync(spazioId);
+
+        // Le regole si leggono PRIMA dei trasferimenti: un watermark avanzato implica trasferimenti già visibili, mentre
+        // all'incontrario una regola avanzata fra le due letture farebbe mancare i trasferimenti che lei ha già coperto.
+        // Prima dello script che crea la tabella la lettura fallisce: le carte si leggono come prima, senza passaggi.
+        IReadOnlyList<CardTransferRule> passaggi = [];
+        try
+        {
+            passaggi = await _passaggi.ElencaAsync(spazioId);
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Passaggi] Passaggi non letti: {ex.Message}");
+        }
+
         var trasferimenti = await TrasferimentiAsync(spazioId);
 
         var spese = (await _spese.SpeseDelleCarteAsync(spazioId, carte.Select(c => c.Id).ToList())).ToList();
@@ -178,6 +195,8 @@ public class CarteRepository
         foreach (var fondo in fondi)
             spese.AddRange(await _spese.MovimentiDelFondoAsync(fondo));
 
-        return new DatiCarte(carte, regole, trasferimenti, spese.DistinctBy(e => e.Id).ToList());
+        var dati = new DatiCarte(carte, regole, trasferimenti, spese.DistinctBy(e => e.Id).ToList()) { Passaggi = passaggi };
+        var generati = await _passaggi.GeneraAsync(spazioId, dati, DateTime.Today);
+        return generati.Count == 0 ? dati : dati with { Trasferimenti = [.. trasferimenti, .. generati] };
     }
 }

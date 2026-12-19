@@ -41,6 +41,27 @@ else
         </ul>
     }
 }
+@if (passaggi.Count > 0)
+{
+    <div class="bf-riporto"><span>Passaggi automatici</span></div>
+    <ul class="righe-s">
+        @foreach (var regola in passaggi)
+        {
+            var esce = regola.FromCardId == Voce.Carta!.Id;
+            var altra = esce ? regola.ToCardId : regola.FromCardId;
+            var fermo = CalcoliPassaggi.MotivoFermo(regola, Dati.Carte);
+            <li>
+                <button type="button" class="riga-s" @ref="riferimenti[regola.Id]" @onclick="() => OnPassaggio.InvokeAsync((regola, riferimenti[regola.Id]))" disabled="@Fermo">
+                    <span class="voce">
+                        <span class="n">@(esce ? "Verso " : "Da ")@NomeCarta(altra)</span>
+                        <span class="sotto"><span>@CalcoliPassaggi.Cadenza(regola)@(fermo is null ? null : " · " + fermo)</span></span>
+                    </span>
+                    <span class="importo num @(esce ? null : "verde")">@(esce ? "−" : "+")@(regola.Mode == ModoPassaggio.Rabbocco ? "fino a " : null)<Cifra Valore="regola.Amount" />&#160;€</span>
+                </button>
+            </li>
+        }
+    </ul>
+}
 @if (armato is not null)
 {
     <div class="bf-riporto"><span>Trasferimento di <Cifra Valore="armato.Amount" />&#160;€ del @Testi.DataSola(armato.TransferredOn)</span></div>
@@ -57,6 +78,7 @@ else
     @if (!Voce.Archiviata)
     {
         <button type="button" class="btn compatto primario" @ref="pulsanteTrasferisci" @onclick="() => OnTrasferisci.InvokeAsync(pulsanteTrasferisci)" disabled="@Fermo">Trasferisci</button>
+        <button type="button" class="btn compatto" @ref="pulsantePassaggio" @onclick="() => OnPassaggio.InvokeAsync((null, pulsantePassaggio))" disabled="@Fermo">Passaggio automatico</button>
         @if (!Voce.Sezione)
         {
             <button type="button" class="btn compatto" @ref="pulsanteSegna" @onclick="() => OnSegna.InvokeAsync(pulsanteSegna)" disabled="@Fermo">Segna una spesa con la carta</button>
@@ -88,6 +110,9 @@ else
     [Parameter] public EventCallback<ElementReference> OnSegna { get; set; }
     [Parameter] public EventCallback<ElementReference> OnGestisci { get; set; }
 
+    /// <summary>Un passaggio automatico da modificare, o null per crearne uno dalla scheda; con il pulsante che lo ha aperto.</summary>
+    [Parameter] public EventCallback<(CardTransferRule? Regola, ElementReference Riferimento)> OnPassaggio { get; set; }
+
     /// <summary>Dopo un annullamento riuscito o no: i saldi sono cambiati, la pagina rilegge.</summary>
     [Parameter] public EventCallback OnCambiata { get; set; }
 
@@ -96,9 +121,17 @@ else
     private Guid? movimentoArmato;
     private string? messaggio;
     private bool occupato;
-    private ElementReference pulsanteTrasferisci, pulsanteSegna, pulsanteGestisci;
+    private ElementReference pulsanteTrasferisci, pulsanteSegna, pulsanteGestisci, pulsantePassaggio;
+    private readonly Dictionary<Guid, ElementReference> riferimenti = new();
+    private IReadOnlyList<CardTransferRule> passaggi = [];
 
-    protected override void OnParametersSet() => tutti = CalcoliCarte.Movimenti(Voce, Dati);
+    protected override void OnParametersSet()
+    {
+        tutti = CalcoliCarte.Movimenti(Voce, Dati);
+        passaggi = Dati.Passaggi.Where(p => p.FromCardId == Voce.Carta?.Id || p.ToCardId == Voce.Carta?.Id).ToList();
+        foreach (var vecchio in riferimenti.Keys.Where(k => passaggi.All(p => p.Id != k)).ToList())
+            riferimenti.Remove(vecchio);
+    }
 
     // Un trasferimento sta in due schede (uscita dall'una, entrata nell'altra): ognuna arma il suo.
     private void Arma(Guid movimento)
@@ -138,13 +171,14 @@ else
         <span class="importo num @(mov.Importo > 0 ? "verde" : null)">@(mov.Importo > 0 ? "+" : "−")<Cifra Valore="Math.Abs(mov.Importo)" />&#160;€</span>
     </text>;
 
+    private string NomeCarta(Guid? id) => Dati.Carte.FirstOrDefault(c => c.Id == id)?.Name ?? "un'altra carta";
+
     private string TestoMovimento(MovimentoCarta mov)
     {
         if (mov.Tipo == TipoMovimentoCarta.Spesa) return mov.Descrizione;
         if (mov.Tipo == TipoMovimentoCarta.Ricarica) return "Ricarica";
 
         var trasferimento = Dati.Trasferimenti.FirstOrDefault(t => t.Id == mov.Id);
-        string NomeCarta(Guid? id) => Dati.Carte.FirstOrDefault(c => c.Id == id)?.Name ?? "un'altra carta";
         var testo = mov.Tipo == TipoMovimentoCarta.TrasferimentoEntrata
             ? (trasferimento?.FromCardId is null ? "Da fuori" : "Da " + NomeCarta(trasferimento.FromCardId))
             : "Verso " + NomeCarta(trasferimento?.ToCardId);

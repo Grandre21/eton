@@ -22,5 +22,9 @@ public class CardTransfer : BaseModel
     [Column("note", ignoreOnUpdate: true)] public string? Note { get; set; }
     // Null se l'account di chi l'ha fatto non c'è più.
     [Column("created_by", ignoreOnUpdate: true)] public Guid? CreatedBy { get; set; }
+    // Il passaggio ricorrente che l'ha generato e il suo periodo; null per un trasferimento a mano, che non li invia. Quello
+    // generato li scrive con un modello a parte (PassaggiRepository.TrasferimentoGenerato).
+    [Column("rule_id", ignoreOnInsert: true, ignoreOnUpdate: true)] public Guid? RuleId { get; set; }
+    [Column("rule_period", ignoreOnInsert: true, ignoreOnUpdate: true)] public DateTime? RulePeriod { get; set; }
     [Column("created_at", ignoreOnInsert: true, ignoreOnUpdate: true)] public DateTime CreatedAt { get; set; }
 }

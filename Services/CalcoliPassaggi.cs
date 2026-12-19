@@ -1,0 +1,128 @@
+using Eton.Models;
+
+namespace Eton.Services;
+
+/// <summary>Un passaggio dovuto da una regola: <see cref="Periodo"/> è la chiave di idempotenza (primo del mese o lunedì della
+/// settimana), <see cref="Data"/> il giorno del trasferimento. Importo 0 = periodo da segnare come fatto senza trasferimento.</summary>
+public sealed record PassaggioDovuto(CardTransferRule Regola, DateTime Periodo, DateTime Data, decimal Importo);
+
+/// <summary>
+/// Calcoli puri sui passaggi ricorrenti fra carte: quali trasferimenti sono dovuti e di quanto. Come
+/// <see cref="CalcoliRicorrenti"/>: nessun accesso a rete o a stato, solo aritmetica su dati già in memoria.
+/// </summary>
+public static class CalcoliPassaggi
+{
+    /// <summary>I giorni della settimana, da lunedì (indice 0, weekday 1) a domenica.</summary>
+    public static readonly IReadOnlyList<string> Giorni = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"];
+
+    /// <summary>Il periodo di una data: il primo del mese per la cadenza mensile, il lunedì della settimana per la settimanale.</summary>
+    public static DateTime Periodo(CardTransferRule r, DateTime data) => r.Cadence switch
+    {
+        CadenzaPassaggio.Mensile => CalcoliBudget.PrimoDelMese(data),
+        CadenzaPassaggio.Settimanale => data.Date.AddDays(1 - GiornoIso(data)),
+        _ => throw new ArgumentOutOfRangeException(nameof(r), r.Cadence, "Cadenza sconosciuta.")
+    };
+
+    /// <summary>1 = lunedì … 7 = domenica, come la colonna weekday.</summary>
+    public static int GiornoIso(DateTime data) => data.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)data.DayOfWeek;
+
+    /// <summary>Le date dovute in <c>[max(da, StartsOn), a]</c>, crescenti. Come <see cref="CalcoliRicorrenti.Dovuti"/>, un
+    /// giorno fuori intervallo o assente per la cadenza lancia: degradare darebbe una data plausibile e sbagliata.
+    /// Il giorno del mese è troncato all'ultimo del mese.</summary>
+    public static IReadOnlyList<DateTime> Date(CardTransferRule r, DateTime da, DateTime a)
+    {
+        if (r.Cadence == CadenzaPassaggio.Mensile)
+        {
+            var giorno = r.DayOfMonth ?? throw new ArgumentOutOfRangeException(nameof(r), "Una regola mensile ha il giorno del mese.");
+            return CalcoliRicorrenti.Dovuti(r.StartsOn, null, 1, giorno, null, da, a).Select(p => p.Data).ToList();
+        }
+
+        if (r.Cadence != CadenzaPassaggio.Settimanale)
+            throw new ArgumentOutOfRangeException(nameof(r), r.Cadence, "Cadenza sconosciuta.");
+
+        var giornoSettimana = r.Weekday ?? throw new ArgumentOutOfRangeException(nameof(r), "Una regola settimanale ha il giorno della settimana.");
+        ArgumentOutOfRangeException.ThrowIfLessThan(giornoSettimana, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(giornoSettimana, 7);
+
+        var inizio = da.Date > r.StartsOn.Date ? da.Date : r.StartsOn.Date;
+        var risultato = new List<DateTime>();
+        for (var data = inizio.AddDays((giornoSettimana - GiornoIso(inizio) + 7) % 7); data <= a.Date; data = data.AddDays(7))
+            risultato.Add(data);
+        return risultato;
+    }
+
+    /// <summary>Perché la regola non genera, in una frase, o <c>null</c> se genera. Una carta di arrivo con un fondo ha il saldo
+    /// del fondo, e da una sezione i soldi tornano solo alla carta che la contiene: come in un trasferimento a mano.</summary>
+    public static string? MotivoFermo(CardTransferRule r, IReadOnlyList<Card> carte)
+    {
+        var partenza = carte.FirstOrDefault(c => c.Id == r.FromCardId);
+        if (partenza is null || partenza.Archived) return "Fermo: la carta di partenza è archiviata o non c'è più.";
+        var arrivo = carte.FirstOrDefault(c => c.Id == r.ToCardId);
+        if (arrivo is null || arrivo.Archived) return "Fermo: la carta di arrivo è archiviata o non c'è più.";
+        if (arrivo.FundId is not null) return "Fermo: la carta di arrivo è alimentata da un fondo.";
+        if (partenza.ParentId is not null && arrivo.Id != partenza.ParentId)
+            return "Fermo: da una sezione i soldi tornano solo alla carta che la contiene.";
+        return null;
+    }
+
+    /// <summary>I passaggi dovuti dello spazio fino a <paramref name="oggi"/>: per ogni regola non ferma, le date da StartsOn il
+    /// cui periodo è dopo il watermark e non ha già un trasferimento con quello stesso (RuleId, RulePeriod). Tutte insieme per
+    /// data e poi per regola, e in sequenza: un rabbocco vede il saldo come lo lasciano i passaggi dovuti prima, anche quelli
+    /// non ancora scritti e quelli dello stesso giorno (le spese del giorno restano escluse, come per ogni saldo all'inizio
+    /// del giorno).</summary>
+    public static IReadOnlyList<PassaggioDovuto> Dovuti(Guid spazioId, DatiCarte dati, DateTime oggi)
+    {
+        var candidati = new List<(CardTransferRule Regola, DateTime Periodo, DateTime Data)>();
+        foreach (var r in dati.Passaggi.Where(r => r.SpaceId == spazioId && MotivoFermo(r, dati.Carte) is null))
+        {
+            var scritti = dati.Trasferimenti.Where(t => t.RuleId == r.Id && t.RulePeriod is not null)
+                .Select(t => t.RulePeriod!.Value.Date).ToHashSet();
+            foreach (var data in Date(r, r.StartsOn, oggi))
+            {
+                var periodo = Periodo(r, data);
+                if (r.MaterializedThrough is { } fino && periodo <= fino.Date) continue;
+                if (scritti.Contains(periodo)) continue;
+                candidati.Add((r, periodo, data));
+            }
+        }
+
+        var risultato = new List<PassaggioDovuto>();
+        var copia = dati;
+        foreach (var (regola, periodo, data) in candidati.OrderBy(c => c.Data).ThenBy(c => c.Regola.Id))
+        {
+            // SaldoPrimaDi non conta il giorno stesso: i passaggi automatici di questo giorno, scritti o appena calcolati, si aggiungono qui; i movimenti manuali del giorno restano fuori.
+            var delGiorno = copia.Trasferimenti.Where(t => t.RuleId is not null && t.TransferredOn.Date == data.Date).Sum(t =>
+                (t.ToCardId == regola.ToCardId ? t.Amount : 0) - (t.FromCardId == regola.ToCardId ? t.Amount : 0));
+            var importo = regola.Mode == ModoPassaggio.Rabbocco
+                ? Math.Max(0, regola.Amount - (CalcoliCarte.SaldoPrimaDi(regola.ToCardId, copia, data) + delGiorno))
+                : regola.Amount;
+            risultato.Add(new PassaggioDovuto(regola, periodo, data, importo));
+            if (importo > 0)
+                copia = copia with
+                {
+                    Trasferimenti = [.. copia.Trasferimenti, new CardTransfer
+                    {
+                        Id = Guid.NewGuid(), SpaceId = spazioId, FromCardId = regola.FromCardId, ToCardId = regola.ToCardId,
+                        Amount = importo, TransferredOn = data, RuleId = regola.Id, RulePeriod = periodo
+                    }]
+                };
+        }
+        return risultato;
+    }
+
+    /// <summary>La cadenza in una frase italiana: «ogni mese, il 13», «ogni lunedì». Stessa validazione di <see cref="Date"/>.</summary>
+    public static string Cadenza(CardTransferRule r)
+    {
+        if (r.Cadence == CadenzaPassaggio.Mensile)
+            return CalcoliRicorrenti.Cadenza(1, r.DayOfMonth ?? throw new ArgumentOutOfRangeException(nameof(r), "Una regola mensile ha il giorno del mese."), r.StartsOn);
+
+        var giorno = r.Weekday ?? throw new ArgumentOutOfRangeException(nameof(r), "Una regola settimanale ha il giorno della settimana.");
+        ArgumentOutOfRangeException.ThrowIfLessThan(giorno, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(giorno, 7);
+        return $"ogni {Giorni[giorno - 1]}";
+    }
+
+    /// <summary>La nota di un trasferimento generato: «Automatico», seguito dalla nota della regola se c'è.</summary>
+    public static string NotaGenerata(CardTransferRule r)
+        => string.IsNullOrWhiteSpace(r.Note) ? "Automatico" : "Automatico · " + r.Note.Trim();
+}

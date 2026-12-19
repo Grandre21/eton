@@ -6,7 +6,11 @@ namespace Eton.Services;
 /// <summary>Tutto ciò che serve a calcolare le carte di uno spazio, già letto: carte, regole ricorrenti (da cui i fondi),
 /// trasferimenti e le spese che toccano le carte o i fondi.</summary>
 public sealed record DatiCarte(IReadOnlyList<Card> Carte, IReadOnlyList<RecurringExpense> Regole,
-    IReadOnlyList<CardTransfer> Trasferimenti, IReadOnlyList<Expense> Spese);
+    IReadOnlyList<CardTransfer> Trasferimenti, IReadOnlyList<Expense> Spese)
+{
+    /// <summary>I passaggi ricorrenti dello spazio. In <c>init</c> e non nel costruttore: chi non li usa non li nomina.</summary>
+    public IReadOnlyList<CardTransferRule> Passaggi { get; init; } = [];
+}
 
 public enum TipoMovimentoCarta { Spesa, Ricarica, TrasferimentoEntrata, TrasferimentoUscita }
 
@@ -78,6 +82,15 @@ public static class CalcoliCarte
             .ThenBy(v => SchemaCampi.ChiaveConfronto(v.Nome), StringComparer.Ordinal)
             .ThenBy(v => v.Chiave)
             .ToList();
+    }
+
+    /// <summary>Il saldo di una carta all'inizio del giorno <paramref name="data"/>: saldo iniziale più i movimenti di
+    /// <see cref="MovimentiDi"/> (con lo stesso fondo che le assegna <see cref="Elenco"/>) di date precedenti. 0 se la carta non c'è.</summary>
+    public static decimal SaldoPrimaDi(Guid cartaId, DatiCarte dati, DateTime data)
+    {
+        if (dati.Carte.FirstOrDefault(c => c.Id == cartaId) is not { } carta) return 0;
+        var fondo = carta.FundId is { } f ? dati.Regole.FirstOrDefault(r => r.Id == f) : null;
+        return carta.OpeningBalance + MovimentiDi(carta, fondo, dati).Where(m => m.Data.Date < data.Date).Sum(m => m.Importo);
     }
 
     /// <summary>Ogni voce dell'elenco seguita dalle sue sezioni: tutto ciò che ha un saldo e si può scegliere in un trasferimento.</summary>

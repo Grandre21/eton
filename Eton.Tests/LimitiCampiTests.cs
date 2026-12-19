@@ -67,8 +67,8 @@ public class LimitiCampiTests
     [Fact]
     public void Ogni_vincolo_tradotto_esiste_nella_migrazione()
     {
-        // I vincoli delle categorie personali e quelli delle carte stanno nelle loro migrazioni, gli altri in quella dei limiti.
-        string[] migrazioni = ["20261207010000_limiti_campi.sql", "20261215000000_categorie_personali.sql", "20261218000000_carte.sql"];
+        // I vincoli delle categorie personali, quelli delle carte e quelli dei passaggi ricorrenti stanno nelle loro migrazioni, gli altri in quella dei limiti.
+        string[] migrazioni = ["20261207010000_limiti_campi.sql", "20261215000000_categorie_personali.sql", "20261218000000_carte.sql", "20261219100000_passaggi_ricorrenti.sql"];
         var partenza = AppContext.BaseDirectory;
         var testo = "";
         foreach (var nomeFile in migrazioni)

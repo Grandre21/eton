@@ -115,7 +115,7 @@ else
                                     <ChildContent>
                                         <SchedaCarta Voce="voce" Dati="datiCarte!" NomeDi="@NomeDi" Condiviso="@spazioCondiviso" Fermo="@rileggendo"
                                                      OnTrasferisci="r => ApriTrasferimento(voce, r)" OnSegna="r => Pannello.Apri(r, carta: voce.Carta!.Id)"
-                                                     OnGestisci="r => ApriGestisci(voce, r)" OnCambiata="RileggiERidisegna" />
+                                                     OnGestisci="r => ApriGestisci(voce, r)" OnPassaggio="e => ApriPassaggio(voce, e)" OnCambiata="RileggiERidisegna" />
                                         @CorpoSezioni(voce)
                                     </ChildContent>
                                 </Richiudibile>
@@ -273,6 +273,9 @@ else
         <PannelloTrasferimento Aperto="@pannelloTrasferimentoAperto" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name" Voci="@vociTrasferibili"
                                Verso="@trasferimentoVerso" Da="@trasferimentoDa" Invocante="@invocante"
                                OnChiudi="ChiudiPannelloTrasferimento" OnSalvato="SuSalvato" />
+        <PannelloPassaggio Aperto="@pannelloPassaggioAperto" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name" Voci="@vociTrasferibili"
+                           Carte="@(datiCarte?.Carte ?? [])" Regola="@passaggioInGestione" Da="@passaggioDa" Invocante="@invocante"
+                           OnChiudi="ChiudiPannelloPassaggio" OnSalvato="SuSalvato" />
     }
 }
 
@@ -299,9 +302,11 @@ else
     private bool mostraArchiviate;
     private ElementReference pulsanteNuova;
 
-    private bool pannelloCartaAperto, pannelloTrasferimentoAperto;
+    private bool pannelloCartaAperto, pannelloTrasferimentoAperto, pannelloPassaggioAperto;
     private Card? cartaInGestione;
     private Guid? trasferimentoVerso, trasferimentoDa;
+    private CardTransferRule? passaggioInGestione;
+    private Guid? passaggioDa;
     private ElementReference? invocante;
 
     // Il mese di cui i dati a schermo sono stati letti: con lo stesso mese le schede restano durante la rilettura, con un altro no.
@@ -365,7 +370,9 @@ else
             vociTrasferibili = [];
             membri = [];
             mostraArchiviate = false;
-            pannelloCartaAperto = pannelloTrasferimentoAperto = false;
+            pannelloCartaAperto = pannelloTrasferimentoAperto = pannelloPassaggioAperto = false;
+            passaggioInGestione = null;
+            passaggioDa = null;
             annoLetto = meseLetto = 0;
             spazioLetto = attivo.Id;
         }
@@ -498,7 +505,7 @@ else
                     </Testa>
                     <ChildContent>
                         <SchedaCarta Voce="s" Dati="datiCarte!" NomeDi="@NomeDi" Condiviso="@spazioCondiviso" Fermo="@rileggendo"
-                                     OnTrasferisci="r => ApriTrasferimento(s, r)" OnGestisci="r => ApriGestisci(s, r)" OnCambiata="RileggiERidisegna" />
+                                     OnTrasferisci="r => ApriTrasferimento(s, r)" OnGestisci="r => ApriGestisci(s, r)" OnPassaggio="e => ApriPassaggio(s, e)" OnCambiata="RileggiERidisegna" />
                     </ChildContent>
                 </Richiudibile>
             }
@@ -602,7 +609,18 @@ else
         pannelloTrasferimentoAperto = true;
     }
 
+    // Un passaggio nuovo parte dalla carta della scheda; uno esistente si apre con le sue carte.
+    private void ApriPassaggio(VoceCarta voce, (CardTransferRule? Regola, ElementReference Riferimento) e)
+    {
+        passaggioInGestione = e.Regola;
+        passaggioDa = voce.Carta!.Id;
+        invocante = e.Riferimento;
+        pannelloPassaggioAperto = true;
+    }
+
     private void ChiudiPannelloCarta() => pannelloCartaAperto = false;
+
+    private void ChiudiPannelloPassaggio() => pannelloPassaggioAperto = false;
 
     private void ChiudiPannelloTrasferimento() => pannelloTrasferimentoAperto = false;
 

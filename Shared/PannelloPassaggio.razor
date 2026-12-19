@@ -1,0 +1,404 @@
+@using Eton.Models
+@using Supabase.Postgrest.Exceptions
+@inject PassaggiRepository Passaggi
+@inject AuthStateService AuthState
+
+@* «Passaggio automatico»: stessa struttura di Shared/PannelloTrasferimento.razor (sempre nel DOM, chiuso con la classe e con inert),
+   stili globali di app.css. Le carte di un passaggio non si cambiano: per cambiarle si elimina e se ne crea un altro. *@
+<div class="velo-pannello @(Aperto ? "aperto" : null)" @onclick="ChiudiSeLibero"></div>
+<aside class="pannello-spesa @(Aperto ? "aperto" : null)" role="dialog" aria-modal="true"
+       aria-labelledby="@idTitolo" inert="@(!Aperto)" @onkeydown="Tasto">
+    <div class="maniglia" aria-hidden="true"></div>
+    <div class="pannello-testa">
+        <div>
+            <p class="pannello-etichetta">In @NomeSpazio</p>
+            <h2 id="@idTitolo">@(corrente is null ? "Nuovo passaggio automatico" : "Passaggio automatico")</h2>
+        </div>
+        <button type="button" class="btn compatto" @onclick="ChiudiSeLibero" disabled="@occupato">Chiudi</button>
+    </div>
+    <fieldset class="pannello-corpo" disabled="@occupato">
+        <div class="campi-spesa campi-ricorrente">
+            @if (corrente is not null && CalcoliPassaggi.MotivoFermo(corrente, Carte) is { } motivoFermo)
+            {
+                <p class="spiega">@motivoFermo</p>
+            }
+
+            <label class="campo">
+                <span class="etichetta-campo">Da</span>
+                <select @bind="da" @ref="campoDa" disabled="@(corrente is not null)">
+                    @foreach (var v in Voci)
+                    {
+                        <option value="@v.Chiave">@PagataCon.Etichetta(v)</option>
+                    }
+                    @* In modifica la carta può non essere più fra le voci (archiviata): il select disabilitato la mostra lo stesso. *@
+                    @if (corrente is not null && da is { } daAssente && Voci.All(v => v.Chiave != daAssente))
+                    {
+                        <option value="@daAssente">@NomeCarta(daAssente)</option>
+                    }
+                </select>
+            </label>
+
+            <label class="campo">
+                <span class="etichetta-campo">Verso</span>
+                <select @bind="verso" disabled="@(corrente is not null)">
+                    @foreach (var v in Voci.Where(v => v.Fondo is null))
+                    {
+                        <option value="@v.Chiave">@PagataCon.Etichetta(v)</option>
+                    }
+                    @if (corrente is not null && verso is { } versoAssente && Voci.All(v => v.Fondo is not null || v.Chiave != versoAssente))
+                    {
+                        <option value="@versoAssente">@NomeCarta(versoAssente)</option>
+                    }
+                </select>
+            </label>
+            @if (corrente is not null)
+            {
+                <p class="spiega">Le carte non si cambiano: per cambiarle elimina il passaggio e creane un altro.</p>
+            }
+            @if (da is not null && da == verso)
+            {
+                <p class="errore-campo">Scegli due carte diverse.</p>
+            }
+            else if (FuoriDallaMadre)
+            {
+                <p class="errore-campo">Da una sezione i soldi tornano solo alla carta che la contiene.</p>
+            }
+
+            <label class="campo">
+                <span class="etichetta-campo">Quanto</span>
+                <select @bind="modo" @ref="campoQuanto">
+                    <option value="@ModoPassaggio.Fisso">Una cifra fissa</option>
+                    <option value="@ModoPassaggio.Rabbocco">Riempi fino a una cifra</option>
+                </select>
+            </label>
+
+            <label class="campo">
+                <span class="etichetta-campo">@(modo == ModoPassaggio.Rabbocco ? "Fino a" : "Importo")</span>
+                <input class="importo-spesa dato" type="text" inputmode="decimal" placeholder="0,00" @bind="importo" @bind:event="oninput" />
+            </label>
+            @if (Testi.MessaggioImporto(Denaro.Verifica(importo, out _)) is string erroreImporto)
+            {
+                <p class="errore-campo">@erroreImporto</p>
+            }
+
+            <label class="campo">
+                <span class="etichetta-campo">Ogni</span>
+                <select @bind="cadenza">
+                    <option value="@CadenzaPassaggio.Mensile">Mese</option>
+                    <option value="@CadenzaPassaggio.Settimanale">Settimana</option>
+                </select>
+            </label>
+
+            @if (cadenza == CadenzaPassaggio.Mensile)
+            {
+                <label class="campo">
+                    <span class="etichetta-campo">Il giorno</span>
+                    <input class="dato" type="number" inputmode="numeric" min="1" max="31" @bind="giornoMese" @bind:event="oninput" />
+                </label>
+                @if (!GiornoMeseValido)
+                {
+                    <p class="errore-campo">Un giorno fra 1 e 31.</p>
+                }
+            }
+            else
+            {
+                <label class="campo">
+                    <span class="etichetta-campo">Il giorno</span>
+                    <select @bind="giornoSettimana">
+                        @for (var i = 0; i < CalcoliPassaggi.Giorni.Count; i++)
+                        {
+                            <option value="@(i + 1)">@CalcoliPassaggi.Giorni[i]</option>
+                        }
+                    </select>
+                </label>
+            }
+
+            <label class="campo">
+                <span class="etichetta-campo">A partire dal</span>
+                @* Come in Shared/PannelloSpesa.razor: min e max sono solo un aiuto del browser, la guardia vera è DataRagionevole. *@
+                <input class="dato" type="date" min="2000-01-01" max="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")" @bind="data" />
+            </label>
+            @if (data is null)
+            {
+                <p class="errore-campo">Manca la data di partenza.</p>
+            }
+            else if (!DataRagionevole)
+            {
+                <p class="errore-campo">L'anno non è verosimile: dev'essere fra il 2000 e l'anno prossimo.</p>
+            }
+
+            <label class="campo">
+                <span class="etichetta-campo">Nota</span>
+                <input type="text" maxlength="150" placeholder="Facoltativa" @bind="nota" @bind:event="oninput" />
+            </label>
+
+            <p class="spiega">Si fa da solo quando è il giorno, e non conta nel mese. Con «Riempi fino a» passa solo quanto manca alla carta di arrivo per arrivare a quella cifra: se ce l'ha già, non passa niente.</p>
+        </div>
+
+        @if (corrente is { } gestito)
+        {
+            <div class="pannello-staccato">
+                <ConfermaAzione Etichetta="Elimina il passaggio" EtichettaConferma="Sì, eliminalo" Occupato="@occupato"
+                                OnConferma="Elimina" Chiave="@aperture" />
+                <p class="spiega">I trasferimenti già fatti restano.</p>
+            </div>
+        }
+    </fieldset>
+    <div class="pannello-piede">
+        @if (errore is not null)
+        {
+            <div class="errore" role="alert">@errore</div>
+        }
+        <button type="button" class="btn primario pieno @(occupato ? "occupato" : null)" aria-busy="@(occupato ? "true" : null)"
+                @onclick="Salva" disabled="@(occupato || !ModuloValido)">
+            <span class="ruota" aria-hidden="true"></span>@(occupato ? "Salvo…" : "Salva")
+        </button>
+    </div>
+</aside>
+
+@code {
+    [Parameter] public bool Aperto { get; set; }
+    [Parameter] public Guid SpazioId { get; set; }
+    [Parameter] public string NomeSpazio { get; set; } = "";
+
+    /// <summary>Le voci che si possono scegliere: solo quelle con una carta, non archiviate (le filtra la pagina).</summary>
+    [Parameter] public IReadOnlyList<VoceCarta> Voci { get; set; } = [];
+
+    /// <summary>Le carte dello spazio: servono a dire perché un passaggio è fermo.</summary>
+    [Parameter] public IReadOnlyList<Card> Carte { get; set; } = [];
+
+    /// <summary>Il passaggio da modificare; null = nuovo.</summary>
+    [Parameter] public CardTransferRule? Regola { get; set; }
+
+    /// <summary>La carta di partenza proposta per un passaggio nuovo.</summary>
+    [Parameter] public Guid? Da { get; set; }
+    [Parameter] public ElementReference? Invocante { get; set; }
+    [Parameter] public EventCallback OnChiudi { get; set; }
+    [Parameter] public EventCallback OnSalvato { get; set; }
+
+    private readonly string idTitolo = "pannello-passaggio-" + Guid.NewGuid().ToString("N")[..8];
+
+    private Guid? da;
+    private Guid? verso;
+    private string modo = ModoPassaggio.Fisso;
+    private string importo = "";
+    private string cadenza = CadenzaPassaggio.Mensile;
+    // Stringa e non int: un input type="number" può contenere testo non valido, e deve restare visibile come errore.
+    private string giornoMese = "";
+    private int giornoSettimana = 1;
+
+    // Cambia a ogni apertura: la conferma di eliminazione, armata in un'apertura, non sopravvive alla successiva.
+    private int aperture;
+
+    // DateTime? e non DateTime, per lo stesso motivo di Shared/PannelloSpesa.razor: il campo vuoto del browser non deve diventare 0001-01-01.
+    private DateTime? data = DateTime.Today;
+    private string nota = "";
+
+    // La regola com'è adesso: quella del parametro all'apertura, poi quella che il database restituisce dopo un conflitto.
+    private CardTransferRule? corrente;
+    private bool occupato;
+    private string? errore;
+
+    // Il pannello era aperto al render precedente: distingue l'apertura e la chiusura dallo stato fermo.
+    private bool eraAperto;
+    private bool mettiFuoco;
+    private ElementReference campoDa, campoQuanto;
+
+    private bool DataRagionevole => data is { } d && d.Year >= 2000 && d.Year <= DateTime.Today.Year + 1;
+    private bool GiornoMeseValido => int.TryParse(giornoMese, out var g) && g is >= 1 and <= 31;
+
+    // Da una sezione i soldi tornano solo alla carta che la contiene. Vale per un passaggio nuovo: in modifica le carte non si
+    // cambiano e basta la frase di MotivoFermo.
+    private bool FuoriDallaMadre => corrente is null && SezioneDiPartenza is { } s && s.ParentId != verso;
+
+    // La sezione scelta in «Da», o null se «Da» non è una sezione.
+    private Card? SezioneDiPartenza
+        => Voci.FirstOrDefault(v => v.Chiave == da) is { Sezione: true, Carta: { } c } ? c : null;
+
+    private bool ModuloValido => Denaro.Prova(importo, out _) && DataRagionevole && da is not null && verso is not null && da != verso
+        && !FuoriDallaMadre && (cadenza == CadenzaPassaggio.Settimanale || GiornoMeseValido);
+
+    private string NomeCarta(Guid id) => Carte.FirstOrDefault(c => c.Id == id)?.Name ?? "una carta che non c'è più";
+
+    // I campi si ricaricano solo al passaggio da chiuso ad aperto.
+    protected override void OnParametersSet()
+    {
+        if (!Aperto || eraAperto) return;
+
+        errore = null;
+        aperture++;
+        corrente = Regola;
+        if (Regola is { } r)
+        {
+            da = r.FromCardId;
+            verso = r.ToCardId;
+            Carica(r);
+        }
+        else
+        {
+            da = Da ?? Voci.FirstOrDefault()?.Chiave;
+            // Da una sezione si propone la madre, come Budget.ApriTrasferimento; altrimenti la prima voce senza fondo diversa da «Da».
+            verso = SezioneDiPartenza?.ParentId ?? Voci.FirstOrDefault(v => v.Fondo is null && v.Chiave != da)?.Chiave;
+            modo = ModoPassaggio.Fisso;
+            importo = "";
+            cadenza = CadenzaPassaggio.Mensile;
+            giornoMese = DateTime.Today.Day.ToString();
+            giornoSettimana = CalcoliPassaggi.GiornoIso(DateTime.Today);
+            data = DateTime.Today;
+            nota = "";
+        }
+
+        mettiFuoco = true;
+    }
+
+    // I valori della regola, senza le carte: servono all'apertura e dopo un conflitto.
+    private void Carica(CardTransferRule r)
+    {
+        modo = r.Mode;
+        importo = Denaro.TestoDigitabile(r.Amount);
+        cadenza = r.Cadence;
+        giornoMese = (r.DayOfMonth ?? DateTime.Today.Day).ToString();
+        giornoSettimana = r.Weekday ?? CalcoliPassaggi.GiornoIso(DateTime.Today);
+        data = r.StartsOn;
+        nota = r.Note ?? "";
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (mettiFuoco && Aperto)
+        {
+            mettiFuoco = false;
+            // In modifica le carte sono disabilitate: il primo campo che si può usare è «Quanto».
+            await (corrente is null ? campoDa : campoQuanto).FocusAsync();
+        }
+
+        if (eraAperto && !Aperto && Invocante is { } invocante)
+        {
+            // L'invocante può non esserci più (la pagina è cambiata): il fuoco resta dov'è, e non è un errore da mostrare.
+            try
+            {
+                await invocante.FocusAsync();
+            }
+            catch (JSException)
+            {
+            }
+        }
+
+        eraAperto = Aperto;
+    }
+
+    private async Task Tasto(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") await ChiudiSeLibero();
+    }
+
+    // Durante il salvataggio il pannello non si chiude: chiuderlo lascerebbe la persona senza sapere come è andata.
+    private async Task ChiudiSeLibero()
+    {
+        if (!occupato) await OnChiudi.InvokeAsync();
+    }
+
+    private Task Salva() => Esegui(async () =>
+    {
+        if (!ModuloValido || !Denaro.Prova(importo, out var somma) || da is not { } daCarta || verso is not { } aCarta)
+            return false;
+
+        var mensile = cadenza == CadenzaPassaggio.Mensile;
+        var dati = new DatiPassaggio(modo, somma, cadenza,
+            mensile ? int.Parse(giornoMese) : null, mensile ? null : giornoSettimana, data!.Value, nota);
+
+        if (corrente is { } esistente)
+            return await EsitoScrittura(await Passaggi.SalvaAsync(esistente.Id, esistente.Version, dati));
+
+        if (!Guid.TryParse(await AuthState.GetUserIdAsync(), out var autore))
+        {
+            errore = "La sessione non è più valida: esci e rientra.";
+            return false;
+        }
+
+        await Passaggi.CreaAsync(SpazioId, autore, daCarta, aCarta, dati);
+        await OnSalvato.InvokeAsync();
+        return true;
+    });
+
+    private Task Elimina() => Esegui(async () =>
+    {
+        if (corrente is not { } esistente) return false;
+        if (!await Passaggi.EliminaAsync(esistente.Id))
+        {
+            errore = "Non è stato eliminato: può eliminarlo chi l'ha creato o chi possiede lo spazio.";
+            return false;
+        }
+
+        await OnSalvato.InvokeAsync();
+        return true;
+    });
+
+    // Salvata: la pagina rilegge e il pannello si chiude. Conflitto: la versione nuova c'è già, la si prende e i campi si ricaricano da lì.
+    // Sparita: la pagina rilegge. Rifiutata: solo il messaggio, nulla è cambiato.
+    private async Task<bool> EsitoScrittura(RisultatoSalvataggio<CardTransferRule> risultato)
+    {
+        switch (risultato.Esito)
+        {
+            case EsitoSalvataggio.Salvata:
+                await OnSalvato.InvokeAsync();
+                return true;
+            case EsitoSalvataggio.Conflitto:
+                if (risultato.Aggiornata is { } nuova)
+                {
+                    corrente = nuova;
+                    Carica(nuova);
+                }
+
+                errore = "Qualcuno l'ha appena cambiato: ora vedi la versione nuova. Controlla e salva di nuovo.";
+                await OnSalvato.InvokeAsync();
+                return false;
+            case EsitoSalvataggio.Sparita:
+                errore = "Questo passaggio non c'è più.";
+                await OnSalvato.InvokeAsync();
+                return false;
+            default:
+                errore = "Non hai il permesso di cambiarlo.";
+                return false;
+        }
+    }
+
+    // occupato è ripristinato in un finally, altrimenti un'eccezione lascerebbe i campi disabilitati per sempre.
+    // Il database non è mai mostrato grezzo: il testo dell'eccezione va in console, all'utente una frase.
+    private async Task Esegui(Func<Task<bool>> azione)
+    {
+        if (occupato) return;
+        occupato = true;
+        errore = null;
+        var chiuso = false;
+        try
+        {
+            if (!await azione()) return;
+            chiuso = true;
+            await OnChiudi.InvokeAsync();
+        }
+        catch (PostgrestException ex) when (LimitiCampi.Messaggio(ex.Content) is { } leggibile)
+        {
+            Diagnostica.ErroreGestito($"[Passaggi] Salvataggio non riuscito: {ex.Message}");
+            errore = leggibile;
+        }
+        catch (PostgrestException ex) when (CalcoliCarte.RifiutoDelleRegole(ex.Content))
+        {
+            // Una regola delle carte (carta archiviata, sezione) è scattata perché i dati sono cambiati: si rilegge.
+            Diagnostica.ErroreGestito($"[Passaggi] Salvataggio rifiutato dal database: {ex.Message}");
+            errore = "Non si può: le carte sono cambiate nel frattempo. Ho riletto i dati: controlla e riprova.";
+            await OnSalvato.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Passaggi] Salvataggio non riuscito: {ex.Message}");
+            errore = "Non è stato possibile salvare: riprova fra un momento. Quello che hai scritto è ancora qui.";
+        }
+        finally
+        {
+            occupato = false;
+            // Il fieldset disabilitato toglie il fuoco al campo che lo aveva: dopo un errore si rimette sul primo campo.
+            if (Aperto && !chiuso) mettiFuoco = true;
+        }
+    }
+}
