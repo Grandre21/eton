@@ -292,7 +292,9 @@ controllo contesto 2026-12-19 13:00: nulla
 2026-12-19 13:00 utente (chat), sugli investimenti: «io direi di tenere traccia dei soldi che investo io e io ogni tot
 allineo i guadagni totali di tutto, magari con una procedura guidata, quindi negli investimenti bisogna differenziare le
 varie cose. e metterei un alert ogni 30 giorni dall'ultimo salvataggio che mi ricorda di allineare tutte le cose che
-devo allineare» → unità 29, dopo la 28. Da ratificare (coordinatore): promemoria solo dentro l'app, niente notifiche
+devo allineare» → unità 29, dopo la 28. Unità 28 e 29 pubblicate il 2026-12-19 (script lanciati dall'utente); poi
+il coordinatore dall'app: Investimenti divisa in quattro titoli con versato e valore, passaggi degli investimenti da
+Mediolanum il 15, spiccioli di Satispay verso Bilanciato. Restano i §7 delle unità 28 (9 punti) e 29 (6 punti). Da ratificare (coordinatore): promemoria solo dentro l'app, niente notifiche
 push; un titolo = una sezione investimento.
 2026-12-19 02:20 utente (chat): «ok allora fermiamoci per oggi, continuiamo domani». Alla ripresa, in ordine:
 1) dopo il riavvio del PC, provare a cancellare `%LOCALAPPDATA%\Docker\run\dockerInference` e
