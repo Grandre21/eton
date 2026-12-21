@@ -313,8 +313,8 @@ centro di controllo di gestione»
 | **30-segna-dalla-carta** (notte 21/12) | segnare una spesa toccando una carta, un fondo o una sezione | `--bg` in `.unita/30-segna-dalla-carta` | — | FATTO — 4c17ae7, unita su main 2026-12-21; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 739 passed, 0 skipped — 14.5s — root: G:/Sviluppo/Eton (nessuna migration; Ricorrenti.razor e SpeseTabella.razor fuori elenco, motivo accettato; 4 scelte da ratificare; §7 in 7 punti nel resoconto) |
 | **31-carte-archiviate** (notte 21/12) | archiviate fuori dalla Home, «Elimina» che non cambia altri saldi | `--bg` in `.unita/31-carte-archiviate` | 30 (Budget.razor) | PARZIALE — e7d74be, unita su main 2026-12-21, test 748 su 748; mancano le prove SQL locali (Docker spento), che fa il coordinatore con `handoff/31-carte-archiviate/verifica-elimina-carte.sql` PRIMA di consegnare `docs/sql/2026-12-21_elimina-carte_in_produzione-supabase.sql`; Spese.razor e SchedaCarta.razor fuori elenco, motivo accettato; 7 scelte da ratificare; §7 in 6 punti nel resoconto |
 | **32-budget-con-carta** (notte 21/12) | budget con la sua carta, preselezionata nel pannello | `--bg` in `.unita/32-budget-con-carta` | 31 | PARZIALE — 75db260, unita su main 2026-12-21, test 754 su 754; mancano le prove SQL locali (Docker spento), che fa il coordinatore con `handoff/32-budget-con-carta/verifica-budget-con-carta.sql` PRIMA di consegnare `docs/sql/2026-12-21_budget-con-carta_in_produzione-supabase.sql` (dopo elimina-carte e prima di pubblicare l'app); 4 scelte da ratificare; §7 in 7 punti nel resoconto; FUORI SCOPE BE1 (campo carta doppio in budget e ricorrenti) lasciato com'è |
-| **33-segna-veloce** (notte 21/12) | carta principale già scelta, descrizione facoltativa, categorie più usate in testa | `--bg` in `.unita/33-segna-veloce` | 32 | IN CORSO |
-| **34-primi-passi** (notte 21/12) | procedura guidata per chi inizia, senza ricostruire il passato | `--bg` in `.unita/34-primi-passi` | 33 | PIANIFICATA |
+| **33-segna-veloce** (notte 21/12) | carta principale già scelta, descrizione facoltativa, categorie più usate in testa | `--bg` in `.unita/33-segna-veloce` | 32 | FATTO — 9dbbf37, unita su main 2026-12-21; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 772 passed, 0 skipped — 20.4s — root: G:/Sviluppo/Eton (nessuna migration; ExpenseRepository.cs, DettaglioSpesa.razor e RicorrenteEdit.razor fuori elenco, motivo accettato; 9 scelte da ratificare; §7 in 9 punti nel resoconto) |
+| **34-primi-passi** (notte 21/12) | procedura guidata per chi inizia, senza ricostruire il passato | `--bg` in `.unita/34-primi-passi` | 33 | IN CORSO |
 | **35-api-agente** (notte 21/12) | chiavi e funzioni SQL per registrare e configurare via HTTP | `--bg` in `.unita/35-api-agente` | 32; insieme alla 33 | IN CORSO |
 | **36-schermo-agenti** (notte 21/12) | «Agenti» nel Profilo: chiave, istruzioni da copiare, revoca | `--bg` in `.unita/36-schermo-agenti` | 35; insieme alla 34 | PIANIFICATA |
 | **analisi semplicità** (notte 21/12) | analisi dell'area spese, carte nel profilo: proposta, non implementazione | coordinatore, tech-advisor | — | PARZIALE — `handoff/analisi-2026-12-21/semplicita.md`: parere sul codice, non provato con persone; quattro scelte aspettano l'utente |
@@ -331,10 +331,10 @@ dice se la lista di oggi cambia quell'ordine.
 
 ## PROSSIMA AZIONE
 
-2026-12-21 notte autonoma fino alle 09:00 del 22: 30, 31 e 32 unite, 33 e 35 in corso; a ogni resoconto controllo del
-perimetro, unione e test su main; dopo la 33 parte la 34, dopo la 35 la 36; ordine e forma del lancio in `handoff/CODA.md`. Nessun push, nessuno script in produzione.
+2026-12-21 notte autonoma fino alle 09:00 del 22: 30, 31, 32 e 33 unite, 34 e 35 in corso; a ogni resoconto controllo del
+perimetro, unione e test su main; dopo la 35 parte la 36; ordine e forma del lancio in `handoff/CODA.md`. Nessun push, nessuno script in produzione.
 2026-12-21 22:41 insieme alle unità: direzione grafica con l'obiettivo «semplificare l'utilizzo» (DECISIONI 2026-12-21):
-misure di Wise, Duolingo e GOV.UK in corso, poi una candidata in `handoff/direzione-visiva/`, provata da agenti-utenti
+misure di Wise, Duolingo e GOV.UK fatte, candidata in scrittura (`handoff/direzione-visiva/candidata-2026-12-21.*`), poi provata da agenti-utenti
 inesperti, da mostrare all'utente. Al suo sì diventa la guida e se ne fanno le unità. Docker solo quando lo dice lui.
 
 controllo contesto 2026-12-21 22:41: nulla
@@ -441,6 +441,10 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
   comandi li lancia l'utente dalla sua finestra di PowerShell. Da scegliere: Docker acceso per tutto un lotto, oppure
   spento dopo ogni prova; le due memorie su Docker si allineano dopo la risposta. Facoltativi: aggiornare Docker (esito
   incerto) e il comando unico da WSL che toglie i tre file, non ancora provato.
+- Dal resoconto 33, da chiudere in un'unità piccola: la vista tabella rifiuta ancora la descrizione vuota
+  (`Services/TabellaSpese.cs`), mentre il pannello ora la accetta; cambio di spazio durante un salvataggio (difetto
+  preesistente). Da verificare: vulnerabilità segnalata su `Microsoft.Extensions.Validation` 10.0.10 (non controllata
+  qui); aggiornare un pacchetto chiede il sì dell'utente.
 - CHIUSO 2026-12-21: quota settimanale al 95% alle 22:15; utente (chat): «non preoccuparti della quota, procedi pure».
 
 - CHIUSO 2026-12-18: migration delle carte lanciata dall'utente in produzione (prima prova fallita senza effetti, NULL
