@@ -11,6 +11,8 @@ COSA DEVE ESSERE VERO:
   precedenza: carta o fondo passati da chi apre il pannello; scelta fatta a mano; carta del budget della categoria
   (unità 32); carta principale; nessuna. Modificare una spesa esistente non cambia mai la sua carta.
 - «Nessuna: i tuoi soldi» diventa una voce che si capisce a colpo d'occhio, per esempio «Contanti o altro».
+- Salvando prima che carte e fondi siano stati letti, o se quella lettura fallisce, la spesa non si segna più in silenzio
+  senza carta: «Salva» aspetta, o l'app avvisa (rilievo dell'unità 30, `CampoPagataConVisibile`).
 - La descrizione è facoltativa: vuota, si salva il nome della categoria. Il vincolo del database resta com'è.
 - Le categorie più usate nello spazio stanno in testa, le altre dietro «Altre»; quella scelta è sempre visibile. Con
   poche spese registrate l'ordine è quello di oggi.
