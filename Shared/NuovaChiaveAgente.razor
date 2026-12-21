@@ -1,0 +1,217 @@
+@using Eton.Models
+@using Microsoft.Extensions.Configuration
+@using Supabase.Postgrest.Exceptions
+@inject ChiaviAgenteRepository Chiavi
+@inject HttpClient Http
+@inject IConfiguration Config
+@inject IJSRuntime JS
+
+@* Tre stati: chiuso, modulo, chiave creata. La chiave personale arriva una volta sola dal database e vive solo
+   in `testo` (già dentro le istruzioni) e nel <pre> finché il riquadro è aperto: mai in console, in un URL, nel
+   browser (localStorage), in un attributo, in un campo di testo (il browser potrebbe ripristinarne il contenuto) né
+   in un servizio. Per lo stesso motivo il log della creazione scrive solo il tipo dell'eccezione, mai il messaggio:
+   un errore di lettura della risposta può citarne il contenuto. *@
+@if (stato == Stato.Chiuso)
+{
+    <div class="azioni">
+        <button type="button" class="btn primario" @ref="pulsanteNuova" @onclick="Apri">Nuova chiave</button>
+    </div>
+}
+else if (stato == Stato.Modulo)
+{
+    <form @onsubmit="Invia">
+        <h3>Nuova chiave</h3>
+
+        <label class="campo">
+            <span class="etichetta-campo">Nome della chiave</span>
+            <input type="text" maxlength="60" autocomplete="off" placeholder="Per esempio: assistente sul telefono"
+                   @ref="campoNome" @bind="nome" @bind:event="oninput" disabled="@inCorso"
+                   aria-invalid="@(erroreNome is not null ? "true" : null)"
+                   aria-describedby="@(erroreNome is not null ? IdErroreNome : null)" />
+        </label>
+        @if (erroreNome is not null)
+        {
+            <p class="errore-campo" id="@IdErroreNome" role="alert">@erroreNome</p>
+        }
+
+        <fieldset class="scelta-forma" aria-describedby="@(errorePermessi is not null ? IdErrorePermessi : null)">
+            <legend class="etichetta-campo">Che cosa può fare</legend>
+            @foreach (var p in PermessoAgente.Tutti)
+            {
+                <label class="scelta">
+                    <input type="checkbox" checked="@scelti.Contains(p.Codice)" disabled="@inCorso"
+                           @onchange="e => { if ((bool)e.Value!) scelti.Add(p.Codice); else scelti.Remove(p.Codice); }" />
+                    <span class="testi">
+                        <span class="titolo">@p.Nome</span>
+                        <span class="spiega">@p.Spiegazione</span>
+                    </span>
+                </label>
+            }
+        </fieldset>
+        @if (errorePermessi is not null)
+        {
+            <p class="errore-campo" id="@IdErrorePermessi" role="alert">@errorePermessi</p>
+        }
+
+        <label class="scelta">
+            <input type="checkbox" @bind="accetto" disabled="@inCorso"
+                   aria-invalid="@(erroreAccetto is not null ? "true" : null)"
+                   aria-describedby="@(erroreAccetto is not null ? IdErroreAccetto : null)" />
+            <span class="testi">
+                <span class="titolo">Ne rispondo io</span>
+                <span class="spiega">Ciò che l'agente legge, e ciò che gli scrivi in chat, passa all'azienda che lo gestisce. Eton non controlla che cosa ne fa: scelgo io l'agente e la responsabilità dei dati è mia.</span>
+            </span>
+        </label>
+        @if (erroreAccetto is not null)
+        {
+            <p class="errore-campo" id="@IdErroreAccetto" role="alert">@erroreAccetto</p>
+        }
+
+        @if (erroreCreazione is not null)
+        {
+            <div class="errore" role="alert">@erroreCreazione</div>
+        }
+
+        <div class="azioni">
+            <button type="submit" class="btn primario" disabled="@inCorso">@(inCorso ? "Creo…" : "Crea la chiave")</button>
+            <button type="button" class="btn" @onclick="Chiudi" disabled="@inCorso">Annulla</button>
+        </div>
+    </form>
+}
+else
+{
+    <div class="chiave-creata">
+        <h3 tabindex="-1" @ref="titoloCreata">Copia adesso le istruzioni</h3>
+        <p>Incolla questo testo nella chat del tuo agente. Dentro c'è la chiave: chi ce l'ha può fare ciò che hai permesso, quindi non mandarla ad altri. La vedi solo adesso; se la perdi, revocala e creane un'altra.</p>
+        <pre class="istruzioni" tabindex="0" role="region" aria-label="Istruzioni per l'agente">@testo</pre>
+        <div class="azioni">
+            <button type="button" class="btn primario" @onclick="Copia">@(copiate ? "Copiate" : "Copia le istruzioni")</button>
+            <button type="button" class="btn" @onclick="Chiudi">Ho finito</button>
+        </div>
+        <p class="testo-tenue" role="status">@(copiate ? "Istruzioni copiate negli appunti." : erroreCopia)</p>
+    </div>
+}
+
+@code {
+    private enum Stato { Chiuso, Modulo, Creata }
+
+    private const string IdErroreNome = "agente-errore-nome";
+    private const string IdErrorePermessi = "agente-errore-permessi";
+    private const string IdErroreAccetto = "agente-errore-accetto";
+
+    [Parameter] public EventCallback OnCreata { get; set; }
+
+    private Stato stato;
+    private string nome = "";
+    private HashSet<string> scelti = [];
+    private bool accetto, inCorso, copiate;
+    private string? erroreNome, errorePermessi, erroreAccetto, erroreCreazione, erroreCopia;
+    private string? testo;
+    private ElementReference pulsanteNuova, campoNome, titoloCreata;
+    private bool spostaFuoco;
+
+    protected override void OnInitialized() => Azzera();
+
+    // Il fuoco segue l'interfaccia: il campo del nome quando si apre il modulo, il titolo della chiave appena creata,
+    // «Nuova chiave» quando si chiude.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!spostaFuoco) return;
+        spostaFuoco = false;
+        try
+        {
+            await (stato switch
+            {
+                Stato.Chiuso => pulsanteNuova,
+                Stato.Modulo => campoNome,
+                _ => titoloCreata
+            }).FocusAsync();
+        }
+        catch (JSException)
+        {
+        }
+    }
+
+    private void Apri()
+    {
+        stato = Stato.Modulo;
+        spostaFuoco = true;
+    }
+
+    // Riporta tutto com'era all'inizio, segreto compreso.
+    private void Azzera()
+    {
+        stato = Stato.Chiuso;
+        nome = "";
+        scelti = ["lettura", "movimenti"];
+        accetto = copiate = false;
+        erroreNome = errorePermessi = erroreAccetto = erroreCreazione = erroreCopia = null;
+        testo = null;
+    }
+
+    private void Chiudi()
+    {
+        Azzera();
+        spostaFuoco = true;
+    }
+
+    private async Task Invia()
+    {
+        if (inCorso) return;
+        erroreNome = nome.Trim().Length == 0 ? "Dai un nome alla chiave." : null;
+        errorePermessi = scelti.Count == 0 ? "Scegli almeno una cosa che l'agente può fare." : null;
+        erroreAccetto = accetto ? null : "Per creare la chiave serve questa conferma.";
+        erroreCreazione = null;
+        if (erroreNome is not null || errorePermessi is not null || erroreAccetto is not null) return;
+
+        inCorso = true;
+        string? modello = null;
+        try
+        {
+            // Prima le istruzioni, poi la chiave: se il modello non si leggesse a chiave creata, il segreto andrebbe perso.
+            var letto = await Http.GetStringAsync(IstruzioniAgente.Percorso);
+            if (!IstruzioniAgente.Completo(letto))
+                throw new InvalidOperationException("Il file delle istruzioni non è quello atteso.");
+            modello = letto;
+
+            var permessi = PermessoAgente.Tutti.Where(p => scelti.Contains(p.Codice)).Select(p => p.Codice).ToArray();
+            var creata = await Chiavi.CreaAsync(nome, permessi);
+            testo = IstruzioniAgente.Componi(modello, Config["Supabase:Url"]!, Config["Supabase:AnonKey"]!, creata.Key, permessi);
+            stato = Stato.Creata;
+            spostaFuoco = true;
+        }
+        catch (Exception ex) when (modello is null)
+        {
+            Diagnostica.ErroreGestito($"[Agenti] Istruzioni non lette: {ex.Message}");
+            erroreCreazione = "Non sono riuscito a preparare le istruzioni: può essere la connessione. La chiave non è stata creata, riprova.";
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Agenti] Creazione della chiave non riuscita: {ex.GetType().Name}");
+            erroreCreazione = AuthStateService.MessaggioRifiuto((ex as PostgrestException)?.Content)
+                ?? "Non so se la chiave è stata creata: può essere la connessione. Se la vedi nell'elenco, revocala e creane un'altra.";
+        }
+        finally
+        {
+            inCorso = false;
+        }
+        // Anche dopo un errore: la chiave potrebbe esistere, e l'elenco lo dice.
+        if (modello is not null) await OnCreata.InvokeAsync();
+    }
+
+    private async Task Copia()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", testo);
+            copiate = true;
+            erroreCopia = null;
+        }
+        catch
+        {
+            // Su http non sicuro, o senza permesso, la clipboard non c'è: il testo resta selezionabile a mano.
+            copiate = false;
+            erroreCopia = "Copia non riuscita: tocca il testo per selezionarlo tutto e copialo a mano.";
+        }
+    }
+}

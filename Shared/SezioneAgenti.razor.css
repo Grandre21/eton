@@ -1,0 +1,40 @@
+.agenti {
+    margin-top: var(--s7);
+}
+
+.chiavi {
+    list-style: none;
+    margin: var(--s4) 0 0;
+    padding: 0;
+}
+
+.chiavi li {
+    padding: var(--s4) 0;
+}
+
+.chiavi li + li {
+    border-top: 1px solid var(--bordo);
+}
+
+.chiavi h3,
+.chiavi h4 {
+    margin: 0 0 var(--s1);
+    font-size: var(--t-md);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.meta {
+    margin: 0 0 var(--s1);
+    font-size: var(--t-sm);
+    color: var(--testo-tenue);
+}
+
+.chiavi .azioni {
+    margin-top: var(--s3);
+}
+
+/* Qui non c'è un «Salva» da cui allontanare il pulsante (stesso motivo di Pages/Profile.razor.css). */
+.azioni ::deep .azione-distruttiva {
+    margin-left: 0;
+}
