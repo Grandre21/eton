@@ -130,6 +130,22 @@ public class CalcoliCarteTests
     }
 
     [Fact]
+    public void Le_archiviate_stanno_in_fondo_all_elenco_e_alle_sezioni()
+    {
+        var zeta = Carta("Zeta", principale: true);
+        var beta = Carta("Beta");
+        var alfa = Carta("Alfa", archiviata: true);
+        var vacanze = Carta("Vacanze", tipo: TipoCarta.Risparmio, madre: zeta);
+        var auto = Carta("Auto", tipo: TipoCarta.Risparmio, madre: zeta, archiviata: true);
+        var titoli = Carta("Titoli", tipo: TipoCarta.Investimento, madre: zeta);
+
+        var elenco = CalcoliCarte.Elenco(Spazio, Dati([alfa, beta, zeta, auto, titoli, vacanze]), conArchiviate: true);
+
+        Assert.Equal(["Zeta", "Beta", "Alfa"], elenco.Select(v => v.Nome));
+        Assert.Equal(["Vacanze", "Auto", "Titoli"], elenco[0].Sezioni.Select(v => v.Nome));
+    }
+
+    [Fact]
     public void Una_carta_di_un_altro_spazio_non_compare_e_non_cambia_i_saldi()
     {
         var mia = Carta("Mia", iniziale: 100);
@@ -307,9 +323,8 @@ public class CalcoliCarteTests
         var conSpesa = Carta("Con spesa");
         var spese = new[] { Spesa(conSpesa, 10, 9, 5) };
         var dati = Dati([libera, principale, conFondo, madre, sezione, conSpesa], regole: [fondo], spese: spese);
-        var elenco = CalcoliCarte.Elenco(Spazio, dati, conArchiviate: true);
 
-        bool Puo(Card c) => CalcoliCarte.PuoDiventareSezione(c, elenco, spese);
+        bool Puo(Card c) => CalcoliCarte.PuoDiventareSezione(c, dati);
 
         Assert.True(Puo(libera));
         Assert.False(Puo(principale));
@@ -317,6 +332,17 @@ public class CalcoliCarteTests
         Assert.False(Puo(madre));
         Assert.False(Puo(conSpesa));
         Assert.False(Puo(sezione));
+    }
+
+    [Fact]
+    public void Una_carta_con_una_sezione_eliminata_non_diventa_sezione()
+    {
+        var madre = Carta("Madre");
+        var sezioneEliminata = Carta("Sezione eliminata", tipo: TipoCarta.Risparmio, madre: madre, archiviata: true);
+        sezioneEliminata.EliminataIl = Oggi;
+        var dati = Dati([madre, sezioneEliminata]);
+
+        Assert.False(CalcoliCarte.PuoDiventareSezione(madre, dati));
     }
 
     [Fact]
@@ -676,12 +702,24 @@ public class CalcoliCarteTests
     {
         var vecchia = Carta("Vecchia");
         vecchia.AllineataIl = Oggi.AddDays(-40);
-        var archiviata = Carta("Archiviata", archiviata: true);
-        archiviata.AllineataIl = Oggi.AddDays(-12);
+        var recente = Carta("Recente");
+        recente.AllineataIl = Oggi.AddDays(-12);
         var altroSpazio = Carta("Altro", spazio: AltroSpazio);
         altroSpazio.AllineataIl = Oggi.AddDays(-1);
 
-        Assert.Equal(12, CalcoliCarte.GiorniDallUltimoAllineamento([vecchia, archiviata, altroSpazio], Spazio, Oggi));
+        Assert.Equal(12, CalcoliCarte.GiorniDallUltimoAllineamento([vecchia, recente, altroSpazio], Spazio, Oggi));
+    }
+
+    [Fact]
+    public void GiorniDallUltimoAllineamento_non_conta_le_archiviate()
+    {
+        var attiva = Carta("Attiva");
+        attiva.AllineataIl = Oggi.AddDays(-40);
+        var archiviata = Carta("Archiviata", archiviata: true);
+        archiviata.AllineataIl = Oggi.AddDays(-12);
+
+        Assert.Equal(40, CalcoliCarte.GiorniDallUltimoAllineamento([attiva, archiviata], Spazio, Oggi));
+        Assert.Null(CalcoliCarte.GiorniDallUltimoAllineamento([archiviata], Spazio, Oggi));
     }
 
     [Fact]
@@ -733,5 +771,102 @@ public class CalcoliCarteTests
         Assert.Equal("verde", CalcoliCarte.ClasseGuadagno(10m));
         Assert.Equal("rimasto neg", CalcoliCarte.ClasseGuadagno(-10m));
         Assert.Equal("rimasto zero", CalcoliCarte.ClasseGuadagno(0m));
+    }
+
+    [Fact]
+    public void Una_carta_archiviata_senza_movimenti_si_cancella()
+    {
+        var sola = Carta("Sola", archiviata: true);
+        var madre = Carta("Madre", archiviata: true);
+        var sezioneVuota = Carta("Sezione vuota", tipo: TipoCarta.Risparmio, madre: madre, archiviata: true);
+        var altra = Carta("Altra");
+
+        Assert.Equal(EsitoEliminazione.Cancellata, CalcoliCarte.Eliminazione(sola.Id, Dati([sola])));
+        Assert.Equal(EsitoEliminazione.Cancellata, CalcoliCarte.Eliminazione(madre.Id, Dati([madre, sezioneVuota])));
+        Assert.Equal(EsitoEliminazione.Cancellata,
+            CalcoliCarte.Eliminazione(sola.Id, Dati([sola, altra], spese: [Spesa(altra, 20, 9, 5)], trasferimenti: [Trasferimento(null, altra, 50, 9, 2)])));
+    }
+
+    [Fact]
+    public void Una_carta_archiviata_con_movimenti_si_nasconde()
+    {
+        var conSpesa = Carta("Con spesa", archiviata: true);
+        Assert.Equal(EsitoEliminazione.Nascosta,
+            CalcoliCarte.Eliminazione(conSpesa.Id, Dati([conSpesa], spese: [Spesa(conSpesa, 10, 9, 5)])));
+
+        var altra = Carta("Altra");
+        var inArrivo = Carta("In arrivo", archiviata: true);
+        Assert.Equal(EsitoEliminazione.Nascosta,
+            CalcoliCarte.Eliminazione(inArrivo.Id, Dati([inArrivo, altra], trasferimenti: [Trasferimento(altra, inArrivo, 10, 9, 5)])));
+
+        var inUscita = Carta("In uscita", archiviata: true);
+        Assert.Equal(EsitoEliminazione.Nascosta,
+            CalcoliCarte.Eliminazione(inUscita.Id, Dati([inUscita, altra], trasferimenti: [Trasferimento(inUscita, altra, 10, 9, 5)])));
+
+        var conPassaggio = Carta("Con passaggio", archiviata: true);
+        var regola = new CardTransferRule { Id = Guid.NewGuid(), SpaceId = Spazio, FromCardId = altra.Id, ToCardId = conPassaggio.Id };
+        Assert.Equal(EsitoEliminazione.Nascosta,
+            CalcoliCarte.Eliminazione(conPassaggio.Id, Dati([conPassaggio, altra]) with { Passaggi = [regola] }));
+
+        var madreConSezione = Carta("Madre con sezione", archiviata: true);
+        var sezioneConTrasferimento = Carta("Sezione", tipo: TipoCarta.Risparmio, madre: madreConSezione, archiviata: true);
+        Assert.Equal(EsitoEliminazione.Nascosta,
+            CalcoliCarte.Eliminazione(madreConSezione.Id,
+                Dati([madreConSezione, sezioneConTrasferimento, altra], trasferimenti: [Trasferimento(altra, sezioneConTrasferimento, 10, 9, 5)])));
+    }
+
+    [Fact]
+    public void Una_sezione_eliminata_senza_movimenti_non_impedisce_la_cancellazione()
+    {
+        var madre = Carta("Madre con eliminata", archiviata: true);
+        var sezioneEliminata = Carta("Sezione eliminata", tipo: TipoCarta.Risparmio, madre: madre, archiviata: true);
+        sezioneEliminata.EliminataIl = Oggi;
+
+        Assert.Equal(EsitoEliminazione.Cancellata, CalcoliCarte.Eliminazione(madre.Id, Dati([madre, sezioneEliminata])));
+    }
+
+    [Fact]
+    public void Una_carta_attiva_o_gia_eliminata_non_si_elimina()
+    {
+        var attiva = Carta("Attiva");
+        var eliminata = Carta("Eliminata", archiviata: true);
+        eliminata.EliminataIl = Oggi;
+        var dati = Dati([attiva, eliminata]);
+
+        Assert.Null(CalcoliCarte.Eliminazione(attiva.Id, dati));
+        Assert.Null(CalcoliCarte.Eliminazione(eliminata.Id, dati));
+        Assert.Null(CalcoliCarte.Eliminazione(Guid.NewGuid(), dati));
+    }
+
+    [Fact]
+    public void Una_carta_eliminata_sparisce_e_i_saldi_delle_altre_non_cambiano()
+    {
+        var conto = Carta("Conto", iniziale: 100);
+        var vecchia = Carta("Vecchia", archiviata: true);
+        var sezione = Carta("Sezione", tipo: TipoCarta.Risparmio, madre: conto, archiviata: true);
+        var dati = Dati([conto, vecchia, sezione], trasferimenti: [Trasferimento(conto, vecchia, 30, 9, 5), Trasferimento(conto, sezione, 10, 9, 6)]);
+
+        Assert.Equal(60m, Assert.Single(CalcoliCarte.Elenco(Spazio, dati)).Saldo);
+
+        vecchia.EliminataIl = Oggi;
+        sezione.EliminataIl = Oggi;
+        var voce = Assert.Single(CalcoliCarte.Elenco(Spazio, dati, conArchiviate: true));
+
+        Assert.Equal(conto.Id, voce.Chiave);
+        Assert.Empty(voce.Sezioni);
+        Assert.Equal(60m, voce.Saldo);
+    }
+
+    [Fact]
+    public void Il_fondo_di_una_carta_archiviata_non_e_in_vista()
+    {
+        var fondoArchiviato = Fondo(descrizione: "Archiviato");
+        var fondoAttivo = Fondo(descrizione: "Attivo");
+        var fondoSenzaCarta = Fondo(descrizione: "Senza carta");
+        var carte = new[] { Carta("Vecchia", fondo: fondoArchiviato.Id, archiviata: true), Carta("Attiva", fondo: fondoAttivo.Id) };
+
+        Assert.False(CalcoliCarte.FondoInVista(fondoArchiviato.Id, carte));
+        Assert.True(CalcoliCarte.FondoInVista(fondoAttivo.Id, carte));
+        Assert.True(CalcoliCarte.FondoInVista(fondoSenzaCarta.Id, carte));
     }
 }

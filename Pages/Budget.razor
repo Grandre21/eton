@@ -140,7 +140,16 @@ else
                             else
                             {
                                 var prossima = CalcoliRicorrenti.Prossima(fondo, DateTime.Today);
-                                <p class="bf-vuoto">«@fondo.Description»: @(fondiNonLetti ? "non sono riuscito a leggerne lo stato." : prossima is { } p ? "la prima ricarica arriva il " + Testi.DataSola(p) + "." : "non ha ricariche in corso.")</p>
+                                @* Una carta-fondo archiviata può finire qui: senza «Gestisci» non si potrebbe eliminare. *@
+                                <div>
+                                    <p class="bf-vuoto">«@fondo.Description» @Pillole(voce): @(fondiNonLetti ? "non sono riuscito a leggerne lo stato." : prossima is { } p ? "la prima ricarica arriva il " + Testi.DataSola(p) + "." : "non ha ricariche in corso.")</p>
+                                    @if (voce.Carta is not null)
+                                    {
+                                        <div class="bf-azioni">
+                                            <button type="button" class="btn compatto" @ref="pulsantiFondo[(fondo.Id, PulsanteGestisci)]" @onclick="() => ApriGestisci(voce, pulsantiFondo[(fondo.Id, PulsanteGestisci)])" disabled="@rileggendo">Gestisci</button>
+                                        </div>
+                                    }
+                                </div>
                             }
                         }
                     </div>
@@ -274,7 +283,7 @@ else
         <PannelloCarta Aperto="@pannelloCartaAperto" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name" Carta="@cartaInGestione"
                        CiSonoAltre="@(CalcoliCarte.Principale(voci) is not null)" Invocante="@invocante"
                        Madri="@CalcoliCarte.Madri(voci, cartaInGestione?.Id)" PuoDiventareSezione="@PuoDiventareSezione"
-                       MotivoArchiviazioneBloccata="@MotivoArchiviazioneBloccata"
+                       MotivoArchiviazioneBloccata="@MotivoArchiviazioneBloccata" Eliminazione="@EliminazioneCarta"
                        Sezioni="@(voci.FirstOrDefault(v => v.Chiave == cartaInGestione?.Id)?.Sezioni ?? [])"
                        OnChiudi="ChiudiPannelloCarta" OnSalvata="SuSalvato" />
         <PannelloTrasferimento Aperto="@pannelloTrasferimentoAperto" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name" Voci="@vociTrasferibili"
@@ -347,8 +356,11 @@ else
     private int NumeroCarte => voci.Count(v => !v.Archiviata);
     private decimal TotaleSaldi => CalcoliCarte.ConSezioni(voci).Where(v => !v.Archiviata).Sum(v => v.Saldo);
 
-    private bool PuoDiventareSezione => cartaInGestione is { } c && datiCarte is { } dati
-        && CalcoliCarte.PuoDiventareSezione(c, voci, dati.Spese);
+    private bool PuoDiventareSezione => cartaInGestione is { } c && datiCarte is { } dati && CalcoliCarte.PuoDiventareSezione(c, dati);
+
+    // Cosa farebbe «Elimina la carta» per quella in gestione; null se non si può.
+    private EsitoEliminazione? EliminazioneCarta
+        => cartaInGestione is { } g && datiCarte is { } d ? CalcoliCarte.Eliminazione(g.Id, d) : null;
 
     // Perché la carta in gestione non si archivia o non si riattiva, se non si può.
     private string? MotivoArchiviazioneBloccata
@@ -431,8 +443,6 @@ else
         try
         {
             var lettiFondi = await Spese.StatiDeiFondiAsync(attivo.Id);
-            foreach (var chiave in pulsantiFondo.Keys.Where(k => lettiFondi.All(f => f.Fondo.Id != k.Fondo)).ToList())
-                pulsantiFondo.Remove(chiave);
             fondi = lettiFondi;
             fondiNonLetti = false;
         }

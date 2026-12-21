@@ -296,8 +296,8 @@ else
     private IReadOnlyList<Membro> membri = [];
     // Tutti i fondi dello spazio, anche quelli terminati: servono i nomi delle spese passate.
     private IReadOnlyList<RecurringExpense> fondi = [];
-    // Le carte dello spazio con le archiviate (servono i nomi delle spese passate), e la principale fra quelle attive.
-    private IReadOnlyList<VoceCarta> voci = [];
+    // Le carte dello spazio con le archiviate e le eliminate: servono i nomi delle spese passate e a sapere se c'è una principale.
+    private IReadOnlyList<Card> carte = [];
     private VoceCarta? principale;
     // Lo spazio di cui il saldo della principale è già letto: finché non cambia, un nuovo mese non lo rilegge.
     private Guid? datiCartePer;
@@ -469,7 +469,7 @@ else
         inArrivo = [];
         membri = [];
         fondi = [];
-        voci = [];
+        carte = [];
         if (attivo.Id != datiCartePer)
         {
             principale = null;
@@ -553,12 +553,10 @@ else
             Diagnostica.ErroreGestito($"[Spese] Fondi non disponibili: {ex.Message}");
         }
 
-        // Try separato, come i fondi: senza le carte manca solo il nome sulla riga. Le carte si rileggono a ogni lettura,
-        // con le archiviate in voci per i nomi delle spese passate: bastano loro, senza movimenti.
+        // Try separato, come i fondi: senza le carte manca solo il nome sulla riga. Le carte si rileggono a ogni lettura, senza movimenti.
         try
         {
-            var carte = await Carte.ElencaAsync(attivo.Id);
-            voci = CalcoliCarte.Elenco(attivo.Id, new DatiCarte(carte, [], [], []), conArchiviate: true);
+            carte = await Carte.ElencaAsync(attivo.Id);
         }
         catch (Exception ex)
         {
@@ -567,7 +565,7 @@ else
 
         // Il saldo della principale costa la lettura di trasferimenti e spese: si rifà solo quando lo spazio è nuovo o è
         // appena stata segnata una spesa (datiCartePer a null), non a ogni cambio di mese. Un errore lascia il saldo fuori dalla testata.
-        if (!voci.Any(v => v.Principale && !v.Archiviata))
+        if (!carte.Any(c => c.IsPrimary && !c.Archived))
         {
             principale = null;
             datiCartePer = null;
@@ -724,7 +722,7 @@ else
 
     private string? NomeFondo(Guid? id) => id is null ? null : fondi.FirstOrDefault(f => f.Id == id)?.Description;
 
-    private string? NomeCarta(Guid? id) => id is null ? null : voci.FirstOrDefault(v => v.Carta?.Id == id)?.Nome;
+    private string? NomeCarta(Guid? id) => id is null ? null : carte.FirstOrDefault(c => c.Id == id)?.Name;
 
     private void ApriDettaglio(Expense spesa)
     {

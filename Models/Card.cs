@@ -48,6 +48,10 @@ public class Card : BaseModel
     // qualunque solo per dire «segnala adesso».
     [Column("aligned_at", ignoreOnInsert: true)] public DateTime? AllineataIl { get; set; }
 
+    // Eliminata ma con movimenti: la riga resta solo perché i movimenti e i saldi delle altre carte non cambino. La scrive
+    // delete_card, mai il client.
+    [Column("deleted_at", ignoreOnInsert: true, ignoreOnUpdate: true)] public DateTime? EliminataIl { get; set; }
+
     // La versione si usa come filtro, mai come valore: la scrive il trigger, come in Expense.cs.
     [Column("version", ignoreOnInsert: true, ignoreOnUpdate: true)] public int Version { get; set; }
     [Column("created_at", ignoreOnInsert: true, ignoreOnUpdate: true)] public DateTime CreatedAt { get; set; }

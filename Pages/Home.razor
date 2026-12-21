@@ -185,8 +185,9 @@ else
         <p class="avvertenza"><Icona Nome="avviso" /><span>Sono passati @giorniAllineamento giorni dall'ultimo allineamento.</span> <a class="btn compatto" href="expenses/budgets?allinea=true">Allinea tutto</a></p>
     }
 
-    @* La scheda dei fondi (guida dell'area spese, §6): solo i fondi che hanno già uno stato. fondiHome è
-       null finché non sono letti e resta null se la lettura fallisce: in entrambi i casi la scheda non c'è. *@
+    @* La scheda dei fondi (guida dell'area spese, §6): solo i fondi che hanno già uno stato e che non
+       sono quelli di una carta archiviata. fondiHome è null finché non sono letti e resta null se la lettura (dei fondi o delle
+       carte) fallisce: in entrambi i casi la scheda non c'è. *@
     @if (fondiHome?.Where(f => f.Stato is not null).ToList() is { Count: > 0 } conStato)
     {
         <section class="fondi-home-blocco">
@@ -534,42 +535,32 @@ else
         // Dopo il finally: la Home si mostra senza aspettare i fondi, che sono un dettaglio a sé e arrivano dopo.
         // Qui la lettura è ancora la corrente: ogni ramo sorpassato è uscito con return.
         StateHasChanged();
-        await LeggiFondi(spazio.Id, mia, "letti");
-        await LeggiAllineamento(spazio.Id, mia);
+        await LeggiFondiEAllineamento(spazio.Id, mia, "letti");
         StateHasChanged();
     }
 
-    // Il promemoria dell'allineamento. Un guasto lo fa sparire e basta. Ha un solo chiamante, in coda a una lettura della Home:
-    // basta il contatore di quella lettura (generazione), non ne serve uno a parte.
-    private async Task LeggiAllineamento(Guid spazioId, int mia)
+    // Il promemoria dell'allineamento e i fondi della scheda «Fondi» (senza quelli di una carta archiviata: con la carta spariscono
+    // dalla vista), dalla stessa lettura delle carte. Un guasto delle carte li lascia fuori entrambi, uno dei fondi lascia il
+    // promemoria già scritto. Il promemoria vale se lo spazio non è cambiato (generazione); i fondi vincono se la lettura è
+    // partita per ultima (generazioneFondi).
+    private async Task LeggiFondiEAllineamento(Guid spazioId, int mia, string quando)
     {
+        var miaFondi = ++generazioneFondi;
         try
         {
             var carte = await Carte.ElencaAsync(spazioId);
             var giorni = CalcoliCarte.GiorniDallUltimoAllineamento(carte, spazioId, DateTime.Today);
             if (mia == generazione)
                 giorniAllineamento = giorni;
-        }
-        catch (Exception ex)
-        {
-            Diagnostica.ErroreGestito($"[Home] Allineamento non letto: {ex.Message}");
-        }
-    }
 
-    // I fondi della scheda «Fondi». Un guasto fa sparire solo la loro scheda. Vince la lettura partita per ultima
-    // (generazioneFondi) e solo se lo spazio non è cambiato nel frattempo (generazione).
-    private async Task LeggiFondi(Guid spazioId, int mia, string quando)
-    {
-        var miaFondi = ++generazioneFondi;
-        try
-        {
             var letti = await ExpenseRepository.StatiDeiFondiAsync(spazioId);
+            var inVista = letti.Where(f => CalcoliCarte.FondoInVista(f.Fondo.Id, carte)).ToList();
             if (mia == generazione && miaFondi == generazioneFondi)
-                fondiHome = letti;
+                fondiHome = inVista;
         }
         catch (Exception ex)
         {
-            Diagnostica.ErroreGestito($"[Home] Fondi non {quando}: {ex.Message}");
+            Diagnostica.ErroreGestito($"[Home] Fondi e allineamento non {quando}: {ex.Message}");
         }
     }
 
@@ -612,7 +603,7 @@ else
 
         // Una spesa pagata da un fondo cambia anche la sua scheda, e la rilettura non dipende dalla striscia.
         if (esito.Creata?.FundId is not null)
-            await LeggiFondi(spazio.Id, mia, "riletti");
+            await LeggiFondiEAllineamento(spazio.Id, mia, "riletti");
         StateHasChanged();
     });
 

@@ -15,6 +15,9 @@ public sealed record DatiCarte(IReadOnlyList<Card> Carte, IReadOnlyList<Recurrin
 
 public enum TipoMovimentoCarta { Spesa, Ricarica, TrasferimentoEntrata, TrasferimentoUscita }
 
+/// <summary>Cosa fa «Elimina la carta»: la cancella del tutto (nessun movimento) o la nasconde (i movimenti restano).</summary>
+public enum EsitoEliminazione { Cancellata, Nascosta }
+
 /// <summary>Importo con segno: positivo entra nella carta, negativo esce. Chi = PaidBy della spesa o CreatedBy del trasferimento.</summary>
 public sealed record MovimentoCarta(Guid Id, DateTime Data, decimal Importo, TipoMovimentoCarta Tipo, Guid? Chi, string Descrizione);
 
@@ -49,8 +52,9 @@ public sealed record TotaliInvestimenti(decimal Versato, decimal Valore, decimal
 /// </summary>
 public static class CalcoliCarte
 {
-    /// <summary>Le voci dello spazio: le carte (le archiviate solo con <paramref name="conArchiviate"/>) e i fondi di spesa
-    /// che non hanno una carta collegata (nemmeno archiviata), con Carta null. La principale per prima, poi per nome e per chiave.
+    /// <summary>Le voci dello spazio: le carte (le archiviate solo con <paramref name="conArchiviate"/>, le eliminate mai) e i fondi
+    /// di spesa che non hanno una carta collegata (nemmeno archiviata o eliminata), con Carta null. La principale per prima, poi le
+    /// attive, poi le archiviate, ciascun gruppo per nome e per chiave; le sezioni, dopo il tipo, con le archiviate in fondo.
     /// Saldo: saldo iniziale della carta (0 per un fondo senza carta) più la somma dei suoi movimenti. Per una carta normale
     /// sono i trasferimenti in entrata, meno quelli in uscita e le spese con la carta, dalla data del saldo iniziale in poi
     /// (prima c'è già dentro). Per una carta collegata a un fondo, o un fondo senza carta, sono le ricariche meno le spese
@@ -63,16 +67,19 @@ public static class CalcoliCarte
         decimal SaldoDi(Card? carta, RecurringExpense? fondo)
             => (carta?.OpeningBalance ?? 0) + MovimentiDi(carta, fondo, dati).Sum(m => m.Importo);
 
+        var visibili = dati.Carte.Where(c => c.SpaceId == spazioId && c.EliminataIl is null && (conArchiviate || !c.Archived)).ToList();
+
         IReadOnlyList<VoceCarta> SezioniDi(Card madre)
-            => dati.Carte.Where(c => c.ParentId == madre.Id && c.SpaceId == spazioId && (conArchiviate || !c.Archived))
+            => visibili.Where(c => c.ParentId == madre.Id)
                 .OrderBy(c => c.Kind == TipoCarta.Risparmio ? 0 : 1)
+                .ThenBy(c => c.Archived)
                 .ThenBy(c => SchemaCampi.ChiaveConfronto(c.Name), StringComparer.Ordinal)
                 .ThenBy(c => c.Id)
                 .Select(c => new VoceCarta(c, null, SaldoDi(c, null)))
                 .ToList();
 
         var voci = new List<VoceCarta>();
-        foreach (var carta in dati.Carte.Where(c => c.ParentId is null && c.SpaceId == spazioId && (conArchiviate || !c.Archived)))
+        foreach (var carta in visibili.Where(c => c.ParentId is null))
         {
             var fondo = carta.FundId is { } f ? dati.Regole.FirstOrDefault(r => r.Id == f) : null;
             voci.Add(new VoceCarta(carta, fondo, SaldoDi(carta, fondo)) { Sezioni = SezioniDi(carta) });
@@ -84,10 +91,29 @@ public static class CalcoliCarte
 
         return voci
             .OrderByDescending(v => v.Principale)
+            .ThenBy(v => v.Archiviata)
             .ThenBy(v => SchemaCampi.ChiaveConfronto(v.Nome), StringComparer.Ordinal)
             .ThenBy(v => v.Chiave)
             .ToList();
     }
+
+    /// <summary>Cosa succede eliminando la carta, o <c>null</c> se non si può: la carta non c'è, è attiva o è già eliminata. La famiglia
+    /// è la carta più le sue sezioni: è <see cref="EsitoEliminazione.Nascosta"/> se una di loro ha una spesa, un trasferimento o un
+    /// passaggio, da o verso. È la regola di <c>delete_card</c>, che decide davvero: qui serve al testo della conferma.</summary>
+    public static EsitoEliminazione? Eliminazione(Guid cartaId, DatiCarte dati)
+    {
+        if (dati.Carte.FirstOrDefault(c => c.Id == cartaId) is not { Archived: true, EliminataIl: null }) return null;
+
+        var famiglia = dati.Carte.Where(c => c.Id == cartaId || c.ParentId == cartaId).Select(c => c.Id).ToHashSet();
+        var conMovimenti = dati.Spese.Any(s => s.CardId is { } id && famiglia.Contains(id))
+            || dati.Trasferimenti.Any(t => (t.FromCardId is { } da && famiglia.Contains(da)) || (t.ToCardId is { } a && famiglia.Contains(a)))
+            || dati.Passaggi.Any(p => famiglia.Contains(p.FromCardId) || famiglia.Contains(p.ToCardId));
+        return conMovimenti ? EsitoEliminazione.Nascosta : EsitoEliminazione.Cancellata;
+    }
+
+    /// <summary>Se il fondo si vede: no se la carta collegata è archiviata (con la carta sparisce anche il suo fondo). Un fondo senza carta sì.</summary>
+    public static bool FondoInVista(Guid fondoId, IEnumerable<Card> carte)
+        => !carte.Any(c => c.FundId == fondoId && c.Archived);
 
     /// <summary>Il saldo di una carta all'inizio del giorno <paramref name="data"/>: saldo iniziale più i movimenti di
     /// <see cref="MovimentiDi"/> (con lo stesso fondo che le assegna <see cref="Elenco"/>) di date precedenti. 0 se la carta non c'è.</summary>
@@ -223,10 +249,10 @@ public static class CalcoliCarte
     }
 
     /// <summary>Da quanti giorni, a <paramref name="oggi"/>, non si allinea lo spazio: il giorno dell'allineamento più recente fra le
-    /// carte dello spazio (anche archiviate: un allineamento fatto resta fatto), o null se nessuna è mai stata allineata.</summary>
+    /// carte dello spazio non archiviate (una archiviata non si allinea più e non deve tacere il promemoria), o null se nessuna è mai stata allineata.</summary>
     public static int? GiorniDallUltimoAllineamento(IEnumerable<Card> carte, Guid spazioId, DateTime oggi)
     {
-        DateTime? ultimo = carte.Where(c => c.SpaceId == spazioId).Max(c => c.AllineataIl is { } quando
+        DateTime? ultimo = carte.Where(c => c.SpaceId == spazioId && !c.Archived).Max(c => c.AllineataIl is { } quando
             ? (quando.Kind == DateTimeKind.Utc ? quando.ToLocalTime() : quando).Date
             : (DateTime?)null);
         return ultimo is { } giorno ? Math.Max(0, (oggi.Date - giorno).Days) : null;
@@ -249,12 +275,12 @@ public static class CalcoliCarte
     public static IReadOnlyList<VoceCarta> Madri(IReadOnlyList<VoceCarta> elenco, Guid? esclusa)
         => elenco.Where(v => v.Carta is { } c && v.Fondo is null && !c.Archived && !v.Sezione && c.Id != esclusa).ToList();
 
-    /// <summary>Una carta di pagamento diventa sezione solo se è vuota: senza fondo, non principale, senza sezioni (anche archiviate,
-    /// quindi <paramref name="elenco"/> è quello con le archiviate) e senza spese.</summary>
-    public static bool PuoDiventareSezione(Card carta, IReadOnlyList<VoceCarta> elenco, IEnumerable<Expense> spese)
+    /// <summary>Una carta di pagamento diventa sezione solo se è vuota: senza fondo, non principale, senza sezioni e senza spese. Una
+    /// sezione della carta, anche archiviata o eliminata, la fa restare madre: il database la conta ancora.</summary>
+    public static bool PuoDiventareSezione(Card carta, DatiCarte dati)
         => carta is { Kind: TipoCarta.Pagamento, FundId: null, IsPrimary: false }
-            && elenco.FirstOrDefault(v => v.Chiave == carta.Id) is { Sezioni.Count: 0 }
-            && !spese.Any(s => s.CardId == carta.Id);
+            && !dati.Carte.Any(c => c.ParentId == carta.Id)
+            && !dati.Spese.Any(s => s.CardId == carta.Id);
 
     /// <summary>La frase che spiega perché «Archivia» o «Riattiva» non si può usare, o <c>null</c>: una carta con sezioni non
     /// archiviate non si archivia, e una sezione la cui madre è archiviata non si riattiva. <paramref name="elenco"/> è quello
