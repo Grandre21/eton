@@ -21,6 +21,7 @@
         <p>Allinea tutto ti porta carta per carta a controllare saldi e valori. Se passano 30 giorni dall'ultimo allineamento, te lo ricordiamo qui e nella pagina iniziale.</p>
         <p>Il budget vale ogni mese, senza fine o per il numero di mesi che scegli, e riparte pieno: il residuo non si riporta.</p>
         <p>Ogni spesa della categoria lo consuma, da qualunque pagina la segni.</p>
+        <p>Un budget può avere una carta con cui paghi di solito: quando segni una spesa in quella categoria la carta è già scelta, e il suo saldo scende.</p>
         <p>Le entrate non lo toccano.</p>
         <p>Un fondo è una ricorrente che si ricarica da sola, come Satispay: le spese pagate dal fondo lo scalano e non contano di nuovo nel mese né nei budget. Quello che resta passa al periodo dopo.</p>
     </Aiuto>
@@ -228,7 +229,7 @@ else
                         {
                             var categoria = s.Budget.Category;
                             var ultime = CalcoliBudget.UltimeSpese(righe, categoria);
-                            RenderFragment sotto = @<text>@(string.IsNullOrEmpty(s.Budget.Description) ? "" : s.Budget.Description + " · ")@CalcoliBudget.TestoPeriodo(s.Budget.StartsOn, s.Budget.EndsOn)</text>;
+                            RenderFragment sotto = @<text>@Unisci(ConCarta(s.Budget), s.Budget.Description, CalcoliBudget.TestoPeriodo(s.Budget.StartsOn, s.Budget.EndsOn))</text>;
                             <Richiudibile @key="s.Budget.Id" Forma="FormaRichiudibile.Scheda" Livello="3">
                                 <Testa>
                                     @TestaScheda(categoria, sotto, s.Residuo, s.Speso, s.Budget.Amount, s.Quota)
@@ -243,6 +244,11 @@ else
                                         <p class="bf-vuoto">Nessuna spesa ancora in @CalcoliSpese.NomeMese(mese).</p>
                                     }
                                     <div class="bf-azioni">
+                                        @* Il pannello segna con la data di oggi: il pulsante c'è solo nel mese corrente. *@
+                                        @if (!PuoAndareAvanti)
+                                        {
+                                            <button type="button" class="btn compatto primario" @ref="pulsantiBudget[s.Budget.Id]" @onclick="() => SegnaDalBudget(s.Budget.Id, categoria)" disabled="@rileggendo">Segna una spesa</button>
+                                        }
                                         <a class="btn compatto" href="@CalcoliBudget.IndirizzoSpeseDelMese(anno, mese, categoria)">Vedi tutte</a>
                                         <a class="btn compatto" href="expenses/budgets/@s.Budget.Id">Modifica il budget</a>
                                     </div>
@@ -267,7 +273,7 @@ else
                             <li>
                                 <a class="riga riga-spesa" href="expenses/budgets/@b.Id">
                                     <span class="descrizione">@b.Category@(string.IsNullOrEmpty(b.Description) ? "" : " · " + b.Description)</span>
-                                    <span class="meta">@CalcoliBudget.TestoPeriodo(b.StartsOn, b.EndsOn)</span>
+                                    <span class="meta">@Unisci(ConCarta(b), CalcoliBudget.TestoPeriodo(b.StartsOn, b.EndsOn))</span>
                                     <span class="importo dato">@Denaro.Testo(b.Amount)&#160;€</span>
                                 </a>
                             </li>
@@ -312,6 +318,8 @@ else
     // I tre pulsanti della scheda di un fondo, per fondo e per tipo: ognuno riporta il fuoco al proprio pulsante alla chiusura del pannello.
     private const int PulsanteTrasferisci = 0, PulsanteSegna = 1, PulsanteGestisci = 2;
     private readonly Dictionary<(Guid Fondo, int Pulsante), ElementReference> pulsantiFondo = new();
+    // «Segna una spesa» della scheda di un budget, per id del budget: riporta il fuoco al pulsante alla chiusura del pannello.
+    private readonly Dictionary<Guid, ElementReference> pulsantiBudget = new();
     private int anno = DateTime.Today.Year, mese = DateTime.Today.Month;
 
     // Le carte: tutte le voci dello spazio (archiviate comprese) e quello che serve ai pannelli; lo stato di ogni scheda sta in SchedaCarta.
@@ -398,6 +406,7 @@ else
             fondi = [];
             fondiNonLetti = false;
             pulsantiFondo.Clear();
+            pulsantiBudget.Clear();
             datiCarte = null;
             carteNonLette = false;
             voci = [];
@@ -648,6 +657,13 @@ else
 
     private void SegnaDalFondo(Guid id)
         => Pannello.Apri(pulsantiFondo.TryGetValue((id, PulsanteSegna), out var r) ? r : null, null, id);
+
+    private void SegnaDalBudget(Guid id, string categoria)
+        => Pannello.Apri(pulsantiBudget.TryGetValue(id, out var r) ? r : null, categoria);
+
+    private static string Unisci(params string?[] pezzi) => string.Join(" · ", pezzi.Where(p => !string.IsNullOrEmpty(p)));
+
+    private string? ConCarta(CategoryBudget b) => CalcoliBudget.TestoCarta(b, datiCarte?.Carte ?? []);
 
     private void NuovaCarta()
     {

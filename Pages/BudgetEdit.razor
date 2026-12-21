@@ -5,6 +5,7 @@
 @inherits PaginaEditor
 @inject BudgetRepository Repository
 @inject ExpenseCategoryRepository Categorie
+@inject CarteRepository Carte
 @inject SpaceStateService Spazi
 @inject AuthStateService AuthState
 
@@ -127,6 +128,49 @@ else
     {
         <div class="campo campo-lettura"><span class="etichetta-campo">Descrizione</span><p>@budget!.Description</p></div>
     }
+    @* La frase sta fuori dal select: con le carte non lette va detta lo stesso. *@
+    @if (carteNonLette)
+    {
+        <p class="spiega">Non sono riuscito a leggere le carte dello spazio: @(Nuova ? "potrai sceglierla più tardi." : "la carta del budget resta com'è.")</p>
+    }
+    else if (CampoCartaVisibile)
+    {
+        @if (PuoIntervenire)
+        {
+            <label class="campo">
+                <span class="etichetta-campo">Pagato di solito con</span>
+                <select @bind="carta" disabled="@occupato">
+                    <option value="">Nessuna</option>
+                    @foreach (var c in Sceglibili)
+                    {
+                        <option value="@c.Id">@c.Name</option>
+                    }
+                    @if (AttualeFuori)
+                    {
+                        <option value="@CartaAttuale!.Id">@CalcoliBudget.NomeCarta(CartaAttuale!)</option>
+                    }
+                </select>
+            </label>
+        }
+        else
+        {
+            <div class="campo campo-lettura">
+                <span class="etichetta-campo">Pagato di solito con</span>
+                <p>@(Scelta is { } letta ? CalcoliBudget.NomeCarta(letta) : "Nessuna")</p>
+            </div>
+        }
+        @if (Scelta is { } scelta)
+        {
+            @if (CalcoliRicorrenti.CartaUsabile(scelta))
+            {
+                <p class="spiega">Quando segni una spesa in questa categoria, «Pagata con» parte da «@scelta.Name»: la puoi cambiare ogni volta.</p>
+            }
+            else
+            {
+                <p class="spiega">«@scelta.Name» non è più disponibile: le spese di questo budget partono senza carta. Scegline un'altra, o «Nessuna».</p>
+            }
+        }
+    }
     @if (Nuova)
     {
         <label class="campo">
@@ -199,6 +243,10 @@ else
     private int generazione;
     private Guid? mioId;
     private Guid? esistenteId;
+    // Le carte dello spazio, per «Pagato di solito con»; carteNonLette dice che la lettura è fallita e la carta del budget resta com'è.
+    private IReadOnlyList<Card> carte = [];
+    private bool carteNonLette;
+    private Guid? carta;
     private bool Nuova => Id is null;
     private bool PuoIntervenire => Nuova || (budget is not null && Permessi.PuoIntervenire(mioId, budget.CreatedBy, budget.SpaceId, Spazi.Elenco));
     private bool Valido => Denaro.Prova(importoTesto, out _) && (!Nuova || disponibili.Contains(categoria, StringComparer.Ordinal));
@@ -206,11 +254,23 @@ else
     private DateTime Inizio => CalcoliBudget.InizioDiUnNuovo(budgetDelloSpazio, categoria, DateTime.Today);
     private DateTime? UltimoMese => mesi > 0 ? CalcoliBudget.FineDaMesi(Inizio, mesi) : null;
 
+    // Le carte che il campo offre, la carta che il budget ha adesso (anche se non è più sceglibile) e quella selezionata ora.
+    private IReadOnlyList<Card> Sceglibili => CalcoliRicorrenti.CarteSceglibili(budget?.SpaceId ?? Spazi.Attivo?.Id ?? Guid.Empty, carte);
+    private Card? CartaAttuale => carte.FirstOrDefault(c => c.Id == budget?.CardId);
+    private bool AttualeFuori => CartaAttuale is { } attuale && !CalcoliRicorrenti.CartaUsabile(attuale);
+    private Card? Scelta => carte.FirstOrDefault(c => c.Id == carta);
+    private bool CampoCartaVisibile => Sceglibili.Count > 0 || CartaAttuale is not null;
+
+    // Carte non lette: resta la carta della versione più recente del server (dopo un conflitto quella nuova),
+    // così Sovrascrivi non rimette la carta vecchia.
+    private Guid? CartaDaSalvare => carteNonLette ? (conflitto ?? budget)?.CardId : carta;
+
     // In creazione contano solo importo e descrizione scritti: una categoria o una durata scelte da sole non sono lavoro che si perde.
     // Per un budget esistente, stessa conversione del campo, così sopra mille euro il modulo non nasce già modificato.
     protected override bool Cambiata => Nuova
         ? !string.IsNullOrWhiteSpace(importoTesto) || !string.IsNullOrWhiteSpace(descrizione)
-        : budget is not null && (importoTesto != Denaro.TestoDigitabile(budget.Amount) || descrizione.Trim() != budget.Description);
+        : budget is not null && (importoTesto != Denaro.TestoDigitabile(budget.Amount) || descrizione.Trim() != budget.Description
+            || (!carteNonLette && carta != budget.CardId));
 
     // Blazor riusa l'editor: la generazione scarta risposte di un precedente cambio di rotta,
     // come in RicorrenteEdit.razor. Anche il fallimento della lista in creazione blocca l'editor.
@@ -224,6 +284,8 @@ else
         conflittoDaChiusura = false;
         sparita = aperturaFallita = false;
         mioId = null;
+        carte = [];
+        carteNonLette = false;
         try
         {
             var attivo = await Spazi.AssicuraCaricatoAsync();
@@ -249,6 +311,9 @@ else
                     categoria = disponibili.FirstOrDefault() ?? "";
                     importoTesto = descrizione = "";
                     mesi = 0;
+                    carta = null;
+                    await CaricaCarteAsync(attivo.Id);
+                    if (mia != generazione) return;
                 }
             }
             else
@@ -262,6 +327,9 @@ else
                     categoria = budget.Category;
                     importoTesto = Denaro.TestoDigitabile(budget.Amount);
                     descrizione = budget.Description;
+                    carta = budget.CardId;
+                    await CaricaCarteAsync(budget.SpaceId);
+                    if (mia != generazione) return;
                 }
             }
         }
@@ -290,12 +358,12 @@ else
                 if (attivo is null) { errore = "Serve uno spazio attivo per creare un budget."; return; }
                 if (!Guid.TryParse(await AuthState.GetUserIdAsync(), out var autore))
                 { errore = "La sessione non è più valida: esci e rientra."; return; }
-                await Repository.CreaAsync(attivo.Id, autore, categoria, importo, descrizione, Inizio, UltimoMese);
+                await Repository.CreaAsync(attivo.Id, autore, categoria, importo, descrizione, Inizio, UltimoMese, CartaDaSalvare);
                 // Disarma la guardia e non lascia /new nella cronologia, come RicorrenteEdit.
                 Esci("expenses/budgets", replace: true);
                 return;
             }
-            await SalvaCon(budget!.Version, importo);
+            await SalvaCon(budget!.Version, importo, CartaDaSalvare);
         }
         catch (PostgrestException ex) when (CalcoliBudget.RifiutoPerSovrapposizione(ex.StatusCode, ex.Content))
         {
@@ -305,12 +373,36 @@ else
                 ? "C'è già un budget per questa categoria in quei mesi: forse l'ha appena creato qualcun altro. Torna ai budget per vedere com'è adesso."
                 : $"C'è già un budget per {categoria} in quei mesi: forse l'ha appena creato qualcun altro.";
         }
+        catch (PostgrestException ex) when (CalcoliCarte.RifiutoDelleRegole(ex.Content))
+        {
+            Diagnostica.ErroreGestito($"[Budget] Carta rifiutata dal database: {ex.Message}");
+            errore = "La carta scelta non è più disponibile: scegline un'altra, o «Nessuna», e salva di nuovo.";
+        }
         catch (Exception ex)
         {
             Diagnostica.ErroreGestito($"[Budget] Salvataggio non riuscito: {ex.Message}");
             errore = "Non è stato possibile salvare: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
         }
         finally { occupato = false; }
+    }
+
+    // Le carte dello spazio: un errore non blocca la pagina, si dice sotto la descrizione e va in console.
+    // Una lettura partita per un budget che poi è cambiato si scarta, come in OnParametersSetAsync.
+    private async Task CaricaCarteAsync(Guid spazio)
+    {
+        var mia = generazione;
+        try
+        {
+            var lette = await Carte.ElencaAsync(spazio);
+            if (mia != generazione) return;
+            carte = lette;
+        }
+        catch (Exception ex)
+        {
+            if (mia != generazione) return;
+            Diagnostica.ErroreGestito($"[Budget] Carte dello spazio non lette: {ex.Message}");
+            carteNonLette = true;
+        }
     }
 
     // Dopo un rifiuto per sovrapposizione: il budget che c'è già, per offrire «Modificalo». Un errore qui lascia la frase di prima.
@@ -331,15 +423,16 @@ else
         }
     }
 
-    private async Task SalvaCon(int versione, decimal importo)
+    private async Task SalvaCon(int versione, decimal importo, Guid? cartaDaSalvare)
     {
-        var esito = await Repository.SalvaAsync(Id!.Value, versione, importo, descrizione);
+        var esito = await Repository.SalvaAsync(Id!.Value, versione, importo, descrizione, cartaDaSalvare);
         switch (esito.Esito)
         {
             case EsitoSalvataggio.Salvata:
                 budget = esito.Aggiornata;
                 importoTesto = Denaro.TestoDigitabile(budget!.Amount);
                 descrizione = budget.Description;
+                carta = budget.CardId;
                 avviso = "Salvato.";
                 break;
             case EsitoSalvataggio.Conflitto:
@@ -361,6 +454,7 @@ else
         budget = conflitto;
         importoTesto = Denaro.TestoDigitabile(budget.Amount);
         descrizione = budget.Description;
+        carta = budget.CardId;
         categoria = budget.Category;
         conflitto = null;
         avviso = "Caricata la versione più recente.";
@@ -377,8 +471,15 @@ else
             { errore = "Controlla l'importo prima di sovrascrivere."; return; }
             // La versione è quella del server: un nuovo cambio darà un nuovo conflitto.
             var versione = conflitto.Version;
+            // Va calcolata prima di azzerare il conflitto: con le carte non lette è la carta del server.
+            var cartaDaSalvare = CartaDaSalvare;
             conflitto = null;
-            await SalvaCon(versione, importo);
+            await SalvaCon(versione, importo, cartaDaSalvare);
+        }
+        catch (PostgrestException ex) when (CalcoliCarte.RifiutoDelleRegole(ex.Content))
+        {
+            Diagnostica.ErroreGestito($"[Budget] Carta rifiutata dal database: {ex.Message}");
+            errore = "La carta scelta non è più disponibile: scegline un'altra, o «Nessuna», e salva di nuovo.";
         }
         catch (Exception ex)
         {

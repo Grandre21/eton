@@ -118,6 +118,27 @@ public static class CalcoliBudget
             .Take(quante)
             .ToList();
 
+    /// <summary>La carta da proporre per una spesa della categoria alla data: quella del budget che vale in quel mese, se è fra le carte e usabile.</summary>
+    public static Card? CartaDelBudget(IEnumerable<CategoryBudget> budget, IEnumerable<Card> carte, string categoria, DateTime data)
+    {
+        var b = budget.FirstOrDefault(x => StringComparer.Ordinal.Equals(x.Category, categoria) && ValeNelMese(x, data.Year, data.Month));
+        if (b?.CardId is not { } id) return null;
+        var carta = carte.FirstOrDefault(c => c.Id == id);
+        return carta is not null && CalcoliRicorrenti.CartaUsabile(carta) ? carta : null;
+    }
+
+    /// <summary>Cosa dice la scheda della carta del budget; null senza carta o se non è fra quelle lette.</summary>
+    public static string? TestoCarta(CategoryBudget b, IEnumerable<Card> carte)
+    {
+        if (b.CardId is not { } id) return null;
+        var carta = carte.FirstOrDefault(c => c.Id == id);
+        if (carta is null) return null;
+        return $"con {NomeCarta(carta)}";
+    }
+
+    /// <summary>Il nome della carta, con «(non più disponibile)» se non si può più scegliere.</summary>
+    public static string NomeCarta(Card c) => CalcoliRicorrenti.CartaUsabile(c) ? c.Name : $"{c.Name} (non più disponibile)";
+
     /// <summary>La classe CSS del rimasto (app.css, «area spese»): "neg" sotto zero, "zero" a zero, nessuna sopra. Una per Budget, Ricorrenti e Home.</summary>
     public static string? ClasseRimasto(decimal rimasto) => rimasto < 0 ? "neg" : rimasto == 0 ? "zero" : null;
 }
