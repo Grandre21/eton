@@ -114,6 +114,14 @@
                 <button type="button" class="btn" @onclick="Archivia" disabled="@(MotivoArchiviazioneBloccata is not null)">@(gestita.Archived ? "Riattiva la carta" : "Archivia la carta")</button>
                 <p class="spiega">@(MotivoArchiviazioneBloccata ?? "Una carta archiviata sparisce dall'elenco e dai moduli, ma i suoi movimenti restano.")</p>
             </div>
+            @if (gestita.Archived && Eliminazione is not null)
+            {
+                <ConfermaAzione Chiave="@gestita.Id" Occupato="@occupato" OnConferma="Elimina"
+                                Titolo="Elimina la carta"
+                                Spiegazione="Se non ti serve più: sparisce per tutti i membri dello spazio."
+                                Etichetta="Elimina la carta" EtichettaConferma="Sì, elimina la carta"
+                                Perdita="@PerditaEliminazione" />
+            }
         }
     </fieldset>
     <div class="pannello-piede">
@@ -150,6 +158,9 @@
 
     /// <summary>Perché «Archivia» o «Riattiva» non si può usare (v. <see cref="CalcoliCarte.MotivoArchiviazioneBloccata"/>); null se si può.</summary>
     [Parameter] public string? MotivoArchiviazioneBloccata { get; set; }
+
+    /// <summary>Cosa farebbe «Elimina la carta» (v. <see cref="CalcoliCarte.Eliminazione"/>); null se la carta non si può eliminare.</summary>
+    [Parameter] public EsitoEliminazione? Eliminazione { get; set; }
     [Parameter] public ElementReference? Invocante { get; set; }
     [Parameter] public EventCallback OnChiudi { get; set; }
     [Parameter] public EventCallback OnSalvata { get; set; }
@@ -193,6 +204,13 @@
     private bool DataRagionevole => dataSaldo is { } d && d.Year >= 2000 && d.Year <= DateTime.Today.Year + 1;
     private bool IsSezione => tipo != TipoCarta.Pagamento;
     private IReadOnlyList<VoceCarta> SezioniAttive => Sezioni.Where(s => !s.Archiviata).ToList();
+
+    // Cosa si perde, nei due casi di CalcoliCarte.Eliminazione; il fondo collegato lo dice a parte perché non sparisce con la carta.
+    private string PerditaEliminazione
+        => (Eliminazione == EsitoEliminazione.Cancellata
+            ? "Non ha movimenti: sparisce del tutto, con le sue sezioni se ne ha. Non si può annullare."
+            : "Sparisce da ogni elenco, con le sue sezioni se ne ha. Le spese e i trasferimenti già segnati restano, e i saldi delle altre carte non cambiano. Non si può annullare.")
+            + (corrente?.FundId is not null ? " La spesa ricorrente collegata resta fra le ricorrenti, ma non è più un fondo." : "");
 
     // Una carta nuova sceglie il tipo se c'è una madre possibile; una sezione sempre; una carta di pagamento solo se può diventarlo.
     private bool TipoModificabile => Carta is null ? Madri.Count > 0
@@ -291,6 +309,14 @@
         return await EsitoScrittura(await Carte.ArchiviaAsync(corrente.Id, corrente.Version, !corrente.Archived));
     });
 
+    private Task Elimina() => Esegui(async () =>
+    {
+        if (corrente is null) return false;
+        await Carte.EliminaAsync(corrente.Id);
+        await OnSalvata.InvokeAsync();
+        return true;
+    }, "Non si può eliminare: la carta è cambiata nel frattempo, oppure è collegata a un fondo di un'altra persona. Ho riletto i dati.");
+
     // OnSalvata chiede alla pagina di rileggere, e va chiamata appena una scrittura è riuscita, anche se il passo dopo fallisce:
     // la chiusura (OnChiudi) la fa Esegui solo quando è andato tutto bene.
     private async Task<bool> Crea(Guid autore)
@@ -374,7 +400,7 @@
 
     // occupato è ripristinato in un finally, altrimenti un'eccezione lascerebbe i campi disabilitati per sempre.
     // Il database non è mai mostrato grezzo: il testo dell'eccezione va in console, all'utente una frase.
-    private async Task Esegui(Func<Task<bool>> azione)
+    private async Task Esegui(Func<Task<bool>> azione, string? fraseRifiuto = null)
     {
         if (occupato) return;
         occupato = true;
@@ -395,7 +421,7 @@
         {
             // Una regola delle sezioni (madre archiviata, carta con spese o sezioni) è scattata perché i dati sono cambiati: si rilegge.
             Diagnostica.ErroreGestito($"[Carte] Salvataggio rifiutato dal database: {ex.Message}");
-            errore = "Non si può: la carta o le sue sezioni sono cambiate nel frattempo. Ho riletto i dati: controlla e riprova.";
+            errore = fraseRifiuto ?? "Non si può: la carta o le sue sezioni sono cambiate nel frattempo. Ho riletto i dati: controlla e riprova.";
             await OnSalvata.InvokeAsync();
         }
         catch (Exception ex)

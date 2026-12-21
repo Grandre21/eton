@@ -148,7 +148,11 @@ else
     protected override void OnParametersSet()
     {
         tutti = CalcoliCarte.Movimenti(Voce, Dati);
-        passaggi = Dati.Passaggi.Where(p => p.FromCardId == Voce.Carta?.Id || p.ToCardId == Voce.Carta?.Id).ToList();
+        // Senza quelli che toccano una carta eliminata: nominerebbero una carta che non si vede più (non generano già più, la carta è archiviata).
+        passaggi = Dati.Passaggi
+            .Where(p => p.FromCardId == Voce.Carta?.Id || p.ToCardId == Voce.Carta?.Id)
+            .Where(p => !Dati.Carte.Any(c => c.EliminataIl is not null && (c.Id == p.FromCardId || c.Id == p.ToCardId)))
+            .ToList();
         foreach (var vecchio in riferimenti.Keys.Where(k => passaggi.All(p => p.Id != k)).ToList())
             riferimenti.Remove(vecchio);
     }

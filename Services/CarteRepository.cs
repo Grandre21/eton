@@ -20,7 +20,8 @@ public class CarteRepository
         _passaggi = passaggi;
     }
 
-    /// <summary>Tutte le carte dello spazio, archiviate comprese, dalla più vecchia.</summary>
+    /// <summary>Tutte le carte dello spazio, dalla più vecchia: archiviate comprese, ed eliminate comprese (<see cref="Card.EliminataIl"/>),
+    /// che servono ai nomi dei movimenti passati; <see cref="CalcoliCarte.Elenco"/> non le mostra mai.</summary>
     public async Task<IReadOnlyList<Card>> ElencaAsync(Guid spazioId)
     {
         var client = await _supabase.GetClientAsync();
@@ -91,6 +92,14 @@ public class CarteRepository
         var risposta = await client.From<Card>().Where(c => c.Id == cartaId && c.Version == versioneLetta)
             .Set(c => c.Archived, archiviata).Update();
         return await Esito(risposta, cartaId, versioneLetta);
+    }
+
+    /// <summary>Elimina una carta archiviata: la cancella o la nasconde, lo decide la funzione <c>delete_card</c> (v.
+    /// <see cref="CalcoliCarte.Eliminazione"/>). Un rifiuto (23503) risale come eccezione: il pannello mostra una frase sua.</summary>
+    public async Task EliminaAsync(Guid cartaId)
+    {
+        var client = await _supabase.GetClientAsync();
+        await client.Rpc<string?>("delete_card", new Dictionary<string, object> { ["p_card"] = cartaId.ToString() });
     }
 
     /// <summary>Sceglie la principale dello spazio, o nessuna con <c>null</c>. Con una carta è un solo UPDATE: la vecchia
