@@ -430,8 +430,7 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
   comandi li lancia l'utente dalla sua finestra di PowerShell. Da scegliere: Docker acceso per tutto un lotto, oppure
   spento dopo ogni prova; le due memorie su Docker si allineano dopo la risposta. Facoltativi: aggiornare Docker (esito
   incerto) e il comando unico da WSL che toglie i tre file, non ancora provato.
-- 2026-12-21 22:15 quota settimanale al 95%, si azzera il 24/12 alle 12:00 UTC, niente crediti extra: le unità vanno
-  una alla volta e sopra il 97% non se ne apre un'altra. Ciò che non entra stanotte riparte dalla coda dopo l'azzeramento.
+- CHIUSO 2026-12-21: quota settimanale al 95% alle 22:15; utente (chat): «non preoccuparti della quota, procedi pure».
 
 - CHIUSO 2026-12-18: migration delle carte lanciata dall'utente in produzione (prima prova fallita senza effetti, NULL
   su entrambe le tabelle; seconda, corretta dall'unità 22, riuscita: utente (chat) incolla `cards` e `card_transfers`).

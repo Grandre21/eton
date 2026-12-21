@@ -10,13 +10,11 @@ Fatta: 30-segna-dalla-carta. In corso: 31-carte-archiviate.
 
 In fila, mandati pronti:
 1. 32-budget-con-carta
-2. 33-segna-veloce
-3. 35-api-agente
-4. 36-schermo-agenti
-5. 34-primi-passi
+2. 33-segna-veloce, insieme a 35-api-agente (file disgiunti)
+3. 34-primi-passi (dopo 33), insieme a 36-schermo-agenti (dopo 35)
 
-Quota settimanale al 95% alle 22:15 del 21/12, si azzera il 24/12 alle 12:00 UTC: una unità alla volta; prima di ogni
-lancio `get_usage`, e sopra il 97% non se ne apre un'altra (una lasciata a metà costa più di una non partita).
+Quota: 2026-12-21 utente (chat): «non preoccuparti della quota, procedi pure». Nessun tetto sui lanci; se la quota si
+esaurisce, si scrive `PROSSIMA AZIONE` e si riparte dalla coda dopo l'azzeramento (24/12 alle 12:00 UTC).
 
 Al rientro dell'utente: script di produzione in ordine (elimina-carte, budget-con-carta, api-agente), push e
 pubblicazione, §7, scheda unica delle ratifiche. Mai `docs/sql/2026-12-14_chiave-assistente…`.
