@@ -65,12 +65,13 @@ public class ApiAgenteTests
         Assert.Equal(Normalizza(TestoMigration()), script.Skip(2));
     }
 
-    // anon esegue solo le sei funzioni dell'agente, authenticated solo le tre della persona: ogni altra in più apre una porta.
+    // anon esegue solo le otto funzioni dell'agente, authenticated solo le tre della persona: ogni altra in più apre una porta.
     [Fact]
     public void Le_funzioni_concesse_ad_anon_e_ad_authenticated_sono_quelle_del_contratto()
     {
         Assert.Equal(
-            ["agent_add_movement", "agent_context", "agent_create_budget", "agent_create_card", "agent_create_category", "agent_create_recurring"],
+            ["agent_add_movement", "agent_context", "agent_create_budget", "agent_create_card", "agent_create_category", "agent_create_recurring",
+                "agent_create_savings", "agent_create_transfer_rule"],
             ConcesseA("anon"));
         Assert.Equal(
             ["agent_create_key", "agent_list_keys", "agent_revoke_key"],
@@ -80,11 +81,14 @@ public class ApiAgenteTests
     // Nomi e ordine dei parametri sono il contratto con l'agente (PostgREST li chiama per nome).
     [Theory]
     [InlineData("agent_context", "p_key")]
-    [InlineData("agent_add_movement", "p_key,p_request_id,p_kind,p_amount,p_description,p_category,p_spent_on,p_card_id")]
+    [InlineData("agent_add_movement", "p_key,p_request_id,p_kind,p_amount,p_description,p_category,p_spent_on,p_card_id,p_no_card")]
     [InlineData("agent_create_category", "p_key,p_name")]
     [InlineData("agent_create_card", "p_key,p_name,p_opening_balance,p_opening_balance_on")]
     [InlineData("agent_create_budget", "p_key,p_category,p_amount,p_card_id,p_description")]
-    [InlineData("agent_create_recurring", "p_key,p_kind,p_amount,p_description,p_category,p_day_of_month,p_card_id")]
+    [InlineData("agent_create_recurring", "p_key,p_kind,p_amount,p_description,p_category,p_day_of_month,p_card_id,p_every_months,p_starts_on")]
+    [InlineData("agent_create_savings", "p_key,p_card_id,p_name,p_opening_balance,p_opening_balance_on")]
+    [InlineData("agent_create_transfer_rule",
+        "p_key,p_from_card_id,p_to_card_id,p_amount,p_mode,p_cadence,p_day_of_month,p_weekday,p_interval_weeks,p_starts_on,p_note")]
     [InlineData("agent_create_key", "p_label,p_scopes")]
     [InlineData("agent_list_keys", "")]
     [InlineData("agent_revoke_key", "p_id")]
@@ -99,6 +103,28 @@ public class ApiAgenteTests
             .Select(a => a.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)[0]);
 
         Assert.Equal(attesi.Length == 0 ? [] : attesi.Split(','), nomi);
+    }
+
+    // Le cadenze che l'agente può dare a una ricorrente sono quelle del selettore dell'app: una divergenza creerebbe ricorrenze che l'app non sa mostrare.
+    [Fact]
+    public void Le_cadenze_delle_ricorrenti_sono_quelle_dell_app()
+    {
+        var corpo = Regex.Match(SenzaCommenti(TestoMigration()),
+            @"create or replace function public\.agent_create_recurring.*?\$\$;", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+        Assert.True(corpo.Success, "Funzione agent_create_recurring non trovata nella migration");
+
+        var elenco = Regex.Match(corpo.Value, @"not\s+in\s*\(\s*(?<valori>\d+(?:\s*,\s*\d+)*)\s*\)", RegexOptions.IgnoreCase);
+        Assert.True(elenco.Success, "Elenco numerico 'not in (...)' non trovato in agent_create_recurring");
+
+        var selettore = Regex.Match(Leggi("Pages", "RicorrenteEdit.razor"),
+            @"<select @bind=""ogniMesi"".*?</select>", RegexOptions.Singleline);
+        Assert.True(selettore.Success, "Selettore ogniMesi non trovato in RicorrenteEdit.razor");
+
+        var nellApp = Regex.Matches(selettore.Value, @"<option value=""(\d+)""").Select(m => m.Groups[1].Value).ToArray();
+        var nellaFunzione = Regex.Matches(elenco.Groups["valori"].Value, @"\d+").Select(m => m.Value).ToArray();
+
+        Assert.NotEmpty(nellApp);
+        Assert.Equal(nellApp, nellaFunzione);
     }
 
     // Una chiave vera nel repository sarebbe pubblica: nella migration e nello script ce ne sono solo i prefissi.

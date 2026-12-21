@@ -59,7 +59,7 @@ public class IstruzioniAgenteTests
             .ToArray();
 
         // Se i titoli non si trovassero, il test passerebbe a vuoto.
-        Assert.Equal(6, sezioni.Length);
+        Assert.Equal(8, sezioni.Length);
 
         foreach (var (titolo, testo) in sezioni)
         {

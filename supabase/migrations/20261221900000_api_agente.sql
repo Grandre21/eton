@@ -1,6 +1,7 @@
 -- =====================================================================================
--- Eton — API per l'agente: sei funzioni che l'assistente esterno chiama con la sua chiave (leggere il
--- contesto, aggiungere un movimento, creare una categoria, una carta, un budget, una ricorrente) e
+-- Eton — API per l'agente: otto funzioni che l'assistente esterno chiama con la sua chiave (leggere il
+-- contesto, aggiungere un movimento, creare una categoria, una carta, un salvadanaio, un budget, una
+-- ricorrente, un passaggio automatico fra carte) e
 -- tre che la persona usa dall'app per creare, elencare e revocare le chiavi. Sostituisce
 -- assistant_add_expense, che si limitava a una spesa.
 -- Idempotente e rieseguibile.
@@ -17,8 +18,9 @@
 -- 20260922000000_ricorrenti.sql (recurring_expenses), 20261207010000_limiti_campi.sql (i tetti sui
 -- testi), 20261214000000_accesso_assistente.sql (le due tabelle e la funzione che qui si sostituisce),
 -- 20261215000000_categorie_personali.sql, 20261216100000_fondi.sql, 20261218000000_carte.sql,
--- 20261219000000_sezioni_carte.sql, 20261219200000_carta_ricorrenti.sql,
--- 20261221100000_elimina_carte.sql (cards.deleted_at) e 20261221200000_budget_con_carta.sql.
+-- 20261219000000_sezioni_carte.sql (kind e parent_id: i salvadanai), 20261219100000_passaggi_ricorrenti.sql
+-- (card_transfer_rules), 20261219200000_carta_ricorrenti.sql, 20261219400000_passaggi_ogni_due_settimane.sql
+-- (interval_weeks), 20261221100000_elimina_carte.sql (cards.deleted_at) e 20261221200000_budget_con_carta.sql.
 -- Va lanciato dopo tutti gli altri script del 2026-12-21 e prima di pubblicare l'app nuova. Dopo questo,
 -- rilanciare uno script precedente si ferma sulla sua guardia finale, che ammette la sola
 -- assistant_add_expense: è voluto, la funzione non esiste più.
@@ -27,7 +29,9 @@
 -- ---------- prerequisiti ----------
 -- Con le migration di Supabase l'ordine è garantito dal nome del file; con lo script incollato a mano
 -- no, e plpgsql lega i nomi solo a runtime: senza questo controllo lo script passerebbe e le funzioni
--- fallirebbero alla prima chiamata.
+-- fallirebbero alla prima chiamata. Per i salvadanai e i passaggi automatici non serve un controllo in più:
+-- lo script dell'eliminazione delle carte, richiesto qui sotto, richiede quello del valore degli investimenti,
+-- che richiede gli spiccioli, che richiedono le sezioni e i passaggi ogni due settimane.
 do $$
 begin
     if not exists (
@@ -128,11 +132,15 @@ alter table public.assistant_calls
     add constraint assistant_calls_outcome_valori
     check (outcome in ('creata', 'gia_registrata', 'gia_presente', 'letta', 'rifiutata'));
 alter table public.assistant_calls add column if not exists error text null;
--- Cosa ha creato una configurazione (categoria, carta, budget, ricorrente): senza FK, le quattro tabelle sono diverse.
+-- Cosa ha creato una configurazione (categoria, carta o salvadanaio, budget, ricorrente, passaggio): senza FK, le cinque tabelle sono diverse.
 alter table public.assistant_calls add column if not exists created_id uuid null;
 
--- ---------- la funzione di prima ----------
+-- ---------- le funzioni di prima ----------
+-- Con parametri in più create or replace crea un'altra funzione, non sostituisce: le firme di una versione
+-- precedente di questo file, se c'erano, vanno tolte, o resterebbero eseguibili da anon accanto alle nuove.
 drop function if exists public.assistant_add_expense(text, text, numeric, text, text, date);
+drop function if exists public.agent_add_movement(text, text, text, numeric, text, text, date, uuid);
+drop function if exists public.agent_create_recurring(text, text, numeric, text, text, integer, uuid);
 
 -- =====================================================================================
 -- Funzioni d'appoggio. Non sono security definer: le chiamano solo le funzioni definer qui sotto, che
@@ -301,6 +309,23 @@ $$;
 
 revoke all on function public.agent_card_fund(uuid, uuid) from public, anon, authenticated;
 
+-- ---------- agent_movement_card: la carta di un movimento ----------
+-- {"id", "nome"} della carta della spesa com'è ora, o null se non ne ha una o se la spesa non c'è più. Una
+-- spesa su una carta-fondo ha il fondo e non la carta: la carta è quella collegata a quel fondo (cards_fondo_uq
+-- ne ammette una sola). Non guarda se la carta è archiviata: dice dov'è finita la spesa, non dove si può scrivere.
+create or replace function public.agent_movement_card(p_expense uuid)
+returns jsonb
+language sql stable
+set search_path = pg_catalog, public, pg_temp as $$
+    select jsonb_build_object('id', c.id, 'nome', c.name)
+      from public.expenses e
+      join public.cards c on c.space_id = e.space_id and (c.id = e.card_id or c.fund_id = e.fund_id)
+     where e.id = p_expense
+     limit 1;
+$$;
+
+revoke all on function public.agent_movement_card(uuid) from public, anon, authenticated;
+
 -- =====================================================================================
 -- Funzioni della persona: chiamate dall'app con la sua sessione, mai dall'agente.
 -- =====================================================================================
@@ -420,7 +445,7 @@ grant execute on function public.agent_revoke_key(uuid) to authenticated;
 
 -- =====================================================================================
 -- Funzioni dell'agente: eseguibili da anon, e solo da anon. Ordine in ciascuna: chiave, permesso,
--- controlli dei dati, già presente, tetto del giorno, inserimento, risposta. Nelle cinque di scrittura tutto
+-- controlli dei dati, già presente, tetto del giorno, inserimento, risposta. Nelle sette di scrittura tutto
 -- ciò che segue la verifica della chiave sta in un solo blocco begin ... exception: ogni rifiuto è un
 -- raise exception, e il blocco (che prende anche le violazioni dei vincoli del database, e restituisce il solo
 -- messaggio, mai il DETAIL, che riporterebbe la riga rifiutata) lo trasforma in una risposta 'rifiutata'. Il
@@ -429,8 +454,9 @@ grant execute on function public.agent_revoke_key(uuid) to authenticated;
 -- =====================================================================================
 
 -- ---------- agent_context: cosa c'è nello spazio ----------
--- Gli id e i nomi che servono per scrivere (carte, categorie, budget, ricorrenti) e quanto resta oggi.
--- Nessun importo, da nessuna parte: né saldi, né budget, né stipendi. Gli array vuoti sono [], mai null.
+-- Gli id e i nomi che servono per scrivere (carte e salvadanai, categorie, budget, ricorrenti, passaggi
+-- automatici) e quanto resta oggi. Nessun importo, da nessuna parte: né saldi, né budget, né stipendi, né
+-- l'importo di un passaggio. Gli array vuoti sono [], mai null.
 create or replace function public.agent_context(p_key text)
 returns jsonb
 language plpgsql security definer volatile
@@ -447,6 +473,7 @@ declare
     v_entrate    jsonb;
     v_budget     jsonb;
     v_ricorrenti jsonb;
+    v_passaggi   jsonb;
 begin
     v_key := public.agent_key(p_key);
     if not ('lettura' = any (v_key.scopes)) then
@@ -455,9 +482,11 @@ begin
 
     select s.name into v_spazio from public.spaces s where s.id = v_key.space_id;
 
-    -- Carte attive di ogni tipo, la principale per prima.
+    -- Carte attive di ogni tipo, la principale per prima. carta_madre_id: null per una carta di pagamento, la
+    -- carta che contiene un salvadanaio o un investimento.
     select coalesce(jsonb_agg(jsonb_build_object(
-               'id', c.id, 'nome', c.name, 'tipo', c.kind, 'principale', c.is_primary, 'fondo', c.fund_id is not null)
+               'id', c.id, 'nome', c.name, 'tipo', c.kind, 'principale', c.is_primary, 'fondo', c.fund_id is not null,
+               'carta_madre_id', c.parent_id)
                order by c.is_primary desc, c.name), '[]'::jsonb)
       into v_carte
       from public.cards c
@@ -490,6 +519,20 @@ begin
       from public.recurring_expenses r
      where r.space_id = v_key.space_id and (r.ends_on is null or r.ends_on >= v_oggi);
 
+    -- I passaggi automatici le cui due carte sono attive, mai l'importo né la nota.
+    select coalesce(jsonb_agg(jsonb_build_object(
+               'id', t.id, 'da_carta_id', t.from_card_id, 'a_carta_id', t.to_card_id, 'modo', t.mode,
+               'cadenza', t.cadence, 'giorno_mese', t.day_of_month, 'giorno_settimana', t.weekday,
+               'ogni_settimane', t.interval_weeks)
+               order by t.created_at, t.id), '[]'::jsonb)
+      into v_passaggi
+      from public.card_transfer_rules t
+     where t.space_id = v_key.space_id
+       and exists (select 1 from public.cards c
+                    where c.id = t.from_card_id and c.space_id = t.space_id and not c.archived and c.deleted_at is null)
+       and exists (select 1 from public.cards c
+                    where c.id = t.to_card_id and c.space_id = t.space_id and not c.archived and c.deleted_at is null);
+
     perform public.agent_reply(v_key.id, c_azione, 'letta');
 
     return jsonb_build_object(
@@ -501,6 +544,7 @@ begin
         'categorie', jsonb_build_object('spese', v_spese, 'entrate', v_entrate),
         'budget', v_budget,
         'ricorrenti', v_ricorrenti,
+        'passaggi', v_passaggi,
         'rimaste_oggi', jsonb_build_object(
             'movimenti', public.agent_remaining_today(v_key.id, 'movimenti'),
             'configurazione', public.agent_remaining_today(v_key.id, 'configurazione')));
@@ -515,6 +559,12 @@ grant execute on function public.agent_context(text) to anon;
 -- si riconosce prima di ogni altro controllo, così un rinvio non diventa un errore se nel frattempo
 -- i dati o il tetto sono cambiati. Una carta-fondo non si usa con la carta: la spesa si scrive sul
 -- fondo (expenses_carta_o_fondo vieta entrambi), come fa l'app.
+-- La carta di una spesa si decide così: p_card_id indicato (con p_no_card è un rifiuto); altrimenti p_no_card
+-- vero vuol dire nessuna carta; altrimenti la carta del budget della categoria che vale nel mese della data,
+-- poi la principale, poi nessuna, purché usabili (di pagamento, attive, senza fondo). È la stessa precedenza
+-- del pannello «Segna» dell'app (PagataCon.Corrente), e il nome della categoria si confronta come lì,
+-- per uguaglianza esatta. Un'entrata non ha carta. Le risposte creata e gia_registrata dicono la carta del
+-- movimento com'è ora (agent_movement_card), così l'agente sa dove è finita la spesa.
 create or replace function public.agent_add_movement(
     p_key         text,
     p_request_id  text,
@@ -523,7 +573,8 @@ create or replace function public.agent_add_movement(
     p_description text,
     p_category    text,
     p_spent_on    date default null,
-    p_card_id     uuid default null
+    p_card_id     uuid default null,
+    p_no_card     boolean default false
 )
 returns jsonb
 language plpgsql security definer volatile
@@ -558,7 +609,8 @@ begin
           from public.assistant_calls c
          where c.key_id = v_key.id and c.request_id = p_request_id;
         if found then
-            return public.agent_reply(v_key.id, c_azione, 'gia_registrata', v_exp);
+            return public.agent_reply(v_key.id, c_azione, 'gia_registrata', v_exp)
+                || jsonb_build_object('carta', public.agent_movement_card(v_exp));
         end if;
 
         if p_kind is null or p_kind not in ('expense', 'income') then
@@ -597,6 +649,9 @@ begin
             if p_kind = 'income' then
                 raise exception 'un''entrata non si collega a una carta: lascia vuota la carta';
             end if;
+            if coalesce(p_no_card, false) then
+                raise exception 'o una carta o p_no_card: non tutti e due';
+            end if;
 
             v_fondo := public.agent_card_fund(v_key.space_id, p_card_id);
             if v_fondo is null then
@@ -607,6 +662,23 @@ begin
                 if not found then
                     raise exception 'questa carta è alimentata da un fondo che non è più attivo: scegli un''altra carta';
                 end if;
+            end if;
+        elsif p_kind = 'expense' and not coalesce(p_no_card, false) then
+            -- Il budget della categoria nel mese della data (al più uno: category_budgets_no_overlap); la sua carta, se è usabile, altrimenti la principale.
+            select c.id into v_carta
+              from public.category_budgets b
+              join public.cards c on c.id = b.card_id
+             where b.space_id = v_key.space_id and b.category = v_cat
+               and b.starts_on <= v_data
+               and (b.ends_on is null or b.ends_on >= date_trunc('month', v_data::timestamp)::date)
+               and c.space_id = v_key.space_id and c.kind = 'pagamento'
+               and not c.archived and c.deleted_at is null and c.fund_id is null;
+
+            if v_carta is null then
+                select c.id into v_carta
+                  from public.cards c
+                 where c.space_id = v_key.space_id and c.is_primary and c.kind = 'pagamento'
+                   and not c.archived and c.deleted_at is null and c.fund_id is null;
             end if;
         end if;
 
@@ -621,12 +693,13 @@ begin
         return public.agent_reply(v_key.id, c_azione, 'rifiutata', null, sqlerrm);
     end;
 
-    return public.agent_reply(v_key.id, c_azione, 'creata', v_nuova, null, p_request_id);
+    return public.agent_reply(v_key.id, c_azione, 'creata', v_nuova, null, p_request_id)
+        || jsonb_build_object('carta', public.agent_movement_card(v_nuova));
 end;
 $$;
 
-revoke all on function public.agent_add_movement(text, text, text, numeric, text, text, date, uuid) from public, anon, authenticated;
-grant execute on function public.agent_add_movement(text, text, text, numeric, text, text, date, uuid) to anon;
+revoke all on function public.agent_add_movement(text, text, text, numeric, text, text, date, uuid, boolean) from public, anon, authenticated;
+grant execute on function public.agent_add_movement(text, text, text, numeric, text, text, date, uuid, boolean) to anon;
 
 -- ---------- agent_create_category: una categoria di spesa personale ----------
 -- Le regole del nome sono quelle di expense_categories (forma e lunghezza). Una categoria già presente,
@@ -693,8 +766,8 @@ revoke all on function public.agent_create_category(text, text) from public, ano
 grant execute on function public.agent_create_category(text, text) to anon;
 
 -- ---------- agent_create_card: una carta di pagamento ----------
--- Solo carte di pagamento: sezioni e fondi si creano dall'app. La principale è la prima dello spazio, come
--- fa l'app (Shared/PannelloCarta.razor).
+-- Solo carte di pagamento: i fondi si creano dall'app, i salvadanai con agent_create_savings, gli investimenti
+-- dall'app. La principale è la prima dello spazio, come fa l'app (Shared/PannelloCarta.razor).
 create or replace function public.agent_create_card(
     p_key                text,
     p_name               text,
@@ -776,6 +849,94 @@ $$;
 
 revoke all on function public.agent_create_card(text, text, numeric, date) from public, anon, authenticated;
 grant execute on function public.agent_create_card(text, text, numeric, date) to anon;
+
+-- ---------- agent_create_savings: un salvadanaio dentro una carta ----------
+-- Una carta con kind = 'risparmio' e parent_id = la carta madre, che è di pagamento, attiva e senza fondo (il
+-- trigger check_card_section ripete la regola, ultima parola). Il saldo di una carta non comprende i suoi
+-- salvadanai. Non è mai la principale. Nome, saldo e data seguono le regole di agent_create_card.
+create or replace function public.agent_create_savings(
+    p_key                text,
+    p_card_id            uuid,
+    p_name               text,
+    p_opening_balance    numeric default 0,
+    p_opening_balance_on date default null
+)
+returns jsonb
+language plpgsql security definer volatile
+set search_path = pg_catalog, public, pg_temp as $$
+declare
+    c_azione             constant text    := 'agent_create_savings';
+    c_saldo_max          constant numeric := 1000000;
+    c_massimo_salvadanai constant integer := 20;
+
+    v_key       public.assistant_keys;
+    v_nome      text := btrim(p_name);
+    v_oggi      date := (now() at time zone 'Europe/Rome')::date;
+    v_data      date;
+    v_id        uuid;
+    v_nuova     uuid;
+begin
+    v_key := public.agent_key(p_key);
+
+    begin
+        if not ('configurazione' = any (v_key.scopes)) then
+            raise exception 'questa chiave non ha il permesso «configurazione»';
+        end if;
+
+        -- Due chiavi della stessa persona non creano due volte lo stesso nome né superano insieme il tetto.
+        perform 1 from public.spaces s where s.id = v_key.space_id for no key update;
+
+        if v_nome is null or length(v_nome) = 0 or length(v_nome) > 40 or v_nome ~ '[[:cntrl:]]' then
+            raise exception 'nome non valido: da 1 a 40 caratteri, senza a capo né caratteri di controllo';
+        end if;
+
+        if p_opening_balance is null or p_opening_balance < -c_saldo_max or p_opening_balance > c_saldo_max
+           or p_opening_balance <> round(p_opening_balance, 2) then
+            raise exception 'saldo iniziale non valido: deve essere fra -% e % euro, con al massimo due decimali', c_saldo_max, c_saldo_max;
+        end if;
+
+        v_data := coalesce(p_opening_balance_on, v_oggi);
+        if v_data < date '2000-01-01' or v_data > v_oggi + 1 then
+            raise exception 'data del saldo non valida: dal 2000-01-01 a domani';
+        end if;
+
+        if public.agent_card_fund(v_key.space_id, p_card_id) is not null then
+            raise exception 'questa carta è alimentata da un fondo: un salvadanaio sta in una carta senza fondo';
+        end if;
+
+        select c.id into v_id
+          from public.cards c
+         where c.space_id = v_key.space_id and c.kind = 'risparmio' and c.parent_id = p_card_id
+           and not c.archived and c.deleted_at is null
+           and lower(c.name) = lower(v_nome)
+         limit 1;
+        if found then
+            return public.agent_reply(v_key.id, c_azione, 'gia_presente', v_id);
+        end if;
+
+        if (select count(*) from public.cards c
+             where c.space_id = v_key.space_id and c.kind = 'risparmio'
+               and not c.archived and c.deleted_at is null) >= c_massimo_salvadanai then
+            raise exception 'troppi salvadanai: al massimo % salvadanai attivi in uno spazio', c_massimo_salvadanai;
+        end if;
+
+        if public.agent_remaining_today(v_key.id, 'configurazione') <= 0 then
+            raise exception 'tetto giornaliero della configurazione raggiunto per questa chiave: riprova domani';
+        end if;
+
+        insert into public.cards (space_id, created_by, name, opening_balance, opening_balance_on, kind, parent_id, is_primary)
+        values (v_key.space_id, v_key.user_id, v_nome, p_opening_balance, v_data, 'risparmio', p_card_id, false)
+        returning id into v_nuova;
+    exception when integrity_constraint_violation or raise_exception then
+        return public.agent_reply(v_key.id, c_azione, 'rifiutata', null, sqlerrm);
+    end;
+
+    return public.agent_reply(v_key.id, c_azione, 'creata', v_nuova);
+end;
+$$;
+
+revoke all on function public.agent_create_savings(text, uuid, text, numeric, date) from public, anon, authenticated;
+grant execute on function public.agent_create_savings(text, uuid, text, numeric, date) to anon;
 
 -- ---------- agent_create_budget: il budget mensile di una categoria di spesa ----------
 -- Parte dal primo giorno del mese corrente e non ha fine, come un budget creato dall'app senza chiusura.
@@ -862,9 +1023,11 @@ $$;
 revoke all on function public.agent_create_budget(text, text, numeric, uuid, text) from public, anon, authenticated;
 grant execute on function public.agent_create_budget(text, text, numeric, uuid, text) to anon;
 
--- ---------- agent_create_recurring: una spesa o un'entrata che si ripete ogni mese ----------
--- Da oggi, senza fine, mai un fondo e mai a rate: sono le sole forme semplici. Pagata dalla persona
--- titolare della chiave, come i movimenti.
+-- ---------- agent_create_recurring: una spesa o un'entrata che si ripete ----------
+-- Ogni 1, 2, 3, 6 o 12 mesi (le cadenze del selettore dell'app), dal giorno d'inizio, senza fine, mai un
+-- fondo e mai a rate: sono le sole forme semplici. Per una cadenza sopra il mese conta il mese di
+-- starts_on: un'assicurazione annuale di marzo parte da marzo. L'inizio non è mai nel passato: i mesi
+-- passati non si riempiono. Pagata dalla persona titolare della chiave, come i movimenti.
 create or replace function public.agent_create_recurring(
     p_key          text,
     p_kind         text,
@@ -872,7 +1035,9 @@ create or replace function public.agent_create_recurring(
     p_description  text,
     p_category     text,
     p_day_of_month integer,
-    p_card_id      uuid default null
+    p_card_id      uuid default null,
+    p_every_months integer default 1,
+    p_starts_on    date default null
 )
 returns jsonb
 language plpgsql security definer volatile
@@ -885,6 +1050,8 @@ declare
     v_desc        text := btrim(p_description);
     v_cat         text;
     v_oggi        date := (now() at time zone 'Europe/Rome')::date;
+    v_cadenza     integer := coalesce(p_every_months, 1);
+    v_inizio      date := coalesce(p_starts_on, v_oggi);
     v_id          uuid;
     v_nuova       uuid;
 begin
@@ -925,6 +1092,14 @@ begin
             raise exception 'giorno del mese non valido: da 1 a 31';
         end if;
 
+        if v_cadenza not in (1, 2, 3, 6, 12) then
+            raise exception 'cadenza non valida: ogni 1, 2, 3, 6 o 12 mesi';
+        end if;
+
+        if v_inizio < v_oggi or v_inizio > (v_oggi + interval '1 year')::date then
+            raise exception 'data d''inizio non valida: da oggi a un anno da oggi';
+        end if;
+
         if p_card_id is not null then
             if p_kind = 'income' then
                 raise exception 'un''entrata non si collega a una carta: lascia vuota la carta';
@@ -953,7 +1128,7 @@ begin
         insert into public.recurring_expenses
             (space_id, paid_by, amount, description, category, every_months, day_of_month, starts_on, kind, is_fund, card_id)
         values
-            (v_key.space_id, v_key.user_id, p_amount, v_desc, v_cat, 1, p_day_of_month, v_oggi, p_kind, false, p_card_id)
+            (v_key.space_id, v_key.user_id, p_amount, v_desc, v_cat, v_cadenza, p_day_of_month, v_inizio, p_kind, false, p_card_id)
         returning id into v_nuova;
     exception when integrity_constraint_violation or raise_exception then
         return public.agent_reply(v_key.id, c_azione, 'rifiutata', null, sqlerrm);
@@ -963,13 +1138,172 @@ begin
 end;
 $$;
 
-revoke all on function public.agent_create_recurring(text, text, numeric, text, text, integer, uuid) from public, anon, authenticated;
-grant execute on function public.agent_create_recurring(text, text, numeric, text, text, integer, uuid) to anon;
+revoke all on function public.agent_create_recurring(text, text, numeric, text, text, integer, uuid, integer, date) from public, anon, authenticated;
+grant execute on function public.agent_create_recurring(text, text, numeric, text, text, integer, uuid, integer, date) to anon;
+
+-- ---------- agent_create_transfer_rule: un passaggio automatico fra due carte ----------
+-- Fisso (amount è la cifra da spostare) o rabbocco (amount è la cifra a cui riempire la carta di arrivo), ogni
+-- mese in un giorno o ogni una o due settimane in un giorno della settimana. Le carte si leggono qui con due
+-- select e non con agent_card_fund, che rifiuta le sezioni: una sezione può stare da una parte o dall'altra.
+-- Gli investimenti restano all'app. check_card_transfer_rule (20261219100000) resta l'ultima parola: i
+-- controlli di qui servono a dare un messaggio utile. Gli importi non escono mai verso l'agente.
+create or replace function public.agent_create_transfer_rule(
+    p_key             text,
+    p_from_card_id    uuid,
+    p_to_card_id      uuid,
+    p_amount          numeric,
+    p_mode            text default 'fisso',
+    p_cadence         text default 'mensile',
+    p_day_of_month    integer default null,
+    p_weekday         integer default null,
+    p_interval_weeks  integer default 1,
+    p_starts_on       date default null,
+    p_note            text default null
+)
+returns jsonb
+language plpgsql security definer volatile
+set search_path = pg_catalog, public, pg_temp as $$
+declare
+    c_azione      constant text    := 'agent_create_transfer_rule';
+    c_importo_max constant numeric := 10000;
+
+    v_key         public.assistant_keys;
+    v_modo        text    := coalesce(p_mode, 'fisso');
+    v_cadenza     text    := coalesce(p_cadence, 'mensile');
+    v_settimane   integer := coalesce(p_interval_weeks, 1);
+    v_nota        text    := nullif(btrim(p_note), '');
+    v_oggi        date    := (now() at time zone 'Europe/Rome')::date;
+    v_inizio      date    := coalesce(p_starts_on, v_oggi);
+    v_da_tipo     text;
+    v_da_madre    uuid;
+    v_a_tipo      text;
+    v_a_fondo     uuid;
+    v_id          uuid;
+    v_nuovo       uuid;
+begin
+    v_key := public.agent_key(p_key);
+
+    begin
+        if not ('configurazione' = any (v_key.scopes)) then
+            raise exception 'questa chiave non ha il permesso «configurazione»';
+        end if;
+
+        -- Due chiavi della stessa persona non creano due volte lo stesso passaggio.
+        perform 1 from public.spaces s where s.id = v_key.space_id for no key update;
+
+        select c.kind, c.parent_id into v_da_tipo, v_da_madre
+          from public.cards c
+         where c.id = p_from_card_id and c.space_id = v_key.space_id and not c.archived and c.deleted_at is null;
+        if not found then
+            raise exception 'carta di partenza non trovata fra quelle attive: leggi gli id con agent_context';
+        end if;
+
+        select c.kind, c.fund_id into v_a_tipo, v_a_fondo
+          from public.cards c
+         where c.id = p_to_card_id and c.space_id = v_key.space_id and not c.archived and c.deleted_at is null;
+        if not found then
+            raise exception 'carta di arrivo non trovata fra quelle attive: leggi gli id con agent_context';
+        end if;
+
+        if p_from_card_id = p_to_card_id then
+            raise exception 'la carta di partenza e quella di arrivo devono essere diverse';
+        end if;
+
+        if v_da_tipo = 'investimento' or v_a_tipo = 'investimento' then
+            raise exception 'i passaggi con un investimento si creano in Eton';
+        end if;
+
+        if v_a_fondo is not null then
+            raise exception 'la carta di arrivo è alimentata da un fondo: un passaggio automatico non può andarci';
+        end if;
+
+        if v_da_madre is not null and p_to_card_id <> v_da_madre then
+            raise exception 'da un salvadanaio i soldi tornano solo alla carta che lo contiene';
+        end if;
+
+        if p_amount is null or p_amount < 0.01 or p_amount > c_importo_max or p_amount <> round(p_amount, 2) then
+            raise exception 'importo non valido: deve essere fra 0,01 e % euro, con al massimo due decimali', c_importo_max;
+        end if;
+
+        if v_modo not in ('fisso', 'rabbocco') then
+            raise exception 'modo non valido: fisso o rabbocco';
+        end if;
+
+        if v_cadenza not in ('mensile', 'settimanale') then
+            raise exception 'cadenza non valida: mensile o settimanale';
+        end if;
+
+        if v_cadenza = 'mensile' then
+            if p_day_of_month is null or p_day_of_month < 1 or p_day_of_month > 31 then
+                raise exception 'giorno del mese non valido: da 1 a 31';
+            end if;
+            if p_weekday is not null then
+                raise exception 'un passaggio mensile non ha il giorno della settimana: lascia vuoto p_weekday';
+            end if;
+            if v_settimane <> 1 then
+                raise exception 'un passaggio mensile non si ripete ogni due settimane: p_interval_weeks resta 1';
+            end if;
+        else
+            if p_weekday is null or p_weekday < 1 or p_weekday > 7 then
+                raise exception 'giorno della settimana non valido: da 1 (lunedì) a 7 (domenica)';
+            end if;
+            if p_day_of_month is not null then
+                raise exception 'un passaggio settimanale non ha il giorno del mese: lascia vuoto p_day_of_month';
+            end if;
+            if v_settimane not in (1, 2) then
+                raise exception 'ogni quante settimane non valido: 1 o 2';
+            end if;
+        end if;
+
+        if v_inizio < v_oggi or v_inizio > (v_oggi + interval '1 year')::date then
+            raise exception 'data d''inizio non valida: da oggi a un anno da oggi';
+        end if;
+
+        if v_nota is not null and (length(v_nota) > 150 or v_nota ~ '[[:cntrl:]]') then
+            raise exception 'nota non valida: al massimo 150 caratteri, senza a capo né caratteri di controllo';
+        end if;
+
+        -- Già presente: stesse carte, stessa cadenza, stesso giorno e stesso ritmo. Importo, modo, nota e inizio non contano.
+        select r.id into v_id
+          from public.card_transfer_rules r
+         where r.space_id = v_key.space_id
+           and r.from_card_id = p_from_card_id and r.to_card_id = p_to_card_id
+           and r.cadence = v_cadenza
+           and r.day_of_month is not distinct from p_day_of_month
+           and r.weekday is not distinct from p_weekday
+           and r.interval_weeks = v_settimane
+         order by r.created_at, r.id
+         limit 1;
+        if found then
+            return public.agent_reply(v_key.id, c_azione, 'gia_presente', v_id);
+        end if;
+
+        if public.agent_remaining_today(v_key.id, 'configurazione') <= 0 then
+            raise exception 'tetto giornaliero della configurazione raggiunto per questa chiave: riprova domani';
+        end if;
+
+        insert into public.card_transfer_rules
+            (space_id, created_by, from_card_id, to_card_id, mode, amount, cadence,
+             day_of_month, weekday, interval_weeks, starts_on, note)
+        values
+            (v_key.space_id, v_key.user_id, p_from_card_id, p_to_card_id, v_modo, p_amount, v_cadenza,
+             p_day_of_month::smallint, p_weekday::smallint, v_settimane::smallint, v_inizio, v_nota)
+        returning id into v_nuovo;
+    exception when integrity_constraint_violation or raise_exception then
+        return public.agent_reply(v_key.id, c_azione, 'rifiutata', null, sqlerrm);
+    end;
+
+    return public.agent_reply(v_key.id, c_azione, 'creata', v_nuovo);
+end;
+$$;
+
+revoke all on function public.agent_create_transfer_rule(text, uuid, uuid, numeric, text, text, integer, integer, integer, date, text) from public, anon, authenticated;
+grant execute on function public.agent_create_transfer_rule(text, uuid, uuid, numeric, text, text, integer, integer, integer, date, text) to anon;
 
 -- ---------- la guardia finale ----------
 -- Se dopo la migration le funzioni di public non appartenenti a un'estensione eseguibili da anon non sono
--- esattamente le sei dell'agente, o una delle sei è eseguibile da authenticated, o le tre della persona
--- non sono eseguibili da authenticated (o lo sono da anon), o un client può chiamare una delle cinque
+-- esattamente le otto dell'agente, o una delle otto è eseguibile da authenticated, o le tre della persona
+-- non sono eseguibili da authenticated (o lo sono da anon), o un client può chiamare una delle sei
 -- d'appoggio, o anon e authenticated hanno un privilegio sulle due tabelle, o assistant_add_expense esiste
 -- ancora, la migration si annulla per intero. Il cast ::regprocedure va bene qui: le funzioni le crea
 -- questo file.
@@ -977,11 +1311,13 @@ do $$
 declare
     v_agente  oid[] := array[
         'public.agent_context(text)'::regprocedure::oid,
-        'public.agent_add_movement(text,text,text,numeric,text,text,date,uuid)'::regprocedure::oid,
+        'public.agent_add_movement(text,text,text,numeric,text,text,date,uuid,boolean)'::regprocedure::oid,
         'public.agent_create_category(text,text)'::regprocedure::oid,
         'public.agent_create_card(text,text,numeric,date)'::regprocedure::oid,
+        'public.agent_create_savings(text,uuid,text,numeric,date)'::regprocedure::oid,
         'public.agent_create_budget(text,text,numeric,uuid,text)'::regprocedure::oid,
-        'public.agent_create_recurring(text,text,numeric,text,text,integer,uuid)'::regprocedure::oid];
+        'public.agent_create_recurring(text,text,numeric,text,text,integer,uuid,integer,date)'::regprocedure::oid,
+        'public.agent_create_transfer_rule(text,uuid,uuid,numeric,text,text,integer,integer,integer,date,text)'::regprocedure::oid];
     v_persona oid[] := array[
         'public.agent_create_key(text,text[])'::regprocedure::oid,
         'public.agent_list_keys()'::regprocedure::oid,
@@ -991,7 +1327,8 @@ declare
         'public.agent_reply(uuid,text,text,uuid,text,text)'::regprocedure::oid,
         'public.agent_remaining_today(uuid,text)'::regprocedure::oid,
         'public.agent_categories(uuid,text)'::regprocedure::oid,
-        'public.agent_card_fund(uuid,uuid)'::regprocedure::oid];
+        'public.agent_card_fund(uuid,uuid)'::regprocedure::oid,
+        'public.agent_movement_card(uuid)'::regprocedure::oid];
     v_nomi    text;
     v_oid     oid;
     v_ruolo   text;

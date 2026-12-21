@@ -36,10 +36,10 @@ public sealed record PermessoAgente(string Codice, string Nome, string Spiegazio
     public static readonly IReadOnlyList<PermessoAgente> Tutti =
     [
         new("lettura", "Vedere i nomi",
-            "Legge nomi e descrizioni di carte, categorie, budget e ricorrenti, per sapere dove scrivere. Non legge importi: né saldi, né stipendi, né le tue spese."),
+            "Legge nomi e descrizioni di carte, salvadanai, categorie, budget e ricorrenti, e quali passaggi automatici ci sono, per sapere dove scrivere. Non legge importi: né saldi, né stipendi, né le tue spese."),
         new("movimenti", "Registrare movimenti",
-            "Aggiunge spese ed entrate, fino a 30 al giorno e 500 € l'una. Non può modificare né cancellare niente."),
+            "Aggiunge spese ed entrate, fino a 30 al giorno e 500 € l'una, e per ogni spesa sa il nome della carta usata. Non può modificare né cancellare niente."),
         new("configurazione", "Preparare Eton",
-            "Crea categorie, carte, budget e ricorrenti, fino a 40 al giorno. Comodo all'inizio, poi puoi farne a meno."),
+            "Crea categorie, carte, salvadanai, budget, ricorrenti e passaggi automatici, fino a 40 al giorno. Comodo all'inizio, poi puoi farne a meno."),
     ];
 }
