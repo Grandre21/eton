@@ -72,6 +72,14 @@ centro di controllo di gestione»
   al giorno e 500 € per voce; niente modifiche né cancellazioni. «non mi interessa che legga quanti soldi ho» si può
   leggere in due modi: se vuole che legga i saldi è un'unità in più. Raccomandazione: confermare. Si annulla prima dello
   script di produzione, cambiando la migration dell'unità 35.
+- 2026-12-21 utente (chat), verbatim: «quando te lo dico io puoi accenderti docker, pero vorrei comunque che migliorassi
+  la /direzione-grafica  a tua scelta su come farla, pero io metterei come /goal quello di semplificare l'utilizzo lato
+  user». Docker: non si accende finché l'utente non lo dice in chat.
+- 2026-12-21 da ratificare (coordinatore): «a tua scelta su come farla» letto come scelta dei riferimenti lasciata al
+  coordinatore e sì alla rete verso le loro pagine pubbliche soltanto (come il 2026-12-06 e il 2026-12-17): Wise
+  (importo per primo), Duolingo (primi passi, una domanda per volta), GOV.UK Design System (moduli per inesperti).
+  Ambito: mestiere e struttura; colori e caratteri restano della guida D. Una candidata sola in
+  `handoff/direzione-visiva/`; non entra in `docs/` né nel codice senza il sì dell'utente. Raccomandazione: confermare.
 - 2026-12-17 utente (chat), verbatim: «sei il coordinatore, scusa ma se io segno una spesa ricorrente come fondo perche
   non appare nei budget, cosi da poterci segnare le singole spese avute, inoltre non potremmo avere l'elenco delle spese
   di satispay collegandolo ? cosi da avere in automatico tutte le operazioni di spesa e di ricarica segnandole
@@ -304,10 +312,10 @@ centro di controllo di gestione»
 | **29-investimenti-e-allineamento** | un titolo per sezione con versato e valore di mercato, allineamento guidato di tutte le carte, promemoria dopo 30 giorni | side session | 28 (stessi file) | FATTO — 99c7f24, resoconto 6d52f52; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 725 passed, 0 skipped — 11.8s — root: G:/Sviluppo/Eton (sul locale migration due volte e verifica 19 ok dal resoconto; script `docs/sql/2026-12-19_investimenti-valore_in_produzione-supabase.sql` PRIMA di pubblicare; un foglio di stile e Guadagno.razor fuori elenco, motivo accettato; 7 scelte da ratificare; §7 in 6 punti dopo la pubblicazione); dopo la pubblicazione il coordinatore divide Investimenti nei quattro titoli dall'app (cifre in `handoff/analisi-2026-12-18/`, fuori da git) e gli spiccioli puntano a Bilanciato; passaggi: via Mediolanum → Satispay 60 il 15 e Satispay → Investimenti 30+30 il 16, al loro posto Mediolanum → Bilanciato 30 e Mediolanum → Azionario globale 30 il 15 (utente in chat 2026-12-19: «le automazioni sono 30 euro ogni 15 del mese sia su azionario globale che su bilanciato e prendono i soldi da mediolanum») |
 | **30-segna-dalla-carta** (notte 21/12) | segnare una spesa toccando una carta, un fondo o una sezione | `--bg` in `.unita/30-segna-dalla-carta` | — | FATTO — 4c17ae7, unita su main 2026-12-21; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 739 passed, 0 skipped — 14.5s — root: G:/Sviluppo/Eton (nessuna migration; Ricorrenti.razor e SpeseTabella.razor fuori elenco, motivo accettato; 4 scelte da ratificare; §7 in 7 punti nel resoconto) |
 | **31-carte-archiviate** (notte 21/12) | archiviate fuori dalla Home, «Elimina» che non cambia altri saldi | `--bg` in `.unita/31-carte-archiviate` | 30 (Budget.razor) | PARZIALE — e7d74be, unita su main 2026-12-21, test 748 su 748; mancano le prove SQL locali (Docker spento), che fa il coordinatore con `handoff/31-carte-archiviate/verifica-elimina-carte.sql` PRIMA di consegnare `docs/sql/2026-12-21_elimina-carte_in_produzione-supabase.sql`; Spese.razor e SchedaCarta.razor fuori elenco, motivo accettato; 7 scelte da ratificare; §7 in 6 punti nel resoconto |
-| **32-budget-con-carta** (notte 21/12) | budget con la sua carta, preselezionata nel pannello | `--bg` in `.unita/32-budget-con-carta` | 31 | IN CORSO |
-| **33-segna-veloce** (notte 21/12) | carta principale già scelta, descrizione facoltativa, categorie più usate in testa | `--bg` in `.unita/33-segna-veloce` | 32 | PIANIFICATA |
+| **32-budget-con-carta** (notte 21/12) | budget con la sua carta, preselezionata nel pannello | `--bg` in `.unita/32-budget-con-carta` | 31 | PARZIALE — 75db260, unita su main 2026-12-21, test 754 su 754; mancano le prove SQL locali (Docker spento), che fa il coordinatore con `handoff/32-budget-con-carta/verifica-budget-con-carta.sql` PRIMA di consegnare `docs/sql/2026-12-21_budget-con-carta_in_produzione-supabase.sql` (dopo elimina-carte e prima di pubblicare l'app); 4 scelte da ratificare; §7 in 7 punti nel resoconto; FUORI SCOPE BE1 (campo carta doppio in budget e ricorrenti) lasciato com'è |
+| **33-segna-veloce** (notte 21/12) | carta principale già scelta, descrizione facoltativa, categorie più usate in testa | `--bg` in `.unita/33-segna-veloce` | 32 | IN CORSO |
 | **34-primi-passi** (notte 21/12) | procedura guidata per chi inizia, senza ricostruire il passato | `--bg` in `.unita/34-primi-passi` | 33 | PIANIFICATA |
-| **35-api-agente** (notte 21/12) | chiavi e funzioni SQL per registrare e configurare via HTTP | `--bg` in `.unita/35-api-agente` | 32; insieme alla 33 | PIANIFICATA |
+| **35-api-agente** (notte 21/12) | chiavi e funzioni SQL per registrare e configurare via HTTP | `--bg` in `.unita/35-api-agente` | 32; insieme alla 33 | IN CORSO |
 | **36-schermo-agenti** (notte 21/12) | «Agenti» nel Profilo: chiave, istruzioni da copiare, revoca | `--bg` in `.unita/36-schermo-agenti` | 35; insieme alla 34 | PIANIFICATA |
 | **analisi semplicità** (notte 21/12) | analisi dell'area spese, carte nel profilo: proposta, non implementazione | coordinatore, tech-advisor | — | PARZIALE — `handoff/analisi-2026-12-21/semplicita.md`: parere sul codice, non provato con persone; quattro scelte aspettano l'utente |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
@@ -323,10 +331,13 @@ dice se la lista di oggi cambia quell'ordine.
 
 ## PROSSIMA AZIONE
 
-2026-12-21 notte autonoma fino alle 09:00 del 22: 30 e 31 unite; al resoconto della 32, controllo del perimetro, unione,
-test su main, poi 33 e 35 insieme; ordine e forma del lancio in `handoff/CODA.md`. Nessun push, nessuno script in produzione.
+2026-12-21 notte autonoma fino alle 09:00 del 22: 30, 31 e 32 unite, 33 e 35 in corso; a ogni resoconto controllo del
+perimetro, unione e test su main; dopo la 33 parte la 34, dopo la 35 la 36; ordine e forma del lancio in `handoff/CODA.md`. Nessun push, nessuno script in produzione.
+2026-12-21 22:41 insieme alle unità: direzione grafica con l'obiettivo «semplificare l'utilizzo» (DECISIONI 2026-12-21):
+misure di Wise, Duolingo e GOV.UK in corso, poi una candidata in `handoff/direzione-visiva/`, provata da agenti-utenti
+inesperti, da mostrare all'utente. Al suo sì diventa la guida e se ne fanno le unità. Docker solo quando lo dice lui.
 
-controllo contesto 2026-12-19 13:00: nulla
+controllo contesto 2026-12-21 22:41: nulla
 2026-12-19 13:00 utente (chat), sugli investimenti: «io direi di tenere traccia dei soldi che investo io e io ogni tot
 allineo i guadagni totali di tutto, magari con una procedura guidata, quindi negli investimenti bisogna differenziare le
 varie cose. e metterei un alert ogni 30 giorni dall'ultimo salvataggio che mi ricorda di allineare tutte le cose che
