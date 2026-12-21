@@ -6,12 +6,11 @@ Modello delle unità: 5.6, chiesto dall'utente in chat il 2026-12-21. Nel lancio
 virgolette (senza, la guardia lo rifiuta) e prima di `--permission-mode`; l'alias `opus` porta ancora a 5.5. Dopo ogni
 lancio: tornare col `cd` nella radice e controllare il modello nel transcript.
 
-Fatta: 30-segna-dalla-carta. In corso: 31-carte-archiviate.
+Unite: 30-segna-dalla-carta, 31-carte-archiviate (SQL da provare). In corso: 32-budget-con-carta.
 
 In fila, mandati pronti:
-1. 32-budget-con-carta
-2. 33-segna-veloce, insieme a 35-api-agente (file disgiunti)
-3. 34-primi-passi (dopo 33), insieme a 36-schermo-agenti (dopo 35)
+1. 33-segna-veloce, insieme a 35-api-agente (file disgiunti)
+2. 34-primi-passi (dopo 33), insieme a 36-schermo-agenti (dopo 35)
 
 Quota: 2026-12-21 utente (chat): «non preoccuparti della quota, procedi pure». Nessun tetto sui lanci; se la quota si
 esaurisce, si scrive `PROSSIMA AZIONE` e si riparte dalla coda dopo l'azzeramento (24/12 alle 12:00 UTC).
