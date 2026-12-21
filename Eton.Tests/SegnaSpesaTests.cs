@@ -50,6 +50,40 @@ public class SegnaSpesaTests
         Assert.Null(stato.Carta);
     }
 
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("expenses", true)]
+    [InlineData("expenses/recurring", true)]
+    [InlineData("expenses/recurring/new", true)]
+    [InlineData("expenses/budgets", true)]
+    [InlineData("expenses/categories", true)]
+    [InlineData("expenses/table", true)]
+    [InlineData("expenses/00000000-0000-0000-0000-000000000001", true)]
+    [InlineData("notes", false)]
+    [InlineData("spaces", false)]
+    [InlineData("collections", false)]
+    [InlineData("profile", false)]
+    [InlineData("expensesx", false)]
+    public void Il_tasto_fisso_c_e_in_Home_e_in_tutta_l_area_spese(string percorso, bool atteso)
+        => Assert.Equal(atteso, SegnaSpesa.TastoIn(percorso));
+
+    [Fact]
+    public void Il_fondo_della_pagina_vale_solo_sulla_sua_pagina()
+    {
+        var stato = new SegnaSpesa();
+        var fondo = Guid.NewGuid();
+        var altro = Guid.NewGuid();
+
+        Assert.Null(stato.FondoIn($"expenses/recurring/{fondo}"));
+
+        stato.FondoDellaPagina = fondo;
+
+        Assert.Equal(fondo, stato.FondoIn($"expenses/recurring/{fondo}"));
+        Assert.Null(stato.FondoIn("expenses/recurring"));
+        Assert.Null(stato.FondoIn($"expenses/recurring/{altro}"));
+        Assert.Null(stato.FondoIn(""));
+    }
+
     [Fact]
     public void Chiudi_porta_il_pannello_a_chiuso_e_a_pannello_chiuso_non_avvisa()
     {

@@ -5,12 +5,23 @@ using Microsoft.AspNetCore.Components;
 namespace Eton.Shared;
 
 /// <summary>
-/// Il ponte fra chi apre il pannello (tasto «+» del layout, testata di Home e Spese) e il pannello
-/// stesso, che vive una volta sola in MainLayout e passa alle pagine come CascadingValue.
+/// Il ponte fra chi apre il pannello (tasto «+» del layout, testata di Home e Spese, schede di carte e fondi)
+/// e il pannello stesso, che vive una volta sola in MainLayout e passa alle pagine come CascadingValue.
 /// </summary>
 public sealed class SegnaSpesa
 {
     public bool Aperto { get; private set; }
+
+    /// <summary>Il tasto fisso del layout c'è in Home e in tutte le pagine dell'area spese; il percorso è senza query.</summary>
+    public static bool TastoIn(string percorso)
+        => percorso is "" or "expenses" || percorso.StartsWith("expenses/", StringComparison.Ordinal);
+
+    /// <summary>Il fondo della pagina di una ricorrente, dichiarato da quella pagina; vale solo sul suo percorso (v. FondoIn).</summary>
+    public Guid? FondoDellaPagina { get; set; }
+
+    /// <summary>Il fondo che il tasto fisso preseleziona. Il confronto col percorso rende innocuo un valore rimasto da una pagina già lasciata.</summary>
+    public Guid? FondoIn(string percorso)
+        => FondoDellaPagina is { } fondo && percorso == $"expenses/recurring/{fondo}" ? fondo : null;
 
     /// <summary>La preselezione arrivando da un budget; null altrimenti.</summary>
     public string? Categoria { get; private set; }
@@ -27,7 +38,7 @@ public sealed class SegnaSpesa
     /// <summary>Ascoltato da MainLayout (per l'inerte e il tasto) e dal pannello.</summary>
     public event Action? Cambiato;
 
-    /// <summary>Ascoltato da Home e Spese, che alla notizia rileggono ciò che mostrano.</summary>
+    /// <summary>Ascoltato dalle pagine che mostrano spese, saldi o fondi, che alla notizia rileggono ciò che mostrano.</summary>
     public event Action<EsitoSegna>? Segnata;
 
     public void Apri(ElementReference? invocante, string? categoria = null, Guid? fondo = null, Guid? carta = null)

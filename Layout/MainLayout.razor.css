@@ -1,0 +1,5 @@
+/* Nelle pagine dell'area spese senza il pulsante in testata il tasto fisso resta anche su schermo largo. */
+@media (min-width: 900px) {
+    .tasto-segna.anche-largo { display: inline-flex; right: var(--s5); bottom: var(--s5); }
+    .app-layout.con-tasto-largo { padding-bottom: calc(56px + var(--s7)); }
+}

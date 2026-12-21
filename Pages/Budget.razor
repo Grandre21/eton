@@ -328,6 +328,9 @@ else
     private Guid? passaggioDa;
     private ElementReference? invocante;
 
+    // I fondi che hanno aperto «Altro» nella loro scheda.
+    private readonly HashSet<Guid> fondiConAltro = [];
+
     // Il mese di cui i dati a schermo sono stati letti: con lo stesso mese le schede restano durante la rilettura, con un altro no.
     private int annoLetto, meseLetto;
     private bool senzaBudget;
@@ -567,11 +570,28 @@ else
 
     private RenderFragment Pillole(VoceCarta v) => @<text>@if (v.Principale) { <span class="stato-pill">principale</span> } @if (v.Archiviata) { <span class="stato-pill">archiviata</span> }</text>;
 
-    // Il fondo com'era prima delle carte; se ha una carta collegata e non è archiviata, in più «Trasferisci», e «Gestisci» finché la carta c'è.
+    // Il fondo com'era prima delle carte, con le azioni in cima: «Segna una spesa» a vista; se ha una carta collegata e non
+    // è archiviata, in più «Trasferisci»; sotto «Altro» «Vedi tutte» e, finché la carta c'è, «Gestisci».
     private RenderFragment CorpoFondo(VoceCarta voce, RecurringExpense fondo, StatoFondo stato)
     {
         var prossima = CalcoliRicorrenti.Prossima(fondo, DateTime.Today);
         return @<text>
+            <div class="bf-azioni">
+                <button type="button" class="btn compatto primario" @ref="pulsantiFondo[(fondo.Id, PulsanteSegna)]" @onclick="() => SegnaDalFondo(fondo.Id)" disabled="@rileggendo">Segna una spesa</button>
+                @if (voce.Carta is not null && !voce.Archiviata)
+                {
+                    <button type="button" class="btn compatto" @ref="pulsantiFondo[(fondo.Id, PulsanteTrasferisci)]" @onclick="() => ApriTrasferimento(voce, pulsantiFondo[(fondo.Id, PulsanteTrasferisci)])" disabled="@rileggendo">Trasferisci</button>
+                }
+                <button type="button" class="btn compatto" aria-expanded="@(fondiConAltro.Contains(fondo.Id) ? "true" : "false")" @onclick="() => { if (!fondiConAltro.Remove(fondo.Id)) fondiConAltro.Add(fondo.Id); }">Altro</button>
+                @if (fondiConAltro.Contains(fondo.Id))
+                {
+                    <a class="btn compatto" href="expenses/recurring/@fondo.Id">Vedi tutte</a>
+                    @if (voce.Carta is not null)
+                    {
+                        <button type="button" class="btn compatto" @ref="pulsantiFondo[(fondo.Id, PulsanteGestisci)]" @onclick="() => ApriGestisci(voce, pulsantiFondo[(fondo.Id, PulsanteGestisci)])" disabled="@rileggendo">Gestisci</button>
+                    }
+                }
+            </div>
             <div class="bf-riporto"><span>Riporto dal periodo prima</span><span class="num"><Cifra Valore="stato.Riporto" />&#160;€</span></div>
             <p class="bf-periodo">Periodo dal @Testi.DataSola(stato.Dal)@(stato.Al is { } al ? " al " + Testi.DataSola(al) : "")</p>
             @if (stato.SottoSoglia)
@@ -589,18 +609,6 @@ else
             {
                 <p class="bf-vuoto">Nessuna spesa dal fondo in questo periodo.</p>
             }
-            <div class="bf-azioni">
-                @if (voce.Carta is not null && !voce.Archiviata)
-                {
-                    <button type="button" class="btn compatto primario" @ref="pulsantiFondo[(fondo.Id, PulsanteTrasferisci)]" @onclick="() => ApriTrasferimento(voce, pulsantiFondo[(fondo.Id, PulsanteTrasferisci)])" disabled="@rileggendo">Trasferisci</button>
-                }
-                <button type="button" class="btn compatto @(voce.Carta is null ? "primario" : null)" @ref="pulsantiFondo[(fondo.Id, PulsanteSegna)]" @onclick="() => SegnaDalFondo(fondo.Id)" disabled="@rileggendo">Segna una spesa dal fondo</button>
-                <a class="btn compatto" href="expenses/recurring/@fondo.Id">Vedi tutte</a>
-                @if (voce.Carta is not null)
-                {
-                    <button type="button" class="btn compatto" @ref="pulsantiFondo[(fondo.Id, PulsanteGestisci)]" @onclick="() => ApriGestisci(voce, pulsantiFondo[(fondo.Id, PulsanteGestisci)])" disabled="@rileggendo">Gestisci</button>
-                }
-            </div>
         </text>;
     }
 

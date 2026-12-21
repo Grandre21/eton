@@ -1,12 +1,44 @@
 @using Eton.Models
 @inject CarteRepository Carte
 
-@* Il corpo della scheda di una carta normale: gli ultimi movimenti (tutti, se la scheda è estesa), chi ha speso quanto,
-   il trasferimento armato per l'annullamento, le azioni. Lo stato della scheda sta qui; la pagina apre i pannelli e rilegge. *@
+@* Il corpo della scheda di una carta normale: le azioni in cima, perché chi la apre trova subito il comando, poi gli ultimi
+   movimenti (tutti, se la scheda è estesa), chi ha speso quanto e il trasferimento armato per l'annullamento. Lo stato
+   della scheda sta qui; la pagina apre i pannelli e rilegge. *@
 @{
     var mostrati = estesa ? tutti : tutti.Take(3).ToList();
     var armato = movimentoArmato is { } idArmato ? Dati.Trasferimenti.FirstOrDefault(t => t.Id == idArmato) : null;
 }
+<div class="bf-azioni">
+    @if (!Voce.Archiviata)
+    {
+        @if (!Voce.Sezione)
+        {
+            <button type="button" class="btn compatto primario" @ref="pulsanteSegna" @onclick="() => OnSegna.InvokeAsync(pulsanteSegna)" disabled="@Fermo">Segna una spesa</button>
+        }
+        <button type="button" class="btn compatto @(Voce.Sezione ? "primario" : null)" @ref="pulsanteTrasferisci" @onclick="() => OnTrasferisci.InvokeAsync(pulsanteTrasferisci)" disabled="@Fermo">Trasferisci</button>
+        @if (Voce.Carta is { Kind: TipoCarta.Investimento })
+        {
+            <button type="button" class="btn compatto" @ref="pulsanteValore" @onclick="() => OnAggiornaValore.InvokeAsync(pulsanteValore)" disabled="@Fermo">Aggiorna il valore</button>
+        }
+        @if (Voce.Fondo is null)
+        {
+            <button type="button" class="btn compatto" @ref="pulsanteAllinea" @onclick="() => OnAllinea.InvokeAsync(pulsanteAllinea)" disabled="@Fermo">Allinea saldo</button>
+        }
+        <button type="button" class="btn compatto" aria-expanded="@(altro ? "true" : "false")" @onclick="() => altro = !altro">Altro</button>
+        @if (altro)
+        {
+            <button type="button" class="btn compatto" @ref="pulsantePassaggio" @onclick="() => OnPassaggio.InvokeAsync((null, pulsantePassaggio))" disabled="@Fermo">Passaggio automatico</button>
+            @if (tutti.Count > 3)
+            {
+                <button type="button" class="btn compatto" @onclick="() => estesa = !estesa">@(estesa ? "Mostra solo gli ultimi" : "Vedi tutti i movimenti")</button>
+            }
+        }
+    }
+    @if (Voce.Archiviata || altro)
+    {
+        <button type="button" class="btn compatto" @ref="pulsanteGestisci" @onclick="() => OnGestisci.InvokeAsync(pulsanteGestisci)" disabled="@Fermo">Gestisci</button>
+    }
+</div>
 @if (mostrati.Count == 0)
 {
     <p class="bf-vuoto">Nessun movimento ancora.</p>
@@ -74,31 +106,6 @@ else
 {
     <div class="errore" role="alert">@messaggio</div>
 }
-<div class="bf-azioni">
-    @if (!Voce.Archiviata)
-    {
-        <button type="button" class="btn compatto primario" @ref="pulsanteTrasferisci" @onclick="() => OnTrasferisci.InvokeAsync(pulsanteTrasferisci)" disabled="@Fermo">Trasferisci</button>
-        @if (Voce.Carta is { Kind: TipoCarta.Investimento })
-        {
-            <button type="button" class="btn compatto" @ref="pulsanteValore" @onclick="() => OnAggiornaValore.InvokeAsync(pulsanteValore)" disabled="@Fermo">Aggiorna il valore</button>
-        }
-        @if (Voce.Fondo is null)
-        {
-            <button type="button" class="btn compatto" @ref="pulsanteAllinea" @onclick="() => OnAllinea.InvokeAsync(pulsanteAllinea)" disabled="@Fermo">Allinea saldo</button>
-        }
-        <button type="button" class="btn compatto" @ref="pulsantePassaggio" @onclick="() => OnPassaggio.InvokeAsync((null, pulsantePassaggio))" disabled="@Fermo">Passaggio automatico</button>
-        @if (!Voce.Sezione)
-        {
-            <button type="button" class="btn compatto" @ref="pulsanteSegna" @onclick="() => OnSegna.InvokeAsync(pulsanteSegna)" disabled="@Fermo">Segna una spesa con la carta</button>
-        }
-        @if (tutti.Count > 3)
-        {
-            <button type="button" class="btn compatto" @onclick="() => estesa = !estesa">@(estesa ? "Mostra solo gli ultimi" : "Vedi tutti i movimenti")</button>
-        }
-    }
-    <button type="button" class="btn compatto" @ref="pulsanteGestisci" @onclick="() => OnGestisci.InvokeAsync(pulsanteGestisci)" disabled="@Fermo">Gestisci</button>
-</div>
-
 @code {
     [Parameter, EditorRequired] public VoceCarta Voce { get; set; } = default!;
 
@@ -130,6 +137,7 @@ else
 
     private IReadOnlyList<MovimentoCarta> tutti = [];
     private bool estesa;
+    private bool altro;
     private Guid? movimentoArmato;
     private string? messaggio;
     private bool occupato;
