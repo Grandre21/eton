@@ -315,18 +315,48 @@
 
     protected override string NomePlurale => "le spese";
 
+    [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
+
     protected override async Task OnInitializedAsync()
     {
         if (Guid.TryParse(await AuthState.GetUserIdAsync(), out var id)) mioId = id;
         // L'URL si legge solo qui: da dopo è la pagina a scriverlo (ScriviUrl).
         vista = VistaTabella.DaQuery(new Uri(Navigation.Uri).Query);
         (daScelta, aScelta) = (vista.Da, vista.A);
+        // Prima di base: la lettura parte lì dentro, e un salvataggio che finisce mentre la pagina si apre non deve andare perso.
+        Pannello.Segnata += SuSegnata;
         await base.OnInitializedAsync();
     }
 
+    public override void Dispose()
+    {
+        Pannello.Segnata -= SuSegnata;
+        base.Dispose();
+    }
+
+    // Una spesa segnata dal tasto fisso entra nella tabella: si rilegge. Con rileggo vero o la pagina in caricamento
+    // RileggiERidisegna accoda un giro se una lettura è in volo; durante la scrittura di un'azione di massa (nessuna
+    // lettura in volo) rilegge subito, e la Riprova di Massa accoda la sua: l'ultima lettura parte comunque dopo
+    // entrambe le scritture. Altrimenti Riprova, che tiene a schermo la barra degli strumenti.
+    private void SuSegnata(EsitoSegna esito) => _ = InvokeAsync(async () =>
+    {
+        if (esito.SpazioId != spazioMostrato) return;
+
+        if (rileggo || !caricato)
+        {
+            await RileggiERidisegna();
+            return;
+        }
+
+        var rilettura = Riprova();
+        StateHasChanged();
+        await rilettura;
+        StateHasChanged();
+    });
+
     // Stesse regole di Pages/Spese.razor, v. il commento sopra ScartaCambioSpazio lì: i percorsi che
-    // portano a Carica() (Riprova, cambio di periodo, azioni di massa) alzano rileggo come ultima
-    // istruzione sincrona prima del primo await, e ogni controllo che li avvia è disabilitato quando è vero.
+    // portano a una rilettura (Riprova, che passa da RileggiInCoda, cambio di periodo, azioni di massa) alzano rileggo
+    // come ultima istruzione sincrona prima del primo await, e ogni controllo che li avvia è disabilitato quando è vero.
     protected override bool ScartaCambioSpazio() => rileggo;
 
     protected override void PrimaDiRicaricare()
@@ -398,7 +428,7 @@
         rileggo = true;
         try
         {
-            await Carica();
+            await RileggiInCoda();
         }
         finally
         {
@@ -488,7 +518,7 @@
         Ricalcola();
     }
 
-    // Il periodo è l'unico filtro che va in rete: Riprova alza rileggo prima di Carica e lo abbassa nel finally.
+    // Il periodo è l'unico filtro che va in rete: Riprova alza rileggo prima della rilettura e lo abbassa nel finally.
     private async Task Rileggi(VistaTabella nuova)
     {
         vista = nuova;

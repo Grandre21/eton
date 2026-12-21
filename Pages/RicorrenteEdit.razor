@@ -26,7 +26,7 @@
         }
         @if (tipo == TipoMovimento.Spesa)
         {
-            <p>Una spesa ricorrente può fare da fondo, come la ricarica di Satispay: le spese pagate da lì le segni scegliendo il fondo in «Pagata da», e qui vedi quanto ne resta.</p>
+            <p>Una spesa ricorrente può fare da fondo, come la ricarica di Satispay: le spese pagate da lì le segni da qui con «Segna una spesa», o scegliendo il fondo in «Pagata con», e qui vedi quanto ne resta.</p>
         }
         <p>Uscendo con modifiche non salvate arriva una domanda: il lavoro in corso non si perde per sbaglio.</p>
     </Aiuto>
@@ -61,6 +61,83 @@ else
            PuoIntervenire: v. Pages/SpesaEdit.razor:41-53 per il perché di entrambe le condizioni. *@
         <SchedaConflitto Premessa="@($"Mentre la modificavi, questa {NomeTipo} ricorrente è cambiata.")" Occupato="@occupato" SovrascriviAbilitato="@(Valido && PuoIntervenire)"
                          OnRicarica="Ricarica" OnSovrascrivi="Sovrascrivi" />
+    }
+
+    @* Solo per la regola salvata che è un fondo (regola, non il modulo): quanto resta della ricarica in corso, in cima
+       perché è ciò per cui si arriva qui da Home e da Ricorrenti. «Segna una spesa» c'è solo nello spazio attivo: il
+       pannello scrive lì, e con un altro spazio la spesa finirebbe nel posto sbagliato. *@
+    @if (regola is { IsFund: true })
+    {
+        <section class="scheda">
+            @if (regola.SpaceId == Spazi.Attivo?.Id)
+            {
+                <div class="azioni">
+                    <button type="button" class="btn primario" @ref="pulsanteSegna" @onclick="() => Pannello.Apri(pulsanteSegna, fondo: regola.Id)">Segna una spesa</button>
+                </div>
+            }
+            @if (fondoNonLetto)
+            {
+                <div class="testa-registro"><span>Il fondo</span></div>
+                <p class="spiega">Non sono riuscito a leggere le spese del fondo. Ricarica la pagina per riprovare.</p>
+            }
+            else if (statoFondo is { } stato)
+            {
+                <div class="testa-registro">
+                    <span>
+                        Il fondo · dal <span class="dato">@Testi.DataSola(stato.Dal)</span>
+                        @if (stato.Al is { } al)
+                        {
+                            <text>al <span class="dato">@Testi.DataSola(al)</span></text>
+                        }
+                    </span>
+                </div>
+                <ul class="barre-categorie">
+                    <li>
+                        <span class="nome-categoria">Rimasto</span>
+                        <span class="barra"><span class="riempimento" style="width: @(stato.Quota)%"></span></span>
+                        @if (stato.Rimasto >= 0)
+                        {
+                            <span class="quota dato">restano @Denaro.Testo(stato.Rimasto)&#160;€</span>
+                        }
+                        else
+                        {
+                            <span class="quota">Sei sotto di <span class="dato">@Denaro.Testo(-stato.Rimasto)&#160;€</span>: hai speso più di quanto hai ricaricato</span>
+                        }
+                        <span class="totale-categoria dato">@Denaro.Testo(stato.Speso) / @Denaro.Testo(stato.Disponibile)&#160;€</span>
+                        <div class="azioni">
+                            <span class="spiega">Ricaricato @Denaro.Testo(stato.Ricaricato)&#160;€ · speso @Denaro.Testo(stato.Speso)&#160;€@(stato.Riporto != 0 ? $" · dal periodo prima {CalcoliSpese.ConSegno(stato.Riporto)} €" : "")</span>
+                        </div>
+                    </li>
+                </ul>
+                @if (stato.SpeseDelPeriodo.Count > 0)
+                {
+                    <ul class="registro">
+                        @foreach (var s in stato.SpeseDelPeriodo)
+                        {
+                            <li>
+                                <a class="riga riga-spesa" href="expenses/@s.Id">
+                                    <span class="descrizione">@s.Description</span>
+                                    <span class="meta">@Testi.DataSola(s.SpentOn)</span>
+                                    <span class="importo dato">@Denaro.Testo(s.Amount)&#160;€</span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="testo-tenue">Nessuna spesa da questo fondo nel periodo.</p>
+                }
+            }
+            else
+            {
+                <div class="testa-registro"><span>Il fondo</span></div>
+                @if (CalcoliRicorrenti.Prossima(regola, DateTime.Today) is { } prima)
+                {
+                    <p class="testo-tenue">La prima ricarica è il <span class="dato">@Testi.DataSola(prima)</span>: da lì vedrai quanto ne resta.</p>
+                }
+            }
+        </section>
     }
 
     @* Stessa regola di Services/Permessi.cs (la RLS di recurring_expenses ha la forma di expenses), ma senza un Oggetto dedicato lì: quando se ne aggiunge uno, questa frase va spostata in Permessi.Spiegazione. *@
@@ -331,75 +408,6 @@ else
         <a class="btn" href="@(occupato ? null : "expenses/recurring")">Chiudi</a>
     </div>
 
-    @* Solo per la regola salvata che è un fondo (regola, non il modulo): quanto resta della ricarica in corso. *@
-    @if (regola is { IsFund: true })
-    {
-        <section class="scheda">
-            @if (fondoNonLetto)
-            {
-                <div class="testa-registro"><span>Il fondo</span></div>
-                <p class="spiega">Non sono riuscito a leggere le spese del fondo. Ricarica la pagina per riprovare.</p>
-            }
-            else if (statoFondo is { } stato)
-            {
-                <div class="testa-registro">
-                    <span>
-                        Il fondo · dal <span class="dato">@Testi.DataSola(stato.Dal)</span>
-                        @if (stato.Al is { } al)
-                        {
-                            <text>al <span class="dato">@Testi.DataSola(al)</span></text>
-                        }
-                    </span>
-                </div>
-                <ul class="barre-categorie">
-                    <li>
-                        <span class="nome-categoria">Rimasto</span>
-                        <span class="barra"><span class="riempimento" style="width: @(stato.Quota)%"></span></span>
-                        @if (stato.Rimasto >= 0)
-                        {
-                            <span class="quota dato">restano @Denaro.Testo(stato.Rimasto)&#160;€</span>
-                        }
-                        else
-                        {
-                            <span class="quota">Sei sotto di <span class="dato">@Denaro.Testo(-stato.Rimasto)&#160;€</span>: hai speso più di quanto hai ricaricato</span>
-                        }
-                        <span class="totale-categoria dato">@Denaro.Testo(stato.Speso) / @Denaro.Testo(stato.Disponibile)&#160;€</span>
-                        <div class="azioni">
-                            <span class="spiega">Ricaricato @Denaro.Testo(stato.Ricaricato)&#160;€ · speso @Denaro.Testo(stato.Speso)&#160;€@(stato.Riporto != 0 ? $" · dal periodo prima {CalcoliSpese.ConSegno(stato.Riporto)} €" : "")</span>
-                        </div>
-                    </li>
-                </ul>
-                @if (stato.SpeseDelPeriodo.Count > 0)
-                {
-                    <ul class="registro">
-                        @foreach (var s in stato.SpeseDelPeriodo)
-                        {
-                            <li>
-                                <a class="riga riga-spesa" href="expenses/@s.Id">
-                                    <span class="descrizione">@s.Description</span>
-                                    <span class="meta">@Testi.DataSola(s.SpentOn)</span>
-                                    <span class="importo dato">@Denaro.Testo(s.Amount)&#160;€</span>
-                                </a>
-                            </li>
-                        }
-                    </ul>
-                }
-                else
-                {
-                    <p class="testo-tenue">Nessuna spesa da questo fondo nel periodo.</p>
-                }
-            }
-            else
-            {
-                <div class="testa-registro"><span>Il fondo</span></div>
-                @if (CalcoliRicorrenti.Prossima(regola, DateTime.Today) is { } prima)
-                {
-                    <p class="testo-tenue">La prima ricarica è il <span class="dato">@Testi.DataSola(prima)</span>: da lì vedrai quanto ne resta.</p>
-                }
-            }
-        </section>
-    }
-
     @if (!Nuova && PuoIntervenire)
     {
         @if (!Piano || Bloccato)
@@ -451,6 +459,10 @@ else
 
 @code {
     [Parameter] public Guid? Id { get; set; }
+
+    [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
+
+    private ElementReference pulsanteSegna;
 
     private RecurringExpense? regola;      // l'ultima versione conosciuta del server: da qui esce la versione
     private RecurringExpense? conflitto;   // la versione altrui, quando il salvataggio si è scontrato
@@ -566,6 +578,31 @@ else
     // non esiste ancora, e chiedere a Permessi il permesso su un oggetto non creato risponderebbe no.
     private bool PuoIntervenire => Nuova || (regola is not null && Permessi.PuoIntervenire(mioId, regola.PaidBy, regola.SpaceId, Spazi.Elenco));
 
+    protected override void OnInitialized()
+    {
+        Pannello.Segnata += SuSegnata;
+        Spazi.Cambiato += SuCambioSpazio;
+    }
+
+    public override void Dispose()
+    {
+        Pannello.Segnata -= SuSegnata;
+        Spazi.Cambiato -= SuCambioSpazio;
+        base.Dispose();
+    }
+
+    // Una spesa segnata dal fondo cambia «quanto resta»: si rilegge il fondo, non il modulo, che può avere modifiche non salvate.
+    private void SuSegnata(EsitoSegna esito) => _ = InvokeAsync(async () =>
+    {
+        if (esito.SpazioId != regola?.SpaceId) return;
+
+        await CaricaFondoAsync();
+        StateHasChanged();
+    });
+
+    // Il pulsante «Segna una spesa» dipende dallo spazio attivo, che può cambiare dopo il disegno.
+    private void SuCambioSpazio() => _ = InvokeAsync(StateHasChanged);
+
     // Blazor riusa questa istanza passando da una regola all'altra: v. Pages/SpesaEdit.razor:262-271
     // per il perché di generazione e di un solo try/catch invece di due percorsi di caricamento.
     protected override async Task OnParametersSetAsync()
@@ -680,6 +717,7 @@ else
     {
         var mia = generazione;
         var letta = regola;
+        Pannello.FondoDellaPagina = letta is { IsFund: true } ? letta.Id : null;
         if (letta is not { IsFund: true })
         {
             statoFondo = null;

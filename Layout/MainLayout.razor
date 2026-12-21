@@ -13,8 +13,9 @@
    prima di sapere se c'è qualcuno. Il perché per esteso sta in Shared/AuthRedirect.razor. *@
 <AuthRedirect>
   @* Il pannello «Segna una spesa» è uno solo, qui, e passa alle pagine come valore a cascata: la
-     Home e le Spese lo aprono dalla loro testata, il tasto fisso qui sotto dal telefono. IsFixed
-     perché l'oggetto è creato una volta e non cambia mai: sono i suoi eventi a dire cosa succede. *@
+     Home e le Spese lo aprono dalla loro testata, le schede di carte e fondi dai loro pulsanti, il
+     tasto fisso qui sotto da Home e da tutta l'area spese. IsFixed perché l'oggetto è creato una
+     volta e non cambia mai: sono i suoi eventi a dire cosa succede. *@
   <CascadingValue Value="pannello" IsFixed="true">
     @* La navigazione precede il contenuto nel markup, e non è indifferente: sul telefono è disegnata
        in fondo allo schermo, ma chi usa un lettore di schermo o il tasto Tab la incontra per prima,
@@ -32,7 +33,7 @@
        sola scatola non può fare entrambe le cose, perché il margine sinistro servirebbe insieme a
        'margin-inline: auto' e il secondo annullerebbe il primo. *@
     <div class="area-contenuto" inert="@pannello.Aperto">
-        <main class="app-layout @(ConTastoSegna ? "con-tasto-segna" : null)">
+        <main class="app-layout @(ConTastoSegna ? "con-tasto-segna" : null) @(ConTastoSegna && TastoAncheLargo ? "con-tasto-largo" : null)">
             @* 'pagina-entra' anima l'ingresso della pagina al cambio di rotta. L'animazione CSS parte
                solo su un elemento APPENA INSERITO nel DOM: un aggiornamento del contenuto dello
                stesso nodo non la fa ripartire. '@key="PercorsoSenzaQuery()"' è il meccanismo che lo
@@ -61,7 +62,7 @@
 
     @if (ConTastoSegna)
     {
-        <button type="button" class="tasto-segna" @ref="tastoSegna" @onclick="() => pannello.Apri(tastoSegna)" inert="@pannello.Aperto"><span aria-hidden="true">+</span> Segna spesa</button>
+        <button type="button" class="tasto-segna @(TastoAncheLargo ? "anche-largo" : null)" @ref="tastoSegna" @onclick="() => pannello.Apri(tastoSegna, fondo: pannello.FondoIn(PercorsoSenzaQuery()))" inert="@pannello.Aperto"><span aria-hidden="true">+</span> Segna spesa</button>
     }
     <PannelloSpesa Stato="pannello" />
   </CascadingValue>
@@ -71,9 +72,12 @@
     private readonly SegnaSpesa pannello = new();
     private ElementReference tastoSegna;
 
-    // Il tasto compare solo dove si segna una spesa — Home e Spese — e solo quando c'è uno spazio
-    // attivo, che si carica dopo il primo disegno: per questo il layout ascolta anche Spazi.Cambiato.
-    private bool ConTastoSegna => Spazi.Attivo is not null && PercorsoSenzaQuery() is "" or "expenses";
+    // Il tasto compare in Home e in tutta l'area spese, e solo quando c'è uno spazio attivo, che si
+    // carica dopo il primo disegno: per questo il layout ascolta anche Spazi.Cambiato.
+    private bool ConTastoSegna => Spazi.Attivo is not null && SegnaSpesa.TastoIn(PercorsoSenzaQuery());
+
+    // Da 900px Home e Spese hanno il pulsante nella testata; le altre pagine dell'area no, e lì il tasto fisso resta.
+    private bool TastoAncheLargo => PercorsoSenzaQuery() is not ("" or "expenses");
 
     protected override void OnInitialized()
     {
