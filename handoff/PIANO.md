@@ -443,10 +443,12 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
   comandi li lancia l'utente dalla sua finestra di PowerShell. Da scegliere: Docker acceso per tutto un lotto, oppure
   spento dopo ogni prova; le due memorie su Docker si allineano dopo la risposta. Facoltativi: aggiornare Docker (esito
   incerto) e il comando unico da WSL che toglie i tre file, non ancora provato.
-- Dal resoconto 33, da chiudere in un'unità piccola: la vista tabella rifiuta ancora la descrizione vuota
-  (`Services/TabellaSpese.cs`), mentre il pannello ora la accetta; cambio di spazio durante un salvataggio (difetto
-  preesistente). Da verificare: vulnerabilità segnalata su `Microsoft.Extensions.Validation` 10.0.10 (non controllata
-  qui); aggiornare un pacchetto chiede il sì dell'utente.
+- I due difetti del resoconto 33 (descrizione vuota nella vista tabella, cambio di spazio) sono nell'unità 37.
+- ASPETTA L'UTENTE (2026-12-21): aggiornare `Microsoft.AspNetCore.Components.WebAssembly` e `.DevServer` da 10.0.10 a
+  10.0.16 (`Eton.csproj:36-37`). Verificato da `doc-checker`: CVE-2026-136568, gravità alta, colpisce
+  `Microsoft.Extensions.Validation` 10.0.0-10.0.15, che arriva di riflesso
+  (https://github.com/advisories/GHSA-rqwp-67g9-2w53). Eton non usa quella parte (nessun `EditForm` né
+  `AddValidation`): dedotto che non è sfruttabile. Raccomandazione: aggiornare, senza urgenza.
 - Dal resoconto 36: l'informativa (`Pages/Privacy.razor`) non parla degli agenti IA, da scrivere prima di aprire la
   funzione ad altri; cinque copie della lettura del codice d'errore del database, da riunire (solo pulizia).
 - Dal resoconto 35: `supabase/verifica-accesso-assistente.sql`, `supabase/verifica-revoca-anon.sql` e lo script
