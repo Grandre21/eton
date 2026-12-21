@@ -249,11 +249,22 @@ public class TabellaSpeseTests
     }
 
     [Fact]
-    public void La_descrizione_si_ripulisce_e_non_resta_vuota()
+    public void La_descrizione_si_ripulisce()
     {
         Assert.Equal("Latte", TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Descrizione, "  Latte ", Oggi, []).Nuova!.Description);
-        Assert.Equal("La descrizione non può restare vuota.",
-            TabellaSpese.Applica(Spesa(), TabellaSpese.Colonne.Descrizione, "   ", Oggi, []).Errore);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Una_descrizione_vuota_diventa_la_categoria_della_spesa(string scritta)
+    {
+        var esito = TabellaSpese.Applica(Spesa(descrizione: "Cena", categoria: "Ristoranti"),
+            TabellaSpese.Colonne.Descrizione, scritta, Oggi, []);
+
+        Assert.Null(esito.Errore);
+        Assert.Equal("Ristoranti", esito.Nuova!.Description);
+        Assert.Equal("Ristoranti", esito.Nuova.Category);
     }
 
     [Fact]
