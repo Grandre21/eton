@@ -1,0 +1,103 @@
+@inject IJSRuntime JS
+@inject CarteRepository Carte
+@inject RecurringExpenseRepository Ricorrenti
+@inject ExpenseRepository Spese
+
+@* L'invito a «Primi passi» per chi apre uno spazio ancora vuoto. Lo mettono le pagine con @key sullo
+   spazio, quindi SpazioId non cambia nella vita del componente. Con Vuoto falso non legge nulla: uno
+   spazio già in uso non paga niente. Il pannello sta fuori dal riquadro, sempre nel DOM: dopo la prima
+   conferma lo spazio non è più vuoto e il riquadro sparisce, ma la procedura deve restare aperta. *@
+@if (Vuoto && offre)
+{
+    <section class="invito-primi-passi" aria-label="Primi passi">
+        <p>È la prima volta qui? In quattro passi imposti il minimo e parti da oggi: il passato non serve.</p>
+        <div class="invito-comandi">
+            <button type="button" class="btn primario" @ref="pulsante" @onclick="Apri">Comincia</button>
+            <button type="button" class="btn compatto" @onclick="Nascondi">Non mostrarmelo più</button>
+        </div>
+    </section>
+}
+else if (Vuoto && nascosto)
+{
+    <p class="spiega" role="status">Va bene. Se ci ripensi, «Primi passi» è in fondo a «Carte e budget».</p>
+}
+
+<PannelloPrimiPassi Aperto="@aperto" SpazioId="@SpazioId" NomeSpazio="@NomeSpazio" Invocante="@pulsante"
+                    OnChiudi="Chiudi" OnSalvato="SuSalvato" />
+
+@code {
+    private const string ChiaveRicordo = "eton.primi-passi";
+
+    [Parameter, EditorRequired] public Guid SpazioId { get; set; }
+    [Parameter, EditorRequired] public string NomeSpazio { get; set; } = "";
+
+    /// <summary>La pagina non ha niente da mostrare: solo allora l'invito si offre.</summary>
+    [Parameter] public bool Vuoto { get; set; }
+
+    /// <summary>La pagina deve rileggere: la procedura ha scritto qualcosa.</summary>
+    [Parameter] public EventCallback OnSalvato { get; set; }
+
+    private ElementReference pulsante;
+    private bool letto, offre, nascosto, aperto;
+
+    // Le letture partono la prima volta che la pagina è vuota, una volta sola.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!Vuoto || letto) return;
+        letto = true;
+
+        try
+        {
+            if (await JS.InvokeAsync<string?>("localStorage.getItem", ChiaveRicordo) is not null) return;
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[PrimiPassi] Ricordo illeggibile, l'invito non viene mostrato: {ex.Message}");
+            return;
+        }
+
+        await Ricalcola();
+    }
+
+    // Un errore di lettura non offre niente: meglio non invitare che invitare chi ha già i suoi dati.
+    private async Task Ricalcola()
+    {
+        try
+        {
+            offre = PrimiPassi.SiOffre(
+                await Carte.ElencaAsync(SpazioId),
+                await Ricorrenti.ElencaAsync(SpazioId),
+                await Spese.CategorieUsateAsync(SpazioId));
+        }
+        catch (Exception ex)
+        {
+            offre = false;
+            Diagnostica.ErroreGestito($"[PrimiPassi] Letture non riuscite, l'invito non viene mostrato: {ex.Message}");
+        }
+    }
+
+    private void Apri() => aperto = true;
+
+    private void Chiudi() => aperto = false;
+
+    private async Task Nascondi()
+    {
+        offre = false;
+        nascosto = true;
+        try
+        {
+            await JS.InvokeVoidAsync("localStorage.setItem", ChiaveRicordo, "nascosto");
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[PrimiPassi] Ricordo non salvato, l'invito potrà ricomparire: {ex.Message}");
+        }
+    }
+
+    // Prima si avvisa la pagina, poi si ricalcola: un salvataggio fallito può non aver creato niente.
+    private async Task SuSalvato()
+    {
+        await OnSalvato.InvokeAsync();
+        await Ricalcola();
+    }
+}

@@ -180,6 +180,9 @@ else
         </a>
     }
 
+    <InvitoPrimiPassi @key="Spazi.Attivo.Id" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name"
+                      Vuoto="@(riepilogoSpese is { Totale: 0m, Entrate: 0m })" OnSalvato="RileggiSpese" />
+
     @if (CalcoliCarte.ServePromemoria(giorniAllineamento))
     {
         <p class="avvertenza"><Icona Nome="avviso" /><span>Sono passati @giorniAllineamento giorni dall'ultimo allineamento.</span> <a class="btn compatto" href="expenses/budgets?allinea=true">Allinea tutto</a></p>
@@ -588,11 +591,26 @@ else
         var spazio = Spazi.Attivo;
         if (spazio is null || spazio.Id != spazioMostrato || esito.SpazioId != spazio.Id) return;
 
+        // Una spesa pagata da un fondo cambia anche la sua scheda, e la rilettura non dipende dalla striscia.
+        await RileggiTotaleEFondi(spazio.Id, esito.Creata?.FundId is not null);
+    });
+
+    // La procedura «Primi passi» ha scritto qualcosa (carte, ricorrenti, budget): totale, fondi e promemoria si rileggono.
+    private Task RileggiSpese() => InvokeAsync(async () =>
+    {
+        var spazio = Spazi.Attivo;
+        if (spazio is null || spazio.Id != spazioMostrato) return;
+        await RileggiTotaleEFondi(spazio.Id, true);
+    });
+
+    // La rilettura di SuSegnata e quella dell'invito: stessi contatori di generazione, un posto solo.
+    private async Task RileggiTotaleEFondi(Guid spazioId, bool conFondi)
+    {
         var mia = generazione;
         var miaStriscia = ++generazioneStriscia;
         try
         {
-            var riepilogo = await LeggiRiepilogo(spazio.Id);
+            var riepilogo = await LeggiRiepilogo(spazioId);
             if (mia == generazione && miaStriscia == generazioneStriscia)
                 riepilogoSpese = riepilogo;
         }
@@ -601,11 +619,10 @@ else
             Diagnostica.ErroreGestito($"[Home] Totale del mese non riletto: {ex.Message}");
         }
 
-        // Una spesa pagata da un fondo cambia anche la sua scheda, e la rilettura non dipende dalla striscia.
-        if (esito.Creata?.FundId is not null)
-            await LeggiFondiEAllineamento(spazio.Id, mia, "riletti");
+        if (conFondi)
+            await LeggiFondiEAllineamento(spazioId, mia, "riletti");
         StateHasChanged();
-    });
+    }
 
     private static string NomeMesePrima() => CalcoliSpese.NomeMese(DateTime.Today.AddMonths(-1).Month);
 
