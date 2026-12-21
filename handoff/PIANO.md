@@ -45,6 +45,26 @@ centro di controllo di gestione»
 
 ## DECISIONI
 
+- 2026-12-21 utente (chat), verbatim: «allora voglio che finiamo di sistemare i problemi che ci sono sul progetto, io mi
+  sono segnato queste cose, inoltre tieni in considerazione che se devo segnare delle spese su un fondo non posso
+  cliccare sul fondo e fare registra spesa, inoltre risolvi anche questa roba» e «lavora /autonomo hai tempo fino alle 9
+  di domani mattina, io sono qui ma non considerarmi». Appunti incollati, verbatim: «metterei varie procedure guidate
+  per le persone che iniziano a usare eton, specialmente sulle spese, cosi da non ritrovarsi con un mondo di cose da
+  segnare. inoltre come avevo già anticipato sarebbe comodo fornire delle chiamate api da fornire ad un agente ia in
+  modo da fargli registrare le spese, tipo se voglio dare a muse la possibilità di inserire dei movimenti, glielo dico
+  in chat e lui lo fa se puo connettersi all'api, non mi interessa che legga quanti soldi ho, alla fine non ci sono dati
+  sensibili se non la mia disponibilità economica, e non ci sono riferimenti alle carte se non il nome che l'utente gli
+  da. inoltre questo sarebbe molto utile per le persone che lo scaricano inizialmente dicono all'agente di fare tutte le
+  configurazioni / nelle carte e budget, il budget potrebbe essere connesso a una carta, ad esempio del mio satispay io
+  uso il budget per i pranzi di lavoro quindi quando segno una spesa nel budget deve allineare anche la carta. poi vedo
+  che ho delle carte archiviate che non mi servono e mi mandano in confusione perche appaiono in home, non possiamo
+  eliminarle. / in generale trovo che stia prendendo molto forma eton, pero sono ancora convinto che sia abbastanza
+  complesso da utilizzare per una persona che di base non ha voglia di segnare tutte le spese, le funzionalità che ci
+  sono vanno benissimo, pero farei una bella analisi del funzionamento delle spese tipo le carte e cose cosi potremmo
+  pensare di metterle in impostazioni del profilo, questa è solo un idea chiaramente.» `handoff/NOTTE` scade
+  2026-12-22T09:00, `modo: autonomo`. Come nelle notti precedenti: unità `--bg` in `.unita/`, nessuna migration in
+  produzione e nessun push (gli script li lancia l'utente al rientro), lo spostamento delle carte nel profilo resta
+  un'analisi con proposta, non si implementa senza il suo sì.
 - 2026-12-17 utente (chat), verbatim: «sei il coordinatore, scusa ma se io segno una spesa ricorrente come fondo perche
   non appare nei budget, cosi da poterci segnare le singole spese avute, inoltre non potremmo avere l'elenco delle spese
   di satispay collegandolo ? cosi da avere in automatico tutte le operazioni di spesa e di ricarica segnandole
@@ -275,6 +295,12 @@ centro di controllo di gestione»
 | **27b-ricarica-dopo-saldo** (lotto D1) | la prova della conversione in produzione si è fermata su una ricarica Hype datata oggi, dopo il saldo iniziale della Mediolanum: toglierla e lasciare il posto al passaggio automatico | side session | 27 | FATTO — ffe915f, resoconto d8db3e9 (sul locale: prova A=B, vero, verifica 30 ok e 0 KO, indietro A=C); verifica: diff <(sed -n '/^begin;/,/fine del corpo comune/p' G:/Sviluppo/Eton/docs/sql/2026-12-19_conversione-prova_in_produzione-supabase.sql) → CORPO-IDENTICO (prova e vero hanno lo stesso corpo; scelta del capo da ratificare: le ricariche dal saldo iniziale della Mediolanum in poi si tolgono, in riserva, e le rifà il passaggio automatico) |
 | **28-spiccioli** | arrotondamento di una spesa all'euro verso una sezione della carta, su conferma (Satispay → Investimenti) | side session | 27b, lotto D1 in produzione | FATTO — 0f70e90, resoconto 0915ada; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 712 passed, 0 skipped — 14.4s — root: G:/Sviluppo/Eton (sul locale migration due volte EXIT=0 e verifica 28 ok dal resoconto; script `docs/sql/2026-12-19_spiccioli_in_produzione-supabase.sql` PRIMA di pubblicare; Pages/Budget.razor fuori elenco, una riga, motivo accettato; 6 scelte da ratificare; §7 in 9 punti dopo la pubblicazione; fuori scope: il «Sì» ritentato dopo una risposta persa può duplicare il trasferimento, come ogni trasferimento) |
 | **29-investimenti-e-allineamento** | un titolo per sezione con versato e valore di mercato, allineamento guidato di tutte le carte, promemoria dopo 30 giorni | side session | 28 (stessi file) | FATTO — 99c7f24, resoconto 6d52f52; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 725 passed, 0 skipped — 11.8s — root: G:/Sviluppo/Eton (sul locale migration due volte e verifica 19 ok dal resoconto; script `docs/sql/2026-12-19_investimenti-valore_in_produzione-supabase.sql` PRIMA di pubblicare; un foglio di stile e Guadagno.razor fuori elenco, motivo accettato; 7 scelte da ratificare; §7 in 6 punti dopo la pubblicazione); dopo la pubblicazione il coordinatore divide Investimenti nei quattro titoli dall'app (cifre in `handoff/analisi-2026-12-18/`, fuori da git) e gli spiccioli puntano a Bilanciato; passaggi: via Mediolanum → Satispay 60 il 15 e Satispay → Investimenti 30+30 il 16, al loro posto Mediolanum → Bilanciato 30 e Mediolanum → Azionario globale 30 il 15 (utente in chat 2026-12-19: «le automazioni sono 30 euro ogni 15 del mese sia su azionario globale che su bilanciato e prendono i soldi da mediolanum») |
+| **30-segna-dalla-carta** (notte 21/12) | segnare una spesa toccando una carta, un fondo o una sezione | `--bg` in `.unita/30-segna-dalla-carta` | — | IN CORSO |
+| **31-carte-archiviate** (notte 21/12) | archiviate fuori dalla Home, «Elimina» che non cambia altri saldi | `--bg` in `.unita/31-carte-archiviate` | 30 (Budget.razor) | PIANIFICATA |
+| **32-budget-con-carta** (notte 21/12) | budget con la sua carta, preselezionata nel pannello | `--bg` in `.unita/32-budget-con-carta` | 31 | PIANIFICATA |
+| **API per l'agente** (notte 21/12) | chiave generata dall'app, funzioni per registrare e configurare | da partizionare dopo il parere di tech-advisor | — | PIANIFICATA |
+| **procedure guidate** (notte 21/12) | primo avvio guidato, soprattutto sulle spese | da partizionare dopo l'analisi di semplicità | 32 | PIANIFICATA |
+| **analisi semplicità** (notte 21/12) | analisi dell'area spese, carte nel profilo: proposta, non implementazione | coordinatore, tech-advisor | — | IN CORSO |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
 
