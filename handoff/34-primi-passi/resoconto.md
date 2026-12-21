@@ -1,4 +1,4 @@
-UNITÀ: 34 — ESITO: in corso
+UNITÀ: 34 — ESITO: FATTO
 
 TOCCATI:
 - `Eton.Tests/PrimiPassiTests.cs` → +198/−0 (nuovo)
@@ -120,4 +120,4 @@ SEGNALAZIONI: nessuna
 
 NOTE: spese-un-componente-con-pannello-aperto--2294fd4d (resta su questo PC, non è nel commit)
 
-COMMIT: in corso
+COMMIT: 4d1dc31554b1752a9562b942e74fa2d7fc6a4851
