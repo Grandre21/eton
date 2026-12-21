@@ -316,7 +316,7 @@ centro di controllo di gestione»
 | **33-segna-veloce** (notte 21/12) | carta principale già scelta, descrizione facoltativa, categorie più usate in testa | `--bg` in `.unita/33-segna-veloce` | 32 | FATTO — 9dbbf37, unita su main 2026-12-21; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 772 passed, 0 skipped — 20.4s — root: G:/Sviluppo/Eton (nessuna migration; ExpenseRepository.cs, DettaglioSpesa.razor e RicorrenteEdit.razor fuori elenco, motivo accettato; 9 scelte da ratificare; §7 in 9 punti nel resoconto) |
 | **34-primi-passi** (notte 21/12) | procedura guidata per chi inizia, senza ricostruire il passato | `--bg` in `.unita/34-primi-passi` | 33 | FATTO — 4d1dc31, unita su main 2026-12-21; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 801 passed, 0 skipped — 13.5s — root: G:/Sviluppo/Eton (nessuna migration, perimetro rispettato; niente provato nel browser: §7 in 11 punti nel resoconto; 11 scelte da ratificare) |
 | **35-api-agente** (notte 21/12) | chiavi e funzioni SQL per registrare e configurare via HTTP | `--bg` in `.unita/35-api-agente` | 32; insieme alla 33 | PARZIALE — 45f54aa, unita su main 2026-12-21, test 785 su 785; mancano le prove sul Supabase locale (Docker spento) e una chiamata HTTP vera, che fa il coordinatore con `handoff/35-api-agente/verifica-api-agente.sql` PRIMA di consegnare `docs/sql/2026-12-21_api-agente_in_produzione-supabase.sql`, da lanciare per ultimo; provata dall'unità su un Postgres 18 usa e getta, coi ruoli di Supabase imitati: 94 ok su 94; 6 scelte da ratificare |
-| **36-schermo-agenti** (notte 21/12) | «Agenti» nel Profilo: chiave, istruzioni da copiare, revoca | `--bg` in `.unita/36-schermo-agenti` | 35; insieme alla 34 | IN CORSO |
+| **36-schermo-agenti** (notte 21/12) | «Agenti» nel Profilo: chiave, istruzioni da copiare, revoca | `--bg` in `.unita/36-schermo-agenti` | 35; insieme alla 34 | FATTO — 9241436, unita su main 2026-12-21; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 822 passed, 0 skipped — 14.2s — root: G:/Sviluppo/Eton (nessuna migration, perimetro rispettato; la sezione resta nascosta finché lo script della 35 non è in produzione; §7 in 9 punti nel resoconto, compresa una chiamata HTTP vera; 8 scelte da ratificare) |
 | **37-difetti-segna** (notte 21/12) | descrizione vuota nella vista tabella; cambio di spazio durante un salvataggio | `--bg` in `.unita/37-difetti-segna` | 34; insieme alla 36 | IN CORSO |
 | **analisi semplicità** (notte 21/12) | analisi dell'area spese, carte nel profilo: proposta, non implementazione | coordinatore, tech-advisor | — | PARZIALE — `handoff/analisi-2026-12-21/semplicita.md`: parere sul codice, non provato con persone; quattro scelte aspettano l'utente |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
@@ -332,7 +332,7 @@ dice se la lista di oggi cambia quell'ordine.
 
 ## PROSSIMA AZIONE
 
-2026-12-21 notte autonoma fino alle 09:00 del 22: dalla 30 alla 35 unite, 36 in corso; a ogni resoconto controllo del
+2026-12-21 notte autonoma fino alle 09:00 del 22: dalla 30 alla 36 unite, 37 in corso; a ogni resoconto controllo del
 perimetro, unione e test su main; ordine e forma del lancio in `handoff/CODA.md`. Nessun push, nessuno script in produzione.
 controllo contesto 2026-12-21 23:12: nulla
 2026-12-21 22:41 insieme alle unità: direzione grafica con l'obiettivo «semplificare l'utilizzo» (DECISIONI 2026-12-21):
@@ -447,6 +447,8 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
   (`Services/TabellaSpese.cs`), mentre il pannello ora la accetta; cambio di spazio durante un salvataggio (difetto
   preesistente). Da verificare: vulnerabilità segnalata su `Microsoft.Extensions.Validation` 10.0.10 (non controllata
   qui); aggiornare un pacchetto chiede il sì dell'utente.
+- Dal resoconto 36: l'informativa (`Pages/Privacy.razor`) non parla degli agenti IA, da scrivere prima di aprire la
+  funzione ad altri; cinque copie della lettura del codice d'errore del database, da riunire (solo pulizia).
 - Dal resoconto 35: `supabase/verifica-accesso-assistente.sql`, `supabase/verifica-revoca-anon.sql` e lo script
   `docs/sql/2026-12-14_chiave-assistente…` sono superati, da archiviare col sì dell'utente (lo script del 14/12 non si
   lancia mai); cinque copie della stessa ricerca di file nei test, da riunire in un aiutante solo.
