@@ -317,7 +317,7 @@ centro di controllo di gestione»
 | **34-primi-passi** (notte 21/12) | procedura guidata per chi inizia, senza ricostruire il passato | `--bg` in `.unita/34-primi-passi` | 33 | FATTO — 4d1dc31, unita su main 2026-12-21; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 801 passed, 0 skipped — 13.5s — root: G:/Sviluppo/Eton (nessuna migration, perimetro rispettato; niente provato nel browser: §7 in 11 punti nel resoconto; 11 scelte da ratificare) |
 | **35-api-agente** (notte 21/12) | chiavi e funzioni SQL per registrare e configurare via HTTP | `--bg` in `.unita/35-api-agente` | 32; insieme alla 33 | PARZIALE — 45f54aa, unita su main 2026-12-21, test 785 su 785; mancano le prove sul Supabase locale (Docker spento) e una chiamata HTTP vera, che fa il coordinatore con `handoff/35-api-agente/verifica-api-agente.sql` PRIMA di consegnare `docs/sql/2026-12-21_api-agente_in_produzione-supabase.sql`, da lanciare per ultimo; provata dall'unità su un Postgres 18 usa e getta, coi ruoli di Supabase imitati: 94 ok su 94; 6 scelte da ratificare |
 | **36-schermo-agenti** (notte 21/12) | «Agenti» nel Profilo: chiave, istruzioni da copiare, revoca | `--bg` in `.unita/36-schermo-agenti` | 35; insieme alla 34 | FATTO — 9241436, unita su main 2026-12-21; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 822 passed, 0 skipped — 14.2s — root: G:/Sviluppo/Eton (nessuna migration, perimetro rispettato; la sezione resta nascosta finché lo script della 35 non è in produzione; §7 in 9 punti nel resoconto, compresa una chiamata HTTP vera; 8 scelte da ratificare) |
-| **37-difetti-segna** (notte 21/12) | descrizione vuota nella vista tabella; cambio di spazio durante un salvataggio | `--bg` in `.unita/37-difetti-segna` | 34; insieme alla 36 | IN CORSO |
+| **37-difetti-segna** (notte 21/12) | descrizione vuota nella vista tabella; cambio di spazio durante un salvataggio | `--bg` in `.unita/37-difetti-segna` | 34; insieme alla 36 | FATTO — a18b9ce, unita su main 2026-12-21; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 824 passed, 0 skipped — 24.0s — root: G:/Sviluppo/Eton (nessuna migration, perimetro rispettato; il cambio di spazio non ha un test automatico, solo lettura e revisori; §7 in 5 punti nel resoconto; 1 scelta da ratificare) |
 | **analisi semplicità** (notte 21/12) | analisi dell'area spese, carte nel profilo: proposta, non implementazione | coordinatore, tech-advisor | — | PARZIALE — `handoff/analisi-2026-12-21/semplicita.md`: parere sul codice, non provato con persone; quattro scelte aspettano l'utente |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
@@ -332,7 +332,7 @@ dice se la lista di oggi cambia quell'ordine.
 
 ## PROSSIMA AZIONE
 
-2026-12-21 notte autonoma fino alle 09:00 del 22: dalla 30 alla 36 unite, 37 in corso; a ogni resoconto controllo del
+2026-12-21 notte autonoma fino alle 09:00 del 22: dalla 30 alla 37 unite, nessuna in corso; a ogni resoconto controllo del
 perimetro, unione e test su main; ordine e forma del lancio in `handoff/CODA.md`. Nessun push, nessuno script in produzione.
 controllo contesto 2026-12-21 23:12: nulla
 2026-12-21 22:41 insieme alle unità: direzione grafica con l'obiettivo «semplificare l'utilizzo» (DECISIONI 2026-12-21):
@@ -443,7 +443,7 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
   comandi li lancia l'utente dalla sua finestra di PowerShell. Da scegliere: Docker acceso per tutto un lotto, oppure
   spento dopo ogni prova; le due memorie su Docker si allineano dopo la risposta. Facoltativi: aggiornare Docker (esito
   incerto) e il comando unico da WSL che toglie i tre file, non ancora provato.
-- I due difetti del resoconto 33 (descrizione vuota nella vista tabella, cambio di spazio) sono nell'unità 37.
+- CHIUSO 2026-12-21: i due difetti del resoconto 33, dall'unità 37.
 - ASPETTA L'UTENTE (2026-12-21): aggiornare `Microsoft.AspNetCore.Components.WebAssembly` e `.DevServer` da 10.0.10 a
   10.0.16 (`Eton.csproj:36-37`). Verificato da `doc-checker`: CVE-2026-136568, gravità alta, colpisce
   `Microsoft.Extensions.Validation` 10.0.0-10.0.15, che arriva di riflesso
