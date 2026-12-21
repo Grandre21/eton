@@ -1,0 +1,19 @@
+.invito-primi-passi {
+    margin: var(--s4) 0;
+    padding: var(--s3) var(--s4);
+    background: var(--superficie);
+    border: 1px solid var(--bordo);
+    border-radius: var(--raggio);
+}
+
+.invito-primi-passi p {
+    margin: 0 0 var(--s3);
+    color: var(--testo);
+}
+
+.invito-comandi {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s3);
+    align-items: center;
+}

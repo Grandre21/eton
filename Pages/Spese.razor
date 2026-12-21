@@ -276,6 +276,11 @@ else
             <p class="legenda">Tocca un giorno per aprirlo o chiuderlo, una spesa per vederne il dettaglio.</p>
         }
     }
+
+    @* Fuori dal ramo «dati letti»: una rilettura fallita non deve distruggere la procedura aperta (il componente
+       ha il pannello dentro). Con i dati non letti l'invito non si offre: Vuoto è falso, perché non sappiamo se il mese è vuoto. *@
+    <InvitoPrimiPassi @key="Spazi.Attivo.Id" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name"
+                      Vuoto="@(!datiNonLetti && !rileggendo && speseDelMese.Count == 0 && inArrivo.Count == 0)" OnSalvato="SuPrimiPassi" />
 }
 </div>
 
@@ -452,6 +457,14 @@ else
         // La rilettura con il ridisegno prima dell'attesa sta in Shared/PaginaRegistro.cs (RileggiERidisegna).
         await RileggiERidisegna();
     });
+
+    // La procedura «Primi passi» ha scritto qualcosa: cambiano il saldo della principale e, con una regola, l'elenco.
+    private async Task SuPrimiPassi()
+    {
+        datiCartePer = null;
+        generazioneSaldo++;
+        await RileggiERidisegna();
+    }
 
     // ScartaCambioSpazio: la guardia della rilettura (rileggendo) e la sua convenzione stanno in
     // Shared/PaginaRegistro.cs, e questa pagina non sovrascrive più ScartaCambioSpazio (lo fa ancora

@@ -1,0 +1,599 @@
+@using Eton.Models
+@using Supabase.Postgrest.Exceptions
+@inject CarteRepository Carte
+@inject RecurringExpenseRepository Ricorrenti
+@inject BudgetRepository Budget
+@inject ExpenseCategoryRepository Categorie
+@inject AuthStateService AuthState
+
+@* «Primi passi»: la procedura guidata per uno spazio vuoto, quattro passi (la carta, le ricorrenti, un tetto, la prima spesa).
+   Stessa struttura di Shared/PannelloAllineaTutto.razor (sempre nel DOM, chiuso con la classe e con inert), stili globali di app.css.
+   Non riceve dati: li legge da sé, perché lo ospitano più pagine. Ogni conferma scrive subito e ciò che è confermato resta anche
+   uscendo a metà; per questo prima di scrivere rilegge, e dopo una scrittura, riuscita o no, rilegge ancora: una nuova conferma crea solo ciò che manca. *@
+<div class="velo-pannello @(Aperto ? "aperto" : null)" @onclick="ChiudiSeLibero"></div>
+<aside class="pannello-spesa @(Aperto ? "aperto" : null)" role="dialog" aria-modal="true"
+       aria-labelledby="@idTitolo" inert="@(!Aperto)" @onkeydown="Tasto">
+    <div class="maniglia" aria-hidden="true"></div>
+    <div class="pannello-testa">
+        <div>
+            <p class="pannello-etichetta">In @NomeSpazio · passo @(indice + 1) di @Domande.Length</p>
+            <h2 id="@idTitolo">Primi passi</h2>
+        </div>
+        <button type="button" class="btn compatto" @onclick="ChiudiSeLibero" disabled="@occupato">Chiudi</button>
+    </div>
+    <fieldset class="pannello-corpo" disabled="@occupato">
+        <div class="campi-spesa campi-ricorrente">
+            @* Il fuoco va sempre sulla domanda: su un campo, sul telefono, aprirebbe la tastiera sopra la spiegazione. *@
+            <h3 class="domanda" tabindex="-1" @ref="titolo">@Domande[indice]</h3>
+            @if (dati is null)
+            {
+                @if (leggendo)
+                {
+                    <p class="spiega" role="status">Leggo cosa c'è già…</p>
+                }
+                else
+                {
+                    <p class="spiega">Non riesco a leggere questo spazio adesso.</p>
+                }
+            }
+            else if (indice == 0)
+            {
+                var caso = Caso(dati);
+                if (caso == CasoCarta.GiaScelta)
+                {
+                    <p class="spiega">La tua carta principale è «@(PrimiPassi.Principale(dati.Carte)!.Name)».</p>
+                }
+                else if (caso == CasoCarta.DaCreare)
+                {
+                    <p class="spiega">Il conto o la carta che usi di più. Scrivi quanto c'è adesso: quello che hai speso prima non serve.</p>
+                    <label class="campo">
+                        <span class="etichetta-campo">Nome</span>
+                        <input type="text" maxlength="40" placeholder="Per esempio: Conto, Postepay" @bind="nomeCarta" @bind:event="oninput" />
+                    </label>
+                    <label class="campo">
+                        <span class="etichetta-campo">Quanto c'è oggi</span>
+                        <input class="importo-spesa dato" type="text" inputmode="decimal" placeholder="0,00" @bind="saldo" @bind:event="oninput" />
+                    </label>
+                    @if (saldo.Length > 0 && !CalcoliCarte.ProvaSaldo(saldo, out _))
+                    {
+                        <p class="errore-campo">Scrivi un importo, per esempio 1234,56 o −20.</p>
+                    }
+                }
+                else
+                {
+                    <p class="spiega">Hai già delle carte, ma nessuna è la principale: scegli quella che usi di più.</p>
+                    <label class="campo">
+                        <span class="etichetta-campo">Quale usi di più?</span>
+                        <select @bind="cartaScelta">
+                            @foreach (var c in Sceglibili)
+                            {
+                                <option value="@c.Id">@c.Name</option>
+                            }
+                        </select>
+                    </label>
+                }
+            }
+            else if (indice == 1)
+            {
+                var oggi = DateTime.Today;
+                var attive = PrimiPassi.OgniMese(dati.Regole, oggi);
+                <p class="spiega">Compila solo quello che ti serve: da lì in poi Eton lo segna da solo, ogni mese. Se una cifra cambia, scrivine una vicina: la correggi quando vuoi.</p>
+                @if (attive.Count > 0)
+                {
+                    <dl class="allineamento">
+                        @foreach (var r in attive)
+                        {
+                            <div>
+                                <dt>@r.Description</dt>
+                                <dd>@Denaro.Testo(r.Amount) € · @CalcoliRicorrenti.Cadenza(r.EveryMonths, r.DayOfMonth, r.StartsOn)</dd>
+                            </div>
+                        }
+                    </dl>
+                }
+                @foreach (var riga in righe)
+                {
+                    if (!riga.Libera && PrimiPassi.GiaSegnata(riga, dati.Regole, oggi)) continue;
+                    <div class="gruppo-mensile" role="group" aria-label="@(riga.Libera ? "Un'altra" : riga.Nome)">
+                        @if (riga.Libera)
+                        {
+                            <span class="etichetta-campo">Un'altra</span>
+                            <label class="campo">
+                                <span class="etichetta-campo">Nome</span>
+                                <input type="text" maxlength="200" @bind="riga.Nome" @bind:event="oninput" />
+                            </label>
+                            <label class="campo">
+                                <span class="etichetta-campo">Tipo</span>
+                                <select @bind="riga.Tipo">
+                                    <option value="@TipoMovimento.Spesa">Esce</option>
+                                    <option value="@TipoMovimento.Entrata">Entra</option>
+                                </select>
+                            </label>
+                        }
+                        else
+                        {
+                            <span class="etichetta-campo">@riga.Nome</span>
+                        }
+                        <div class="coppia">
+                            <label class="campo">
+                                <span class="etichetta-campo">Quanto</span>
+                                <input class="dato" type="text" inputmode="decimal" placeholder="0,00" @bind="riga.Importo" @bind:event="oninput" />
+                            </label>
+                            <label class="campo">
+                                <span class="etichetta-campo">Giorno del mese</span>
+                                <select @bind="riga.Giorno">
+                                    <option value="0">scegli</option>
+                                    @for (var g = 1; g <= 31; g++)
+                                    {
+                                        <option value="@g">@g</option>
+                                    }
+                                </select>
+                            </label>
+                        </div>
+                    </div>
+                }
+                <p class="spiega">31 = ultimo giorno del mese. Se scegli il giorno di oggi, la prima si segna subito.</p>
+                @if (PrincipaleSceglibile is { } principale)
+                {
+                    <p class="spiega">Le uscite tolgono i soldi da «@principale.Name»; le entrate, come lo stipendio, non cambiano il saldo della carta: lo rimetti a posto quando allinei.</p>
+                }
+            }
+            else if (indice == 2)
+            {
+                var disponibili = CalcoliBudget.CategorieDisponibili(dati.Budget, personali);
+                var aperti = dati.Budget.Where(b => b.EndsOn is null).ToList();
+                <p class="spiega">Un limite al mese per una categoria: Eton ti dice quanto resta. Uno basta per cominciare.</p>
+                @if (aperti.Count > 0)
+                {
+                    <dl class="allineamento">
+                        @foreach (var b in aperti)
+                        {
+                            <div>
+                                <dt>@b.Category</dt>
+                                <dd>@Denaro.Testo(b.Amount) € al mese</dd>
+                            </div>
+                        }
+                    </dl>
+                }
+                @if (disponibili.Count > 0)
+                {
+                    <fieldset class="scelta-categoria">
+                        <legend class="etichetta-campo">Categoria</legend>
+                        @foreach (var c in disponibili)
+                        {
+                            <button type="button" class="pastiglia @(c == categoria ? "accesa" : "")"
+                                    aria-pressed="@(c == categoria ? "true" : "false")" @onclick="() => categoria = c">@c</button>
+                        }
+                    </fieldset>
+                    <label class="campo">
+                        <span class="etichetta-campo">Quanto al mese</span>
+                        <input class="importo-spesa dato" type="text" inputmode="decimal" placeholder="0,00" @bind="importoTetto" @bind:event="oninput" />
+                    </label>
+                    @if (Testi.MessaggioImporto(Denaro.Verifica(importoTetto, out _)) is { } messaggio)
+                    {
+                        <p class="errore-campo">@messaggio</p>
+                    }
+                    @if (Sceglibili.Count > 0)
+                    {
+                        <label class="campo">
+                            <span class="etichetta-campo">Pagato di solito con</span>
+                            <select @bind="cartaTetto">
+                                <option value="">Nessuna</option>
+                                @foreach (var c in Sceglibili)
+                                {
+                                    <option value="@c.Id">@c.Name</option>
+                                }
+                            </select>
+                        </label>
+                    }
+                }
+            }
+            else
+            {
+                <dl class="allineamento">
+                    @foreach (var (voce, testo) in PrimiPassi.Riepilogo(dati, DateTime.Today))
+                    {
+                        <div>
+                            <dt>@voce</dt>
+                            <dd>@testo</dd>
+                        </div>
+                    }
+                </dl>
+                <p class="spiega">Non serve segnare tutto, e il passato lascialo dov'è: segna quello che ti interessa da oggi. Una volta al mese apri «Carte e budget» e premi «Allinea tutto»: scrivi il saldo vero e i conti tornano.</p>
+            }
+        </div>
+    </fieldset>
+    <div class="pannello-piede">
+        @if (errore is not null)
+        {
+            <div class="errore" role="alert">@errore</div>
+        }
+        @if (dati is null)
+        {
+            @if (!leggendo)
+            {
+                <button type="button" class="btn primario pieno" @onclick="Riprova">Riprova</button>
+            }
+        }
+        else if (indice == 3)
+        {
+            <div class="azioni">
+                <button type="button" class="btn compatto" @onclick="() => DalPiede(Indietro)" disabled="@occupato">Indietro</button>
+                <button type="button" class="btn compatto" @onclick="() => DalPiede(ChiudiSeLibero)" disabled="@occupato">Finisci qui</button>
+            </div>
+            <button type="button" class="btn primario pieno" @onclick="() => DalPiede(SegnaLaPrima)" disabled="@occupato">Segna la prima spesa</button>
+        }
+        else
+        {
+            <div class="azioni">
+                <button type="button" class="btn compatto" @onclick="() => DalPiede(Indietro)" disabled="@(occupato || indice == 0)">Indietro</button>
+                @if (!NienteDaScrivere)
+                {
+                    <button type="button" class="btn compatto" @onclick="() => DalPiede(Avanti)" disabled="@occupato">Salta</button>
+                }
+            </div>
+            @if (NienteDaScrivere)
+            {
+                <button type="button" class="btn primario pieno" @onclick="() => DalPiede(Avanti)" disabled="@occupato">Avanti</button>
+            }
+            else
+            {
+                <button type="button" class="btn primario pieno @(occupato ? "occupato" : null)" aria-busy="@(occupato ? "true" : null)"
+                        @onclick="Conferma" disabled="@(occupato || !PuoConfermare)">
+                    <span class="ruota" aria-hidden="true"></span>@(occupato ? "Salvo…" : "Conferma")
+                </button>
+            }
+        }
+    </div>
+</aside>
+
+@code {
+    [Parameter] public bool Aperto { get; set; }
+    [Parameter] public Guid SpazioId { get; set; }
+    [Parameter] public string NomeSpazio { get; set; } = "";
+    [Parameter] public ElementReference? Invocante { get; set; }
+    [Parameter] public EventCallback OnChiudi { get; set; }
+    [Parameter] public EventCallback OnSalvato { get; set; }
+
+    [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
+
+    private static readonly string[] Domande =
+        ["Dove tieni i soldi?", "Cosa esce o entra da solo ogni mese?", "Vuoi un tetto per qualcosa?", "Segna la prima spesa"];
+
+    private readonly string idTitolo = "pannello-primi-passi-" + Guid.NewGuid().ToString("N")[..8];
+
+    private int indice;
+    private DatiPrimiPassi? dati;
+    private IReadOnlyList<string> personali = [];
+    private List<RigaMensile> righe = [];
+    private string nomeCarta = "", saldo = "", cartaScelta = "", categoria = "", importoTetto = "", cartaTetto = "";
+    private bool leggendo;
+    private bool occupato;
+    private string? errore;
+
+    // Il pannello era aperto al render precedente: distingue l'apertura e la chiusura dallo stato fermo.
+    private bool eraAperto;
+    private bool mettiFuoco;
+    private ElementReference titolo;
+
+    // «Segna la prima spesa» chiude questo pannello e apre quello della spesa: il fuoco lo prende lui, non l'invocante.
+    private bool apreLaSpesa;
+
+    // Quando è cambiato l'ultimo passo, e per quanti millisecondi i tocchi sul piede si ignorano dopo un cambio.
+    private long cambiatoAlle;
+    private const long FinestraDoppioTocco = 400;
+
+    private IReadOnlyList<Card> Sceglibili => dati is null ? [] : CalcoliRicorrenti.CarteSceglibili(SpazioId, dati.Carte);
+
+    // Le uscite ricorrenti usano la principale solo se è una carta che una ricorrente può avere.
+    private Card? PrincipaleSceglibile => dati is not null && PrimiPassi.Principale(dati.Carte) is { } p && Sceglibili.Any(c => c.Id == p.Id) ? p : null;
+
+    // I tre casi del passo della carta: c'è la principale, si crea la carta, ci sono carte ma nessuna è la principale.
+    private enum CasoCarta { GiaScelta, DaCreare, DaScegliere }
+
+    private CasoCarta Caso(DatiPrimiPassi d)
+        => PrimiPassi.Principale(d.Carte) is not null ? CasoCarta.GiaScelta : PrimiPassi.SiCreaLaCarta(SpazioId, d.Carte) ? CasoCarta.DaCreare : CasoCarta.DaScegliere;
+
+    // Niente da scrivere: la carta principale c'è già, o ogni categoria ha già il suo tetto.
+    private bool NienteDaScrivere => dati is not null
+        && (indice == 0 ? Caso(dati) == CasoCarta.GiaScelta : indice == 2 && CalcoliBudget.CategorieDisponibili(dati.Budget, personali).Count == 0);
+
+    // Il passo 2 si attiva anche solo per un errore da mostrare (una cifra diversa da quella di una regola che c'è già).
+    private bool PuoConfermare => dati is not null && indice switch
+    {
+        0 => Caso(dati) == CasoCarta.DaCreare ? nomeCarta.Trim().Length > 0 && CalcoliCarte.ProvaSaldo(saldo, out _) : Caso(dati) == CasoCarta.DaScegliere,
+        1 => PrimiPassi.Errore(righe, dati.Regole, DateTime.Today) is not null || PrimiPassi.DaCreare(righe, dati.Regole, null, DateTime.Today).Count > 0,
+        2 => categoria.Length > 0 && Denaro.Prova(importoTetto, out _),
+        _ => false,
+    };
+
+    // Non lancia mai: un errore va in console, i dati restano com'erano e si torna false.
+    private async Task<bool> Leggi()
+    {
+        leggendo = true;
+        try
+        {
+            var carte = await Carte.ElencaAsync(SpazioId);
+            var regole = await Ricorrenti.ElencaAsync(SpazioId);
+            var budget = await Budget.ElencaAsync(SpazioId);
+            personali = await Categorie.NomiOVuotoAsync(SpazioId, "PrimiPassi");
+            dati = new DatiPrimiPassi(carte, regole, budget);
+
+            // La select parte da una carta che c'è davvero: la prima, e la scelta del tetto solo se è ancora sceglibile.
+            var sceglibili = Sceglibili;
+            if (!sceglibili.Any(c => c.Id.ToString() == cartaScelta)) cartaScelta = sceglibili.FirstOrDefault()?.Id.ToString() ?? "";
+            if (!sceglibili.Any(c => c.Id.ToString() == cartaTetto)) cartaTetto = "";
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[PrimiPassi] Lettura non riuscita: {ex.Message}");
+            return false;
+        }
+        finally
+        {
+            leggendo = false;
+        }
+    }
+
+    // Si ricomincia solo al passaggio da chiuso ad aperto: una rilettura a metà non azzera ciò che è scritto.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!Aperto || eraAperto) return;
+
+        indice = 0;
+        dati = null;
+        errore = null;
+        nomeCarta = saldo = cartaScelta = categoria = importoTetto = cartaTetto = "";
+        righe = [.. PrimiPassi.RigheNuove()];
+        mettiFuoco = true;
+        await Leggi();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (mettiFuoco && Aperto)
+        {
+            mettiFuoco = false;
+            try
+            {
+                await titolo.FocusAsync();
+            }
+            catch (Exception ex) when (ex is JSException or InvalidOperationException)
+            {
+            }
+        }
+
+        if (eraAperto && !Aperto)
+        {
+            // L'invocante può non esserci più (la pagina è cambiata): il fuoco resta dov'è, e non è un errore da mostrare.
+            if (!apreLaSpesa && Invocante is { } invocante)
+            {
+                try
+                {
+                    await invocante.FocusAsync();
+                }
+                catch (JSException)
+                {
+                }
+            }
+
+            apreLaSpesa = false;
+        }
+
+        eraAperto = Aperto;
+    }
+
+    private async Task Tasto(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") await ChiudiSeLibero();
+    }
+
+    // Durante il salvataggio il pannello non si chiude: chiuderlo lascerebbe la persona senza sapere come è andata.
+    private async Task ChiudiSeLibero()
+    {
+        if (!occupato) await OnChiudi.InvokeAsync();
+    }
+
+    // Non passo la carta: SegnaSpesa propone già la principale, e la carta di un budget deve poter vincere quando si cambia categoria.
+    private async Task SegnaLaPrima()
+    {
+        if (occupato) return;
+        apreLaSpesa = true;
+        await OnChiudi.InvokeAsync();
+        Pannello.Apri(Invocante);
+    }
+
+    private async Task Riprova()
+    {
+        if (await Leggi()) mettiFuoco = true;
+    }
+
+    private void VaiA(int passo)
+    {
+        errore = null;
+        mettiFuoco = true;
+        indice = passo;
+        cambiatoAlle = Environment.TickCount64;
+    }
+
+    // Il secondo tocco di un doppio tocco cade sul pulsante del passo nuovo, che sta nello stesso punto: appena cambiato il passo lo si ignora.
+    private Task DalPiede(Func<Task> azione) => Environment.TickCount64 - cambiatoAlle < FinestraDoppioTocco ? Task.CompletedTask : azione();
+
+    private Task Avanti()
+    {
+        if (occupato) return Task.CompletedTask;
+        // Entrando nel passo dei tetti la carta parte dalla principale, se è una carta che si può scegliere.
+        if (indice == 1) cartaTetto = PrincipaleSceglibile?.Id.ToString() ?? "";
+        VaiA(Math.Min(indice + 1, Domande.Length - 1));
+        return Task.CompletedTask;
+    }
+
+    private Task Indietro()
+    {
+        if (!occupato && indice > 0) VaiA(indice - 1);
+        return Task.CompletedTask;
+    }
+
+    // occupato è ripristinato in un finally, altrimenti un'eccezione lascerebbe i campi disabilitati per sempre.
+    // Il database non è mai mostrato grezzo: il testo dell'eccezione va in console, all'utente una frase.
+    // Prima di scrivere si rilegge (Controlla); tentata una scrittura, riuscita o no, si rilegge ancora e si avvisa la pagina.
+    // Si avanza solo dopo che occupato è tornato false, altrimenti Avanti non farebbe nulla.
+    private async Task Conferma()
+    {
+        if (occupato || !PuoConfermare) return;
+        occupato = true;
+        errore = null;
+        bool tentata = false, riuscita = false;
+        try
+        {
+            if (await Controlla() is { } autore)
+            {
+                tentata = true;
+                var d = dati!;
+                var oggi = DateTime.Today;
+                riuscita = indice switch
+                {
+                    0 => await ScriviCarta(d, autore),
+                    1 => await ScriviRicorrenti(d, autore, oggi),
+                    _ => await ScriviTetto(d, autore, oggi),
+                };
+            }
+        }
+        catch (PostgrestException ex) when (LimitiCampi.Messaggio(ex.Content) is { } leggibile)
+        {
+            Diagnostica.ErroreGestito($"[PrimiPassi] Scrittura non riuscita: {ex.Message}");
+            errore = leggibile;
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[PrimiPassi] Scrittura non riuscita: {ex.Message}");
+            errore = "Non è stato possibile salvare: riprova fra un momento. Quello che hai scritto è ancora qui.";
+        }
+
+        try
+        {
+            if (tentata)
+            {
+                await Leggi();
+                await OnSalvato.InvokeAsync();
+            }
+        }
+        finally
+        {
+            occupato = false;
+            // Il fieldset disabilitato toglie il fuoco a ciò che lo aveva: dopo un errore si rimette sulla domanda.
+            if (Aperto) mettiFuoco = true;
+        }
+
+        if (riuscita) await Avanti();
+    }
+
+    // Rilegge e controlla tutto ciò che può essere cambiato nel frattempo. Torna l'autore, o null dopo aver scritto errore.
+    private async Task<Guid?> Controlla()
+    {
+        // La carta che il passo mostra come scelta, null se non ne mostra.
+        string? CartaMostrata() => indice switch
+        {
+            0 when Caso(dati!) == CasoCarta.DaScegliere => cartaScelta,
+            2 => cartaTetto,
+            _ => null,
+        };
+
+        var mostrato = Caso(dati!);
+        // La carta che il passo mostra come scelta: se la rilettura la sostituisce, la persona non l'ha vista.
+        var cartaPrima = CartaMostrata();
+        if (!await Leggi())
+        {
+            errore = "Non riesco a controllare cosa c'è già: riprova fra un momento.";
+            return null;
+        }
+
+        var d = dati!;
+        if (indice == 0 && Caso(d) != mostrato)
+        {
+            errore = "Nel frattempo le carte sono cambiate: controlla e conferma di nuovo.";
+            return null;
+        }
+
+        if (CartaMostrata() != cartaPrima)
+        {
+            errore = "Quella carta non c'è più: controlla la scelta e conferma di nuovo.";
+            return null;
+        }
+
+        if (indice == 2 && !CalcoliBudget.CategorieDisponibili(d.Budget, personali).Contains(categoria, StringComparer.Ordinal))
+        {
+            errore = $"C'è già un tetto per {categoria}.";
+            categoria = "";
+            return null;
+        }
+
+        if (!Guid.TryParse(await AuthState.GetUserIdAsync(), out var autore))
+        {
+            errore = "La sessione non è più valida: esci e rientra.";
+            return null;
+        }
+
+        if (indice == 1 && PrimiPassi.Errore(righe, d.Regole, DateTime.Today) is { } problema)
+        {
+            errore = problema;
+            return null;
+        }
+
+        return autore;
+    }
+
+    // Una carta nuova va scelta come principale; se la carta c'è già, si sceglie soltanto. Torna false dopo aver scritto errore.
+    private async Task<bool> ScriviCarta(DatiPrimiPassi d, Guid autore)
+    {
+        Guid carta;
+        if (Caso(d) == CasoCarta.DaCreare)
+        {
+            if (!CalcoliCarte.ProvaSaldo(saldo, out var iniziale))
+            {
+                errore = "Scrivi un importo, per esempio 1234,56 o −20.";
+                return false;
+            }
+
+            carta = (await Carte.CreaAsync(SpazioId, autore, nomeCarta.Trim(), iniziale, DateTime.Today)).Id;
+        }
+        else if (!Guid.TryParse(cartaScelta, out carta))
+        {
+            errore = "Questa carta non c'è più o non puoi modificarla.";
+            return false;
+        }
+
+        if (!await Carte.ScegliPrincipaleAsync(SpazioId, carta))
+        {
+            errore = "Questa carta non c'è più o non puoi modificarla.";
+            return false;
+        }
+
+        nomeCarta = saldo = "";
+        return true;
+    }
+
+    // Una regola per volta: se una fallisce, quelle già create restano, e la prossima conferma crea solo le altre.
+    private async Task<bool> ScriviRicorrenti(DatiPrimiPassi d, Guid autore, DateTime oggi)
+    {
+        foreach (var regola in PrimiPassi.DaCreare(righe, d.Regole, PrincipaleSceglibile?.Id, oggi))
+            await Ricorrenti.CreaAsync(SpazioId, autore, regola);
+
+        righe = [.. righe.Where(r => !r.Libera), new RigaMensile { Libera = true }];
+        return true;
+    }
+
+    private async Task<bool> ScriviTetto(DatiPrimiPassi d, Guid autore, DateTime oggi)
+    {
+        if (!Denaro.Prova(importoTetto, out var importo))
+        {
+            errore = Testi.MessaggioImporto(Denaro.Verifica(importoTetto, out _)) ?? "Scrivi un importo.";
+            return false;
+        }
+
+        Guid? carta = Guid.TryParse(cartaTetto, out var scelta) ? scelta : null;
+        await Budget.CreaAsync(SpazioId, autore, categoria, importo, "", CalcoliBudget.InizioDiUnNuovo(d.Budget, categoria, oggi), null, carta);
+        categoria = importoTetto = "";
+        return true;
+    }
+}
