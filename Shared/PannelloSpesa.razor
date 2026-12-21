@@ -349,6 +349,22 @@
         StateHasChanged();
     });
 
+    private void LeggiDelloSpazio()
+    {
+        _ = LeggiPersonaliAsync();
+        _ = LeggiUsateAsync();
+        letturaPagataCon = LeggiPagateConAsync();
+    }
+
+    // Lo spazio attivo è cambiato mentre il modulo era aperto: le letture si rifanno sul nuovo spazio, così categorie e «Pagata con»
+    // si riallineano, e la spesa non si segna finché la persona non ha controllato dove va. Importo e descrizione restano scritti.
+    private async Task FermaPerCambioDiSpazioAsync()
+    {
+        LeggiDelloSpazio();
+        await letturaPagataCon;
+        errore = "La spesa non è ancora segnata: nel frattempo lo spazio attivo è cambiato. Controlla in che spazio sei, la categoria e «Pagata con», e premi di nuovo «Salva».";
+    }
+
     // Solo al passaggio da chiuso ad aperto. Il resto del modulo resta com'era: chiudere per
     // sbaglio non deve far perdere quello che si è scritto.
     private void AllApertura()
@@ -373,9 +389,7 @@
         {
             categoriaDaBudget = null;
         }
-        _ = LeggiPersonaliAsync();
-        _ = LeggiUsateAsync();
-        letturaPagataCon = LeggiPagateConAsync();
+        LeggiDelloSpazio();
         if (Stato.Fondo is not null || Stato.Carta is not null)
         {
             // Chi apre vince su una scelta a mano rimasta da prima; se la voce non c'è (più) tra le carte lette, PagataCon.Corrente passa al gradino dopo.
@@ -609,13 +623,23 @@
     // non riesce, la spesa non si segna in silenzio senza carta: si ferma, e «Segna senza carta» è una scelta esplicita.
     // Se il nuovo tentativo riesce ma c'è una carta proposta, si ferma lo stesso: durante il guasto il campo era sostituito
     // dall'avviso, e la persona non ha visto su quale carta andrebbe la spesa.
+    // Se nel frattempo lo spazio attivo è un altro, non si rilegge: la lettura rifarebbe le carte del nuovo spazio e la spesa
+    // finirebbe in questo senza la carta scelta; si ferma e si dice che lo spazio è cambiato.
     private async Task<bool> PagateConPronteAsync(Guid spazio)
     {
         await letturaPagataCon;
         if (pagateConLette == true && spazioPagataCon == spazio) return true;
 
-        letturaPagataCon = LeggiPagateConAsync();
-        await letturaPagataCon;
+        if (Spazi.Attivo?.Id == spazio)
+        {
+            letturaPagataCon = LeggiPagateConAsync();
+            await letturaPagataCon;
+        }
+        if (Spazi.Attivo?.Id != spazio)
+        {
+            await FermaPerCambioDiSpazioAsync();
+            return false;
+        }
         if (pagateConLette != true)
         {
             errore = "La spesa non è ancora segnata: non riesco a leggere le tue carte e i tuoi fondi. Riprova, oppure scegli «Segna senza carta».";
@@ -643,6 +667,14 @@
             if (attivo is null)
             {
                 errore = "Serve uno spazio attivo per segnare una spesa.";
+                return;
+            }
+
+            // Il modulo è compilato per lo spazio in cui si è aperto: se l'attivo è cambiato (anche durante l'attesa qui sopra),
+            // categorie e carta non sono più quelle viste, in qualunque forma si segni.
+            if (spazioPagataCon is { } compilatoPer && compilatoPer != attivo.Id)
+            {
+                await FermaPerCambioDiSpazioAsync();
                 return;
             }
 

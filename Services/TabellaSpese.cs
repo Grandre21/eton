@@ -273,9 +273,8 @@ public static class TabellaSpese
                 return new EsitoModifica(conImporto, null);
 
             case Colonne.Descrizione:
-                var descrizione = testo.Trim();
-                if (descrizione.Length == 0)
-                    return new EsitoModifica(null, "La descrizione non può restare vuota.");
+                // Vuota diventa la categoria della spesa, come nel pannello di inserimento.
+                var descrizione = SegnaVeloce.Descrizione(testo, spesa.Category);
                 if (descrizione.Length > LunghezzaMassimaDescrizione)
                     return new EsitoModifica(null, "La descrizione può avere al massimo 200 caratteri.");
                 var conDescrizione = Copia(spesa);
