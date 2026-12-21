@@ -322,7 +322,7 @@ centro di controllo di gestione»
 | **35-api-agente** (notte 21/12) | chiavi e funzioni SQL per registrare e configurare via HTTP | `--bg` in `.unita/35-api-agente` | 32; insieme alla 33 | PARZIALE — 45f54aa, unita su main 2026-12-21, test 785 su 785; mancano le prove sul Supabase locale (Docker spento) e una chiamata HTTP vera, che fa il coordinatore con `handoff/35-api-agente/verifica-api-agente.sql` PRIMA di consegnare `docs/sql/2026-12-21_api-agente_in_produzione-supabase.sql`, da lanciare per ultimo; provata dall'unità su un Postgres 18 usa e getta, coi ruoli di Supabase imitati: 94 ok su 94; 6 scelte da ratificare |
 | **36-schermo-agenti** (notte 21/12) | «Agenti» nel Profilo: chiave, istruzioni da copiare, revoca | `--bg` in `.unita/36-schermo-agenti` | 35; insieme alla 34 | FATTO — 9241436, unita su main 2026-12-21; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 822 passed, 0 skipped — 14.2s — root: G:/Sviluppo/Eton (nessuna migration, perimetro rispettato; la sezione resta nascosta finché lo script della 35 non è in produzione; §7 in 9 punti nel resoconto, compresa una chiamata HTTP vera; 8 scelte da ratificare) |
 | **37-difetti-segna** (notte 21/12) | descrizione vuota nella vista tabella; cambio di spazio durante un salvataggio | `--bg` in `.unita/37-difetti-segna` | 34; insieme alla 36 | FATTO — a18b9ce, unita su main 2026-12-21; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 824 passed, 0 skipped — 24.0s — root: G:/Sviluppo/Eton (nessuna migration, perimetro rispettato; il cambio di spazio non ha un test automatico, solo lettura e revisori; §7 in 5 punti nel resoconto; 1 scelta da ratificare) |
-| **38-agente-completo** (notte 21/12) | l'agente crea salvadanai e passaggi automatici e rispetta la carta del budget; stessa migration e stesso script della 35 | `--bg` in `.unita/38-agente-completo` | 37 | IN CORSO |
+| **38-agente-completo** (notte 21/12) | l'agente crea salvadanai e passaggi automatici e rispetta la carta del budget; stessa migration e stesso script della 35 | `--bg` in `.unita/38-agente-completo` | 37 | PARZIALE — d7c0439, unita su main 2026-12-22, test 827 su 827; mancano le stesse prove della 35 (Supabase locale e chiamata HTTP vera, Docker spento), che fa il coordinatore con `handoff/35-api-agente/verifica-api-agente.sql`; provata dall'unità su un Postgres 18 usa e getta: 142 ok su 142; perimetro rispettato; 7 scelte da ratificare; FUORI SCOPE: controlli ripetuti nelle `agent_create_*`, regola «quale carta» doppia in C# e SQL senza un test che le confronti |
 | **analisi semplicità** (notte 21/12) | analisi dell'area spese, carte nel profilo: proposta, non implementazione | coordinatore, tech-advisor | — | PARZIALE — `handoff/analisi-2026-12-21/semplicita.md`: parere sul codice, non provato con persone; quattro scelte aspettano l'utente |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
@@ -337,12 +337,12 @@ dice se la lista di oggi cambia quell'ordine.
 
 ## PROSSIMA AZIONE
 
-2026-12-21 notte autonoma fino alle 09:00 del 22: dalla 30 alla 37 unite, 38 in corso; a ogni resoconto controllo del
-perimetro, unione e test su main; ordine e forma del lancio in `handoff/CODA.md`. Nessun push, nessuno script in produzione.
-controllo contesto 2026-12-21 23:12: nulla
-2026-12-21 22:41 insieme alle unità: direzione grafica con l'obiettivo «semplificare l'utilizzo» (DECISIONI 2026-12-21):
-misure di Wise, Duolingo e GOV.UK fatte, candidata in scrittura (`handoff/direzione-visiva/candidata-2026-12-21.*`), poi provata da agenti-utenti
-inesperti, da mostrare all'utente. Al suo sì diventa la guida e se ne fanno le unità. Docker solo quando lo dice lui.
+2026-12-22 notte autonoma fino alle 09:00: dalla 30 alla 38 unite, nessuna unità in corso. Restano le prove SQL locali
+di 31, 32 e 35/38 (Docker al via dell'utente) e la direzione grafica. Nessun push, nessuno script in produzione.
+controllo contesto 2026-12-22 00:10: nulla
+2026-12-22 direzione grafica con l'obiettivo «semplificare l'utilizzo» (DECISIONI 2026-12-21): candidata scritta
+(`handoff/direzione-visiva/candidata-2026-12-21.*`), prova con Rosa finita, quella con Dario in corso; poi un giro di
+correzioni e la riprova, da mostrare all'utente. Al suo sì diventa la guida e se ne fanno le unità. Docker solo quando lo dice lui.
 
 controllo contesto 2026-12-21 22:41: nulla
 2026-12-19 13:00 utente (chat), sugli investimenti: «io direi di tenere traccia dei soldi che investo io e io ogni tot
