@@ -6,7 +6,7 @@ Modello delle unità: 5.6, chiesto dall'utente in chat il 2026-12-21. Nel lancio
 virgolette (senza, la guardia lo rifiuta) e prima di `--permission-mode`; l'alias `opus` porta ancora a 5.5. Dopo ogni
 lancio: tornare col `cd` nella radice e controllare il modello nel transcript.
 
-Unite: 30, 31, 32, 33, 35 (31, 32 e 35: SQL da provare). In corso: 34-primi-passi, 36-schermo-agenti.
+Unite: 30, 31, 32, 33, 34, 35 (31, 32 e 35: SQL da provare). In corso: 36-schermo-agenti.
 
 In fila, mandati pronti: nessuno.
 
