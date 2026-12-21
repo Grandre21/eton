@@ -337,7 +337,7 @@ Risparmi e Varie con i loro passaggi mensili, spiccioli di Hype verso Risparmi; 
 2026-12-19 utente (chat): «possiamo chiudere per oggi». Alla ripresa: §7 delle unità 21, 23-29 con l'utente (le unità
 28 e 29 si provano dal vero: una spesa con Satispay o Hype); una scheda unica delle scelte da ratificare (le 4 di
 DECISIONI, quelle delle unità 19-29 e del coordinatore); poi l'importazione dai file della banca. Docker spento: al
-prossimo avvio rinominare `%LOCALAPPDATA%\Docker\run` e chiedere all'utente il `wsl rm` di `engine.sock`. Da ratificare (coordinatore): promemoria solo dentro l'app, niente notifiche
+prossimo avvio chiedere all'utente in chat i comandi (rinomina di `run`, rimozione di `engine.sock`). Da ratificare (coordinatore): promemoria solo dentro l'app, niente notifiche
 push; un titolo = una sezione investimento.
 2026-12-19 02:20 utente (chat): «ok allora fermiamoci per oggi, continuiamo domani». Alla ripresa, in ordine:
 1) dopo il riavvio del PC, provare a cancellare `%LOCALAPPDATA%\Docker\run\dockerInference` e
@@ -424,6 +424,14 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
 3. Trasloco: repository privato e pubblicazione su Cloudflare Pages (cambia l'indirizzo dell'app).
 
 ## APERTO
+
+- ASPETTA L'UTENTE (2026-12-21): Docker non riparte, segnalazione
+  `2026-12-19-docker-si-chiude-per-il-socket-dockerinference.md` consegnata dal coordinatore della configurazione. I
+  comandi li lancia l'utente dalla sua finestra di PowerShell. Da scegliere: Docker acceso per tutto un lotto, oppure
+  spento dopo ogni prova; le due memorie su Docker si allineano dopo la risposta. Facoltativi: aggiornare Docker (esito
+  incerto) e il comando unico da WSL che toglie i tre file, non ancora provato.
+- 2026-12-21 22:15 quota settimanale al 95%, si azzera il 24/12 alle 12:00 UTC, niente crediti extra: le unità vanno
+  una alla volta e sopra il 97% non se ne apre un'altra. Ciò che non entra stanotte riparte dalla coda dopo l'azzeramento.
 
 - CHIUSO 2026-12-18: migration delle carte lanciata dall'utente in produzione (prima prova fallita senza effetti, NULL
   su entrambe le tabelle; seconda, corretta dall'unità 22, riuscita: utente (chat) incolla `cards` e `card_transfers`).
