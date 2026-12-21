@@ -65,6 +65,13 @@ centro di controllo di gestione»
   2026-12-22T09:00, `modo: autonomo`. Come nelle notti precedenti: unità `--bg` in `.unita/`, nessuna migration in
   produzione e nessun push (gli script li lancia l'utente al rientro), lo spostamento delle carte nel profilo resta
   un'analisi con proposta, non si implementa senza il suo sì.
+- 2026-12-21 utente (chat): «assicurati di star girando con opus 5.6» — coordinatore e unità girano con quel modello; i
+  subagent tengono il modello dei loro file.
+- 2026-12-21 da ratificare (coordinatore, dopo il parere di tech-advisor): l'agente IA legge nomi di carte, categorie,
+  budget e ricorrenti ma non i saldi né l'elenco delle spese; chiavi solo per lo spazio Personale, 90 giorni, 30 voci
+  al giorno e 500 € per voce; niente modifiche né cancellazioni. «non mi interessa che legga quanti soldi ho» si può
+  leggere in due modi: se vuole che legga i saldi è un'unità in più. Raccomandazione: confermare. Si annulla prima dello
+  script di produzione, cambiando la migration dell'unità 35.
 - 2026-12-17 utente (chat), verbatim: «sei il coordinatore, scusa ma se io segno una spesa ricorrente come fondo perche
   non appare nei budget, cosi da poterci segnare le singole spese avute, inoltre non potremmo avere l'elenco delle spese
   di satispay collegandolo ? cosi da avere in automatico tutte le operazioni di spesa e di ricarica segnandole
@@ -298,9 +305,11 @@ centro di controllo di gestione»
 | **30-segna-dalla-carta** (notte 21/12) | segnare una spesa toccando una carta, un fondo o una sezione | `--bg` in `.unita/30-segna-dalla-carta` | — | IN CORSO |
 | **31-carte-archiviate** (notte 21/12) | archiviate fuori dalla Home, «Elimina» che non cambia altri saldi | `--bg` in `.unita/31-carte-archiviate` | 30 (Budget.razor) | PIANIFICATA |
 | **32-budget-con-carta** (notte 21/12) | budget con la sua carta, preselezionata nel pannello | `--bg` in `.unita/32-budget-con-carta` | 31 | PIANIFICATA |
-| **API per l'agente** (notte 21/12) | chiave generata dall'app, funzioni per registrare e configurare | da partizionare dopo il parere di tech-advisor | — | PIANIFICATA |
-| **procedure guidate** (notte 21/12) | primo avvio guidato, soprattutto sulle spese | da partizionare dopo l'analisi di semplicità | 32 | PIANIFICATA |
-| **analisi semplicità** (notte 21/12) | analisi dell'area spese, carte nel profilo: proposta, non implementazione | coordinatore, tech-advisor | — | IN CORSO |
+| **33-segna-veloce** (notte 21/12) | carta principale già scelta, descrizione facoltativa, categorie più usate in testa | `--bg` in `.unita/33-segna-veloce` | 32 | PIANIFICATA |
+| **34-primi-passi** (notte 21/12) | procedura guidata per chi inizia, senza ricostruire il passato | `--bg` in `.unita/34-primi-passi` | 33 | PIANIFICATA |
+| **35-api-agente** (notte 21/12) | chiavi e funzioni SQL per registrare e configurare via HTTP | `--bg` in `.unita/35-api-agente` | 32; insieme alla 33 | PIANIFICATA |
+| **36-schermo-agenti** (notte 21/12) | «Agenti» nel Profilo: chiave, istruzioni da copiare, revoca | `--bg` in `.unita/36-schermo-agenti` | 35; insieme alla 34 | PIANIFICATA |
+| **analisi semplicità** (notte 21/12) | analisi dell'area spese, carte nel profilo: proposta, non implementazione | coordinatore, tech-advisor | — | PARZIALE — `handoff/analisi-2026-12-21/semplicita.md`: parere sul codice, non provato con persone; quattro scelte aspettano l'utente |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
 
@@ -313,6 +322,9 @@ collegamento bancario al §7, Drive dopo la fase 4, chiusura del codice alla sog
 dice se la lista di oggi cambia quell'ordine.
 
 ## PROSSIMA AZIONE
+
+2026-12-21 notte autonoma fino alle 09:00 del 22: al resoconto della 30, controllo del perimetro, unione, test su main,
+poi 31; ordine e forma del lancio in `handoff/CODA.md`. Nessun push, nessuno script in produzione.
 
 controllo contesto 2026-12-19 13:00: nulla
 2026-12-19 13:00 utente (chat), sugli investimenti: «io direi di tenere traccia dei soldi che investo io e io ogni tot
