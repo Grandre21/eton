@@ -199,4 +199,99 @@ public class PagataConTests
     [InlineData("00000000-0000-0000-0000-000000000001")]
     public void Leggi_un_valore_che_non_e_nostro_da_nessuno(string? valore)
         => Assert.Equal(((Guid?)null, (Guid?)null), PagataCon.Leggi(valore));
+
+    private static Card Carta(bool principale = false, Guid? fondo = null)
+        => new() { Id = Guid.NewGuid(), Name = "Carta", IsPrimary = principale, FundId = fondo };
+
+    private static RecurringExpense Fondo()
+        => new() { Id = Guid.NewGuid(), Description = "Satispay", IsFund = true };
+
+    [Fact]
+    public void La_scelta_a_mano_vince_su_tutto()
+    {
+        var scelta = Carta();
+        var altra = Carta();
+        var budget = Carta();
+        var principale = Carta(principale: true);
+        var voci = new[] { scelta, altra, budget, principale }.Select(c => new VoceCarta(c, null, 0)).ToList();
+
+        Assert.Equal(PagataCon.Valore(null, scelta.Id),
+            PagataCon.Corrente(PagataCon.Valore(null, scelta.Id), PagataCon.Valore(null, altra.Id), voci, budget));
+        Assert.Equal(PagataCon.Nessuna, PagataCon.Corrente(PagataCon.Nessuna, PagataCon.Valore(null, altra.Id), voci, budget));
+    }
+
+    [Fact]
+    public void Chi_apre_il_pannello_vince_su_budget_e_principale()
+    {
+        var daChiApre = Carta();
+        var budget = Carta();
+        var principale = Carta(principale: true);
+        var fondo = Fondo();
+        var voci = new[] { new VoceCarta(daChiApre, null, 0), new VoceCarta(budget, null, 0), new VoceCarta(principale, null, 0), new VoceCarta(null, fondo, 0) };
+
+        Assert.Equal(PagataCon.Valore(null, daChiApre.Id), PagataCon.Corrente(null, PagataCon.Valore(null, daChiApre.Id), voci, budget));
+        Assert.Equal(PagataCon.Valore(fondo.Id, null), PagataCon.Corrente(null, PagataCon.Valore(fondo.Id, null), voci, budget));
+    }
+
+    [Fact]
+    public void La_carta_del_budget_vince_sulla_principale()
+    {
+        var budget = Carta();
+        var principale = Carta(principale: true);
+        var voci = new[] { new VoceCarta(budget, null, 0), new VoceCarta(principale, null, 0) };
+
+        Assert.Equal(PagataCon.Valore(null, budget.Id), PagataCon.Corrente(null, null, voci, budget));
+    }
+
+    [Fact]
+    public void Senza_altro_si_propone_la_principale()
+    {
+        var principale = Carta(principale: true);
+        var voci = new[] { new VoceCarta(Carta(), null, 0), new VoceCarta(principale, null, 0) };
+
+        Assert.Equal(PagataCon.Valore(null, principale.Id), PagataCon.Corrente(null, null, voci, null));
+    }
+
+    [Fact]
+    public void Senza_principale_non_si_propone_niente()
+    {
+        var voci = new[] { new VoceCarta(Carta(), null, 0), new VoceCarta(null, Fondo(), 0) };
+
+        Assert.Equal(PagataCon.Nessuna, PagataCon.Corrente(null, null, voci, null));
+    }
+
+    [Fact]
+    public void Una_scelta_che_non_c_e_piu_passa_al_gradino_dopo()
+    {
+        var budget = Carta();
+        var principale = Carta(principale: true);
+        var sparita = Guid.NewGuid();
+        var vociConBudget = new[] { new VoceCarta(budget, null, 0), new VoceCarta(principale, null, 0) };
+        var vociSenzaBudget = new[] { new VoceCarta(principale, null, 0) };
+
+        Assert.Equal(PagataCon.Valore(null, budget.Id),
+            PagataCon.Corrente(PagataCon.Valore(null, sparita), PagataCon.Valore(null, sparita), vociConBudget, budget));
+        Assert.Equal(PagataCon.Valore(null, principale.Id),
+            PagataCon.Corrente(PagataCon.Valore(null, sparita), PagataCon.Valore(null, sparita), vociSenzaBudget, budget));
+    }
+
+    [Fact]
+    public void Una_principale_collegata_a_un_fondo_non_si_propone()
+    {
+        var fondo = Fondo();
+        var principale = Carta(principale: true, fondo: fondo.Id);
+        var voci = new[] { new VoceCarta(principale, fondo, 0) };
+
+        Assert.Equal(PagataCon.Nessuna, PagataCon.Corrente(null, null, voci, null));
+    }
+
+    [Fact]
+    public void Una_carta_collegata_a_un_fondo_si_sceglie_come_il_fondo()
+    {
+        var fondo = Fondo();
+        var collegata = Carta(fondo: fondo.Id);
+        var voci = new[] { new VoceCarta(collegata, fondo, 0) };
+
+        Assert.Equal(PagataCon.Valore(fondo.Id, null), PagataCon.Corrente(null, PagataCon.Valore(null, collegata.Id), voci, null));
+    }
 }

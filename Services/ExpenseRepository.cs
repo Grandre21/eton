@@ -165,6 +165,23 @@ public class ExpenseRepository
                 .Get(default, Constants.CountType.Exact)).Models);
     }
 
+    /// <summary>Le categorie delle ultime 200 spese dello spazio, una voce per spesa: l'abitudine recente, in una richiesta sola.
+    /// Senza le entrate e senza le occorrenze delle ricorrenti, che nascono da sole e non le sceglie nessuno.
+    /// Non materializza e non aggiunge previste.</summary>
+    public async Task<IReadOnlyList<string>> CategorieUsateAsync(Guid spazioId)
+    {
+        var client = await _supabase.GetClientAsync();
+        var risposta = await client.From<Expense>()
+            .Select("category,recurring_id")
+            .Where(e => e.SpaceId == spazioId)
+            .Filter("kind", Constants.Operator.Equals, TipoMovimento.Spesa)
+            .Order("spent_on", Constants.Ordering.Descending)
+            .Order("id", Constants.Ordering.Descending)
+            .Limit(200)
+            .Get();
+        return [.. risposta.Models.Where(e => e.RecurringId is null).Select(e => e.Category)];
+    }
+
     /// <summary>I fondi di spesa dello spazio (stesso elenco e ordine di <see cref="CalcoliFondo.Sceglibili"/>) col loro
     /// stato a oggi; Stato è null se la prima ricarica deve ancora arrivare. Una lettura per fondo,
     /// in sequenza: i fondi di uno spazio sono pochi.</summary>

@@ -67,6 +67,9 @@ public static class PagataCon
 {
     public const string Nessuna = "";
 
+    /// <summary>Il testo di «nessuna carta e nessun fondo»: lo stesso nel pannello, nella spesa, nella scheda e nelle ricorrenti.</summary>
+    public const string TestoNessuna = "Contanti o altro";
+
     private const string PrefissoFondo = "fondo:";
     private const string PrefissoCarta = "carta:";
 
@@ -93,6 +96,27 @@ public static class PagataCon
                 return (null, carta);
         }
         return (null, null);
+    }
+
+    /// <summary>Il valore del select «Pagata con». Il primo gradino che c'è e sta fra le <paramref name="voci"/> vince: la scelta a mano
+    /// («Nessuna» compresa), la carta o il fondo di chi ha aperto il pannello, la carta del budget, la carta principale; se nessuno,
+    /// «Nessuna». La principale si propone solo se è una carta usabile: una collegata a un fondo toglierebbe la spesa dal mese senza dirlo.</summary>
+    public static string Corrente(string? aMano, string? daChiApre, IReadOnlyList<VoceCarta> voci, Card? dalBudget)
+    {
+        if (aMano == Nessuna) return Nessuna;
+        return TraLeVoci(aMano, voci)
+            ?? TraLeVoci(daChiApre, voci)
+            ?? TraLeVoci(Valore(null, dalBudget?.Id), voci)
+            ?? (CalcoliCarte.Principale(voci) is { Carta: { } principale } voce && CalcoliRicorrenti.CartaUsabile(principale) ? Valore(voce) : null)
+            ?? Nessuna;
+    }
+
+    // Il valore di questa scelta come lo scrive il select, se la voce c'è; una carta collegata a un fondo si sceglie come il suo fondo.
+    private static string? TraLeVoci(string? scelta, IReadOnlyList<VoceCarta> voci)
+    {
+        var (fondo, carta) = Leggi(scelta);
+        var voce = voci.FirstOrDefault(v => fondo is { } f ? v.Fondo?.Id == f : carta is { } c && v.Carta?.Id == c);
+        return voce is null ? null : Valore(voce);
     }
 
     /// <summary>Il testo dell'opzione di «Pagata con».</summary>

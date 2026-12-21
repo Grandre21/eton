@@ -45,10 +45,9 @@ else
     {
         @* !ImportoValido oltre a 'occupato': anche questa azione scrive nel database, coi
            campi ancora modificabili a scheda aperta. Prima era protetta solo da 'occupato',
-           ed era possibile spedire una descrizione vuota — violando il check del database,
-           con un errore Postgres crudo al posto di un pulsante spento — o un importo non
-           valido. Le due azioni scrivono entrambe: la soglia di validità dev'essere la
-           stessa, non solo quella nata insieme al pulsante Salva.
+           ed era possibile spedire un importo non valido. Le due azioni scrivono entrambe:
+           la soglia di validità dev'essere la stessa, non solo quella nata insieme al
+           pulsante Salva. La descrizione è facoltativa: vuota diventa la categoria.
            !PuoIntervenire in più: anche Sovrascrivi scrive nel database, e la RLS la
            rifiuterebbe agli stessi soggetti a cui Salva è vietato — v. il commento su
            PuoIntervenire più sotto. *@
@@ -114,7 +113,7 @@ else
 
         <label class="campo">
             <span class="etichetta-campo">Descrizione</span>
-            <input class="descrizione-spesa" type="text" maxlength="200" placeholder="Per cosa?"
+            <input class="descrizione-spesa" type="text" maxlength="200" placeholder="Facoltativa"
                    @bind="descrizione" @bind:event="oninput" disabled="@(occupato || !PuoIntervenire)" />
         </label>
 
@@ -146,7 +145,7 @@ else
                 <label class="campo">
                     <span class="etichetta-campo">Pagata con</span>
                     <select @bind="pagataCon" disabled="@(occupato || !PuoIntervenire)">
-                        <option value="@PagataCon.Nessuna">Nessuna: i tuoi soldi</option>
+                        <option value="@PagataCon.Nessuna">@PagataCon.TestoNessuna</option>
                         @foreach (var v in opzioni)
                         {
                             <option value="@PagataCon.Valore(v)">@PagataCon.Etichetta(v)</option>
@@ -158,7 +157,7 @@ else
             {
                 <div class="campo campo-lettura">
                     <span class="etichetta-campo">Pagata con</span>
-                    <p>@(Scelta?.Nome ?? "I tuoi soldi")</p>
+                    <p>@(Scelta?.Nome ?? PagataCon.TestoNessuna)</p>
                 </div>
             }
             @if (Scelta is { } scelta)
@@ -177,7 +176,7 @@ else
         @foreach (var c in CategorieSpesa.Di(Tipo, personali))
         {
             <button type="button" class="pastiglia @(c == categoria ? "accesa" : "")"
-                    aria-pressed="@(c == categoria ? "true" : "false")" @onclick="() => categoria = c" disabled="@(occupato || !PuoIntervenire)">@c</button>
+                    aria-pressed="@(c == categoria ? "true" : "false")" @onclick="() => ScegliCategoria(c)" disabled="@(occupato || !PuoIntervenire)">@c</button>
         }
         @* Categoria non nell'elenco dello spazio — una personale tolta dopo che questa spesa è
            stata salvata, o l'elenco fisso che cambierà ancora — mostrata come
@@ -320,12 +319,24 @@ else
     private string Tipo => spesa?.Kind ?? TipoMovimento.Spesa;
     private string TitoloSchermata => string.IsNullOrWhiteSpace(descrizione) ? TipoMovimento.Testo(Tipo) : descrizione;
 
-    // Il pulsante resta spento anche senza un importo valido, una descrizione o una data
-    // ragionevole. I primi due sono i vincoli che il database rifiuterebbe (amount > 0,
-    // length(btrim(description)) between 1 and 200): farli scoprire al salvataggio significherebbe
-    // un errore Postgres grezzo al posto di un pulsante spento. Il terzo non è un vincolo del
-    // database — spent_on non ha limiti — è la guardia contro l'anno 1 spiegata sopra su 'data'.
-    private bool ImportoValido => Denaro.Prova(importoTesto, out _) && !string.IsNullOrWhiteSpace(descrizione) && DataRagionevole(data);
+    // Il pulsante resta spento anche senza un importo valido o una data ragionevole. Il primo è
+    // il vincolo che il database rifiuterebbe (amount > 0): farlo scoprire al salvataggio
+    // significherebbe un errore Postgres grezzo al posto di un pulsante spento. La seconda non è
+    // un vincolo del database — spent_on non ha limiti — è la guardia contro l'anno 1 spiegata
+    // sopra su 'data'. La descrizione non si chiede: vuota diventa la categoria (SegnaVeloce.Descrizione),
+    // e il check del database (1-200 caratteri) resta rispettato.
+    private bool ImportoValido => Denaro.Prova(importoTesto, out _) && DataRagionevole(data);
+
+    // Scegliendo un'altra categoria, una descrizione uguale a quella di prima la segue: una spesa nata senza
+    // descrizione, che ha preso il nome della categoria, non deve restare «Ristoranti» sotto «Trasporti».
+    private void ScegliCategoria(string c)
+    {
+        if (descrizione == categoria) descrizione = c;
+        categoria = c;
+    }
+
+    // Svuotare una descrizione che è già il nome della categoria non cambia niente: al salvataggio tornerebbe uguale.
+    private bool DescrizioneCambiata(Expense s) => descrizione != s.Description && SegnaVeloce.Descrizione(descrizione, categoria) != s.Description;
 
     // Il pulsante Salva resta spento finché non c'è niente da salvare: su una spesa evita il
     // salvataggio a vuoto, che incrementerebbe comunque la versione e farebbe scattare un
@@ -334,7 +345,7 @@ else
     // TestoDigitabile e non Testo perché i due lati del confronto devono passare dalla stessa
     // funzione che riempie il campo — con Testo, che mette il punto delle migliaia, la pagina
     // nascerebbe già "modificata" sopra i mille euro.
-    protected override bool Cambiata => spesa is not null && (importoTesto != Denaro.TestoDigitabile(spesa.Amount) || descrizione != spesa.Description
+    protected override bool Cambiata => spesa is not null && (importoTesto != Denaro.TestoDigitabile(spesa.Amount) || DescrizioneCambiata(spesa)
                                                      || categoria != spesa.Category || data?.Date != spesa.SpentOn.Date
                                                      || pagataCon != PagataCon.Valore(spesa.FundId, spesa.CardId));
 
@@ -480,7 +491,7 @@ else
         // quindi non è mai null a questo punto.
         // Con carte o fondi non letti pagataCon è ancora quello della spesa, e il collegamento resta com'è.
         var (fondo, carta) = PagataCon.Leggi(pagataCon);
-        var esito = await Repository.SalvaAsync(Id, versione, importo, descrizione, categoria, data!.Value, fondo, carta);
+        var esito = await Repository.SalvaAsync(Id, versione, importo, SegnaVeloce.Descrizione(descrizione, categoria), categoria, data!.Value, fondo, carta);
 
         switch (esito.Esito)
         {
@@ -540,7 +551,7 @@ else
             // sbaglia va avvisato, non lasciato a chiedersi perché non è successo niente.
             if (!Denaro.Prova(importoTesto, out var importo) || !ImportoValido)
             {
-                errore = "Controlla importo, descrizione e data prima di sovrascrivere.";
+                errore = "Controlla importo e data prima di sovrascrivere.";
                 return;
             }
 

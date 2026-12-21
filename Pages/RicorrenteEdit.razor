@@ -329,7 +329,7 @@ else
             <label class="campo">
                 <span class="etichetta-campo">Pagata con</span>
                 <select @bind="carta" disabled="@(occupato || !PuoIntervenire)">
-                    <option value="">Nessuna: i tuoi soldi</option>
+                    <option value="">@PagataCon.TestoNessuna</option>
                     @foreach (var c in Sceglibili)
                     {
                         <option value="@c.Id">@c.Name</option>
@@ -345,14 +345,14 @@ else
         {
             <div class="campo campo-lettura">
                 <span class="etichetta-campo">Pagata con</span>
-                <p>@(Scelta?.Name ?? "I tuoi soldi")</p>
+                <p>@(Scelta?.Name ?? PagataCon.TestoNessuna)</p>
             </div>
         }
         @if (Scelta is { } scelta)
         {
             @if (CalcoliRicorrenti.AvvisoCarta(scelta) is { } avvisoCarta)
             {
-                <p class="spiega">@avvisoCarta. Scegline un'altra, o «Nessuna».</p>
+                <p class="spiega">@avvisoCarta. Scegline un'altra, o «@PagataCon.TestoNessuna».</p>
             }
             else
             {
