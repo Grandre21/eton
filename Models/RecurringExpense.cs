@@ -44,8 +44,7 @@ public class RecurringExpense : BaseModel
     [Column("is_fund")] public bool IsFund { get; set; }
 
     // La carta da cui esce la spesa: il database la copia nelle occorrenze quando nascono (se la carta è ancora
-    // usabile, altrimenti l'occorrenza nasce senza carta). Mai insieme a IsFund e mai su un'entrata (vincolo
-    // recurring_expenses_carta_solo_spese). V. Expense.CardId.
+    // usabile, altrimenti l'occorrenza nasce senza carta). Mai insieme a IsFund. V. Expense.CardId.
     [Column("card_id")] public Guid? CardId { get; set; }
 
     // Mai scritte dal client: v. Expense.Version.

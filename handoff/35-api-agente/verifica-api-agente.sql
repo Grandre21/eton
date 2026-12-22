@@ -1,4 +1,4 @@
--- database: Supabase locale (postgres, porta 54322 o quella configurata) - da lanciare dopo le migration 20261221900000_api_agente.sql e 20261222100000_tetto_entrate_agente.sql
+-- database: Supabase locale (postgres, porta 54322 o quella configurata) - da lanciare dopo le migration 20261221900000_api_agente.sql, 20261222100000_tetto_entrate_agente.sql e 20261222200000_entrate_su_carta.sql
 -- Senza accenti per attraversare il terminale Windows e psql nel container Linux.
 -- Scrive solo dentro una transazione che finisce in rollback: nessun dato resta. Ogni riga e "controllo | esito": tutte devono dire ok.
 -- Come si esegue (sul database locale, senza reset: le migration sono idempotenti, e si lanciano due volte per provarlo):
@@ -6,6 +6,8 @@
 -- docker exec -i supabase_db_Eton psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f - < supabase/migrations/20261221900000_api_agente.sql
 -- docker exec -i supabase_db_Eton psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f - < supabase/migrations/20261222100000_tetto_entrate_agente.sql
 -- docker exec -i supabase_db_Eton psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f - < supabase/migrations/20261222100000_tetto_entrate_agente.sql
+-- docker exec -i supabase_db_Eton psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f - < supabase/migrations/20261222200000_entrate_su_carta.sql
+-- docker exec -i supabase_db_Eton psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f - < supabase/migrations/20261222200000_entrate_su_carta.sql
 -- docker exec -i supabase_db_Eton psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f - < handoff/35-api-agente/verifica-api-agente.sql
 -- Le chiavi le crea lo script a ogni lancio con agent_create_key (nessun segreto e scritto qui) e le tiene in una tabella temporanea.
 -- Gira come postgres, tranne le chiamate delle funzioni: quelle della persona col ruolo authenticated e l'identita dell'utente, quelle
@@ -908,16 +910,22 @@ exception when others then
 end $$;
 
 -- 19. carte nelle spese: carta di un altro spazio, archiviata, nascosta e inesistente con lo stesso messaggio; sezione rifiutata; carta-fondo con
--- fondo spento rifiutata; entrata con carta rifiutata.
+-- fondo spento rifiutata; entrata con carta accettata, ma rifiutata se la carta e di un fondo (anche attivo) o di un altro spazio.
+-- L'entrata accettata usa la chiave mov: i movimenti creati con la chiave all (prova 27) non cambiano.
 do $$
 declare
     v_k text := (select c.chiave from chiavi c where c.nome = 'all');
     v_kid uuid := (select c.id from chiavi c where c.nome = 'all');
+    v_mov text := (select c.chiave from chiavi c where c.nome = 'mov');
     v_s1 uuid := (select p.id from sp p where p.utente = '00000000-0000-0000-0035-0000000000a1');
     v_prima integer;
     v_dopo integer;
     v_non_trovata jsonb;
     v_altri jsonb;
+    v_entc jsonb;
+    v_entf jsonb;
+    v_enta jsonb;
+    v_e public.expenses;
 begin
     select count(*) into v_prima from public.assistant_calls l
      where l.key_id = v_kid and l.action = 'agent_add_movement' and l.outcome = 'rifiutata' and l.error is not null;
@@ -929,8 +937,10 @@ begin
         'inex', public.agent_add_movement(v_k, 'car-inex', 'expense', 1, 'Carta prova', 'Altro', null, '00000000-0000-0000-0035-0000000000ff'));
     v_altri := jsonb_build_object(
         'sez', public.agent_add_movement(v_k, 'car-sez', 'expense', 1, 'Carta prova', 'Altro', null, '00000000-0000-0000-0035-0000000000c5'),
-        'fspento', public.agent_add_movement(v_k, 'car-fspento', 'expense', 1, 'Carta prova', 'Altro', null, '00000000-0000-0000-0035-0000000000c7'),
-        'entc', public.agent_add_movement(v_k, 'car-entc', 'income', 1, 'Carta prova', 'Stipendio', null, '00000000-0000-0000-0035-0000000000c2'));
+        'fspento', public.agent_add_movement(v_k, 'car-fspento', 'expense', 1, 'Carta prova', 'Altro', null, '00000000-0000-0000-0035-0000000000c7'));
+    v_entc := public.agent_add_movement(v_mov, 'car-entc', 'income', 1, 'Entrata su carta prova', 'Stipendio', null, '00000000-0000-0000-0035-0000000000c2');
+    v_entf := public.agent_add_movement(v_k, 'car-entf', 'income', 1, 'Entrata sul fondo prova', 'Stipendio', null, '00000000-0000-0000-0035-0000000000c6');
+    v_enta := public.agent_add_movement(v_k, 'car-enta', 'income', 1, 'Entrata altrui prova', 'Stipendio', null, '00000000-0000-0000-0035-0000000000ce');
     reset role;
     select count(*) into v_dopo from public.assistant_calls l
      where l.key_id = v_kid and l.action = 'agent_add_movement' and l.outcome = 'rifiutata' and l.error is not null;
@@ -939,15 +949,28 @@ begin
         (select count(*) = 4 and bool_and((e.value ->> 'esito') = 'rifiutata') and count(distinct e.value ->> 'errore') = 1
             and bool_and((e.value ->> 'errore') ilike '%carta non trovata%') from jsonb_each(v_non_trovata) e),
         v_non_trovata::text);
-    perform pg_temp.reg('19b sezione, carta di un fondo spento e entrata con carta: rifiutate, la sezione con un messaggio che lo dice',
-        (select count(*) = 3 and bool_and((e.value ->> 'esito') = 'rifiutata' and (e.value ->> 'errore') is not null) from jsonb_each(v_altri) e)
+    perform pg_temp.reg('19b sezione e carta di un fondo spento: rifiutate, la sezione con un messaggio che lo dice',
+        (select count(*) = 2 and bool_and((e.value ->> 'esito') = 'rifiutata' and (e.value ->> 'errore') is not null) from jsonb_each(v_altri) e)
         and (v_altri #>> '{sez,errore}') ilike '%sezione%',
         v_altri::text);
     perform pg_temp.reg('19c nessuna spesa nata dalle carte rifiutate',
         not exists (select 1 from public.expenses x where x.space_id = v_s1 and x.description = 'Carta prova'),
         'trovata una spesa con quella descrizione');
-    perform pg_temp.reg('19d carte rifiutate: sette righe di registro, tutte con error',
-        v_dopo - v_prima = 7, 'righe nuove ' || (v_dopo - v_prima));
+    perform pg_temp.reg('19d carte rifiutate: otto righe di registro, tutte con error',
+        v_dopo - v_prima = 8, 'righe nuove ' || (v_dopo - v_prima));
+    select * into v_e from public.expenses x where x.id = (v_entc ->> 'id')::uuid;
+    perform pg_temp.reg('19e entrata con una carta di pagamento: creata, card_id su quella carta, nessun fondo, campo carta con id e nome',
+        (v_entc ->> 'esito') = 'creata' and v_e.kind = 'income' and v_e.card_id = '00000000-0000-0000-0035-0000000000c2' and v_e.fund_id is null
+        and (v_entc #>> '{carta,id}') = '00000000-0000-0000-0035-0000000000c2' and (v_entc #>> '{carta,nome}') = 'Carta uso',
+        v_entc::text);
+    perform pg_temp.reg('19f entrata con una carta alimentata da un fondo attivo: rifiutata con un messaggio che parla del fondo, nessuna riga nata',
+        (v_entf ->> 'esito') = 'rifiutata' and (v_entf ->> 'errore') ilike '%fondo%'
+        and not exists (select 1 from public.expenses x where x.space_id = v_s1 and x.description = 'Entrata sul fondo prova'),
+        v_entf::text);
+    perform pg_temp.reg('19g entrata con la carta di un altro spazio: rifiutata con carta non trovata, nessuna riga nata',
+        (v_enta ->> 'esito') = 'rifiutata' and (v_enta ->> 'errore') ilike '%carta non trovata%'
+        and not exists (select 1 from public.expenses x where x.description = 'Entrata altrui prova'),
+        v_enta::text);
 exception when others then
     reset role;
     insert into esiti values ('19 carte nelle spese', 'KO: ' || sqlerrm);

@@ -13,6 +13,7 @@ public sealed record DatiCarte(IReadOnlyList<Card> Carte, IReadOnlyList<Recurrin
     public IReadOnlyList<CardTransferRule> Passaggi { get; init; } = [];
 }
 
+/// <summary>Spesa: una riga di expenses, spesa o entrata; il verso lo dice il segno di Importo.</summary>
 public enum TipoMovimentoCarta { Spesa, Ricarica, TrasferimentoEntrata, TrasferimentoUscita }
 
 /// <summary>Cosa fa «Elimina la carta»: la cancella del tutto (nessun movimento) o la nasconde (i movimenti restano).</summary>
@@ -52,7 +53,7 @@ public sealed record TotalePersona(Guid? Chi, decimal Entrate, decimal Uscite) {
 public sealed record TotaliInvestimenti(decimal Versato, decimal Valore, decimal Guadagno, decimal? Percentuale, int SenzaValore);
 
 /// <summary>
-/// Calcoli puri sulle carte: il saldo non sta in una colonna, si ricava da saldo iniziale, trasferimenti e spese.
+/// Calcoli puri sulle carte: il saldo non sta in una colonna, si ricava da saldo iniziale, trasferimenti, spese ed entrate.
 /// Come <see cref="CalcoliFondo"/>: nessun accesso a rete o a stato.
 /// </summary>
 public static class CalcoliCarte
@@ -61,8 +62,8 @@ public static class CalcoliCarte
     /// di spesa che non hanno una carta collegata (nemmeno archiviata o eliminata), con Carta null. La principale per prima, poi le
     /// attive, poi le archiviate, ciascun gruppo per nome e per chiave; le sezioni, dopo il tipo, con le archiviate in fondo.
     /// Saldo: saldo iniziale della carta (0 per un fondo senza carta) più la somma dei suoi movimenti. Per una carta normale
-    /// sono i trasferimenti in entrata, meno quelli in uscita e le spese con la carta, dalla data del saldo iniziale in poi
-    /// (prima c'è già dentro). Per una carta collegata a un fondo, o un fondo senza carta, sono le ricariche meno le spese
+    /// sono i trasferimenti in entrata e le entrate con la carta, meno i trasferimenti in uscita e le spese con la carta, dalla
+    /// data del saldo iniziale in poi (prima c'è già dentro). Per una carta collegata a un fondo, o un fondo senza carta, sono le ricariche meno le spese
     /// col fondo, più i trasferimenti della carta: la stessa somma di <c>CalcoliFondo.Stato(...).Rimasto</c> quando la prima
     /// ricarica è arrivata; prima, le spese già fatte lo portano sotto zero. Le sezioni (salvadanai e investimenti) non sono
     /// voci di primo livello: stanno in <see cref="VoceCarta.Sezioni"/> della madre, quindi «Pagata con» non le offre mai.
@@ -303,11 +304,13 @@ public static class CalcoliCarte
     /// carte dello spazio non archiviate (una archiviata non si allinea più e non deve tacere il promemoria), o null se nessuna è mai stata allineata.</summary>
     public static int? GiorniDallUltimoAllineamento(IEnumerable<Card> carte, Guid spazioId, DateTime oggi)
     {
-        DateTime? ultimo = carte.Where(c => c.SpaceId == spazioId && !c.Archived).Max(c => c.AllineataIl is { } quando
-            ? (quando.Kind == DateTimeKind.Utc ? quando.ToLocalTime() : quando).Date
-            : (DateTime?)null);
+        var ultimo = carte.Where(c => c.SpaceId == spazioId && !c.Archived).Max(GiornoAllineamento);
         return ultimo is { } giorno ? Math.Max(0, (oggi.Date - giorno).Days) : null;
     }
+
+    /// <summary>Il giorno, nel fuso di chi guarda, dell'ultimo allineamento della carta, o null se non è mai stata allineata.</summary>
+    internal static DateTime? GiornoAllineamento(Card c)
+        => c.AllineataIl is { } quando ? (quando.Kind == DateTimeKind.Utc ? quando.ToLocalTime() : quando).Date : null;
 
     /// <summary>Se è ora di ricordare l'allineamento: sono passati almeno <see cref="GiorniPromemoria"/> giorni.</summary>
     public static bool ServePromemoria(int? giorni) => giorni >= GiorniPromemoria;
@@ -385,7 +388,7 @@ public static class CalcoliCarte
 
     /// <summary>Gli elementi che entrano nel saldo, uno per riga (il saldo iniziale non c'è), più i trasferimenti di una carta
     /// normale prima del saldo iniziale, con <see cref="MovimentoCarta.FuoriSaldo"/>: si vedono e si annullano, ma non contano.
-    /// Dal più recente: per data, poi per inserimento (<see cref="MovimentoCarta.InseritoIl"/>) e poi per id, tutti decrescenti. Carta normale: spese e trasferimenti dalla data del saldo iniziale.
+    /// Dal più recente: per data, poi per inserimento (<see cref="MovimentoCarta.InseritoIl"/>) e poi per id, tutti decrescenti. Carta normale: spese, entrate e trasferimenti dalla data del saldo iniziale.
     /// Fondo: le ricariche (+), le spese pagate dal fondo (−) e i trasferimenti della carta collegata, se c'è.</summary>
     public static IReadOnlyList<MovimentoCarta> Movimenti(VoceCarta voce, DatiCarte dati)
         => MovimentiDi(voce.Carta, voce.Fondo, dati, conFuoriSaldo: true);
@@ -401,7 +404,7 @@ public static class CalcoliCarte
             .ToList();
 
     // Con un fondo (di una carta collegata o senza carta) le spese sono le ricariche e quelle pagate dal fondo, e i
-    // trasferimenti non hanno filtro di data; senza, le spese con la carta e i trasferimenti dalla data del saldo iniziale.
+    // trasferimenti non hanno filtro di data; senza, le spese (−) e le entrate (+) con la carta e i trasferimenti dalla data del saldo iniziale.
     // Di default i trasferimenti prima del saldo iniziale restano fuori, perché da qui escono i saldi.
     private static IReadOnlyList<MovimentoCarta> MovimentiDi(Card? carta, RecurringExpense? fondo, DatiCarte dati, bool conFuoriSaldo = false)
     {
@@ -419,8 +422,8 @@ public static class CalcoliCarte
         }
         else
         {
-            foreach (var s in dati.Spese.Where(s => s.CardId == carta!.Id && s.Kind == TipoMovimento.Spesa && !PrimaDelSaldoIniziale(carta, s.SpentOn)))
-                movimenti.Add(new(s.Id, s.SpentOn, s.CreatedAt, -s.Amount, TipoMovimentoCarta.Spesa, s.PaidBy, s.Description));
+            foreach (var s in dati.Spese.Where(s => s.CardId == carta!.Id && !PrimaDelSaldoIniziale(carta, s.SpentOn)))
+                movimenti.Add(new(s.Id, s.SpentOn, s.CreatedAt, s.Kind == TipoMovimento.Entrata ? s.Amount : -s.Amount, TipoMovimentoCarta.Spesa, s.PaidBy, s.Description));
         }
 
         if (carta is not null)

@@ -8,6 +8,11 @@ public class ApiAgenteTests
     private static string[] Normalizza(string testo) =>
         testo.Replace("\r\n", "\n").TrimEnd('\n').Split('\n');
 
+    private static string[] Righe(string migration) =>
+        MigrationAgente.SenzaCommenti(MigrationAgente.UltimaDefinizione(
+                MigrationAgente.Leggi("supabase", "migrations", migration), "agent_add_movement"))
+            .Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
     // Le fisse di agent_categories duplicano quelle di C#, come il vincolo expense_categories_name_non_fissa:
     // senza questo test una divergenza passerebbe in silenzio.
     [Fact]
@@ -26,6 +31,8 @@ public class ApiAgenteTests
     [Theory]
     [InlineData("20261221900000_api_agente.sql", "2026-12-21_api-agente_in_produzione-supabase.sql")]
     [InlineData("20261222100000_tetto_entrate_agente.sql", "2026-12-22_tetto-entrate-agente_in_produzione-supabase.sql")]
+    [InlineData("20261222200000_entrate_su_carta.sql", "2026-12-22_entrate-su-carta_in_produzione-supabase.sql")]
+    [InlineData("20261222300000_obiettivi_da_parte.sql", "2026-12-22_obiettivi-da-parte_in_produzione-supabase.sql")]
     public void Lo_script_di_produzione_e_la_migration_con_due_righe_in_testa(string migration, string script)
     {
         var righe = Normalizza(MigrationAgente.Script(script));
@@ -89,11 +96,6 @@ public class ApiAgenteTests
     [Fact]
     public void Il_tetto_delle_entrate_cambia_solo_gli_importi_della_funzione()
     {
-        static string[] Righe(string migration) =>
-            MigrationAgente.SenzaCommenti(MigrationAgente.UltimaDefinizione(
-                    MigrationAgente.Leggi("supabase", "migrations", migration), "agent_add_movement"))
-                .Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-
         static bool DegliImporti(string riga) =>
             Regex.IsMatch(riga, @"c_importo_max|c_spesa_max|c_entrata_max|v_max");
 
@@ -105,10 +107,31 @@ public class ApiAgenteTests
         Assert.Equal(prima.Where(r => !DegliImporti(r)), dopo.Where(r => !DegliImporti(r)));
     }
 
+    // Cade il rifiuto di un'entrata con carta e nasce quello della carta di un fondo: il resto del corpo non cambia.
+    [Fact]
+    public void La_carta_sulle_entrate_cambia_solo_il_ramo_della_carta()
+    {
+        const string tolte = "if p_kind = 'income' then\n"
+            + "raise exception 'un''entrata non si collega a una carta: lascia vuota la carta';\n"
+            + "end if;\n";
+        const string precede = "v_carta := p_card_id;\n";
+        const string aggiunte = "elsif p_kind = 'income' then\n"
+            + "raise exception 'questa carta è alimentata da un fondo: un''entrata non ci può arrivare, scegli un''altra carta';\n";
+
+        var prima = string.Join("\n", Righe("20261222100000_tetto_entrate_agente.sql"));
+        var dopo = string.Join("\n", Righe("20261222200000_entrate_su_carta.sql"));
+        var atteso = prima.Replace(tolte, "").Replace(precede, precede + aggiunte);
+
+        Assert.NotEqual(prima, dopo);
+        Assert.Equal(atteso, dopo);
+    }
+
     // Una chiave vera nel repository sarebbe pubblica: nella migration e nello script ce ne sono solo i prefissi.
     [Theory]
     [InlineData("20261221900000_api_agente.sql", "2026-12-21_api-agente_in_produzione-supabase.sql")]
     [InlineData("20261222100000_tetto_entrate_agente.sql", "2026-12-22_tetto-entrate-agente_in_produzione-supabase.sql")]
+    [InlineData("20261222200000_entrate_su_carta.sql", "2026-12-22_entrate-su-carta_in_produzione-supabase.sql")]
+    [InlineData("20261222300000_obiettivi_da_parte.sql", "2026-12-22_obiettivi-da-parte_in_produzione-supabase.sql")]
     public void Ne_la_migration_ne_lo_script_di_produzione_contengono_una_chiave(string migration, string script)
     {
         Assert.DoesNotMatch(@"eton_ak_[0-9a-fA-F]+", MigrationAgente.Leggi("supabase", "migrations", migration));
