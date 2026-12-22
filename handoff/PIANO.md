@@ -446,6 +446,9 @@ ha una connessione di sola struttura alla produzione, quindi le colonne nuove no
 corso nel suo worktree. Dalla 61 restano: il fuoco perso dopo «Passa a questo»; pulizie nel suo FUORI SCOPE; l'avviso di sicurezza NU1903 è
 quello già in `APERTO` (2026-12-21). Alla chiusura della 60: unione, test, prova nel browser coi 13 passi del resoconto della 59, i 16 della 61 e quelli della 60, poi si pubblica.
 Gli alias vecchi delle variabili li toglie la 63. Lasciati aperti dalla 59: quattro registrazioni di servizi ripetute in `Program.cs` (facoltativo).
+**Fermi per oggi**: 2026-12-22 utente (chat): «per oggi fermiamoci qui». Alla ripresa: (a) leggere il resoconto della 60, codice in 0d18c09 sul
+ramo `SYS/nice-northcutt-29ae04`, non unito; (b) unirla: `Shared/Icona.razor` ha `case "indietro"` in tutti e due i rami, si tiene quella della 61
+(con tutte e due non compila); guardare anche `app.css`; (c) test, prova nel browser, pubblicazione di 59-62; (d) 63 e 64. Docker e app di prova sono spenti.
 controllo contesto 2026-12-22 18:58: nulla
 **Da qui si riparte dopo lo svuotamento della chat**: 2026-12-22 utente (chat), alla domanda «Partiamo con i giri di utilizzo per
 la grafica?»: «Sì, partiamo», poi «no aspetta, prima voglio fare un clear, poi continuiamo». Nessun giro è ancora cominciato.
