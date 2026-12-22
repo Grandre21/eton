@@ -12,8 +12,8 @@ resta scritto qui.
 | A. Collezioni | crea, elementi, foto, voti e recensioni, confronto, modifica, elimina | provato, errori alla 44 |
 | A. Profilo e ingresso | nome, privacy, benvenuto, esci, cancella account | provato, errori alla 44 |
 | B. Agenti | chiave, limite, revoca, chiamate HTTP | provato (`prove-app-2026-12-22.md`), resto con la 41 |
-| C. Spese | segna, entrata, a rate, modifica, elimina, filtri, mesi, tabella, spiccioli | parte provata, giro completo dopo la 42 |
-| C. Ricorrenti e fondi | crea, modifica, ferma, elimina, fondo | da provare dopo la 42 |
+| C. Spese | segna, entrata, a rate, modifica, elimina, filtri, mesi, tabella, spiccioli | provato, conti giusti; errori alla 45 (resta: modifica ed eliminazione di un'entrata) |
+| C. Ricorrenti e fondi | crea, modifica, ferma, elimina, fondo | provato, conti giusti; errori alla 45 |
 | C. Budget e categorie | crea, modifica, elimina, categorie proprie | parte provata, resto dopo la 42 |
 | C. Carte | crea, sezioni, trasferisci, passaggi, allinea, archivia, elimina, investimenti | parte provata, resto dopo la 42 |
 | C. Primi passi | da utente nuovo, saltando e completando | provato, si ripassa dopo la 42 |
