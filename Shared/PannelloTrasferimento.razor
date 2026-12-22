@@ -16,7 +16,7 @@
         </div>
         <button type="button" class="btn compatto" @onclick="ChiudiSeLibero" disabled="@occupato">Chiudi</button>
     </div>
-    <fieldset class="pannello-corpo" disabled="@occupato">
+    <div class="pannello-corpo"><fieldset disabled="@occupato">
         <div class="campi-spesa campi-ricorrente">
             <label class="campo">
                 <span class="etichetta-campo">Da</span>
@@ -71,7 +71,7 @@
                 <input type="text" maxlength="200" placeholder="Facoltativa" @bind="nota" @bind:event="oninput" />
             </label>
         </div>
-    </fieldset>
+    </fieldset></div>
     <div class="pannello-piede">
         @if (errore is not null)
         {

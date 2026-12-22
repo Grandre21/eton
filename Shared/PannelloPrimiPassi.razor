@@ -21,7 +21,7 @@
         </div>
         <button type="button" class="btn compatto" @onclick="ChiudiSeLibero" disabled="@occupato">Chiudi</button>
     </div>
-    <fieldset class="pannello-corpo" disabled="@occupato">
+    <div class="pannello-corpo"><fieldset disabled="@occupato">
         <div class="campi-spesa campi-ricorrente">
             @* Il fuoco va sempre sulla domanda: su un campo, sul telefono, aprirebbe la tastiera sopra la spiegazione. *@
             <h3 class="domanda" tabindex="-1" @ref="titolo">@Domande[indice]</h3>
@@ -201,7 +201,7 @@
                 <p class="spiega">Non serve segnare tutto, e il passato lascialo dov'è: segna quello che ti interessa da oggi. Una volta al mese apri «Carte e budget» e premi «Allinea tutto»: scrivi il saldo vero e i conti tornano.</p>
             }
         </div>
-    </fieldset>
+    </fieldset></div>
     <div class="pannello-piede">
         @if (errore is not null)
         {

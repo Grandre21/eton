@@ -65,7 +65,6 @@ else
     else
     {
         var schede = SchedeVisibili;
-        var archiviate = CalcoliCarte.ConSezioni(voci).Count(v => v.Archiviata);
 
         <Richiudibile Forma="FormaRichiudibile.Sezione" ApertaAllInizio="true" Livello="2">
             <Testa>
@@ -156,7 +155,7 @@ else
                     </div>
                 }
 
-                @if (!carteNonLette && (schede.Count > 0 || archiviate > 0))
+                @if (!carteNonLette && (schede.Count > 0 || NumeroArchiviate > 0))
                 {
                     <div class="bf-azioni">
                         @if (schede.Count > 0)
@@ -164,9 +163,9 @@ else
                             <button type="button" class="btn compatto primario" @ref="pulsanteNuova" @onclick="NuovaCarta" disabled="@rileggendo">Nuova carta</button>
                             <button type="button" class="btn compatto" @ref="pulsanteAllineaTutto" @onclick="() => ApriAllineaTutto(pulsanteAllineaTutto)" disabled="@rileggendo">Allinea tutto</button>
                         }
-                        @if (archiviate > 0)
+                        @if (NumeroArchiviate > 0)
                         {
-                            <button type="button" class="btn compatto" @onclick="() => mostraArchiviate = !mostraArchiviate">@(mostraArchiviate ? "Nascondi le archiviate" : $"Mostra le archiviate ({archiviate})")</button>
+                            <button type="button" class="btn compatto" @ref="pulsanteArchiviate" @onclick="() => mostraArchiviate = !mostraArchiviate">@(mostraArchiviate ? "Nascondi le archiviate" : $"Mostra le archiviate ({NumeroArchiviate})")</button>
                         }
                     </div>
                 }
@@ -293,7 +292,7 @@ else
                        Madri="@CalcoliCarte.Madri(voci, cartaInGestione?.Id)" PuoDiventareSezione="@PuoDiventareSezione"
                        MotivoArchiviazioneBloccata="@MotivoArchiviazioneBloccata" Avvisi="@AvvisiArchiviazione" Eliminazione="@EliminazioneCarta"
                        Sezioni="@(voci.FirstOrDefault(v => v.Chiave == cartaInGestione?.Id)?.Sezioni ?? [])"
-                       OnChiudi="ChiudiPannelloCarta" OnSalvata="SuSalvato" />
+                       OnChiudi="ChiudiPannelloCarta" OnSalvata="SuSalvato" OnInvocantePerso="FuocoDopoLaCarta" />
         <PannelloTrasferimento Aperto="@pannelloTrasferimentoAperto" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name" Voci="@vociTrasferibili"
                                Verso="@trasferimentoVerso" Da="@trasferimentoDa" Invocante="@invocante"
                                OnChiudi="ChiudiPannelloTrasferimento" OnSalvato="SuSalvato" />
@@ -335,7 +334,7 @@ else
     private bool spazioCondiviso;
     private Guid? mioId;
     private bool mostraArchiviate;
-    private ElementReference pulsanteNuova, pulsanteAllineaTutto, pulsantePromemoria, pulsantePrimiPassi;
+    private ElementReference pulsanteNuova, pulsanteArchiviate, pulsanteAllineaTutto, pulsantePromemoria, pulsantePrimiPassi;
 
     // Dalla Home: /expenses/budgets?allinea=true apre la procedura «Allinea tutto» una volta sola, appena le carte sono lette.
     [SupplyParameterFromQuery(Name = "allinea")] public bool? Allinea { get; set; }
@@ -366,6 +365,7 @@ else
     private decimal TotaleBudget => stati.Sum(s => s.Budget.Amount);
     private decimal TotaleRimastoFondi => fondi.Where(f => f.Stato is not null).Sum(f => f.Stato!.Rimasto);
     private int NumeroCarte => voci.Count(v => !v.Archiviata);
+    private int NumeroArchiviate => CalcoliCarte.ConSezioni(voci).Count(v => v.Archiviata);
     private decimal TotaleSaldi => CalcoliCarte.ConSezioni(voci).Where(v => !v.Archiviata).Sum(v => v.Saldo);
 
     private bool PuoDiventareSezione => cartaInGestione is { } c && datiCarte is { } dati && CalcoliCarte.PuoDiventareSezione(c, dati);
@@ -735,6 +735,19 @@ else
     }
 
     private void ChiudiPannelloCarta() => pannelloCartaAperto = false;
+
+    // «Gestisci» non c'è più (carta archiviata o «Altro» chiuso). Il pulsante delle archiviate dice dove è finita la carta;
+    // senza archiviate «Nuova carta» c'è sempre.
+    private async Task FuocoDopoLaCarta()
+    {
+        try
+        {
+            await (NumeroArchiviate > 0 ? pulsanteArchiviate : pulsanteNuova).FocusAsync();
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException)
+        {
+        }
+    }
 
     private void ChiudiPannelloPassaggio() => pannelloPassaggioAperto = false;
 

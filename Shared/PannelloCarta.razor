@@ -16,7 +16,7 @@
         </div>
         <button type="button" class="btn compatto" @onclick="ChiudiSeLibero" disabled="@occupato">Chiudi</button>
     </div>
-    <fieldset class="pannello-corpo" disabled="@occupato">
+    <div class="pannello-corpo"><fieldset disabled="@occupato">
         <div class="campi-spesa campi-ricorrente">
             <label class="campo">
                 <span class="etichetta-campo">Nome</span>
@@ -130,7 +130,7 @@
                                 Perdita="@PerditaEliminazione" />
             }
         }
-    </fieldset>
+    </fieldset></div>
     <div class="pannello-piede">
         @if (errore is not null)
         {
@@ -172,6 +172,8 @@
     /// <summary>Cosa farebbe «Elimina la carta» (v. <see cref="CalcoliCarte.Eliminazione"/>); null se la carta non si può eliminare.</summary>
     [Parameter] public EsitoEliminazione? Eliminazione { get; set; }
     [Parameter] public ElementReference? Invocante { get; set; }
+    /// <summary>Chiamato alla chiusura quando il pulsante che aveva aperto il pannello non esiste più: la pagina sceglie dove mettere il fuoco.</summary>
+    [Parameter] public EventCallback OnInvocantePerso { get; set; }
     [Parameter] public EventCallback OnChiudi { get; set; }
     [Parameter] public EventCallback OnSalvata { get; set; }
 
@@ -269,25 +271,28 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // Aggiornato prima degli await: il callback ridisegna questo pannello, e la chiusura va gestita una volta sola.
+        var appenaChiuso = eraAperto && !Aperto;
+        eraAperto = Aperto;
+
         if (mettiFuoco && Aperto)
         {
             mettiFuoco = false;
             await campoNome.FocusAsync();
         }
 
-        if (eraAperto && !Aperto && Invocante is { } invocante)
+        if (appenaChiuso && Invocante is { } invocante)
         {
-            // L'invocante può non esserci più (la pagina è cambiata): il fuoco resta dov'è, e non è un errore da mostrare.
+            // L'invocante può non esserci più (carta archiviata o «Altro» chiuso): non è un errore, e il fuoco lo decide la pagina.
             try
             {
                 await invocante.FocusAsync();
             }
             catch (JSException)
             {
+                await OnInvocantePerso.InvokeAsync();
             }
         }
-
-        eraAperto = Aperto;
     }
 
     private async Task Tasto(KeyboardEventArgs e)

@@ -2879,6 +2879,8 @@ button.pastiglia {
     right: 0;
     bottom: 0;
     max-height: 92vh;
+    /* Con la barra degli indirizzi a vista 92vh supera lo schermo e coprirebbe «Chiudi». */
+    max-height: 92dvh;
     display: flex;
     flex-direction: column;
     background: var(--superficie);
@@ -2928,7 +2930,9 @@ button.pastiglia {
     letter-spacing: var(--sp-titolo);
 }
 
-/* Scorre il corpo, non il pannello: è ciò che tiene «Salva» sempre a vista. */
+/* Scorre il corpo, non il pannello: è ciò che tiene «Salva» sempre a vista. Scorre un div e non il fieldset,
+   perché in Chromium un fieldset flex dentro una colonna con max-height non scorre; il fieldset dentro
+   serve a spegnere i campi durante il salvataggio. */
 .pannello-corpo {
     flex: 1 1 auto;
     min-height: 0;
@@ -2936,6 +2940,12 @@ button.pastiglia {
     overscroll-behavior: contain;
     margin: 0;
     padding: 0 0 var(--s4);
+    min-width: 0;
+}
+
+.pannello-corpo > fieldset {
+    margin: 0;
+    padding: 0;
     border: 0;
     min-width: 0;
 }
@@ -3056,6 +3066,12 @@ button.pastiglia {
 }
 
 .avviso-scomparsa b { color: var(--secondario); font-weight: 500; }
+
+/* Pannello aperto sul telefono: la pagina dietro non scorre. overscroll-behavior non basta, perché testa,
+   piede e velo non scorrono e il gesto passerebbe alla pagina. Stessa soglia di NavigazioneSpese.razor.css. */
+@media (max-width: 899.98px) {
+    html:has(.pannello-spesa.aperto) { overflow: hidden; }
+}
 
 @media (min-width: 900px) {
     .pannello-spesa {

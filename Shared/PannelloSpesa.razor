@@ -35,7 +35,7 @@
     }
     else
     {
-        <fieldset class="pannello-corpo" disabled="@occupato">
+        <div class="pannello-corpo"><fieldset disabled="@occupato">
             @* aria-pressed vuole la stringa "true"/"false": un bool verrebbe reso come attributo vuoto o assente, e il lettore di schermo non direbbe quale pastiglia è scelta. *@
             <fieldset class="scelta-categoria">
                 <legend class="etichetta-campo">Tipo</legend>
@@ -207,7 +207,7 @@
                     <p class="spiega">La data è già passata: i mesi trascorsi si segnano da soli. Controlla che sia quella giusta.</p>
                 }
             </details>
-        </fieldset>
+        </fieldset></div>
     }
     <div class="pannello-piede">
         @if (errore is not null)

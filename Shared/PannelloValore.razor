@@ -15,7 +15,7 @@
         </div>
         <button type="button" class="btn compatto" @onclick="ChiudiSeLibero" disabled="@occupato">Chiudi</button>
     </div>
-    <fieldset class="pannello-corpo" disabled="@occupato">
+    <div class="pannello-corpo"><fieldset disabled="@occupato">
         <div class="campi-spesa campi-ricorrente">
             <p class="spiega">Scrivi quanto vale oggi @(Voce?.Nome), come lo vedi nell'app della banca o del broker. Non è un movimento: il versato resta quello.</p>
             @if (Voce?.Carta is { Valore: { } ultimo, ValoreAl: { } ultimoAl })
@@ -63,7 +63,7 @@
                 }
             </div>
         </div>
-    </fieldset>
+    </fieldset></div>
     <div class="pannello-piede">
         @if (errore is not null)
         {
