@@ -6,11 +6,11 @@ Si rilegge a ogni resoconto e dopo una compaction. Di giorno le unità sono side
 
 Modello delle unità: Opus 5.6, chiesto dall'utente in chat il 2026-12-21.
 
-Unite, provate nel browser e pubblicate: dalla 30 alla 55. In corso: 56, tetto delle entrate dell'agente
-(`handoff/56-tetto-entrate/mandato.md`).
+Unite, provate nel browser e pubblicate: dalla 30 alla 55. In corso: niente. La 56 è finita (fd63ae0) e non
+ancora pubblicata.
 
-In fila: niente. Quando la 56 finisce: script all'utente per il SQL Editor di Supabase, poi push (il testo dell'app dice il
-tetto nuovo: prima lo script, poi la pubblicazione).
+In fila: niente. Aspetta l'utente: script del 22/12 consegnato per il SQL Editor di Supabase. Quando l'ha lanciato: script in
+`storico/`, test, push (il testo dell'app dice il tetto nuovo: prima lo script, poi la pubblicazione).
 
 Quando lo dice l'utente: grafica più audace, a giri di utilizzo. Scheda unica delle ratifiche ancora da portare.
 
