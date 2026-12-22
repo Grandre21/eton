@@ -6,9 +6,9 @@ Modello delle unità: 5.6, chiesto dall'utente in chat il 2026-12-21. Nel lancio
 virgolette (senza, la guardia lo rifiuta) e prima di `--permission-mode`; l'alias `opus` porta ancora a 5.5. Dopo ogni
 lancio: tornare col `cd` nella radice e controllare il modello nel transcript.
 
-Unite: dalla 30 alla 45 (SQL e HTTP provati sul Supabase locale il 2026-12-22). In corso: 46-carte-ultimi-errori, 47-date-e-messaggi, 48-pannello-spesa; controllo di tutte le funzioni.
+Unite: dalla 30 alla 46 e la 48 (SQL e HTTP provati sul Supabase locale il 2026-12-22). In corso: 47-date-e-messaggi; prova finale nel browser di 46 e 48.
 
-In fila: nessuna unità; poi una prova finale di ciò che toccano 46, 47 e 48 e dei casi rimasti in fondo a `prove-app-2026-12-22.md`.
+In fila: nessuna unità; poi una prova finale di ciò che tocca la 47 e dei casi rimasti in fondo a `prove-app-2026-12-22.md`.
 
 Quota: 2026-12-21 utente (chat): «non preoccuparti della quota, procedi pure». Nessun tetto sui lanci; se la quota si
 esaurisce, si scrive `PROSSIMA AZIONE` e si riparte dalla coda dopo l'azzeramento (24/12 alle 12:00 UTC).

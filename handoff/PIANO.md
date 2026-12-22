@@ -334,9 +334,9 @@ centro di controllo di gestione»
 | **43-pannelli-scorrono** (notte 22/12) | sul telefono i pannelli lunghi scorrono e ogni campo si raggiunge (D1-D3 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/43-pannelli-scorrono` | 42 | FATTO — 579b14c, unita su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 855 passed, 0 skipped — 15.2s — root: G:/Sviluppo/Eton (nessuna migration; prova nel browser da fare, 10 punti nel resoconto; 1 scelta da ratificare) |
 | **44-note-collezioni-spazi** (notte 22/12) | nessun dato perso in silenzio in note, collezioni e spazi (N1-N9 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/44-note-collezioni-spazi` | insieme alla 43 | FATTO — 2907a10, unita su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 928 passed, 0 skipped — 18.6s — root: G:/Sviluppo/Eton (nessuna migration; prova nel browser da fare, 11 punti nel resoconto; 2 scelte da ratificare; «1.500» in un campo Numero letto 1,5 resta fuori scope) |
 | **45-spese-messaggi** (notte 22/12) | ogni spesa segnata si ritrova e le frasi dicono ciò che succede (E1-E10 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/45-spese-messaggi` | 43, insieme alla 44 | FATTO — 69953b0, unita su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 958 passed, 0 skipped — 19.1s — root: G:/Sviluppo/Eton (nessuna migration; E10 non fatto: il trasferimento degli spiccioli non registra da quale spesa nasce, serve una migration e una scelta dell'utente; due file fuori perimetro accettati; prova nel browser in corso; 4 scelte da ratificare) |
-| **46-carte-ultimi-errori** (notte 22/12) | carte e investimenti: niente che sparisce, pannelli interi (F1-F4, F6-F8, G1, G5, G6 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/46-carte-ultimi-errori` | 43, insieme a 44 e 45 | IN CORSO |
+| **46-carte-ultimi-errori** (notte 22/12) | carte e investimenti: niente che sparisce, pannelli interi (F1-F4, F6-F8, G1, G5, G6 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/46-carte-ultimi-errori` | 43, insieme a 44 e 45 | FATTO — 3b61bc1, unita su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 973 passed, 0 skipped — 13.4s — root: G:/Sviluppo/Eton (nessuna migration, perimetro rispettato; due conflitti d'unione risolti come scritto nel resoconto; prova nel browser da fare; 3 scelte da ratificare) |
 | **47-date-e-messaggi** (notte 22/12) | note e collezioni: date che non si perdono, messaggi in vista (H1-H8 del mandato) | `--bg` in `.unita/47-date-e-messaggi` | 44, insieme alla 46 | IN CORSO |
-| **48-pannello-spesa** (notte 22/12) | pannello della spesa: niente che cambia di nascosto, fuoco che non si perde (L1-L4, F5, G2, G3 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/48-pannello-spesa` | 45, insieme a 46 e 47 | IN CORSO |
+| **48-pannello-spesa** (notte 22/12) | pannello della spesa: niente che cambia di nascosto, fuoco che non si perde (L1-L4, F5, G2, G3 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/48-pannello-spesa` | 45, insieme a 46 e 47 | FATTO — c2e50e9, unita su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 984 passed, 0 skipped — 15.2s — root: G:/Sviluppo/Eton (nessuna migration, perimetro rispettato; prova nel browser da fare, 11 punti nel resoconto; 2 scelte da ratificare) |
 | **analisi semplicità** (notte 21/12) | analisi dell'area spese, carte nel profilo: proposta, non implementazione | coordinatore, tech-advisor | — | PARZIALE — `handoff/analisi-2026-12-21/semplicita.md`: parere sul codice, non provato con persone; quattro scelte aspettano l'utente |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
@@ -351,12 +351,13 @@ dice se la lista di oggi cambia quell'ordine.
 
 ## PROSSIMA AZIONE
 
-2026-12-22 notte autonoma fino alle 09:00: dalla 30 alla 43 unite, 44 in corso, controllo di tutte le funzioni in corso (`handoff/controllo-totale-2026-12-22.md`). Docker acceso col sì
+2026-12-22 notte autonoma fino alle 09:00: dalla 30 alla 46 unite, 47 e 48 in corso. Controllo di tutte le funzioni fatto
+(`handoff/controllo-totale-2026-12-22.md`); resta la prova finale nel browser di ciò che toccano 46, 47 e 48 e dei casi in
+fondo a `handoff/prove-app-2026-12-22.md`. Docker acceso col sì
 dell'utente (2026-12-22, chat: «se ti serve il docker accendilo pure»): prove SQL e HTTP fatte; app vera in prova nel
 browser da `.unita/prova-locale` (porta 5077) e `.unita/prova-locale-2` (porta 5078), Supabase locale, utenti
-`prova-app-*`, da smontare alla fine: server, worktree, utenti finti, Docker. Restano: pannelli della 43 a misura di
-telefono, budget, carte e investimenti, riprova della 44, correzione degli errori trovati. Nessun push, nessuno script in produzione.
-controllo contesto 2026-12-22 02:36: nulla
+`prova-app-*`, da smontare alla fine: server, worktree, utenti finti, Docker. Nessun push, nessuno script in produzione.
+controllo contesto 2026-12-22 03:20: nulla
 2026-12-22 direzione grafica con l'obiettivo «semplificare l'utilizzo» (DECISIONI 2026-12-21): candidata scritta
 (`handoff/direzione-visiva/candidata-2026-12-21.*`), provata con Rosa e Dario (`prova-utenti/esito-*-2026-12-21.md`), quattro
 giri di correzioni; restano due ritocchi di stile fermi (APERTO), poi si mostra all'utente. Al suo sì diventa la guida e se ne fanno le unità. Docker solo quando lo dice lui.
@@ -463,6 +464,9 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
 
 ## APERTO
 
+- 2026-12-22 03:22: il blocco notturno ha negato il comando unico che portava la 46 fra le unite in `handoff/CODA.md` e
+  faceva il commit locale di questo piano. Non riprovato. L'unione della 46 è già nel commit 8dc4967; restano da
+  salvare la riga della coda e questo file, non committato.
 - CHIUSO 2026-12-22: due ritocchi di stile al prototipo grafico fermati dal blocco notturno (spiccioli sopra il «+»,
   righe sotto il saldo). 2026-12-22 utente (chat), alla domanda se farli completare: «sisi, al mio rientro mi aspetto
   che tu abbia finito tutto». Li fa l'autore del prototipo con `Edit`.
