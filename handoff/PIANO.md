@@ -342,7 +342,8 @@ centro di controllo di gestione»
 | **51-nomi-e-recensioni** (notte 22/12) | due carte attive non hanno lo stesso nome; una recensione si modifica al primo colpo (M11, M12 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/51-nomi-e-recensioni` | 49 e 50 | FATTO — c11983f, unita su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 1034 passed, 0 skipped — 14.1s — root: G:/Sviluppo/Eton (nessuna migration, perimetro rispettato; prova nel browser da fare, 6 punti nel resoconto; 1 scelta da ratificare) |
 | **52-ultimi-dettagli** (notte 22/12) | ordine dei movimenti dello stesso giorno, conferma dell'elemento, fuoco (M13-M18 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/52-ultimi-dettagli` | 51 | FATTO — cb9619a, unita su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 1048 passed, 0 skipped — 16.3s — root: G:/Sviluppo/Eton (nessuna migration, perimetro rispettato; prova nel browser da fare, 7 punti nel resoconto; 1 scelta da ratificare) |
 | **53-parole-giuste** (notte 22/12) | pulsanti e avvisi chiamano salvadanai, investimenti e recensioni col loro nome (M19, M20 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/53-parole-giuste` | 52 | FATTO — 0b5d0aa, unita su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 1050 passed, 0 skipped — 13.1s — root: G:/Sviluppo/Eton (nessuna migration; un file fuori perimetro accettato, `CalcoliPassaggi.cs`; provata nel browser, minuzie alla 54; 3 scelte da ratificare) |
-| **54-ultime-parole** (notte 22/12) | ultime parole sbagliate del giro finale (M21-M24 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/54-ultime-parole` | 53 | FATTO — 0e43274, unita su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 1055 passed, 0 skipped — 13.1s — root: G:/Sviluppo/Eton (nessuna migration; un file fuori perimetro accettato, `PannelloPrimiPassi`; prova nel browser in corso; 1 scelta da ratificare) |
+| **54-ultime-parole** (notte 22/12) | ultime parole sbagliate del giro finale (M21-M24 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/54-ultime-parole` | 53 | FATTO — 0e43274, unita su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 1055 passed, 0 skipped — 13.1s — root: G:/Sviluppo/Eton (nessuna migration; un file fuori perimetro accettato, `PannelloPrimiPassi`; provata nel browser, minuzie alla 55; 1 scelta da ratificare) |
+| **55-archivia-con-soldi** (22/12) | archiviare avvisa dei soldi che escono dal totale; ultime parole (M25-M27 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/55-archivia-con-soldi` | 54 | IN CORSO |
 | **analisi semplicità** (notte 21/12) | analisi dell'area spese, carte nel profilo: proposta, non implementazione | coordinatore, tech-advisor | — | PARZIALE — `handoff/analisi-2026-12-21/semplicita.md`: parere sul codice, non provato con persone; quattro scelte aspettano l'utente |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
@@ -357,13 +358,11 @@ dice se la lista di oggi cambia quell'ordine.
 
 ## PROSSIMA AZIONE
 
-2026-12-22 notte autonoma fino alle 09:00: dalla 30 alla 54 unite. Controllo di tutte le funzioni fatto
-(`handoff/controllo-totale-2026-12-22.md`); resta la riprova nel browser di ciò che correggono 49, 50 e 51 (M1-M12 di
-`handoff/prove-app-2026-12-22.md`) e di «elimina elemento e collezione». Docker acceso col sì
-dell'utente (2026-12-22, chat: «se ti serve il docker accendilo pure»): prove SQL e HTTP fatte; app vera in prova nel
-browser da `.unita/prova-locale` (porta 5077) e `.unita/prova-locale-2` (porta 5078), Supabase locale, utenti
-`prova-app-*`, da smontare alla fine: server, worktree, utenti finti, Docker. Nessun push, nessuno script in produzione.
-controllo contesto 2026-12-22 04:26: nulla
+2026-12-22 utente (chat), alla domanda se aprire la 55: «Apri la 55». Dalla 30 alla 54 unite e provate nel browser
+(`handoff/controllo-totale-2026-12-22.md`), 1055 test verdi. In corso la 55: recepirla, unirla, provarla nel browser
+(Docker, `.unita/prova-locale`, utenti finti: tutto da riaccendere e poi smontare). Poi l'utente lancia i tre script in
+produzione (elimina-carte, budget-con-carta, api-agente), e dopo push e pubblicazione. Nessun push prima.
+controllo contesto 2026-12-22 08:45: nulla
 2026-12-22 direzione grafica con l'obiettivo «semplificare l'utilizzo» (DECISIONI 2026-12-21): candidata scritta
 (`handoff/direzione-visiva/candidata-2026-12-21.*`), provata con Rosa e Dario (`prova-utenti/esito-*-2026-12-21.md`), quattro
 giri di correzioni; restano due ritocchi di stile fermi (APERTO), poi si mostra all'utente. Al suo sì diventa la guida e se ne fanno le unità. Docker solo quando lo dice lui.
@@ -470,13 +469,8 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
 
 ## APERTO
 
-- 2026-12-22 05:50: il blocco notturno ha negato un comando `sed` su questo file che segnava la 54 come provata nel browser e
-  aggiungeva la riga della 55. Non ripetuto, quindi PARTIZIONE e PROSSIMA AZIONE sono indietro. Stato vero: 54 provata nel
-  browser; ambiente di prova smontato (server, cartelle, utenti finti, Docker) alle 05:52; nessuna unità aperta.
-  controllo contesto 2026-12-22 05:50: nulla
-- BLOCKED — ASPETTA L'UTENTE (2026-12-22): unità `55-archivia-con-soldi` (M25-M27 di `handoff/prove-app-2026-12-22.md`), mandato
-  pronto in `handoff/55-archivia-con-soldi/`, non lanciata: il lancio vuole la sua riga in PARTIZIONE, cioè la scrittura negata
-  sopra. Al sì dell'utente: scrivere la riga, aprire l'unità, provarla nel browser (Docker da riaccendere).
+- CHIUSO 2026-12-22: alle 05:50 il blocco notturno ha negato un comando `sed` su questo file (54 provata, riga della 55). Righe
+  scritte alle 08:45, dopo il sì dell'utente in chat: «Apri la 55».
 - CHIUSO 2026-12-22: alle 03:22 il blocco notturno ha negato un comando unico che aggiornava `handoff/CODA.md` e faceva
   il commit locale del piano. Piano e coda sono entrati nel commit d0f2e82, fatto al recepimento della 48.
 - CHIUSO 2026-12-22: due ritocchi di stile al prototipo grafico fermati dal blocco notturno (spiccioli sopra il «+»,
