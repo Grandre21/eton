@@ -383,7 +383,9 @@ Proposta, già rivista col parere di `tech-advisor`: `handoff/direzione-visiva/p
 «Procedi con entrambi». 57 chiusa e recepita (25f2c33); la 58 è proposta all'utente come scheda (nessun push delle due); intanto il prototipo del giro 2 in
 `handoff/direzione-visiva/candidata-2026-12-22.html`. Dopo la 58: prova nel browser di tutte e due, che richiede Docker (blocco
 risolto il 2026-12-22 con l'attività pianificata «Avvia Docker (Eton)», come si usa in `CODA.md`), poi push. Il prototipo si mostra all'utente prima di portarlo nel codice.
-controllo contesto 2026-12-22 11:34: nulla
+**Prototipo del giro 2 pronto e mostrato all'utente il 2026-12-22**: provato da Rosa e Dario, corretto, ricontrollato nel browser; si aspetta il suo sì.
+Al sì, nello stesso turno: guida in `docs/direzione-visiva.*` (`regole/direzione-visiva.md`), poi le unità di codice, dopo la 58.
+controllo contesto 2026-12-22 12:36: nulla
 **Da qui si riparte dopo lo svuotamento della chat**: 2026-12-22 utente (chat), alla domanda «Partiamo con i giri di utilizzo per
 la grafica?»: «Sì, partiamo», poi «no aspetta, prima voglio fare un clear, poi continuiamo». Nessun giro è ancora cominciato.
 Primo giro: (1) `protocollo.md` e `regole/direzione-visiva.md` da leggere per intero; (2) Docker è spento coi file rimasti: l'utente lancia
