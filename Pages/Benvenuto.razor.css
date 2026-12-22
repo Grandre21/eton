@@ -738,6 +738,20 @@ footer.piede {
     color: var(--testo-fioco);
 }
 
+/* L'informativa è un collegamento da trovare e da premere, non una nota a margine: come ogni
+   collegamento della guida (docs/direzione-visiva.md) è blu, sottolineato a 3px e alto un bersaglio. */
+.piede a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tocco);
+    padding: 0 var(--s3);
+    font-size: var(--t-md);
+    font-weight: 500;
+    color: var(--accento);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
 /* ---------- Viewport più larghi ---------- */
 
 @media (min-width: 40rem) {

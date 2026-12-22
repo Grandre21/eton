@@ -54,19 +54,42 @@ public static class SchemaCampi
         ['Ý'] = 'Y',
     };
 
+    /// <summary>Il nome di un tipo di campo come si legge a schermo; un tipo sconosciuto resta com'è.</summary>
+    public static string EtichettaTipo(string tipo) => tipo switch
+    {
+        "text" => "Testo",
+        "number" => "Numero",
+        "select" => "Scelta",
+        "date" => "Data",
+        "bool" => "Sì/No",
+        "url" => "Collegamento",
+        _ => tipo
+    };
+
     /// <summary>
-    /// Verifica che l'elenco di campi sia salvabile: chiavi in formato valido e uniche, etichette
-    /// non vuote, tipo fra quelli ammessi, opzioni coerenti col tipo (<c>select</c> ne richiede
-    /// almeno due, distinte; gli altri tipi non ne portano), e non più di <see cref="MassimoCampi"/>
-    /// campi in totale.
+    /// Come si chiama un campo a chi lo guarda: il suo nome senza spazi ai bordi, oppure «numero N»
+    /// se non ne ha. La chiave non compare mai: è un'identità interna, non una parola dell'utente.
+    /// </summary>
+    /// <param name="posizione">La posizione del campo nell'elenco, a partire da 1.</param>
+    public static string NomeCampo(CampoDefinizione campo, int posizione)
+        => string.IsNullOrWhiteSpace(campo.Label) ? $"numero {posizione}" : campo.Label.Trim();
+
+    /// <summary>
+    /// Verifica che l'elenco di campi sia salvabile: chiavi in formato valido e uniche, nomi non
+    /// vuoti e non doppi, tipo fra quelli ammessi, opzioni coerenti col tipo (<c>select</c> ne
+    /// richiede almeno due, distinte; gli altri tipi non ne portano), e non più di
+    /// <see cref="MassimoCampi"/> campi in totale. I messaggi nominano i campi col loro nome o con la
+    /// posizione, mai con la chiave né con i nomi interni dei tipi.
     /// </summary>
     public static EsitoValidazione Valida(IReadOnlyList<CampoDefinizione> campi)
     {
         var errori = new List<string>();
         var chiaviViste = new HashSet<string>(StringComparer.Ordinal);
+        var nomiVisti = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var campo in campi)
+        for (var posizione = 1; posizione <= campi.Count; posizione++)
         {
+            var campo = campi[posizione - 1];
             // Gli inizializzatori "= """ del modello (CampoDefinizione.cs) non proteggono da un
             // null qui: Newtonsoft li sovrascrive quando il jsonb contiene esplicitamente
             // "label": null o "key": null, e il vincolo SQL collections_fields_shape controlla
@@ -75,38 +98,42 @@ public static class SchemaCampi
             var chiave = campo.Key ?? "";
             var label = campo.Label ?? "";
             var tipo = campo.Type ?? "";
-            var etichetta = string.IsNullOrEmpty(label) ? chiave : label;
-
-            if (!ChiaveValida(chiave))
-                errori.Add($"La chiave \"{chiave}\" del campo \"{etichetta}\" non è valida: deve iniziare con una lettera minuscola ed essere composta solo da lettere minuscole, cifre e underscore, entro 40 caratteri.");
-            else if (!chiaviViste.Add(chiave))
-                errori.Add($"La chiave \"{chiave}\" è usata da più campi: ogni campo deve avere una chiave unica.");
-
             var labelPulita = label.Trim();
+            var nome = labelPulita.Length == 0 ? NomeCampo(campo, posizione) : $"«{labelPulita}»";
+
+            // Due frasi: con la chiave non valida i valori già inseriti non si vedono più; con la chiave
+            // già vista restano visibili dal primo campo che la porta, quindi non si dice che si perdono.
+            if (!ChiaveValida(chiave))
+                errori.Add($"Il campo {nome} è danneggiato: toglilo e aggiungilo di nuovo. I valori già inseriti per quel campo non si vedranno più.");
+            else if (!chiaviViste.Add(chiave))
+                errori.Add($"Il campo {nome} è danneggiato: toglilo e aggiungilo di nuovo.");
+
             if (labelPulita.Length == 0)
-                errori.Add($"Il campo \"{chiave}\" non ha un'etichetta.");
+                errori.Add($"Il campo {nome} non ha un nome.");
             else if (labelPulita.Length > 60)
-                errori.Add($"L'etichetta \"{label}\" del campo \"{chiave}\" è troppo lunga: al massimo 60 caratteri.");
+                errori.Add($"Il nome del campo {nome} è troppo lungo: al massimo 60 caratteri.");
+            else if (!nomiVisti.TryAdd(labelPulita, labelPulita))
+                errori.Add($"Due campi si chiamano «{nomiVisti[labelPulita]}»: danne uno diverso a uno dei due.");
 
             if (!TipiAmmessi.Contains(tipo))
             {
-                errori.Add($"Il campo \"{etichetta}\" ha un tipo non ammesso: \"{tipo}\".");
+                errori.Add($"Il campo {nome} ha un tipo che non si può usare: scegline un altro.");
             }
             else if (tipo == "select")
             {
                 var opzioni = (campo.Options ?? []).Select(o => o ?? "").ToList();
                 if (opzioni.Count < 2)
-                    errori.Add($"Il campo \"{etichetta}\" è di tipo select ma ha meno di due opzioni.");
+                    errori.Add($"Il campo {nome} è di tipo «{EtichettaTipo(tipo)}» ma ha meno di due opzioni.");
                 if (opzioni.Any(o => o.Trim().Length == 0))
-                    errori.Add($"Il campo \"{etichetta}\" ha un'opzione vuota.");
+                    errori.Add($"Il campo {nome} ha un'opzione vuota.");
                 if (opzioni.Count > 40)
-                    errori.Add($"Il campo \"{etichetta}\" ha più di 40 opzioni.");
+                    errori.Add($"Il campo {nome} ha più di 40 opzioni.");
                 if (opzioni.Distinct(StringComparer.Ordinal).Count() != opzioni.Count)
-                    errori.Add($"Il campo \"{etichetta}\" ha opzioni duplicate.");
+                    errori.Add($"Il campo {nome} ha opzioni duplicate.");
             }
             else if (campo.Options is { Count: > 0 })
             {
-                errori.Add($"Il campo \"{etichetta}\" non è di tipo select ma ha delle opzioni.");
+                errori.Add($"Il campo {nome} non è di tipo «{EtichettaTipo("select")}» ma ha delle opzioni.");
             }
         }
 

@@ -1,3 +1,4 @@
+using Eton.Models;
 using Eton.Services;
 
 namespace Eton.Tests;
@@ -27,6 +28,14 @@ public class ValoriElementoTests
     [InlineData("12,90")]   // la virgola decimale non è un dettaglio: è quello che digita chi scrive in italiano
     public void Un_numero_si_riconosce_col_punto_o_con_la_virgola(string input)
         => Assert.Equal(12.90d, ValoriElemento.DaTesto(input, "number"));
+
+    [Theory]
+    [InlineData("6,5%", 6.5d)]
+    [InlineData("6,5 %", 6.5d)]
+    [InlineData("3 €", 3d)]
+    [InlineData("€ 3", 3d)]
+    public void Un_numero_si_legge_anche_col_simbolo_accanto(string input, double atteso)
+        => Assert.Equal(atteso, ValoriElemento.DaTesto(input, "number"));
 
     [Fact]
     public void Un_numero_non_riconoscibile_non_produce_un_valore()
@@ -69,6 +78,33 @@ public class ValoriElementoTests
     [Fact]
     public void Un_url_con_schema_pericoloso_non_produce_un_valore()
         => Assert.Null(ValoriElemento.DaTesto("javascript:alert(1)", "url"));
+
+    [Fact]
+    public void Un_indirizzo_senza_schema_si_legge_come_https()
+        => Assert.Equal("https://www.example.com", ValoriElemento.DaTesto("www.example.com", "url"));
+
+    [Theory]
+    [InlineData("mailto:a@esempio.it")]
+    [InlineData("mario@esempio.it")]
+    [InlineData("pagina")]
+    [InlineData("/pagina")]
+    [InlineData("//esempio.it")]
+    public void Un_testo_che_non_e_un_indirizzo_web_non_produce_un_collegamento(string input)
+        => Assert.Null(ValoriElemento.DaTesto(input, "url"));
+
+    [Theory]
+    [InlineData("javascript:1")]
+    [InlineData("data:text/html,x")]
+    [InlineData("vbscript:x")]
+    [InlineData("java\tscript:alert(1)")]
+    [InlineData("tel:0612345")]
+    public void Uno_schema_diverso_da_http_e_https_non_passa(string input)
+        => Assert.Null(ValoriElemento.DaTesto(input, "url"));
+
+    [Fact]
+    public void Una_scelta_conserva_gli_spazi_della_sua_opzione()
+        // Se gli spazi si perdessero, il valore salvato non combacerebbe più con l'opzione dello schema.
+        => Assert.Equal(" 33 cl", ValoriElemento.DaTesto(" 33 cl", "select"));
 
     // ---------- Testo ----------
 
@@ -143,6 +179,10 @@ public class ValoriElementoTests
         => Assert.Equal("", ValoriElemento.PerModifica(null, "bool"));
 
     [Fact]
+    public void Un_numero_per_la_modifica_conserva_tutti_i_decimali()
+        => Assert.Equal("12,345", ValoriElemento.PerModifica(12.345d, "number"));
+
+    [Fact]
     public void Una_data_iso_per_la_modifica_resta_iso()
         => Assert.Equal("2027-05-01", ValoriElemento.PerModifica("2027-05-01", "date"));
 
@@ -173,4 +213,106 @@ public class ValoriElementoTests
     [InlineData(false)]
     public void Il_giro_completo_PerModifica_DaTesto_ripropone_lo_stesso_booleano(bool valore)
         => Assert.Equal(valore, ValoriElemento.DaTesto(ValoriElemento.PerModifica(valore, "bool"), "bool"));
+
+    // ---------- Collegamento ----------
+
+    [Theory]
+    [InlineData("https://esempio.it", "https://esempio.it")]
+    [InlineData(" http://esempio.it/a?b=c ", "http://esempio.it/a?b=c")]
+    [InlineData("HTTPS://esempio.it", "HTTPS://esempio.it")]
+    [InlineData("www.example.com", "https://www.example.com")]
+    [InlineData("esempio.it:8080/x", "https://esempio.it:8080/x")]
+    public void Un_collegamento_valido_si_apre(string input, string atteso)
+        => Assert.Equal(atteso, ValoriElemento.Collegamento(input));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("javascript:alert(1)")]
+    [InlineData(" JaVaScRiPt:alert(1)")]
+    [InlineData("java\nscript:alert(1)")]
+    [InlineData("data:text/html,x")]
+    [InlineData("mailto:a@esempio.it")]
+    [InlineData("utente@esempio.it")]
+    [InlineData("https://")]
+    [InlineData("https:esempio.it")]
+    [InlineData("//esempio.it")]
+    [InlineData("\\\\esempio.it")]
+    [InlineData("ftp://esempio.it")]
+    [InlineData("javascript:1.5")]
+    [InlineData("a.b:alert(1)")]
+    [InlineData("esempio.it:porta/x")]
+    [InlineData("esempio.it:99999")]
+    public void Un_collegamento_non_web_non_si_apre(string? input)
+        => Assert.Null(ValoriElemento.Collegamento(input));
+
+    // ---------- Errore ----------
+
+    [Theory]
+    [InlineData("", "number")]
+    [InlineData("  ", "url")]
+    [InlineData("6,5%", "number")]
+    [InlineData("www.example.com", "url")]
+    [InlineData("2027-05-01", "date")]
+    [InlineData("qualsiasi cosa", "text")]
+    [InlineData("Rosso", "select")]
+    [InlineData("true", "bool")]
+    public void Un_valore_vuoto_o_leggibile_non_ha_errore(string input, string tipo)
+        => Assert.Null(ValoriElemento.Errore(input, tipo));
+
+    [Theory]
+    [InlineData("circa sei", "number")]
+    [InlineData("6 o 7", "number")]
+    [InlineData("%", "number")]
+    [InlineData("mailto:a@b.it", "url")]
+    [InlineData("ieri", "date")]
+    public void Un_valore_illeggibile_ha_un_errore(string input, string tipo)
+        => Assert.False(string.IsNullOrEmpty(ValoriElemento.Errore(input, tipo)));
+
+    // ---------- DatiDaSalvare ----------
+
+    private static List<CampoDefinizione> Campi(params (string Key, string Type)[] campi)
+        => campi.Select(c => new CampoDefinizione { Key = c.Key, Label = c.Key, Type = c.Type }).ToList();
+
+    [Fact]
+    public void Un_campo_non_toccato_conserva_il_valore_salvato_cosi_com_e()
+    {
+        var salvati = new Dictionary<string, object> { ["prezzo"] = 12.345d, ["sito"] = "pagina-vecchia", ["tolto"] = "x" };
+        var valori = new Dictionary<string, string> { ["prezzo"] = "12,35", ["sito"] = "pagina-vecchia" };
+        var iniziali = new Dictionary<string, string> { ["prezzo"] = "12,35", ["sito"] = "pagina-vecchia" };
+
+        var dati = ValoriElemento.DatiDaSalvare(salvati, Campi(("prezzo", "number"), ("sito", "url")), valori, iniziali);
+
+        Assert.Equal((object)12.345d, dati["prezzo"]);
+        Assert.Equal("pagina-vecchia", dati["sito"]);
+        Assert.Equal("x", dati["tolto"]);
+    }
+
+    [Fact]
+    public void Un_campo_cambiato_si_converte_e_uno_svuotato_si_toglie()
+    {
+        var salvati = new Dictionary<string, object> { ["prezzo"] = 3d, ["marca"] = "A" };
+        var valori = new Dictionary<string, string> { ["prezzo"] = "6,5%", ["marca"] = "" };
+        var iniziali = new Dictionary<string, string> { ["prezzo"] = "3", ["marca"] = "A" };
+
+        var dati = ValoriElemento.DatiDaSalvare(salvati, Campi(("prezzo", "number"), ("marca", "text")), valori, iniziali);
+
+        Assert.Equal((object)6.5d, dati["prezzo"]);
+        Assert.False(dati.ContainsKey("marca"));
+        Assert.Equal(2, salvati.Count);
+        Assert.Equal((object)3d, salvati["prezzo"]);
+        Assert.Equal("A", salvati["marca"]);
+    }
+
+    [Fact]
+    public void Un_elemento_nuovo_scrive_solo_i_campi_compilati()
+    {
+        var valori = new Dictionary<string, string> { ["marca"] = "Vaporart", ["note"] = "" };
+        var iniziali = new Dictionary<string, string> { ["marca"] = "", ["note"] = "" };
+
+        var dati = ValoriElemento.DatiDaSalvare(null, Campi(("marca", "text"), ("note", "text")), valori, iniziali);
+
+        Assert.Single(dati);
+        Assert.Equal("Vaporart", dati["marca"]);
+    }
 }

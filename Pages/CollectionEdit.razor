@@ -6,12 +6,13 @@
 @inject CollectionRepository Repository
 @inject SpaceStateService Spazi
 @inject AuthStateService AuthState
+@inject CollectionItemRepository Elementi
 
 <PageTitle>@TitoloSchermata — Eton</PageTitle>
 
 <TestataPagina Titolo="@TitoloSchermata">
     <Aiuto>
-        <p>Rinominare l'etichetta di un campo non tocca i valori già inseriti; toglierlo li lascia salvati ma non più visibili.</p>
+        <p>Cambiare il nome di un campo non tocca i valori già inseriti; toglierlo li lascia salvati ma non più visibili.</p>
         <p>Se qualcun altro salva questa collezione mentre la stai modificando, il salvataggio si ferma e ti fa scegliere fra ricaricare la sua versione e sovrascrivere con la tua.</p>
         <p>Uscendo con modifiche non salvate arriva una domanda: il lavoro in corso non si perde per sbaglio.</p>
     </Aiuto>
@@ -24,7 +25,7 @@
 else if (sparita)
 {
     <div class="vuoto">
-        <p>Questa collezione non c'è più: l'ha cancellata qualcuno, oppure non fai più parte dello spazio.</p>
+        <p>@Permessi.NonPiuDisponibile(Permessi.Oggetto.Collezione, null)</p>
         <a class="btn" href="collections">Torna alle collezioni</a>
     </div>
 }
@@ -33,6 +34,16 @@ else if (collezione is null && !Nuova)
     <div class="vuoto">
         <div class="errore" role="alert">@errore</div>
         <a class="btn" href="collections">Torna alle collezioni</a>
+    </div>
+}
+else if (SolaLettura)
+{
+    @* Una collezione altrui si guarda dalla sua pagina, non da un modulo con tutto spento: qui
+       resta la spiegazione e la strada per tornare. Con modifiche in corso o una collezione
+       appena persa si resta invece nel modulo, dove sta il lavoro da non perdere. *@
+    <p class="spiega">@Permessi.Spiegazione(Permessi.Oggetto.Collezione)</p>
+    <div class="azioni">
+        <a class="btn" href="collections/@Id">Torna alla collezione</a>
     </div>
 }
 else
@@ -46,6 +57,14 @@ else
            PuoIntervenire più sotto. *@
         <SchedaConflitto Premessa="Mentre modificavi, questa collezione è cambiata." Occupato="@occupato" SovrascriviAbilitato="@PuoIntervenire"
                          OnRicarica="Ricarica" OnSovrascrivi="Sovrascrivi" />
+    }
+
+    @if (persa is not null)
+    {
+        <div class="scheda pericolo">
+            <p role="alert">@persa</p>
+            <p>Quello che hai scritto è ancora qui: copialo prima di chiudere.</p>
+        </div>
     }
 
     @if (!PuoIntervenire)
@@ -151,16 +170,17 @@ else
                della pagina che serve a rimediare. *@
             @foreach (var campo in campi)
             {
+                var posizione = campi.IndexOf(campo) + 1;
                 <li class="riga-campo" @key="campo">
-                    <input type="text" maxlength="60" placeholder="Etichetta"
+                    <input type="text" maxlength="60" placeholder="Nome del campo" aria-label="@($"Nome del campo {posizione}")"
                            @bind="campo.Label" @bind:event="oninput" disabled="@(occupato || !PuoIntervenire)" />
 
                     <select @bind="campo.Type" @bind:after="() => AlCambioTipo(campo)"
-                            aria-label="@($"Tipo del campo {NomeCampo(campo)}")"
+                            aria-label="@($"Tipo del campo {SchemaCampi.NomeCampo(campo, posizione)}")"
                             disabled="@(occupato || !PuoIntervenire)">
                         @foreach (var tipo in SchemaCampi.TipiAmmessi)
                         {
-                            <option value="@tipo">@EtichettaTipo(tipo)</option>
+                            <option value="@tipo">@SchemaCampi.EtichettaTipo(tipo)</option>
                         }
                     </select>
 
@@ -173,7 +193,7 @@ else
                                 var indice = i;
                                 <div class="campo">
                                     <input type="text" maxlength="60"
-                                           aria-label="@($"Opzione {indice + 1} del campo {NomeCampo(campo)}")"
+                                           aria-label="@($"Opzione {indice + 1} del campo {SchemaCampi.NomeCampo(campo, posizione)}")"
                                            @bind="opzioni[indice]" @bind:event="oninput" disabled="@(occupato || !PuoIntervenire)" />
                                     <button class="btn rosso piccolo" @onclick="() => TogliOpzione(campo, indice)" disabled="@(occupato || !PuoIntervenire)">Togli</button>
                                 </div>
@@ -188,13 +208,15 @@ else
 
                         @if (campoDaRimuovere == campo.Key)
                         {
-                            <span class="testo-tenue">I valori già inseriti per questo campo restano salvati ma non si vedranno più.</span>
+                            <span class="testo-tenue">@(valoriIncerti
+                                ? "Se ci sono valori già inseriti per questo campo, restano salvati ma non si vedranno più."
+                                : "I valori già inseriti per questo campo restano salvati ma non si vedranno più.")</span>
                             <button class="btn rosso piccolo" @onclick="() => Rimuovi(campo)" disabled="@(occupato || !PuoIntervenire)">Sì, togli</button>
                             <button class="btn piccolo" @onclick="() => campoDaRimuovere = null" disabled="@(occupato || !PuoIntervenire)">Annulla</button>
                         }
                         else
                         {
-                            <button class="btn rosso piccolo" @onclick="() => campoDaRimuovere = campo.Key" disabled="@(occupato || !PuoIntervenire)">Togli</button>
+                            <button class="btn rosso piccolo" @onclick="() => Togli(campo)" disabled="@(occupato || !PuoIntervenire || campoInLettura == campo)">Togli</button>
                         }
                     </div>
                 </li>
@@ -209,11 +231,11 @@ else
        e il vincolo SQL ammette fino a 40 campi — con la scheda alta più schermate, l'errore di
        validazione finiva fuori vista proprio quando serviva. Ora tutto ciò che «Salva» produce sta
        qui, attaccato al pulsante che lo produce. I messaggi di SchemaCampi.Valida nominano il campo
-       per etichetta o per chiave, quindi restano localizzabili anche lontani dalla scheda.
+       per nome o per posizione, quindi restano localizzabili anche lontani dalla scheda.
 
        'Cambiata &&' non è prudenza: questo riquadro dice PERCHÉ l'ultimo salvataggio è stato
        rifiutato, e quel perché vale finché c'è ancora qualcosa da salvare. Aggiungendo un campo
-       senza etichetta, premendo Salva e poi togliendo quel campo si torna esattamente alla
+       senza nome, premendo Salva e poi togliendo quel campo si torna esattamente alla
        collezione salvata: il motivo del rifiuto non esiste più, ma il riquadro resterebbe acceso
        accanto alla riga qui sotto che dice «non hai ancora cambiato niente» — due frasi che si
        contraddicono davanti allo stesso pulsante. Azzerare il campo a ogni mutazione avrebbe
@@ -246,7 +268,7 @@ else
        'testo-tenue' e non 'errore-campo': è un'istruzione, non un rimprovero — su /collections/new
        il modulo nasce vuoto per costruzione, e accoglierlo con una riga rossa darebbe la colpa di
        un errore a chi non ha ancora fatto niente. *@
-    @if (!occupato && PuoIntervenire && conflitto is null && !Cambiata)
+    @if (!occupato && PuoIntervenire && conflitto is null && !Cambiata && persa is null)
     {
         <p class="testo-tenue">
             @(Nuova
@@ -262,15 +284,19 @@ else
            quello di 'collezione'. Ripremerlo risalverebbe con la versione vecchia — stesso
            conflitto, altro giro a vuoto — e scavalcherebbe in silenzio la scelta fra Ricarica e
            Sovrascrivi, che è l'unico modo di uscirne. *@
-        <button class="btn primario" @onclick="Salva" disabled="@(occupato || !Cambiata || conflitto is not null || !PuoIntervenire)">
-            @(occupato ? "Salvo…" : "Salva")
-        </button>
+        @* Con la collezione persa Salva sparisce: scriverebbe su una collezione che non c'è più. *@
+        @if (persa is null)
+        {
+            <button class="btn primario" @onclick="Salva" disabled="@(occupato || !Cambiata || conflitto is not null || !PuoIntervenire)">
+                @(occupato ? "Salvo…" : "Salva")
+            </button>
+        }
         <a class="btn" href="@(occupato ? null : "collections")">Chiudi</a>
 
         @* PuoIntervenire in più, non solo !Nuova: Elimina sparisce del tutto, non si disabilita —
            un pulsante grigio inviterebbe comunque a chiedersi il motivo, e qui la risposta non
            starebbe da nessuna parte (v. il commento su PuoIntervenire più sotto). *@
-        @if (!Nuova && PuoIntervenire)
+        @if (!Nuova && PuoIntervenire && persa is null)
         {
             <ConfermaAzione Chiave="@Id" Occupato="@occupato" OnConferma="Elimina">
                 <Avvertenza><span class="testo-tenue">Eliminando la collezione spariscono anche tutti i suoi elementi.</span></Avvertenza>
@@ -299,6 +325,19 @@ else
     // a differenza di quella di eliminazione della collezione, che ConfermaAzione tiene per sé.
     private string? campoDaRimuovere;
 
+    // Il campo di cui «Togli» sta ancora leggendo gli elementi: solo il suo pulsante si spegne.
+    // Non si usa 'occupato', che scrive «Salvo…» sul pulsante Salva e direbbe una cosa falsa.
+    private CampoDefinizione? campoInLettura;
+
+    // La conferma aperta non ha potuto controllare se il campo ha valori: la frase lo dice invece
+    // di affermare che ce ne sono. Riscritta a ogni apertura, quindi non serve azzerarla altrove.
+    private bool valoriIncerti;
+
+    // La frase da mostrare quando la collezione non si può più salvare perché il database non la
+    // restituisce più (eliminata, o spazio perso). Distinta da 'sparita', che toglie il modulo
+    // dallo schermo: qui il lavoro scritto è ciò che l'utente non deve perdere.
+    private string? persa;
+
     // SchemaCampi.Modelli alloca copie nuove a ogni accesso, di proposito (v. il commento lì):
     // leggerlo dentro il @foreach del markup ricostruirebbe tutto a ogni ridisegno. Va catturato
     // qui, una sola volta.
@@ -320,18 +359,28 @@ else
     // Services/Permessi.cs per il perché di ogni scelta. Nuova per prima, ed è essenziale: su
     // /collections/new la collezione non esiste ancora, quindi chiedere "l'ho creata io?" di un
     // oggetto inesistente risponderebbe sempre no e bloccherebbe la creazione stessa.
-    private bool PuoIntervenire => Nuova
+    // 'persa' dopo: l'elenco degli spazi riletto può non contenere più lo spazio della collezione, e
+    // il lavoro scritto deve restare modificabile e copiabile anche a chi lì era solo proprietario.
+    private bool PuoIntervenire => Nuova || persa is not null
         || (collezione is not null && Permessi.PuoIntervenire(mioId, collezione.OwnerId, collezione.SpaceId, Spazi.Elenco));
 
-    // Come per il pulsante Salva di NoteEdit: resta spento finché non c'è niente da salvare.
-    protected override bool Cambiata => Nuova
-        ? !string.IsNullOrWhiteSpace(nome)
-        : collezione is not null && (
-            nome != collezione.Name ||
-            icona != (collezione.Icon ?? "") ||
-            votoMassimo != collezione.RatingMax ||
-            allaCieca != collezione.Blind ||
-            !CampiUguali(campi, collezione.Fields));
+    // Chi non può intervenire e non ha scritto niente vede solo la spiegazione. Con 'persa'
+    // PuoIntervenire è già vera, quindi la collezione persa resta nel modulo senza una condizione a parte.
+    private bool SolaLettura => !PuoIntervenire && !Cambiata;
+
+    // Come per il pulsante Salva di NoteEdit: resta spento finché non c'è niente da salvare. Con la
+    // collezione persa non c'è più una versione del server con cui confrontarsi: conta solo se
+    // c'è del lavoro da non perdere.
+    protected override bool Cambiata => persa is not null
+        ? !string.IsNullOrWhiteSpace(nome) || campi.Count > 0
+        : Nuova
+            ? !string.IsNullOrWhiteSpace(nome)
+            : collezione is not null && (
+                nome != collezione.Name ||
+                icona != (collezione.Icon ?? "") ||
+                votoMassimo != collezione.RatingMax ||
+                allaCieca != collezione.Blind ||
+                !CampiUguali(campi, collezione.Fields));
 
     protected override void OnInitialized()
     {
@@ -349,7 +398,9 @@ else
         errore = avviso = null;
         conflitto = null;
         sparita = false;
+        persa = null;
         campoDaRimuovere = null;
+        campoInLettura = null;
         erroriValidazione = [];
 
         // A differenza di SpesaEdit, questa pagina non ha un OnInitializedAsync che gira una sola
@@ -480,12 +531,12 @@ else
         erroriValidazione = [];
     }
 
-    // ChiaveDa si chiama SOLO qui, quando il campo nasce, e MAI quando l'etichetta viene rinominata
-    // in seguito (l'input dell'etichetta, sopra, è legato direttamente a campo.Label e non tocca
+    // ChiaveDa si chiama SOLO qui, quando il campo nasce, e MAI quando il nome viene cambiato
+    // in seguito (l'input del nome, sopra, è legato direttamente a campo.Label e non tocca
     // campo.Key). I valori degli elementi sono salvati in collection_items.data sotto la chiave del
     // campo: se rinominando "Marca" in "Produttore" cambiasse anche la chiave da "marca" a
     // "produttore", tutti i valori già salvati resterebbero orfani sotto la vecchia chiave —
-    // invisibili, non cancellati, e irrecuperabili senza una migrazione dei dati. L'etichetta è per
+    // invisibili, non cancellati, e irrecuperabili senza una migrazione dei dati. Il nome è per
     // gli occhi, la chiave è l'identità.
     private void AggiungiCampo()
     {
@@ -505,29 +556,64 @@ else
         });
     }
 
-    private static string EtichettaTipo(string tipo) => tipo switch
+    // Toglie subito un campo che non ha niente da perdere, e chiede conferma solo se qualche
+    // elemento ha già un valore per quella chiave: la domanda sempre uguale, anche su un campo
+    // appena aggiunto o mai compilato, insegnava a rispondere sì senza leggerla.
+    private async Task Togli(CampoDefinizione campo)
     {
-        "text" => "Testo",
-        "number" => "Numero",
-        "select" => "Scelta",
-        "date" => "Data",
-        "bool" => "Sì/No",
-        "url" => "Collegamento",
-        _ => tipo
-    };
+        // Un campo che il database non conosce ancora non può avere valori.
+        if (collezione is null || !collezione.Fields.Any(f => f.Key == campo.Key))
+        {
+            Rimuovi(campo);
+            return;
+        }
 
-    // Etichetta, poi chiave, poi posizione: è l'ordine con cui SchemaCampi.Valida nomina un campo
-    // nei messaggi d'errore, e vale la pena rispecchiarlo — un campo si chiama allo stesso modo nei
-    // due punti in cui l'applicazione lo nomina. La condizione però è IsNullOrWhiteSpace e non
-    // l'IsNullOrEmpty di quella riga: un'etichetta di soli spazi lì è un'etichetta come un'altra,
-    // qui sarebbe un nome che non si sente.
-    // La posizione copre il caso in cui anche la chiave è vuota: succede col jsonb malformato, che
-    // il vincolo SQL non intercetta e che questo render incontra prima che Valida giri. Senza, in
-    // quello stato i menù si chiamerebbero tutti allo stesso modo.
-    private string NomeCampo(CampoDefinizione campo)
-        => !string.IsNullOrWhiteSpace(campo.Label) ? campo.Label
-         : !string.IsNullOrWhiteSpace(campo.Key)   ? campo.Key
-         : $"numero {campi.IndexOf(campo) + 1}";
+        var mia = generazione;
+        bool? haValori;
+        campoInLettura = campo;
+        try
+        {
+            haValori = await HaValoriAsync(campo.Key);
+        }
+        finally
+        {
+            if (campoInLettura == campo) campoInLettura = null;
+        }
+
+        // Dopo l'await la pagina può essere altrove: un'altra collezione, un salvataggio in corso, o
+        // il campo già tolto o spostato da un altro gesto. In ognuno di questi casi non si decide più.
+        if (mia != generazione || occupato || !campi.Contains(campo)) return;
+
+        if (haValori == false)
+        {
+            Rimuovi(campo);
+            return;
+        }
+
+        valoriIncerti = haValori is null;
+        campoDaRimuovere = campo.Key;
+    }
+
+    // True/false se qualche elemento ha un valore per la chiave; null se non si può sapere: lettura
+    // fallita, oppure nessun valore trovato in una lettura piena fino al tetto di righe del server
+    // (max_rows in supabase/config.toml), che può aver tagliato fuori proprio gli elementi compilati.
+    private async Task<bool?> HaValoriAsync(string chiave)
+    {
+        try
+        {
+            var elementi = await Elementi.ElencaAsync(Id!.Value);
+            // Null e stringa vuota sono «nessun valore»: così un campo Data lasciato vuoto non conta.
+            if (elementi.Any(e => e.Data is not null && e.Data.TryGetValue(chiave, out var v) && v is not null && v is not ""))
+                return true;
+
+            return elementi.Count >= ExpenseRepository.RighePerBlocco ? null : false;
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Collezione] Valori del campo non letti, chiedo conferma: {ex.Message}");
+            return null;
+        }
+    }
 
     private static void AlCambioTipo(CampoDefinizione campo)
     {
@@ -571,7 +657,7 @@ else
         // Stessa riga, prezzo diverso, e va detto perché il rimando qui sopra non lo faccia sembrare
         // gratuito: in ApplicaModello 'nome' e 'campi' — le sole due fonti di questa lista, v.
         // Salva — sono sostituiti entrambi in blocco, quindi nessun errore può restare vero. Qui si
-        // toglie un campo solo, e un secondo campo ancora senza etichetta perde il proprio messaggio
+        // toglie un campo solo, e un secondo campo ancora senza nome perde il proprio messaggio
         // insieme a quello del campo sparito. Si paga lo stesso: gli errori di SchemaCampi.Valida
         // sono stringhe interpolate senza legame strutturale col campo — e uno non ne nomina nessuno
         // — quindi filtrarli sarebbe un confronto di sottostringhe; il pulsante Salva resta acceso,
@@ -590,28 +676,37 @@ else
         for (var i = 0; i < campi.Count; i++) campi[i].Order = i + 1;
     }
 
+    // Valida PRIMA di scrivere: il database rifiuterebbe comunque uno schema scorretto, ma con un
+    // messaggio Postgres grezzo. Qui l'utente legge quale campo correggere. True se non c'è niente
+    // da correggere.
+    //
+    // Il nome va controllato qui e non basta 'Cambiata': su una collezione esistente, svuotare il
+    // nome la rende diversa da quella salvata, quindi il pulsante Salva si accende — e
+    // SchemaCampi.Valida guarda solo i campi. Senza questa riga, il vincolo check
+    // (length(btrim(name)) between 1 and 100) della migrazione respingerebbe la scrittura e
+    // l'utente leggerebbe un messaggio di Postgres invece di una frase.
+    private bool Verifica()
+    {
+        var errori = new List<string>();
+        if (string.IsNullOrWhiteSpace(nome)) errori.Add("Il nome della collezione non può essere vuoto.");
+        errori.AddRange(SchemaCampi.Valida(campi).Errori);
+
+        erroriValidazione = errori;
+        return errori.Count == 0;
+    }
+
     private async Task Salva()
     {
-        // erroriValidazione viene riassegnato più sotto, ma solo se si arriva fin lì: se Valida
+        // Come in NoteEdit.Scrivi: la risposta di un salvataggio partito per un'altra collezione non
+        // deve scrivere la sua frase su quella che c'è ora a schermo.
+        var mia = generazione;
+        // erroriValidazione viene riassegnato in Verifica, ma solo se si arriva fin lì: se Valida
         // lanciasse, il catch scriverebbe in 'errore' lasciando accesi gli errori del tentativo
         // precedente, cioè due riquadri rossi che raccontano due tentativi diversi.
         occupato = true; errore = avviso = null; conflitto = null; erroriValidazione = [];
         try
         {
-            // Valida PRIMA di scrivere: il database rifiuterebbe comunque uno schema scorretto, ma
-            // con un messaggio Postgres grezzo. Qui l'utente legge quale campo correggere.
-            //
-            // Il nome va controllato qui e non basta 'Cambiata': su una collezione esistente,
-            // svuotare il nome la rende diversa da quella salvata, quindi il pulsante Salva si
-            // accende — e SchemaCampi.Valida guarda solo i campi. Senza questa riga, il vincolo
-            // check (length(btrim(name)) between 1 and 100) della migrazione respingerebbe la
-            // scrittura e l'utente leggerebbe un messaggio di Postgres invece di una frase.
-            var errori = new List<string>();
-            if (string.IsNullOrWhiteSpace(nome)) errori.Add("Il nome della collezione non può essere vuoto.");
-            errori.AddRange(SchemaCampi.Valida(campi).Errori);
-
-            erroriValidazione = errori;
-            if (erroriValidazione.Count > 0) return;
+            if (!Verifica()) return;
 
             if (Nuova)
             {
@@ -624,6 +719,8 @@ else
         catch (PostgrestException ex) when (LimitiCampi.Messaggio(ex.Content) is { } leggibile)
         {
             Diagnostica.ErroreGestito($"[Collezione] Salvataggio non riuscito: {ex.Message}");
+            if (mia != generazione) return;
+
             errore = leggibile;
         }
         catch (Exception ex)
@@ -634,6 +731,8 @@ else
             // l'azione suggerita è riprovare, mai ricaricare: una ricarica butterebbe via
             // esattamente ciò che non è stato scritto.
             Diagnostica.ErroreGestito($"[Collezione] Salvataggio non riuscito: {ex.Message}");
+            if (mia != generazione) return;
+
             errore = "Non è stato possibile salvare: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
         }
         finally
@@ -644,6 +743,7 @@ else
 
     private async Task Crea()
     {
+        var mia = generazione;
         var attivo = await Spazi.AssicuraCaricatoAsync();
         if (attivo is null)
         {
@@ -657,7 +757,25 @@ else
             return;
         }
 
-        var creata = await Repository.CreaAsync(attivo.Id, autore, nome, icona, campi, votoMassimo, allaCieca);
+        Collection creata;
+        try
+        {
+            creata = await Repository.CreaAsync(attivo.Id, autore, nome, icona, campi, votoMassimo, allaCieca);
+        }
+        catch (Exception ex)
+        {
+            // La RLS rifiuta allo stesso modo un guasto e uno spazio che non è più mio: solo la
+            // rilettura degli spazi li distingue. Se non è questo il caso l'eccezione risale
+            // intatta a Salva, che distingue i limiti dei campi dal resto.
+            var ancoraMembro = await Spazi.AncoraMembroAsync(attivo.Id);
+            if (ancoraMembro != false) throw;
+
+            Diagnostica.ErroreGestito($"[Collezione] Creazione in uno spazio che non è più mio: {ex.Message}");
+            if (mia != generazione) return;
+
+            errore = Permessi.SalvataggioAltrove(attivo.Name, Spazi.Attivo?.Name);
+            return;
+        }
 
         // replace: true per lo stesso motivo del commento gemello dopo la creazione in
         // NoteEdit.razor: /collections/new non è un
@@ -671,7 +789,10 @@ else
 
     private async Task SalvaCon(int versione)
     {
+        var mia = generazione;
+        var spazioId = collezione!.SpaceId;
         var esito = await Repository.SalvaAsync(Id!.Value, versione, nome, icona, campi, votoMassimo, allaCieca);
+        if (mia != generazione) return;
 
         switch (esito.Esito)
         {
@@ -695,7 +816,13 @@ else
                 break;
 
             case EsitoSalvataggio.Sparita:
-                sparita = true;
+                // Non 'sparita': toglierebbe il modulo, e con lui il lavoro appena scritto. La
+                // frase dice quale dei due casi è (eliminata, o spazio perso) dopo aver riletto
+                // gli spazi, perché dal database arriva la stessa risposta per entrambi.
+                var ancoraMembro = await Spazi.AncoraMembroAsync(spazioId);
+                if (mia != generazione) return;
+
+                persa = Permessi.NonPiuDisponibile(Permessi.Oggetto.Collezione, ancoraMembro);
                 break;
         }
     }
@@ -719,12 +846,17 @@ else
     {
         if (conflitto is null) return;
 
+        var mia = generazione;
         // erroriValidazione insieme a errore: questo è un tentativo nuovo, e il verdetto del
         // precedente non ne fa parte. Senza, un rifiuto qui si affiancherebbe al riquadro rosso
         // rimasto acceso dall'ultimo Salva, davanti allo stesso pulsante.
         occupato = true; errore = null; erroriValidazione = [];
         try
         {
+            // A scheda del conflitto aperta i campi restano modificabili: si valida come in Salva, e
+            // PRIMA di azzerare 'conflitto', così se si ferma la scheda resta aperta.
+            if (!Verifica()) return;
+
             // Si risalva con la versione DEL SERVER, non con quella che si aveva in mano: è
             // esattamente ciò che "sovrascrivi" vuol dire — prendere atto che l'altro ha scritto
             // e scriverci sopra lo stesso. Se nel frattempo arriva un terzo salvataggio questo
@@ -736,11 +868,15 @@ else
         catch (PostgrestException ex) when (LimitiCampi.Messaggio(ex.Content) is { } leggibile)
         {
             Diagnostica.ErroreGestito($"[Collezione] Sovrascrittura non riuscita: {ex.Message}");
+            if (mia != generazione) return;
+
             errore = leggibile;
         }
         catch (Exception ex)
         {
             Diagnostica.ErroreGestito($"[Collezione] Sovrascrittura non riuscita: {ex.Message}");
+            if (mia != generazione) return;
+
             errore = "Non è stato possibile sovrascrivere: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
         }
         finally

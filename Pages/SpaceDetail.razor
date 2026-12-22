@@ -147,11 +147,11 @@ else
         }
         else
         {
-            <div class="scheda pericolo">
-                <h2>Esci dallo spazio</h2>
-                <p class="testo-tenue">Smetterai di vederne il contenuto. Per rientrare ti servirà un codice nuovo da chi possiede lo spazio.</p>
-                <button class="btn rosso" @onclick="Esci" disabled="@occupato">Esci</button>
-            </div>
+            <ConfermaAzione Chiave="@Id" Occupato="@occupato" OnConferma="Esci"
+                            Titolo="Esci dallo spazio"
+                            Spiegazione="Smetterai di vederne il contenuto."
+                            Etichetta="Esci dallo spazio" EtichettaConferma="Sì, esci dallo spazio"
+                            Perdita="@($"Uscendo da «{spazio.Name}» non lo vedrai più. Per rientrare ti servirà un codice nuovo da chi possiede lo spazio. Quello che hai scritto resta.")" />
         }
     }
 }

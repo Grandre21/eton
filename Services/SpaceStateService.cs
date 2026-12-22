@@ -75,6 +75,30 @@ public class SpaceStateService
         }
     }
 
+    /// <summary>
+    /// Rilegge gli spazi e dice se <paramref name="spazioId"/> è ancora fra i propri; null se non si
+    /// può sapere. Serve perché la RLS risponde allo stesso modo a «non esiste più» e a «non sei più
+    /// membro»: solo l'elenco degli spazi distingue i due casi.
+    /// </summary>
+    public async Task<bool?> AncoraMembroAsync(Guid spazioId)
+    {
+        try
+        {
+            await RicaricaAsync();
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Spazi] Verifica dell'appartenenza allo spazio non riuscita: {ex.Message}");
+            return null;
+        }
+
+        // Ognuno ha sempre lo spazio personale: un elenco vuoto è una lettura che non prova niente
+        // (per esempio un logout arrivato nel frattempo), non l'uscita da ogni spazio.
+        if (_elenco.Count == 0) return null;
+
+        return _elenco.Any(s => s.Id == spazioId);
+    }
+
     private async Task CaricaAsync()
     {
         var mia = _generazione;
