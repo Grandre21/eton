@@ -121,9 +121,15 @@ public class TestiTests
     [InlineData(EsitoImporto.NonNumerico, "Non è un importo valido: usa la virgola o il punto.")]
     [InlineData(EsitoImporto.TroppiDecimali, "Al massimo due decimali.")]
     [InlineData(EsitoImporto.NonPositivo, "L'importo deve essere maggiore di zero.")]
-    [InlineData(EsitoImporto.TroppoGrande, "Importo troppo grande.")]
-    public void Ogni_esito_di_errore_produce_la_sua_frase(EsitoImporto esito, string atteso)
+    [InlineData(EsitoImporto.TroppoGrande, "Importo troppo grande.")]    public void Ogni_esito_di_errore_produce_la_sua_frase(EsitoImporto esito, string atteso)
         => Assert.Equal(atteso, Testi.MessaggioImporto(esito));
+
+    // Fuori dalla Theory sopra di proposito: un simbolo che non compila dentro un attributo
+    // nasconde gli errori nei corpi dei test. La frase dice come uscirne, non solo che c'è un errore.
+    [Fact]
+    public void Le_migliaia_ambigue_dicono_come_scriverle()
+        => Assert.Equal("Non si capisce se il punto separa le migliaia: scrivi l'importo senza punti, come 1234, oppure con i decimali, come 1.234,00.",
+            Testi.MessaggioImporto(EsitoImporto.MigliaiaAmbigue));
 
     // Valido non è un errore da segnalare: nessun messaggio sopra un campo che va bene.
     [Fact]

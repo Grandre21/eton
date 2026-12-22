@@ -83,7 +83,40 @@ public class TabellaSpeseTests
         var (righe, _) = TreStati();
 
         Assert.Equal([true, true, false], righe.Select(r => r.ContaNeiTotali));
-        Assert.Equal(1, TabellaSpese.QuantePreviste(righe));
+        Assert.Equal("di cui 1 prevista · 1 in arrivo esclusa", TabellaSpese.NotaRiepilogo(righe));
+    }
+
+    // La nota sotto il totale dice solo ciò che il totale non mostra da sé: niente da dire con
+    // righe registrate semplici, quindi null e non una stringa vuota.
+    [Fact]
+    public void NotaRiepilogo_dice_cosa_resta_fuori_dal_totale()
+    {
+        RigaSpesa Prevista() => new(Spesa(regola: Guid.NewGuid()), StatoSpesa.Prevista);
+        RigaSpesa InArrivo() => new(Spesa(regola: Guid.NewGuid()), StatoSpesa.InArrivo);
+        RigaSpesa DaFondo(StatoSpesa stato = StatoSpesa.Registrata, string tipo = TipoMovimento.Spesa)
+        {
+            var s = Spesa(tipo: tipo);
+            s.FundId = Guid.NewGuid();
+            return new(s, stato);
+        }
+
+        Assert.Null(TabellaSpese.NotaRiepilogo([]));
+        Assert.Null(TabellaSpese.NotaRiepilogo([Reg(Spesa()), Reg(Spesa())]));
+
+        Assert.Equal("di cui 2 previste · 2 in arrivo escluse",
+            TabellaSpese.NotaRiepilogo([Prevista(), Prevista(), InArrivo(), InArrivo()]));
+        Assert.Equal("di cui 1 prevista", TabellaSpese.NotaRiepilogo([Reg(Spesa()), Prevista()]));
+        Assert.Equal("2 in arrivo escluse", TabellaSpese.NotaRiepilogo([InArrivo(), InArrivo()]));
+
+        Assert.Equal("le spese pagate da un fondo non contano nel totale",TabellaSpese.NotaRiepilogo([DaFondo(), Reg(Spesa())]));
+
+        // Un'entrata con il fondo non è un'uscita, e una riga in arrivo non è nel totale comunque:
+        // nessuna delle due merita la frase sul fondo.
+        Assert.Null(TabellaSpese.NotaRiepilogo([DaFondo(tipo: TipoMovimento.Entrata)]));
+        Assert.Equal("1 in arrivo esclusa", TabellaSpese.NotaRiepilogo([DaFondo(StatoSpesa.InArrivo)]));
+
+        Assert.Equal("di cui 1 prevista · 1 in arrivo esclusa · le spese pagate da un fondo non contano nel totale",
+            TabellaSpese.NotaRiepilogo([DaFondo(), Prevista(), InArrivo()]));
     }
 
     [Fact]

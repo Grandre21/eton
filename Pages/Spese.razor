@@ -118,7 +118,7 @@ else
                 <div role="radiogroup" aria-label="Periodo">
                     @* disabled mentre una lettura è in volo: due scelte rapide lancerebbero due letture che
                        possono tornare in ordine inverso, lasciando mostrato il mese sbagliato. *@
-                    @foreach (var (a, m) in CalcoliRegistro.MesiSceglibili(oggi))
+                    @foreach (var (a, m) in MesiDelPeriodo(oggi))
                     {
                         <button type="button" class="opz" role="radio" aria-checked="@(a == anno && m == mese ? "true" : "false")" disabled="@rileggendo" @onclick="() => ScegliMese(a, m)"><span>@EtichettaMese(a, m)</span></button>
                     }
@@ -293,6 +293,15 @@ else
     private VoceCarta? principale;
     // Lo spazio di cui il saldo della principale è già letto: finché non cambia, un nuovo mese non lo rilegge.
     private Guid? datiCartePer;
+    // L'ultima data con un movimento segnato nello spazio: il chip Periodo arriva fino a quel mese. Null finché non è letta.
+    private DateTime? ultimaData;
+
+    // Fino all'ultimo mese con un movimento segnato; il mese a schermo c'è sempre, anche se la sua ultima spesa è stata eliminata.
+    private IReadOnlyList<(int Anno, int Mese)> MesiDelPeriodo(DateTime oggi)
+    {
+        var aSchermo = new DateTime(anno, mese, 1);
+        return CalcoliRegistro.MesiSceglibili(oggi, ultima: ultimaData > aSchermo ? ultimaData : aSchermo);
+    }
     // Cresce a ogni spesa segnata: una lettura del saldo partita prima non deve più dichiararlo letto.
     private int generazioneSaldo;
 
@@ -483,6 +492,7 @@ else
             popAperto = null;
             // La spesa aperta è di un altro spazio: non resta a schermo sotto lo Scheletro.
             spesaDelDettaglio = null;
+            ultimaData = null;
             spazioDeiFiltri = attivo.Id;
         }
 
@@ -561,6 +571,16 @@ else
         catch (Exception ex)
         {
             Diagnostica.ErroreGestito($"[Spese] Carte non disponibili: {ex.Message}");
+        }
+
+        // Try separato, come i fondi e le carte: senza, il chip Periodo tiene l'ultimo valore letto (o i mesi fino a oggi).
+        try
+        {
+            ultimaData = await Repository.UltimaDataAsync(attivo.Id);
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Spese] Ultimo mese non disponibile: {ex.Message}");
         }
 
         // Il saldo della principale costa la lettura di trasferimenti e spese: si rifà solo quando lo spazio è nuovo o è

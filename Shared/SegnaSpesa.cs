@@ -132,11 +132,33 @@ public static class PagataCon
         => CalcoliCarte.Elenco(spazioId, new DatiCarte(carte, regole, [], []), conArchiviate: true)
             .Where(v => !v.Archiviata || v.Fondo is not null).ToList();
 
-    /// <summary>La frase sotto il campo, che dice cosa cambia scegliendo questa voce.</summary>
-    public static string Spiega(VoceCarta v) => v.Fondo is not null
-        ? $"Scala quello che resta di «{v.Nome}» e non si somma di nuovo al mese né ai budget: quei soldi sono già usciti con la ricarica."
-        : v.Carta is { EliminataIl: not null } ? $"Conta nel mese come sempre. «{v.Nome}» è stata eliminata, e il suo saldo non si vede più."
-        : $"Conta nel mese come sempre, e scala il saldo di «{v.Nome}».";
+    /// <summary>La frase sotto il campo, che dice cosa cambia scegliendo questa voce. Con la <paramref name="data"/> della spesa
+    /// dice anche se cade prima del saldo iniziale della carta, dove il saldo non si tocca.</summary>
+    public static string Spiega(VoceCarta v, DateTime? data = null)
+    {
+        if (v.Fondo is not null)
+            return $"Scala quello che resta di «{v.Nome}» e non si somma di nuovo al mese né ai budget: quei soldi sono già usciti con la ricarica.";
+        if (v.Carta is { EliminataIl: not null })
+            return $"Conta nel mese come sempre. «{v.Nome}» è stata eliminata, e il suo saldo non si vede più.";
+        if (data is { } d && v.Carta is { } carta && CalcoliCarte.PrimaDelSaldoIniziale(carta, d))
+            return $"Conta nel mese come sempre, ma non tocca il saldo di «{v.Nome}»: la data viene prima del {Testi.DataSola(carta.OpeningBalanceOn)}, il giorno da cui la carta tiene il conto.";
+        return $"Conta nel mese come sempre, e scala il saldo di «{v.Nome}».";
+    }
+
+    /// <summary>Come <see cref="Spiega"/>, per un piano a rate: dice quali rate scalano il saldo, a partire dalla data della prima.</summary>
+    public static string SpiegaRate(VoceCarta v, DateTime primaRata)
+        => v.Fondo is null && v.Carta is { } carta && CalcoliCarte.PrimaDelSaldoIniziale(carta, primaRata)
+            ? $"Ogni rata conta nel suo mese. Le rate con la data prima del {Testi.DataSola(carta.OpeningBalanceOn)}, il giorno da cui la carta tiene il conto, non toccano il saldo di «{v.Nome}»; le altre lo scalano."
+            : $"Ogni rata conta nel suo mese e scala il saldo di «{v.Nome}».";
+
+    /// <summary>L'avviso (non un divieto) di una spesa da un fondo che supera quello che resta, o <c>null</c>.</summary>
+    public static string? SuperaFondo(VoceCarta v, decimal importo)
+    {
+        if (v.Fondo is null || importo <= v.Saldo) return null;
+        return v.Saldo > 0
+            ? $"Supera quello che resta di «{v.Nome}»: restano {Denaro.Testo(v.Saldo)} €. Puoi segnarla lo stesso."
+            : $"Di «{v.Nome}» non resta niente. Puoi segnarla lo stesso.";
+    }
 }
 
 /// <summary>Come si segna ciò che si è inserito: una volta sola, come ricorrente, o a rate.</summary>

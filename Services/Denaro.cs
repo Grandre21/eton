@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace Eton.Services;
 
@@ -14,8 +15,8 @@ public enum EsitoImporto
     /// <summary>Nullo, vuoto o soli spazi: un campo non ancora compilato, non un errore di
     /// battitura. Non si mostra nessun messaggio finché non c'è niente da leggere.</summary>
     Vuoto,
-    /// <summary>Non si legge come numero, oppure ha più di un separatore ("1.234,50",
-    /// "12,34,56"): più di un separatore è un probabile errore di battitura, non le migliaia.</summary>
+    /// <summary>Non si legge come numero, oppure ha più di un separatore fuori dalla forma delle
+    /// migliaia ("12,34,56"): è un probabile errore di battitura.</summary>
     NonNumerico,
     /// <summary>Più di due cifre dopo il separatore: la colonna è <c>numeric(12,2)</c>, un terzo
     /// decimale verrebbe arrotondato in silenzio dal database.</summary>
@@ -24,7 +25,11 @@ public enum EsitoImporto
     /// <c>amount &gt; 0</c>.</summary>
     NonPositivo,
     /// <summary>Supera ciò che <c>numeric(12,2)</c> può contenere.</summary>
-    TroppoGrande
+    TroppoGrande,
+    /// <summary>Solo punti a gruppi di tre cifre e nessuna virgola ("1.234", "1.234.567"): può
+    /// essere un migliaio scritto all'italiana o un decimale con tre cifre, e non si indovina.
+    /// Con la virgola decimale ("1.234,50") la forma è inequivocabile e non finisce qui.</summary>
+    MigliaiaAmbigue
 }
 
 /// <summary>
@@ -40,6 +45,11 @@ public static class Denaro
     // (l'ultimo valore rappresentabile è 9.999.999.999,99). 10 elevato alla 10 è la prima soglia
     // che il campo non può più contenere.
     private const decimal LimiteSuperiore = 10_000_000_000m;
+
+    // [0-9] e non \d (che in .NET prende anche le cifre di altre scritture), \z e non $ (che
+    // accetta un a-capo finale).
+    private static readonly Regex Migliaia =
+        new(@"^[+-]?[1-9][0-9]{0,2}(\.[0-9]{3})+(,[0-9]{1,2})?\z");
 
     /// <summary>
     /// Legge un importo digitato a mano in un campo di testo. Accetta sia «12,50» sia «12.50»: chi
@@ -58,6 +68,11 @@ public static class Denaro
     /// l'utente vedrebbe un numero diverso da quello che ha scritto), e <see
     /// cref="EsitoImporto.TroppoGrande"/> per ciò che eccede la capienza del campo.
     /// <para>
+    /// I punti delle migliaia si accettano solo nella forma completa con la virgola decimale
+    /// («1.284,50»), l'unica che non si può leggere in due modi. Senza virgola («1.284») il punto
+    /// potrebbe essere un decimale: l'esito è <see cref="EsitoImporto.MigliaiaAmbigue"/>.
+    /// </para>
+    /// <para>
     /// In ogni caso diverso da <see cref="EsitoImporto.Valido"/>, <paramref name="importo"/> vale
     /// <c>0</c>: chi chiama può usare l'<c>out</c> senza guardare l'esito, e un residuo diverso da
     /// zero finirebbe scritto nel database come se fosse un importo valido.
@@ -71,12 +86,17 @@ public static class Denaro
 
         var pulito = testo.Trim();
 
-        // Più di un separatore — virgola o punto, in qualunque combinazione — non è un separatore
-        // delle migliaia da interpretare: nessuno lo digita in un campo importo. Non stiamo
-        // scrivendo un parser delle migliaia in ingresso, e accettarne uno significherebbe
-        // indovinare l'intenzione di chi scrive. "1.234,50" e "12,34,56" si fermano qui, come
-        // NonNumerico: non sono un numero grande scritto con le migliaia, sono una stringa che il
-        // parsing non legge affatto.
+        // Le migliaia si leggono solo nella forma che non ha un secondo significato: gruppi di tre
+        // cifre con la virgola decimale ("1.284,50"). Gli stessi gruppi senza virgola ("1.284")
+        // potrebbero essere un decimale, e non si indovina.
+        if (Migliaia.IsMatch(pulito))
+        {
+            if (!pulito.Contains(',')) return EsitoImporto.MigliaiaAmbigue;
+            pulito = pulito.Replace(".", "");
+        }
+
+        // Ogni altra combinazione con più di un separatore ("12,34,56") è un errore di battitura:
+        // NonNumerico.
         if (pulito.Count(c => c is ',' or '.') > 1) return EsitoImporto.NonNumerico;
 
         var normalizzato = pulito.Replace(',', '.');
@@ -111,13 +131,10 @@ public static class Denaro
     /// <see cref="TestoDigitabile"/>, e la scelta non è di gusto.
     /// </para>
     /// <para>
-    /// Sbagliarla ha un costo preciso, già pagato una volta: <see cref="Verifica"/> rifiuta come
-    /// <see cref="EsitoImporto.NonNumerico"/> qualunque stringa con più di un separatore, perché
-    /// non interpreta le migliaia in ingresso. Un importo dal migliaio in su riscritto qui dentro
-    /// e rimesso in un campo torna quindi invalido: l'utente vede un errore su un valore
-    /// che non ha toccato, il pulsante «Salva» resta spento, e la pagina diventa non salvabile
-    /// finché non riscrive l'importo a mano. Sotto i mille euro non succede, ed è ciò che rende
-    /// l'errore difficile da vedere provando.
+    /// Sbagliarla ha un costo: l'uscita di questo metodo oggi si rilegge («1.284,50» ha la forma
+    /// che <see cref="Verifica"/> accetta), ma un campo che la mostra e viene corretto cifra per
+    /// cifra passa per forme che non si leggono («1.284,5» sì, «1.284» no: <see
+    /// cref="EsitoImporto.MigliaiaAmbigue"/>), e il testo cambia sotto le dita di chi digita.
     /// </para>
     /// </summary>
     public static string Testo(decimal importo)
@@ -137,11 +154,8 @@ public static class Denaro
     /// decimale, nessun separatore delle migliaia.
     /// <para>
     /// È la resa da usare per riempire un campo modificabile, e per ogni confronto con ciò che
-    /// quel campo contiene: ciò che ne esce è rileggibile da <see cref="Prova"/> a qualunque
-    /// cifra, mentre l'uscita di <see cref="Testo"/> sopra il migliaio no. Questo metodo esiste
-    /// perché <see cref="Verifica"/> non accetta il separatore delle migliaia in ingresso e non
-    /// deve accettarlo: allargarla sposterebbe la classe di difetto invece di toglierla, perché
-    /// un importo corretto mentre si digita verrebbe rifiutato.
+    /// quel campo contiene: senza punti, resta rileggibile a ogni cifra mentre si corregge, e
+    /// <c>Cambiata</c> di <c>SpesaEdit.razor</c> confronta il testo con quello che il campo contiene.
     /// </para>
     /// <para>
     /// Chi legge soltanto l'importo, senza poterlo modificare, usa <see cref="Testo"/>: lì il

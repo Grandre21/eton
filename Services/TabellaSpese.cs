@@ -208,7 +208,25 @@ public static class TabellaSpese
         .. periodo.InArrivo.Select(s => new RigaSpesa(s, StatoSpesa.InArrivo))
     ];
 
-    public static int QuantePreviste(IEnumerable<RigaSpesa> righe) => righe.Count(r => r.Stato == StatoSpesa.Prevista);
+    /// <summary>La nota sotto il totale: dice solo ciò che il totale non mostra da sé (previste comprese, in arrivo
+    /// escluse, spese da un fondo che non pesano sul conto), o <c>null</c> se non c'è niente da dire.</summary>
+    public static string? NotaRiepilogo(IEnumerable<RigaSpesa> righe)
+    {
+        int previste = 0, inArrivo = 0;
+        var daFondo = false;
+        foreach (var r in righe)
+        {
+            if (r.Stato == StatoSpesa.Prevista) previste++;
+            else if (r.Stato == StatoSpesa.InArrivo) inArrivo++;
+            if (r.ContaNeiTotali && CalcoliRegistro.PagataDaFondo(r.Spesa)) daFondo = true;
+        }
+
+        var parti = new List<string>();
+        if (previste > 0) parti.Add("di cui " + Testi.Conteggio(previste, "prevista", "previste"));
+        if (inArrivo > 0) parti.Add(Testi.Conteggio(inArrivo, "in arrivo esclusa", "in arrivo escluse"));
+        if (daFondo) parti.Add("le spese pagate da un fondo non contano nel totale");
+        return parti.Count == 0 ? null : string.Join(" · ", parti);
+    }
 
     /// <summary>Le date (a mezzanotte) del periodo, estremi compresi. <c>UltimiTreMesi</c> è il mese
     /// in corso e i due precedenti. <c>Libero</c> con una data nulla o con <c>da &gt; a</c> torna a

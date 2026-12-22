@@ -54,7 +54,7 @@ else
             <label class="campo">
                 <span class="etichetta-campo">Nuova categoria</span>
                 <input type="text" maxlength="@CategorieSpesa.NomeMassimo" autocomplete="off"
-                       @bind="nuovoNome" @bind:event="oninput" disabled="@(occupato || PienoDelTetto)" />
+                       @bind="nuovoNome" @bind:event="oninput" @bind:after="() => erroreNuovoNome = erroreAzione = null" disabled="@(occupato || PienoDelTetto)" />
             </label>
             @if (erroreNuovoNome is not null)
             {
@@ -92,14 +92,14 @@ else
                     @foreach (var c in categorie)
                     {
                         <li>
-                            <div class="riga riga-spesa">
+                            <div class="riga riga-spesa riga-categoria">
                                 @if (inRinomina == c.Id)
                                 {
                                     <form @onsubmit="() => Rinomina(c)">
                                         <label class="campo">
                                             <span class="etichetta-campo">Nuovo nome per «@c.Name»</span>
                                             <input type="text" maxlength="@CategorieSpesa.NomeMassimo" autocomplete="off"
-                                                   @bind="nomeRinomina" @bind:event="oninput" disabled="@occupato" />
+                                                   @bind="nomeRinomina" @bind:event="oninput" @bind:after="() => erroreRinomina = erroreAzione = null" disabled="@occupato" />
                                         </label>
                                         @if (erroreRinomina is not null)
                                         {
@@ -117,7 +117,7 @@ else
                                     @if (PuoIntervenire(c))
                                     {
                                         <button type="button" class="btn compatto" aria-label="Rinomina @c.Name" @onclick="() => ApriRinomina(c)" disabled="@occupato">Rinomina</button>
-                                        <ConfermaAzione Chiave="@c.Id" Etichetta="@($"Togli {c.Name}")" EtichettaConferma="@($"Sì, togli {c.Name}")" Occupato="@occupato"
+                                        <ConfermaAzione Chiave="@c.Id" Etichetta="Togli" EtichettaConferma="Sì, togli" NomeAccessibile="@($"Togli {c.Name}")" NomeAccessibileConferma="@($"Sì, togli {c.Name}")" Occupato="@occupato"
                                                         Perdita="Le spese, le ricorrenti e i budget già segnati con questa categoria restano come sono; non potrai più sceglierla per quelli nuovi."
                                                         OnConferma="() => Togli(c)" />
                                     }
@@ -185,7 +185,12 @@ else
         try
         {
             var lette = await Repository.ElencaAsync(spazioId);
-            if (Spazi.Attivo?.Id == spazioId) categorie = lette;
+            if (Spazi.Attivo?.Id == spazioId)
+            {
+                categorie = lette;
+                // Gli errori dei due campi erano calcolati sull'elenco vecchio (nome già presente, tetto). erroreAzione no: Togli lo scrive prima di rileggere.
+                erroreNuovoNome = erroreRinomina = null;
+            }
         }
         catch (Exception ex)
         {

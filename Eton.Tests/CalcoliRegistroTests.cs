@@ -203,4 +203,39 @@ public class CalcoliRegistroTests
         Assert.Equal(24, CalcoliRegistro.MesiSceglibili(Oggi).Count);
         Assert.Equal(5, CalcoliRegistro.MesiSceglibili(Oggi, 5).Count);
     }
+
+    // Una spesa segnata in un mese futuro (una rata, una ricorrente) deve poter essere filtrata:
+    // l'elenco si allunga davanti fino al mese dell'ultima, dal più lontano, e attraversa l'anno.
+    [Fact]
+    public void MesiSceglibili_arriva_al_mese_dell_ultima_spesa_segnata()
+    {
+        var mesi = CalcoliRegistro.MesiSceglibili(Oggi, 2, new DateTime(2027, 2, 15));
+
+        Assert.Equal([(2027, 2), (2027, 1), (2026, 12), (2026, 11)], mesi);
+    }
+
+    // Senza futuro da mostrare l'elenco è identico a quello senza il terzo argomento: un'ultima
+    // spesa nel mese di oggi o prima non aggiunge e non toglie niente.
+    [Fact]
+    public void MesiSceglibili_senza_futuro_resta_com_era()
+    {
+        var comEra = CalcoliRegistro.MesiSceglibili(Oggi, 3);
+
+        Assert.Equal([(2026, 12), (2026, 11), (2026, 10)], comEra);
+        Assert.Equal(comEra, CalcoliRegistro.MesiSceglibili(Oggi, 3, null));
+        Assert.Equal(comEra, CalcoliRegistro.MesiSceglibili(Oggi, 3, new DateTime(2026, 12, 28)));
+        Assert.Equal(comEra, CalcoliRegistro.MesiSceglibili(Oggi, 3, new DateTime(2026, 5, 1)));
+    }
+
+    // Una data lontanissima (un errore di battitura, un piano a rate sbagliato) non deve
+    // riempire il menu: davanti si aggiungono al massimo quanti mesi, come dietro.
+    [Fact]
+    public void MesiSceglibili_ha_un_tetto_anche_in_avanti()
+    {
+        var mesi = CalcoliRegistro.MesiSceglibili(Oggi, 3, new DateTime(2999, 1, 1));
+
+        Assert.Equal(6, mesi.Count);
+        Assert.Equal((2027, 3), mesi[0]);
+        Assert.Equal((2026, 10), mesi[^1]);
+    }
 }

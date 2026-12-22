@@ -77,10 +77,9 @@ else
            arriva qui dall'elenco ha appena letto «1.284,50 €» sulla stessa cifra. La resa di
            visualizzazione è Denaro.Testo, la stessa di Pages/Spese.razor e Pages/Home.razor.
            Il campo modificabile resta su Denaro.TestoDigitabile e non si tocca: Denaro.Verifica
-           rifiuta le stringhe con più di un separatore, quindi un importo con le migliaia
-           dentro un campo in cui si digita renderebbe la pagina non salvabile sopra i mille
-           euro. Le due rese hanno due pubblici diversi, ed è la ragione per cui esistono
-           entrambe.
+           ora accetta anche «1.234,56», ma Cambiata confronta il testo con quello salvato, e con
+           le migliaia dentro il campo una spesa appena aperta risulterebbe già cambiata. Le due
+           rese hanno due pubblici diversi, ed è la ragione per cui esistono entrambe.
 
            E lo legge dentro un <div>, non dentro un <label>: un <label> senza controllo è
            un'etichetta per niente. L'impilamento glielo rimette .campo-lettura, e il perché
@@ -162,7 +161,7 @@ else
             }
             @if (Scelta is { } scelta)
             {
-                <p class="spiega">@PagataCon.Spiega(scelta)</p>
+                <p class="spiega">@PagataCon.Spiega(scelta, data)</p>
             }
         }
     </div>
@@ -208,9 +207,9 @@ else
        il conflitto lo dice SchedaConflitto. Resta scoperto solo !Cambiata, che oggi non lascia
        niente da leggere e si scopre per tentativi.
        'testo-tenue' e non 'errore-campo': è un'istruzione, non un rimprovero — qui non c'è niente
-       di sbagliato da correggere, semplicemente non c'è ancora niente da salvare. Stessa forma di
-       Pages/CollectionEdit.razor. *@
-    @if (!occupato && PuoIntervenire && conflitto is null && ImportoValido && !Cambiata)
+       di sbagliato da correggere, semplicemente non c'è ancora niente da salvare. Non compare con un 'avviso' a schermo: due frasi in fila su ciò
+       che è appena successo si contraddirebbero. *@
+    @if (!occupato && PuoIntervenire && conflitto is null && avviso is null && ImportoValido && !Cambiata)
     {
         <p class="testo-tenue">Non c'è niente da salvare: non hai ancora cambiato niente.</p>
     }

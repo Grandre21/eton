@@ -209,6 +209,62 @@ public class PagataConTests
     private static VoceCarta Revolut(DateTime? eliminataIl = null)
         => new(new Card { Id = Guid.NewGuid(), Name = "Revolut", Archived = true, EliminataIl = eliminataIl }, null, 0);
 
+    private static VoceCarta RevolutDalDieciSettembre(DateTime? eliminataIl = null)
+        => new(new Card { Id = Guid.NewGuid(), Name = "Revolut", OpeningBalanceOn = new DateTime(2026, 9, 10), EliminataIl = eliminataIl }, null, 0);
+
+    // Una spesa con la data prima dell'inizio della carta conta nel mese ma il saldo non la vede
+    // (CalcoliCarte parte dal giorno del saldo iniziale): la frase sotto il campo deve dirlo, o chi
+    // la segna si aspetta un saldo che non si muove.
+    [Fact]
+    public void Spiega_di_una_data_prima_dell_inizio_dice_che_il_saldo_non_si_tocca()
+    {
+        var revolut = RevolutDalDieciSettembre();
+
+        Assert.Equal("Conta nel mese come sempre, ma non tocca il saldo di «Revolut»: la data viene prima del 10/09/2026, il giorno da cui la carta tiene il conto.",
+            PagataCon.Spiega(revolut, new DateTime(2026, 9, 9)));
+
+        // Il giorno stesso dell'inizio e la data assente tengono la frase di sempre.
+        Assert.Equal("Conta nel mese come sempre, e scala il saldo di «Revolut».", PagataCon.Spiega(revolut, new DateTime(2026, 9, 10)));
+        Assert.Equal("Conta nel mese come sempre, e scala il saldo di «Revolut».", PagataCon.Spiega(revolut, null));
+        Assert.Equal("Conta nel mese come sempre, e scala il saldo di «Revolut».", PagataCon.Spiega(revolut));
+
+        // Un fondo e una carta eliminata non cambiano frase, qualunque sia la data.
+        var fondo = new VoceCarta(null, Fondo(), 0);
+        var eliminata = RevolutDalDieciSettembre(new DateTime(2026, 9, 12));
+        Assert.StartsWith("Scala quello che resta di «Satispay»", PagataCon.Spiega(fondo, new DateTime(2026, 9, 9)));
+        Assert.Equal(PagataCon.Spiega(fondo), PagataCon.Spiega(fondo, new DateTime(2026, 9, 9)));
+        Assert.Equal("Conta nel mese come sempre. «Revolut» è stata eliminata, e il suo saldo non si vede più.",
+            PagataCon.Spiega(eliminata, new DateTime(2026, 9, 9)));
+    }
+
+    [Fact]
+    public void SpiegaRate_dice_quali_rate_scalano_il_saldo()
+    {
+        var revolut = RevolutDalDieciSettembre();
+
+        Assert.Equal("Ogni rata conta nel suo mese e scala il saldo di «Revolut».", PagataCon.SpiegaRate(revolut, new DateTime(2026, 9, 10)));
+        Assert.Equal("Ogni rata conta nel suo mese. Le rate con la data prima del 10/09/2026, il giorno da cui la carta tiene il conto, non toccano il saldo di «Revolut»; le altre lo scalano.",
+            PagataCon.SpiegaRate(revolut, new DateTime(2026, 9, 9)));
+    }
+
+    // Spendere più di quello che resta nel fondo si può, ma lo si dice prima: la frase sparisce
+    // quando l'importo entra nel saldo, anche al centesimo. Fra la cifra e «€» c'è uno spazio
+    // unificatore (U+00A0), perché la frase non vada a capo lasciando il simbolo da solo.
+    [Fact]
+    public void SuperaFondo_parla_solo_quando_l_importo_supera_quello_che_resta()
+    {
+        var fondo = new VoceCarta(null, Fondo(), 12.50m);
+
+        Assert.Null(PagataCon.SuperaFondo(fondo, 12.50m));
+        Assert.Null(PagataCon.SuperaFondo(fondo, 3m));
+        Assert.Equal("Supera quello che resta di «Satispay»: restano 12,50 €. Puoi segnarla lo stesso.", PagataCon.SuperaFondo(fondo, 12.51m));
+
+        Assert.Equal("Di «Satispay» non resta niente. Puoi segnarla lo stesso.", PagataCon.SuperaFondo(new VoceCarta(null, Fondo(), 0), 0.01m));
+        Assert.Equal("Di «Satispay» non resta niente. Puoi segnarla lo stesso.", PagataCon.SuperaFondo(new VoceCarta(null, Fondo(), -5m), 1m));
+
+        Assert.Null(PagataCon.SuperaFondo(RevolutDalDieciSettembre(), 100m));
+    }
+
     [Fact]
     public void Etichetta_di_una_carta_eliminata_dice_eliminata_e_non_archiviata()
         => Assert.Equal("Revolut (eliminata)", PagataCon.Etichetta(Revolut(new DateTime(2026, 9, 10))));
