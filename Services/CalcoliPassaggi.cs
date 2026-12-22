@@ -212,4 +212,22 @@ public static class CalcoliPassaggi
                 : $"Se la archivi, il budget «{categoria}» resterà collegato a questa carta: potrai sceglierne un'altra nel budget.");
         return avvisi;
     }
+
+    /// <summary>La frase che dice quanti passaggi automatici spariscono eliminando la carta, o <c>null</c> se nessuno. Con delete_card la
+    /// regola resta nel database ma non si vede più in nessuna scheda e non genera più: per chi usa l'app è sparita. Si contano le
+    /// regole con un capo nella famiglia (la carta più le sue sezioni), ognuna una volta, senza quelle con un capo già eliminato
+    /// (le schede le nascondono già).</summary>
+    public static string? AvvisoEliminazione(Guid cartaId, DatiCarte dati)
+    {
+        var famiglia = CalcoliCarte.Famiglia(cartaId, dati);
+        var eliminate = dati.Carte.Where(c => c.EliminataIl is not null).Select(c => c.Id).ToHashSet();
+        var quanti = dati.Passaggi.Count(p => (famiglia.Contains(p.FromCardId) || famiglia.Contains(p.ToCardId))
+            && !eliminate.Contains(p.FromCardId) && !eliminate.Contains(p.ToCardId));
+        return quanti switch
+        {
+            0 => null,
+            1 => "Sparisce anche il passaggio automatico collegato.",
+            _ => $"Spariscono anche i {quanti} passaggi automatici collegati."
+        };
+    }
 }

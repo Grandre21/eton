@@ -1174,4 +1174,60 @@ public class CalcoliCarteTests
         Assert.Equal("Conto casa blu", CalcoliCarte.NomeDaSalvare("Conto  casa blu", "Conto  casa"));
         Assert.Equal("Conto casa", CalcoliCarte.NomeDaSalvare("Conto casa", "Conto  casa"));
     }
+
+    [Fact]
+    public void Archiviando_con_dei_soldi_dentro_l_avviso_dice_quanto_e_come_non_perderli()
+    {
+        const string suggerimentoCarta = " Se vuoi continuare a contarlo, trasferiscilo prima in un'altra carta.";
+        const string suggerimentoMadre = " Se vuoi continuare a contarlo, trasferiscilo prima nella carta che lo contiene.";
+
+        var carta = Carta("Conto", iniziale: 1284.50m);
+        var altra = Carta("Altra");
+        Assert.Equal(
+            "Il saldo è di 1.284,50 €: se la archivi, non si conta più nel saldo totale finché resta archiviata." + suggerimentoCarta,
+            CalcoliCarte.AvvisoSaldoArchiviando(carta.Id, CalcoliCarte.Elenco(Spazio, Dati([carta, altra]), conArchiviate: true)));
+
+        // Unica carta attiva: non c'è dove trasferirlo, quindi niente suggerimento.
+        var altraArchiviata = Carta("Vecchia", archiviata: true);
+        Assert.Equal(
+            "Il saldo è di 1.284,50 €: se la archivi, non si conta più nel saldo totale finché resta archiviata.",
+            CalcoliCarte.AvvisoSaldoArchiviando(carta.Id, CalcoliCarte.Elenco(Spazio, Dati([carta, altraArchiviata]), conArchiviate: true)));
+
+        var madre = Carta("Madre");
+        var salvadanaio = Carta("Vacanze", iniziale: 2, tipo: TipoCarta.Risparmio, madre: madre);
+        Assert.Equal(
+            "Il saldo è di 2,00 €: se lo archivi, non si conta più nel saldo totale finché resta archiviato." + suggerimentoMadre,
+            CalcoliCarte.AvvisoSaldoArchiviando(salvadanaio.Id, CalcoliCarte.Elenco(Spazio, Dati([madre, salvadanaio]), conArchiviate: true)));
+
+        // Il valore segnato di un investimento non conta nel totale: conta il versato.
+        var investimento = Carta("Azioni", iniziale: 100, tipo: TipoCarta.Investimento, madre: madre);
+        investimento.Valore = 130m;
+        investimento.ValoreAl = Oggi;
+        Assert.Equal(
+            "Il versato è di 100,00 €: se lo archivi, non si conta più nel saldo totale finché resta archiviato." + suggerimentoMadre,
+            CalcoliCarte.AvvisoSaldoArchiviando(investimento.Id, CalcoliCarte.Elenco(Spazio, Dati([madre, investimento]), conArchiviate: true)));
+
+        // Il segno è il meno vero (U+2212), come in CalcoliSpese.ConSegno; con un saldo negativo non c'è nulla da trasferire.
+        var inRosso = Carta("In rosso", iniziale: -5);
+        Assert.Equal(
+            "Il saldo è di −5,00 €: se la archivi, non si conta più nel saldo totale finché resta archiviata.",
+            CalcoliCarte.AvvisoSaldoArchiviando(inRosso.Id, CalcoliCarte.Elenco(Spazio, Dati([inRosso, altra]), conArchiviate: true)));
+    }
+
+    [Fact]
+    public void Senza_soldi_o_gia_archiviata_l_avviso_del_saldo_non_c_e()
+    {
+        var vuota = Carta("Vuota");
+        var tornataAZero = Carta("Tornata a zero", iniziale: 10);
+        var altra = Carta("Altra");
+        var archiviata = Carta("Vecchia", iniziale: 10, archiviata: true);
+        var elenco = CalcoliCarte.Elenco(Spazio,
+            Dati([vuota, tornataAZero, altra, archiviata], trasferimenti: [Trasferimento(tornataAZero, altra, 10, 9, 5)]),
+            conArchiviate: true);
+
+        Assert.Null(CalcoliCarte.AvvisoSaldoArchiviando(vuota.Id, elenco));
+        Assert.Null(CalcoliCarte.AvvisoSaldoArchiviando(tornataAZero.Id, elenco));
+        Assert.Null(CalcoliCarte.AvvisoSaldoArchiviando(archiviata.Id, elenco));
+        Assert.Null(CalcoliCarte.AvvisoSaldoArchiviando(Guid.NewGuid(), elenco));
+    }
 }

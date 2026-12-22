@@ -291,7 +291,7 @@ else
         <PannelloCarta Aperto="@pannelloCartaAperto" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name" Carta="@cartaInGestione"
                        CiSonoAltre="@(CalcoliCarte.Principale(voci) is not null)" Invocante="@invocante"
                        Madri="@CalcoliCarte.Madri(voci, cartaInGestione?.Id)" PuoDiventareSezione="@PuoDiventareSezione"
-                       MotivoArchiviazioneBloccata="@MotivoArchiviazioneBloccata" Avvisi="@AvvisiArchiviazione" Eliminazione="@EliminazioneCarta"
+                       MotivoArchiviazioneBloccata="@MotivoArchiviazioneBloccata" Avvisi="@AvvisiArchiviazione" Eliminazione="@EliminazioneCarta" PassaggiPersi="@PassaggiPersi"
                        Sezioni="@(voci.FirstOrDefault(v => v.Chiave == cartaInGestione?.Id)?.Sezioni ?? [])"
                        CarteDelloSpazio="@(datiCarte?.Carte ?? [])" MioId="@mioId"
                        OnChiudi="ChiudiPannelloCarta" OnSalvata="SuSalvato" OnInvocantePerso="FuocoDopoLaCarta" />
@@ -380,9 +380,20 @@ else
     private string? MotivoArchiviazioneBloccata
         => cartaInGestione is { } c ? CalcoliCarte.MotivoArchiviazioneBloccata(c.Id, voci) : null;
 
-    // Cosa cambia archiviando o riattivando la carta in gestione: passaggi che si fermano o riprendono, budget collegati.
+    // I passaggi automatici che spariscono con la carta in gestione, se la si elimina; null se nessuno.
+    private string? PassaggiPersi
+        => cartaInGestione is { } g && datiCarte is { } d ? CalcoliPassaggi.AvvisoEliminazione(g.Id, d) : null;
+
+    // Cosa cambia archiviando o riattivando la carta in gestione: il saldo che esce dal totale per prima, poi passaggi che si fermano o riprendono, budget collegati.
     private IReadOnlyList<string> AvvisiArchiviazione
-        => cartaInGestione is { } c && datiCarte is { } dati ? CalcoliPassaggi.AvvisiArchiviazione(c.Id, dati, budget, DateTime.Today) : [];
+    {
+        get
+        {
+            if (cartaInGestione is not { } c || datiCarte is not { } dati) return [];
+            var avvisi = CalcoliPassaggi.AvvisiArchiviazione(c.Id, dati, budget, DateTime.Today);
+            return CalcoliCarte.AvvisoSaldoArchiviando(c.Id, voci) is { } saldo ? [saldo, .. avvisi] : avvisi;
+        }
+    }
 
     // Con le carte lette le voci (le archiviate solo se richieste); senza, i soli fondi, come prima delle carte.
     private IReadOnlyList<VoceCarta> SchedeVisibili => carteNonLette

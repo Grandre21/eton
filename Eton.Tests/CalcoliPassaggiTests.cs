@@ -616,6 +616,46 @@ public class CalcoliPassaggiTests
     }
 
     [Fact]
+    public void Eliminando_la_conferma_dice_quanti_passaggi_automatici_spariscono()
+    {
+        var madre = Carta("Madre");
+        var salvadanaio = Carta("Vacanze", archiviata: true, tipo: TipoCarta.Risparmio, madre: madre);
+        var inizio = new DateTime(2026, 8, 1);
+        var inArrivo = Mensile(madre, salvadanaio, ModoPassaggio.Fisso, 40, 13, inizio);
+        var inPartenza = Mensile(salvadanaio, madre, ModoPassaggio.Fisso, 10, 5, inizio);
+
+        Assert.Equal("Sparisce anche il passaggio automatico collegato.",
+            CalcoliPassaggi.AvvisoEliminazione(salvadanaio.Id, Dati([madre, salvadanaio], [inArrivo])));
+        Assert.Equal("Spariscono anche i 2 passaggi automatici collegati.",
+            CalcoliPassaggi.AvvisoEliminazione(salvadanaio.Id, Dati([madre, salvadanaio], [inArrivo, inPartenza])));
+
+        // Si elimina tutta la famiglia: i passaggi delle sezioni archiviate spariscono con la carta.
+        var carta = Carta("Conto", archiviata: true);
+        var sezione = Carta("Accantonati", archiviata: true, tipo: TipoCarta.Risparmio, madre: carta);
+        var altra = Carta("Altra");
+        var daAltra = Mensile(altra, sezione, ModoPassaggio.Fisso, 20, 1, inizio);
+        Assert.Equal("Sparisce anche il passaggio automatico collegato.",
+            CalcoliPassaggi.AvvisoEliminazione(carta.Id, Dati([carta, sezione, altra], [daAltra])));
+
+        // Un passaggio fra la carta e la sua sezione è uno solo, non due.
+        var frale = Mensile(carta, sezione, ModoPassaggio.Fisso, 20, 1, inizio);
+        Assert.Equal("Sparisce anche il passaggio automatico collegato.",
+            CalcoliPassaggi.AvvisoEliminazione(carta.Id, Dati([carta, sezione], [frale])));
+
+        var terza = Carta("Terza");
+        var diAltre = Mensile(altra, terza, ModoPassaggio.Fisso, 20, 1, inizio);
+        Assert.Null(CalcoliPassaggi.AvvisoEliminazione(carta.Id, Dati([carta, sezione, altra, terza], [diAltre])));
+
+        // L'altro capo è già eliminato: quel passaggio non si vede già più.
+        var eliminata = Carta("Eliminata");
+        eliminata.EliminataIl = new DateTime(2026, 9, 10);
+        var versoEliminata = Mensile(carta, eliminata, ModoPassaggio.Fisso, 20, 1, inizio);
+        Assert.Null(CalcoliPassaggi.AvvisoEliminazione(carta.Id, Dati([carta, eliminata], [versoEliminata])));
+
+        Assert.Null(CalcoliPassaggi.AvvisoEliminazione(carta.Id, Dati([carta, sezione], [])));
+    }
+
+    [Fact]
     public void Una_regola_verso_una_carta_con_un_fondo_e_ferma()
     {
         var da = Carta("Madre"); var a = Carta("Arrivo", fondo: Guid.NewGuid());

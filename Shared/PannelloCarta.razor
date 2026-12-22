@@ -171,11 +171,15 @@
     /// <summary>Perché «Archivia» o «Riattiva» non si può usare (v. <see cref="CalcoliCarte.MotivoArchiviazioneBloccata"/>); null se si può.</summary>
     [Parameter] public string? MotivoArchiviazioneBloccata { get; set; }
 
-    /// <summary>Cosa cambia archiviando o riattivando la carta (v. <see cref="CalcoliPassaggi.AvvisiArchiviazione"/>), una frase per voce.</summary>
+    /// <summary>Cosa cambia archiviando o riattivando la carta, una frase per voce: il saldo che esce dal totale (v. <see cref="CalcoliCarte.AvvisoSaldoArchiviando"/>),
+    /// poi passaggi e budget (v. <see cref="CalcoliPassaggi.AvvisiArchiviazione"/>).</summary>
     [Parameter] public IReadOnlyList<string> Avvisi { get; set; } = [];
 
     /// <summary>Cosa farebbe «Elimina la carta» (v. <see cref="CalcoliCarte.Eliminazione"/>); null se la carta non si può eliminare.</summary>
     [Parameter] public EsitoEliminazione? Eliminazione { get; set; }
+
+    /// <summary>La frase sui passaggi automatici che spariscono con la carta (v. <see cref="CalcoliPassaggi.AvvisoEliminazione"/>); null se nessuno.</summary>
+    [Parameter] public string? PassaggiPersi { get; set; }
     [Parameter] public ElementReference? Invocante { get; set; }
 
     /// <summary>Le carte dello spazio, per accorgersi di un nome già usato dallo stesso autore (v. <see cref="CalcoliCarte.CartaColNome"/>).
@@ -255,7 +259,7 @@
             var sezioni = SalvataComeSezione ? "" : ", con le sue sezioni se ne ha";
             return (Eliminazione == EsitoEliminazione.Cancellata
                     ? $"Non ha movimenti: sparisce del tutto{sezioni}. Non si può annullare."
-                    : $"Sparisce da ogni elenco{sezioni}. Le spese e i trasferimenti già segnati restano, e i saldi delle altre carte non cambiano. Non si può annullare.")
+                    : $"Sparisce da ogni elenco{sezioni}. {(PassaggiPersi is { } passaggi ? passaggi + " " : "")}Le spese e i trasferimenti già segnati restano, e i saldi delle altre carte non cambiano. Non si può annullare.")
                 + (corrente?.FundId is not null ? " La spesa ricorrente collegata resta fra le ricorrenti, ma non è più un fondo." : "");
         }
     }

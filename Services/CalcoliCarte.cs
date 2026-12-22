@@ -109,12 +109,16 @@ public static class CalcoliCarte
     {
         if (dati.Carte.FirstOrDefault(c => c.Id == cartaId) is not { Archived: true, EliminataIl: null }) return null;
 
-        var famiglia = dati.Carte.Where(c => c.Id == cartaId || c.ParentId == cartaId).Select(c => c.Id).ToHashSet();
+        var famiglia = Famiglia(cartaId, dati);
         var conMovimenti = dati.Spese.Any(s => s.CardId is { } id && famiglia.Contains(id))
             || dati.Trasferimenti.Any(t => (t.FromCardId is { } da && famiglia.Contains(da)) || (t.ToCardId is { } a && famiglia.Contains(a)))
             || dati.Passaggi.Any(p => famiglia.Contains(p.FromCardId) || famiglia.Contains(p.ToCardId));
         return conMovimenti ? EsitoEliminazione.Nascosta : EsitoEliminazione.Cancellata;
     }
+
+    /// <summary>La carta più le sue sezioni: ciò che delete_card elimina insieme.</summary>
+    public static HashSet<Guid> Famiglia(Guid cartaId, DatiCarte dati)
+        => dati.Carte.Where(c => c.Id == cartaId || c.ParentId == cartaId).Select(c => c.Id).ToHashSet();
 
     /// <summary>Se il fondo si vede: no se la carta collegata è archiviata (con la carta sparisce anche il suo fondo). Un fondo senza carta sì.</summary>
     public static bool FondoInVista(Guid fondoId, IEnumerable<Card> carte)
@@ -314,6 +318,27 @@ public static class CalcoliCarte
         var quale = ConIndeterminativo(altra.Kind) + (altra.Kind == TipoCarta.Pagamento ? " attiva" : " attivo");
         if (!voce.Sezione) return $"C'è già {quale} con questo nome: cambiale nome qui sopra e premi «Salva», poi riattivala.";
         return $"C'è già {quale} con questo nome: cambiagli nome qui sopra e premi «Salva», poi riattivalo.";
+    }
+
+    /// <summary>La frase che dice quanto sparisce dal saldo totale archiviando la carta, o <c>null</c>: la carta non c'è, è già archiviata
+    /// o ha saldo 0. La cifra è il <see cref="VoceCarta.Saldo"/>, ciò che entra davvero nel totale (per un investimento il versato, non
+    /// il valore segnato). Con un saldo positivo suggerisce di trasferirlo prima: a una carta che ne ha un'altra attiva dove andare
+    /// (le destinazioni del pannello «Trasferisci»), alla madre per una sezione. <paramref name="elenco"/> è quello con le archiviate.</summary>
+    public static string? AvvisoSaldoArchiviando(Guid cartaId, IReadOnlyList<VoceCarta> elenco)
+    {
+        var tutte = ConSezioni(elenco);
+        if (tutte.FirstOrDefault(v => v.Chiave == cartaId) is not { Carta: { Archived: false } carta } voce || voce.Saldo == 0) return null;
+
+        var saldo = voce.Saldo;
+        var cifra = saldo < 0 ? CalcoliSpese.ConSegno(saldo) : Denaro.Testo(saldo);
+        var testo = voce.Sezione
+            ? $"{(carta.Kind == TipoCarta.Investimento ? "Il versato" : "Il saldo")} è di {cifra} €: se lo archivi, non si conta più nel saldo totale finché resta archiviato."
+            : $"Il saldo è di {cifra} €: se la archivi, non si conta più nel saldo totale finché resta archiviata.";
+        string? dove = null;
+        if (saldo > 0 && voce.Sezione) dove = "nella carta che lo contiene";
+        else if (saldo > 0 && tutte.Any(v => v.Carta is { Archived: false } e && e.Id != cartaId)) dove = "in un'altra carta";
+
+        return dove is null ? testo : $"{testo} Se vuoi continuare a contarlo, trasferiscilo prima {dove}.";
     }
 
     /// <summary>La carta principale dell'elenco, o <c>null</c> se nessuna lo è.</summary>

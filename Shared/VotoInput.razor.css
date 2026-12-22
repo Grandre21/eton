@@ -1,0 +1,2 @@
+/* Il voto disabilitato si vede spento, con gli stessi valori di .btn:disabled; il cursore non invita a premere. */
+.pastiglia:disabled { opacity: .5; cursor: default; }
