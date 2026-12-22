@@ -22,6 +22,10 @@
                 <span class="etichetta-campo">Nome</span>
                 <input type="text" maxlength="40" autocomplete="off" @bind="nome" @bind:event="oninput" @ref="campoNome" />
             </label>
+            @if (NomeDoppio)
+            {
+                <p class="errore-campo">@(Autore == MioId ? "Hai già una carta con questo nome: scegline uno diverso." : "C'è già una carta con questo nome della stessa persona: scegline uno diverso.")</p>
+            }
             @if (Carta is null)
             {
                 <p class="spiega">Un nome che riconosci, come «Conto di casa» o «Prepagata».</p>
@@ -172,6 +176,14 @@
     /// <summary>Cosa farebbe «Elimina la carta» (v. <see cref="CalcoliCarte.Eliminazione"/>); null se la carta non si può eliminare.</summary>
     [Parameter] public EsitoEliminazione? Eliminazione { get; set; }
     [Parameter] public ElementReference? Invocante { get; set; }
+
+    /// <summary>Le carte dello spazio, per accorgersi di un nome già usato dallo stesso autore (v. <see cref="CalcoliCarte.NomeGiaUsato"/>).
+    /// Non si chiama <c>Carte</c>: è già il repository iniettato.</summary>
+    [Parameter] public IReadOnlyList<Card> CarteDelloSpazio { get; set; } = [];
+
+    /// <summary>Chi sta guardando: l'autore di una carta nuova. Null se non si sa ancora.</summary>
+    [Parameter] public Guid? MioId { get; set; }
+
     /// <summary>Chiamato alla chiusura quando il pulsante che aveva aperto il pannello non esiste più: la pagina sceglie dove mettere il fuoco.</summary>
     [Parameter] public EventCallback OnInvocantePerso { get; set; }
     [Parameter] public EventCallback OnChiudi { get; set; }
@@ -215,6 +227,15 @@
     private bool SaldoValido => EsitoSaldo(out _) == EsitoImporto.Valido;
     private bool DataRagionevole => dataSaldo is { } d && d.Year >= 2000 && d.Year <= DateTime.Today.Year + 1;
     private bool IsSezione => tipo != TipoCarta.Pagamento;
+
+    private Guid? Autore => Carta is null ? MioId : corrente?.CreatedBy;
+
+    // La carta appena scritta (creata) non deve bloccare il secondo tentativo sulla principale. In modifica, un nome già uguale
+    // a quello della carta non è un errore: le carte che già si chiamano uguali si cambiano in tutto il resto.
+    private bool NomeDoppio
+        => nome.Trim() != corrente?.Name
+            && CalcoliCarte.NomeGiaUsato(nome, Autore, (corrente ?? creata)?.Id, CarteDelloSpazio);
+
     private IReadOnlyList<VoceCarta> SezioniAttive => Sezioni.Where(s => !s.Archiviata).ToList();
 
     // Cosa si perde, nei due casi di CalcoliCarte.Eliminazione; il fondo collegato lo dice a parte perché non sparisce con la carta.
@@ -230,7 +251,7 @@
 
     private bool MadreAttualeFuoriElenco => madre != "" && Madri.All(m => m.Chiave.ToString() != madre);
     private Guid? MadreScelta => IsSezione && Guid.TryParse(madre, out var g) ? g : null;
-    private bool ModuloValido => NomeValido && (!IsSezione || MadreScelta is not null) && (Carta is not null || (SaldoValido && DataRagionevole));
+    private bool ModuloValido => NomeValido && !NomeDoppio && (!IsSezione || MadreScelta is not null) && (Carta is not null || (SaldoValido && DataRagionevole));
 
     // La madre proposta quando la carta non ne ha ancora una: la prima fra quelle possibili.
     private string PrimaMadre => Madri.Count > 0 ? Madri[0].Chiave.ToString() : "";

@@ -103,15 +103,23 @@ public static class PrimiPassi
         return nuove;
     }
 
-    /// <summary>Tre voci fisse: ciò che manca dice «per ora niente», così un passo saltato resta scritto.</summary>
+    /// <summary>Tre voci fisse: ciò che manca dice «per ora niente», così un passo saltato resta scritto. «Ogni mese» separa
+    /// ciò che esce da ciò che entra, e omette il gruppo vuoto.</summary>
     public static IReadOnlyList<(string Nome, string Testo)> Riepilogo(DatiPrimiPassi dati, DateTime oggi)
     {
         static string Elenco(IEnumerable<string> voci) => voci.ToList() is { Count: > 0 } l ? string.Join(", ", l) : PerOraNiente;
 
+        var regole = OgniMese(dati.Regole, oggi);
+        var gruppi = new List<string>();
+        var escono = regole.Where(r => r.Kind != TipoMovimento.Entrata).Select(r => r.Description).ToList();
+        var entrano = regole.Where(r => r.Kind == TipoMovimento.Entrata).Select(r => r.Description).ToList();
+        if (escono.Count > 0) gruppi.Add($"Esce: {string.Join(", ", escono)}");
+        if (entrano.Count > 0) gruppi.Add($"Entra: {string.Join(", ", entrano)}");
+
         return
         [
             ("Carta", Principale(dati.Carte)?.Name ?? PerOraNiente),
-            ("Ogni mese", Elenco(OgniMese(dati.Regole, oggi).Select(r => r.Description))),
+            ("Ogni mese", gruppi.Count > 0 ? string.Join(" · ", gruppi) : PerOraNiente),
             ("Budget", Elenco(dati.Budget.Where(b => b.EndsOn is null).Select(b => b.Category))),
         ];
     }

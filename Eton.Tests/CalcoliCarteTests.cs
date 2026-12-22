@@ -92,6 +92,57 @@ public class CalcoliCarteTests
     }
 
     [Fact]
+    public void Un_trasferimento_prima_dell_inizio_si_vede_nei_movimenti_ma_non_cambia_il_saldo()
+    {
+        var madre = Carta("Madre", iniziale: 500, giornoIniziale: 1);
+        var nuova = Carta("Nuova", iniziale: 100, giornoIniziale: 10);
+        var prima = Trasferimento(madre, nuova, 40, 9, 5);
+        var dopo = Trasferimento(madre, nuova, 20, 9, 12);
+        var spesaDiPrima = Spesa(nuova, 15, 9, 6);
+        var dati = Dati([madre, nuova], trasferimenti: [prima, dopo], spese: [spesaDiPrima]);
+
+        var elenco = CalcoliCarte.Elenco(Spazio, dati);
+        var voceMadre = elenco.Single(v => v.Chiave == madre.Id);
+        var voceNuova = elenco.Single(v => v.Chiave == nuova.Id);
+        var movimentiNuova = CalcoliCarte.Movimenti(voceNuova, dati);
+
+        Assert.Equal(440m, voceMadre.Saldo);
+        Assert.Equal(120m, voceNuova.Saldo);
+        Assert.Equal([dopo.Id, prima.Id], movimentiNuova.Select(m => m.Id));
+        Assert.Equal([false, true], movimentiNuova.Select(m => m.FuoriSaldo));
+        Assert.All(CalcoliCarte.Movimenti(voceMadre, dati), m => Assert.False(m.FuoriSaldo));
+    }
+
+    [Fact]
+    public void Un_trasferimento_prima_dell_inizio_di_una_carta_con_fondo_non_e_fuori_dal_saldo()
+    {
+        var fondo = Fondo();
+        var carta = Carta("Satispay", giornoIniziale: 10, fondo: fondo.Id);
+        var dati = Dati([carta], [fondo], [Trasferimento(null, carta, 25, 9, 5)]);
+
+        var voce = Assert.Single(CalcoliCarte.Elenco(Spazio, dati));
+
+        var movimento = Assert.Single(CalcoliCarte.Movimenti(voce, dati));
+        Assert.False(movimento.FuoriSaldo);
+    }
+
+    [Fact]
+    public void I_totali_per_persona_non_contano_cio_che_e_fuori_dal_saldo()
+    {
+        var anna = Guid.NewGuid();
+        var luca = Guid.NewGuid();
+        var x = Carta(giornoIniziale: 10);
+        var dati = Dati([x], trasferimenti: [Trasferimento(null, x, 100, 9, 5, anna), Trasferimento(null, x, 50, 9, 12, luca)]);
+
+        var voce = Assert.Single(CalcoliCarte.Elenco(Spazio, dati));
+        var persone = CalcoliCarte.PerPersona(CalcoliCarte.Movimenti(voce, dati));
+
+        var persona = Assert.Single(persone);
+        Assert.Equal(luca, persona.Chi);
+        Assert.Equal(50m, persona.Entrate);
+    }
+
+    [Fact]
     public void Un_trasferimento_dalla_principale_sposta_il_saldo_e_la_principale_sta_in_testa()
     {
         var principale = Carta("Zeta", iniziale: 1000, principale: true);
@@ -898,5 +949,99 @@ public class CalcoliCarteTests
         Assert.False(CalcoliCarte.FondoInVista(fondoArchiviato.Id, carte));
         Assert.True(CalcoliCarte.FondoInVista(fondoAttivo.Id, carte));
         Assert.True(CalcoliCarte.FondoInVista(fondoSenzaCarta.Id, carte));
+    }
+
+    private static VoceCarta Voce(Card carta) => new(carta, null, 0m);
+
+    private static string AvvisoUna(string nome, DateTime inizio)
+        => $"È prima dell'inizio di «{nome}» ({Testi.DataSola(inizio)}): il suo saldo non cambia, perché quello iniziale comprende già tutto ciò che è successo prima.";
+
+    [Fact]
+    public void Avviso_prima_dell_inizio_dice_quale_saldo_non_cambia()
+    {
+        var a = Carta("A", giornoIniziale: 10);
+        var b = Carta("B", giornoIniziale: 12);
+        var presto = Carta("Presto", giornoIniziale: 2);
+        var data = new DateTime(2026, 9, 5);
+
+        Assert.Equal(AvvisoUna("A", a.OpeningBalanceOn), CalcoliCarte.AvvisoPrimaDellInizio(Voce(a), Voce(presto), data));
+        Assert.Equal(AvvisoUna("B", b.OpeningBalanceOn), CalcoliCarte.AvvisoPrimaDellInizio(Voce(presto), Voce(b), data));
+        Assert.Equal(AvvisoUna("B", b.OpeningBalanceOn), CalcoliCarte.AvvisoPrimaDellInizio(null, Voce(b), data));
+        Assert.Equal(
+            $"È prima dell'inizio di «A» ({Testi.DataSola(a.OpeningBalanceOn)}) e di «B» ({Testi.DataSola(b.OpeningBalanceOn)}): i loro saldi non cambiano, perché quelli iniziali comprendono già tutto ciò che è successo prima.",
+            CalcoliCarte.AvvisoPrimaDellInizio(Voce(a), Voce(b), data));
+        Assert.Null(CalcoliCarte.AvvisoPrimaDellInizio(Voce(presto), Voce(presto), data));
+        Assert.Null(CalcoliCarte.AvvisoPrimaDellInizio(null, null, data));
+        Assert.Null(CalcoliCarte.AvvisoPrimaDellInizio(Voce(a), null, a.OpeningBalanceOn));
+    }
+
+    [Fact]
+    public void Avviso_prima_dell_inizio_non_riguarda_una_carta_con_fondo()
+    {
+        var fondo = Fondo();
+        var conFondo = new VoceCarta(Carta("Satispay", giornoIniziale: 10, fondo: fondo.Id), fondo, 0m);
+        var soloFondo = new VoceCarta(null, fondo, 0m);
+        var normale = Carta("A", giornoIniziale: 10);
+        var data = new DateTime(2026, 9, 5);
+
+        Assert.Null(CalcoliCarte.AvvisoPrimaDellInizio(conFondo, soloFondo, data));
+        Assert.Equal(AvvisoUna("A", normale.OpeningBalanceOn), CalcoliCarte.AvvisoPrimaDellInizio(conFondo, Voce(normale), data));
+    }
+
+    [Fact]
+    public void Avviso_valore_piu_vecchio_dice_quale_valore_si_perde()
+    {
+        var titolo = Carta("Azioni", tipo: TipoCarta.Investimento);
+        titolo.Valore = 1200.50m;
+        titolo.ValoreAl = new DateTime(2026, 9, 15);
+
+        Assert.Equal(
+            $"È una data più vecchia dell'ultimo valore segnato: se salvi, questo prende il posto di {Denaro.Testo(1200.50m)} € al {Testi.DataSola(titolo.ValoreAl.Value)}.",
+            CalcoliCarte.AvvisoValorePiuVecchio(titolo, new DateTime(2026, 9, 10)));
+        Assert.Null(CalcoliCarte.AvvisoValorePiuVecchio(titolo, new DateTime(2026, 9, 15, 18, 0, 0)));
+        Assert.Null(CalcoliCarte.AvvisoValorePiuVecchio(titolo, new DateTime(2026, 9, 16)));
+
+        var mai = Carta("Mai segnato", tipo: TipoCarta.Investimento);
+        Assert.Null(CalcoliCarte.AvvisoValorePiuVecchio(mai, new DateTime(2026, 9, 10)));
+        mai.Valore = 100m;
+        Assert.Null(CalcoliCarte.AvvisoValorePiuVecchio(mai, new DateTime(2026, 9, 10)));
+        mai.Valore = null;
+        mai.ValoreAl = new DateTime(2026, 9, 15);
+        Assert.Null(CalcoliCarte.AvvisoValorePiuVecchio(mai, new DateTime(2026, 9, 10)));
+    }
+
+    private static Card CartaDi(Guid? autore, string nome, bool archiviata = false, bool eliminata = false)
+    {
+        var carta = Carta(nome, archiviata: archiviata);
+        carta.CreatedBy = autore;
+        carta.EliminataIl = eliminata ? new DateTime(2026, 9, 10) : null;
+        return carta;
+    }
+
+    [Fact]
+    public void Nome_gia_usato_a_parte_maiuscole_e_spazi()
+    {
+        var autore = Guid.NewGuid();
+        var esistente = CartaDi(autore, "Conto casa");
+
+        Assert.True(CalcoliCarte.NomeGiaUsato("Conto casa", autore, null, [esistente]));
+        Assert.True(CalcoliCarte.NomeGiaUsato("  conto   CASA ", autore, null, [esistente]));
+        Assert.False(CalcoliCarte.NomeGiaUsato("Conto cassa", autore, null, [esistente]));
+
+        var papa = CartaDi(autore, "Papà");
+        Assert.True(CalcoliCarte.NomeGiaUsato("papà", autore, null, [papa]));
+        Assert.False(CalcoliCarte.NomeGiaUsato("Papa", autore, null, [papa]));
+
+        Assert.False(CalcoliCarte.NomeGiaUsato("Conto casa", autore, null, [CartaDi(autore, "Conto casa", archiviata: true)]));
+        Assert.False(CalcoliCarte.NomeGiaUsato("Conto casa", autore, null, [CartaDi(autore, "Conto casa", eliminata: true)]));
+        Assert.False(CalcoliCarte.NomeGiaUsato("Conto casa", autore, null, [CartaDi(Guid.NewGuid(), "Conto casa")]));
+        Assert.False(CalcoliCarte.NomeGiaUsato("Conto casa", autore, esistente.Id, [esistente]));
+        Assert.False(CalcoliCarte.NomeGiaUsato("Conto casa", null, null, [CartaDi(null, "Conto casa")]));
+
+        var madre = Carta("Madre");
+        var sezione = CartaDi(autore, "Vacanze");
+        sezione.Kind = TipoCarta.Risparmio;
+        sezione.ParentId = madre.Id;
+        Assert.True(CalcoliCarte.NomeGiaUsato("vacanze", autore, null, [madre, sezione]));
     }
 }

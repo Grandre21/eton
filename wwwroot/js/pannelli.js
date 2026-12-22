@@ -1,6 +1,7 @@
 // Senza questo modulo i pannelli funzionano ancora col mouse, ma Tab può portare il fuoco sulla pagina
 // dietro il pannello aperto. Il pannello della spesa sta nel layout e rende inerte il resto; gli altri
 // stanno dentro la pagina, quindi non si può rendere inerte il contenitore: il fuoco lo tiene questo file.
+// In più, completa lo scorrimento del fuoco dentro il corpo dei pannelli (v. in fondo).
 // Nessuno stato per pannello: gli ascoltatori sono unici su document, non c'è niente da smontare.
 
 const aperto = () => document.querySelector(".pannello-spesa.aperto");
@@ -61,4 +62,26 @@ document.addEventListener("focusin", (e) => {
     if (!pannello || pannello.contains(e.target)) return;
     // Durante un salvataggio i campi sono tutti disabilitati: non c'è dove riportarlo.
     if (!riporta(pannello)) e.target.blur();
+});
+
+// Dando il fuoco il browser scorre finché il solo controllo è visibile: non conta l'etichetta sopra il campo né la
+// barra fissa in basso. Qui si completa lo scorrimento, rispettando lo scroll-padding. Non col puntatore: far
+// scorrere fra pointerdown e pointerup sposterebbe il pulsante sotto il dito e il clic andrebbe perso.
+let premuto = false;
+document.addEventListener("pointerdown", () => { premuto = true; }, true);
+document.addEventListener("pointerup", () => { premuto = false; }, true);
+document.addEventListener("pointercancel", () => { premuto = false; }, true);
+
+document.addEventListener("focusin", (e) => {
+    if (premuto) return;
+    const corpo = e.target.closest(".pannello-corpo");
+    const blocco = e.target.closest(".conferma-coppia") ?? (corpo && e.target.closest(".campo, .scelta, .scelta-categoria"));
+    if (!blocco) return;
+    // Dopo lo scorrimento del browser, qualunque sia l'ordine degli eventi.
+    requestAnimationFrame(() => {
+        if (document.activeElement !== e.target) return;
+        // Un blocco più alto dell'area visibile non entrerebbe mai: si porta in vista il solo controllo.
+        const alto = corpo && blocco.offsetHeight > corpo.clientHeight;
+        (alto ? e.target : blocco).scrollIntoView({ block: "nearest" });
+    });
 });

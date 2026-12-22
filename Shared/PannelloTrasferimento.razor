@@ -65,6 +65,10 @@
             {
                 <p class="errore-campo">L'anno non è verosimile: dev'essere fra il 2000 e l'anno prossimo.</p>
             }
+            else if (AvvisoInizio is { } avviso)
+            {
+                <p class="avvertenza" role="status"><Icona Nome="avviso" /><span>@avviso</span></p>
+            }
 
             <label class="campo">
                 <span class="etichetta-campo">Nota</span>
@@ -118,6 +122,11 @@
     private bool eraAperto;
     private bool mettiFuoco;
     private ElementReference campoDa;
+
+    // Le due voci si trovano per chiave come testo: lo stesso valore dei select.
+    private string? AvvisoInizio => data is { } quando
+        ? CalcoliCarte.AvvisoPrimaDellInizio(Voci.FirstOrDefault(v => v.Chiave.ToString() == da), Voci.FirstOrDefault(v => v.Chiave.ToString() == verso), quando)
+        : null;
 
     private bool DataRagionevole => data is { } d && d.Year >= 2000 && d.Year <= DateTime.Today.Year + 1;
     private bool ModuloValido => Denaro.Prova(importo, out _) && DataRagionevole && verso != "" && (da == "" || da != verso);

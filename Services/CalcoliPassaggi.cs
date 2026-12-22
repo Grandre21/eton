@@ -148,6 +148,12 @@ public static class CalcoliPassaggi
         return r.IntervalWeeks == 2 ? $"ogni due settimane, il {Giorni[giorno - 1]}" : $"ogni {Giorni[giorno - 1]}";
     }
 
+    /// <summary>Vero se le due versioni della regola dicono la stessa cosa: modo, importo, cadenza, giorno, ritmo, inizio e nota.
+    /// Versione e periodo già generato non contano: li avanza il generatore, non chi modifica la regola.</summary>
+    public static bool StessaRegola(CardTransferRule a, CardTransferRule b)
+        => a.Mode == b.Mode && a.Amount == b.Amount && a.Cadence == b.Cadence && a.DayOfMonth == b.DayOfMonth
+            && a.Weekday == b.Weekday && a.IntervalWeeks == b.IntervalWeeks && a.StartsOn.Date == b.StartsOn.Date && a.Note == b.Note;
+
     /// <summary>La nota di un trasferimento generato: «Automatico», seguito dalla nota della regola se c'è.</summary>
     public static string NotaGenerata(CardTransferRule r)
         => string.IsNullOrWhiteSpace(r.Note) ? "Automatico" : "Automatico · " + r.Note.Trim();

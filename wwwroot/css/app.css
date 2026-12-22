@@ -2860,7 +2860,10 @@ button.pastiglia {
    accorciano il gap che li precede: stanno a --s2 dal loro campo e a --s4 dal gruppo seguente. */
 .campi-spesa.campi-ricorrente { display: flex; margin-bottom: var(--s4); }
 .campi-ricorrente > p.spiega,
+.campi-ricorrente > p.avvertenza,
 .campi-ricorrente > .errore-campo { margin: calc(var(--s2) - var(--s4)) 0 0; }
+/* Il margine negativo, sul primo figlio, uscirebbe dal corpo che scorre e ne taglierebbe la prima riga. */
+.campi-ricorrente > p.spiega:first-child { margin-top: 0; }
 
 /* Il contorno del tutorial (Shared/Tutorial.razor). Sta qui e non nel CSS isolato del componente:
    l'elemento marcato sta FUORI dal componente, e il CSS isolato di Blazor non lo raggiunge.
@@ -2946,14 +2949,17 @@ button.pastiglia {
 
 /* Scorre il corpo, non il pannello: è ciò che tiene «Salva» sempre a vista. Scorre un div e non il fieldset,
    perché in Chromium un fieldset flex dentro una colonna con max-height non scorre; il fieldset dentro
-   serve a spegnere i campi durante il salvataggio. */
+   serve a spegnere i campi durante il salvataggio. I lati: overflow-y:auto taglia anche in orizzontale, e l'alone
+   del fuoco (3px, o 4px nei pulsanti con contorno scostato) uscirebbe dal bordo; il margine negativo allarga l'area
+   che scorre e il padding uguale lascia i campi dove sono. */
 .pannello-corpo {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    margin: 0;
-    padding: 0 0 var(--s4);
+    scroll-padding-block: var(--s2);
+    margin: 0 calc(-1 * var(--s2));
+    padding: 0 var(--s2) var(--s4);
     min-width: 0;
 }
 

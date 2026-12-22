@@ -45,6 +45,10 @@
             {
                 <p class="errore-campo">La data dev'essere fra il 2000 e oggi.</p>
             }
+            else if (Voce?.Carta is { } carta && CalcoliCarte.AvvisoValorePiuVecchio(carta, data.Value) is { } avviso)
+            {
+                <p class="avvertenza" role="status"><Icona Nome="avviso" /><span>@avviso</span></p>
+            }
 
             <div aria-live="polite">
                 @if (Valore is { } valore && Voce is { } voce)

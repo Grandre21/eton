@@ -330,7 +330,7 @@
             mensile ? int.Parse(giornoMese) : null, mensile ? null : giornoSettimana, data!.Value, nota, mensile ? 1 : settimane);
 
         if (corrente is { } esistente)
-            return await EsitoScrittura(await Passaggi.SalvaAsync(esistente.Id, esistente.Version, dati));
+            return await EsitoScrittura(await Passaggi.SalvaAsync(esistente, dati));
 
         if (!Guid.TryParse(await AuthState.GetUserIdAsync(), out var autore))
         {

@@ -555,6 +555,12 @@
                 return false;
             }
 
+            if (CalcoliCarte.NomeGiaUsato(nomeCarta, autore, null, d.Carte))
+            {
+                errore = "Hai già una carta con questo nome: scegline uno diverso.";
+                return false;
+            }
+
             carta = (await Carte.CreaAsync(SpazioId, autore, nomeCarta.Trim(), iniziale, DateTime.Today)).Id;
         }
         else if (!Guid.TryParse(cartaScelta, out carta))
