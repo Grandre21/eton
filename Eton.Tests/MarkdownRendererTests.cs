@@ -411,4 +411,34 @@ public class MarkdownRendererTests
 
         Assert.Equal(200, Regex.Match(html, "aria-label=\"([^\"]*)\"").Groups[1].Value.Length);
     }
+
+    // In uno spazio condiviso la nota la scrive un altro, e una classe dell'app può coprire lo schermo.
+    [Theory]
+    [InlineData("```csharp\ntesto\n```")]
+    [InlineData("```x&#32;velo-pannello&#32;aperto\ntesto\n```")]    // l'entità diventa uno spazio: più classi
+    [InlineData("```x&#9;velo-pannello\ntesto\n```")]
+    [InlineData("~~~x&#32;velo-pannello\ntesto\n~~~")]
+    [InlineData("> ```x&#32;velo-pannello\n> testo\n> ```")]
+    [InlineData("- ```x&#32;velo-pannello\n  testo\n  ```")]
+    public void La_riga_d_apertura_di_un_blocco_di_codice_non_mette_attributi(string markdown)
+    {
+        var html = _rendi.InHtml(markdown);
+
+        Assert.Contains("<pre><code>", html);
+        Assert.DoesNotContain("class=", html);
+    }
+
+    [Theory]
+    [InlineData("# titolo {.velo-pannello .aperto}")]
+    [InlineData("testo {#id .velo-pannello}")]
+    [InlineData("[a](https://esempio.it){.velo-pannello}")]
+    [InlineData("::: velo-pannello\ntesto\n:::")]
+    public void Gli_attributi_scritti_fra_graffe_restano_testo(string markdown)
+    {
+        var html = _rendi.InHtml(markdown);
+
+        Assert.Contains("velo-pannello", html);
+        Assert.DoesNotContain("class=", html);
+        Assert.DoesNotContain(" id=", html);
+    }
 }

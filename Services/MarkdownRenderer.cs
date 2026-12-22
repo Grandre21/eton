@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using Markdig;
 using Markdig.Extensions.TaskLists;
+using Markdig.Renderers.Html;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 
@@ -12,9 +13,10 @@ namespace Eton.Services;
 /// una volta sola ed è immutabile.
 /// <para>
 /// È codice di sicurezza, non di presentazione. In uno spazio condiviso il testo lo scrive
-/// qualcun altro, quindi ogni nota è potenzialmente ostile. Le difese sono due e servono
-/// entrambe: <c>DisableHtml()</c> per l'HTML grezzo, e la bonifica delle URL qui sotto per i
-/// link — che Markdig genera per conto suo e non controlla in alcun modo.
+/// qualcun altro, quindi ogni nota è potenzialmente ostile. Le difese sono tre e servono
+/// tutte: <c>DisableHtml()</c> per l'HTML grezzo, la bonifica delle URL qui sotto per i
+/// link — che Markdig genera per conto suo e non controlla in alcun modo — e, sempre lì, la
+/// rimozione degli attributi dei blocchi di codice, che l'autore sceglie con la riga d'apertura.
 /// </para>
 /// </summary>
 public sealed class MarkdownRenderer
@@ -119,7 +121,8 @@ public sealed class MarkdownRenderer
     }
 
     /// <summary>
-    /// Neutralizza ogni URL che non si può mettere in un <c>href</c>.
+    /// Neutralizza ogni URL che non si può mettere in un <c>href</c> e toglie gli attributi che
+    /// l'autore della nota può scegliere sui blocchi di codice.
     /// <para>
     /// Si interviene sull'albero e non sull'HTML già prodotto: una sostituzione a stringhe sul
     /// risultato finale è una gara a chi conosce più codifiche, e la si perde sempre.
@@ -156,6 +159,14 @@ public sealed class MarkdownRenderer
                 // codifica da sé, senza un'ancora che lo renda cliccabile.
                 autolink.ReplaceBy(new LiteralInline(autolink.Url));
             }
+        }
+
+        // La riga d'apertura di un blocco di codice finisce in class, e un'entità vi diventa uno spazio:
+        // così l'autore della nota sceglie le classi, e una dell'app (il velo dei pannelli) coprirebbe
+        // lo schermo di chi la apre. Nessun attributo sopravvive.
+        foreach (var blocco in documento.Descendants<FencedCodeBlock>())
+        {
+            blocco.SetAttributes(new HtmlAttributes());
         }
     }
 
