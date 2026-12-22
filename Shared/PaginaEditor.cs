@@ -50,9 +50,10 @@ public abstract class PaginaEditor : ComponentBase, IDisposable
 
     /// <summary>
     /// L'unico modo di uscire da un editor: alza <see cref="disarmata"/> prima di navigare, per i
-    /// casi descritti lì.
+    /// casi descritti lì. Con <paramref name="conferma"/> la pagina di arrivo la riprende da
+    /// <see cref="RitiraConferma"/>, perché il caricamento azzera 'avviso'.
     /// </summary>
-    protected void Esci(string uri, bool replace = false)
+    protected void Esci(string uri, bool replace = false, string? conferma = null)
     {
         // Crea() ed Elimina() possono essere ancora sospesi su una chiamata di rete quando l'utente
         // ha già lasciato questa pagina: il Task non è legato a nessuna cancellazione e prosegue
@@ -62,13 +63,11 @@ public abstract class PaginaEditor : ComponentBase, IDisposable
         // resta creato o eliminato: è solo la navigazione ad essere abbandonata, e l'utente lo
         // ritroverà nell'elenco.
         //
-        // Limite noto, accettato e non corretto: smontata si alza solo se il componente viene
-        // smontato davvero. I quattro editor riusano l'istanza sulla stessa rotta con parametro
-        // diverso — da /notes/a a /notes/b, tasto Indietro compreso — e lì Dispose non viene
-        // chiamato. Se un Crea() o un Elimina() avviato su a rientra quando si è già su b, Esci
-        // naviga lo stesso e porta via da b chi ci era appena arrivato, a guardia disarmata: si
-        // perde solo ciò che su b era già stato digitato entro quel round-trip.
+        // Vale anche fra due oggetti della stessa rotta (da /notes/a a /notes/b): il @key di
+        // MainLayout sul percorso smonta la pagina e ne crea una nuova.
         if (smontata) return;
+
+        if (conferma is not null) confermaInArrivo = (Navigation.ToAbsoluteUri(uri).AbsoluteUri, conferma);
 
         disarmata = true;
         Navigation.NavigateTo(uri, replace: replace);
@@ -95,14 +94,25 @@ public abstract class PaginaEditor : ComponentBase, IDisposable
 
     private bool portaAllEsito;
 
-    // La conferma di una creazione riuscita: la pagina cambia rotta e ricarica azzerando 'avviso',
-    // quindi la frase passa da qui e il caricamento la riprende.
-    protected string? confermaCreazione;
+    // La conferma di una creazione riuscita: al cambio di rotta la pagina viene distrutta e ricreata
+    // (il @key di MainLayout), quindi la frase passa da qui e la pagina nuova la riprende.
+    // Statico perché deve sopravvivere al cambio di istanza, e lecito perché l'app è WebAssembly,
+    // un utente solo per processo. Legato all'indirizzo di arrivo perché, se la navigazione finisce
+    // altrove, non deve comparire su un'altra pagina.
+    private static (string Indirizzo, string Testo)? confermaInArrivo;
 
-    // Con una conferma in attesa la pagina sta per ricaricarsi, e l'esito lo mostra il caricamento.
+    // Da chiamare nel caricamento della pagina di arrivo. Azzera sempre: una conferma vale una volta.
+    protected string? RitiraConferma()
+    {
+        var attesa = confermaInArrivo;
+        confermaInArrivo = null;
+        return attesa is { } c && c.Indirizzo == Navigation.Uri ? c.Testo : null;
+    }
+
+    // Con una conferma in attesa la pagina sta per essere sostituita, e l'esito lo mostra la nuova.
     protected void PortaAllEsito()
     {
-        if (confermaCreazione is null) portaAllEsito = true;
+        if (confermaInArrivo is null) portaAllEsito = true;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

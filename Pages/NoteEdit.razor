@@ -104,7 +104,7 @@ else
                     {
                         @* La destinazione è quella scritta qui sotto, catturata al render: ricalcolata al clic
                            potrebbe essere un altro spazio, se nel frattempo è cambiato quello attivo. *@
-                        <button class="btn primario" @onclick="() => Scrivi(destinazione)" disabled="@occupato">
+                        <button class="btn primario" @onclick="() => Scrivi(destinazione)" disabled="@(occupato || Vuota)">
                             @(occupato ? "Salvo…" : "Salva come nota nuova")
                         </button>
                     }
@@ -121,8 +121,8 @@ else
         {
             @* !PuoIntervenire in più: anche Sovrascrivi scrive nel database, e la RLS la
                rifiuterebbe agli stessi soggetti a cui Salva è vietato — v. il commento su
-               PuoIntervenire più sotto. *@
-            <SchedaConflitto Premessa="Mentre scrivevi, questa nota è cambiata." Occupato="@occupato" SovrascriviAbilitato="@PuoIntervenire"
+               PuoIntervenire più sotto. !Vuota in più: sovrascriverebbe con una nota vuota, come Salva. *@
+            <SchedaConflitto Premessa="Mentre scrivevi, questa nota è cambiata." Occupato="@occupato" SovrascriviAbilitato="@(PuoIntervenire && !Vuota)"
                              OnRicarica="Ricarica" OnSovrascrivi="Sovrascrivi" />
         }
 
@@ -142,19 +142,23 @@ else
     @* Perché il pulsante è spento, e solo quando non è già scritto altrove: 'occupato' lo dice il
        pulsante stesso, che intanto legge «Salvo…»; '!PuoIntervenire' lo dice la riga .spiega in
        cima alla pagina; il conflitto lo dice SchedaConflitto. Resta scoperto solo !Cambiata, che
-       oggi non lascia niente da leggere e si scopre per tentativi.
+       oggi non lascia niente da leggere e si scopre per tentativi. Con la nota svuotata il motivo
+       è un altro (Vuota: serve del testo) e si dice sempre, anche con la nota modificata.
        'testo-tenue' e non 'errore-campo': è un'istruzione, non un rimprovero — su /notes/new il
        modulo nasce vuoto per costruzione, e accoglierlo con una riga rossa darebbe la colpa di un
        errore a chi non ha ancora fatto niente. Stessa forma di Pages/CollectionEdit.razor. Non
        compare con un 'avviso' a schermo: due frasi in fila su ciò che è appena successo si
        contraddirebbero. *@
-    @if (!occupato && PuoIntervenire && conflitto is null && avviso is null && !Cambiata && persa is null)
+    @if (!occupato && PuoIntervenire)
     {
-        <p class="testo-tenue">
-            @(Nuova
-                ? "Scrivi il titolo o il testo della nota per poterla salvare."
-                : "Non c'è niente da salvare: non hai ancora cambiato niente.")
-        </p>
+        @if (Vuota)
+        {
+            <p class="testo-tenue">Scrivi il titolo o il testo della nota per poterla salvare.</p>
+        }
+        else if (conflitto is null && avviso is null && !Cambiata && persa is null)
+        {
+            <p class="testo-tenue">Non c'è niente da salvare: non hai ancora cambiato niente.</p>
+        }
     }
 
     <div class="azioni">
@@ -166,7 +170,8 @@ else
            c'è «Salva come nota nuova» nella scheda dell'esito, sopra i pulsanti. *@
         @if (persa is null)
         {
-            <button class="btn primario" @onclick="Salva" disabled="@(occupato || !Cambiata || conflitto is not null || !PuoIntervenire)">
+            @* @onmousedown:preventDefault: v. il commento sul pulsante Salva in Pages/ItemEdit.razor. *@
+            <button class="btn primario" @onclick="Salva" @onmousedown:preventDefault="true" disabled="@(occupato || !Cambiata || Vuota || conflitto is not null || !PuoIntervenire)">
                 @(occupato ? "Salvo…" : "Salva")
             </button>
         }
@@ -217,11 +222,9 @@ else
 
     // L'id di chi guarda, come mioId in Pages/SpesaEdit.razor: stesso pattern, GetUserIdAsync() più
     // Guid.TryParse. Letto in OnParametersSetAsync qui sotto e non in OnInitializedAsync come in
-    // SpesaEdit, perché questa pagina rilancia il ciclo di vita sulla stessa istanza a ogni cambio
-    // di rotta (v. il commento sotto), e rileggerlo lì costerebbe una chiamata in più senza motivo:
-    // qui basta che sia pronto prima che il render legga PuoIntervenire, e OnParametersSetAsync gira
-    // comunque a ogni apertura. Se il parsing fallisce resta null, e PuoIntervenire ne tiene conto
-    // fallendo chiuso.
+    // SpesaEdit: qui basta che sia pronto prima che il render legga PuoIntervenire, e
+    // OnParametersSetAsync gira comunque a ogni apertura. Se il parsing fallisce resta null, e
+    // PuoIntervenire ne tiene conto fallendo chiuso.
     private Guid? mioId;
 
     private bool Nuova => Id is null;
@@ -235,8 +238,13 @@ else
     // Con la nota persa non c'è più una versione del server con cui confrontarsi: conta solo se
     // c'è del testo da non perdere, come su una nota nuova.
     protected override bool Cambiata => Nuova || persa is not null
-        ? !string.IsNullOrWhiteSpace(titolo) || !string.IsNullOrWhiteSpace(corpo)
+        ? !Vuota
         : nota is not null && (titolo != nota.Title || corpo != nota.Body);
+
+    // Una nota senza titolo né testo non si salva: né Salva, né Sovrascrivi, né «Salva come nota
+    // nuova» scriverebbero altro che una riga vuota. Cambiata resta vera per una nota esistente
+    // svuotata, così la guardia d'uscita continua a chiedere.
+    private bool Vuota => string.IsNullOrWhiteSpace(titolo) && string.IsNullOrWhiteSpace(corpo);
 
     // Nuova per prima: su /notes/new la nota non esiste ancora, e chiedere a Permessi "sei tu
     // l'autore?" di un oggetto non creato risponderebbe no, bloccando la creazione. V.
@@ -258,9 +266,9 @@ else
     private Space? Destinazione
         => Spazi.Elenco.FirstOrDefault(s => s.Id == nota?.SpaceId) ?? Spazi.Attivo;
 
-    // Come in SpaceDetail: passando da /notes/new a /notes/{id} dopo la creazione Blazor riusa
-    // QUESTA istanza e cambia solo il parametro, quindi due caricamenti possono sovrapporsi e
-    // quello partito prima può rispondere per ultimo.
+    // Il cambio di rotta (anche da /notes/new a /notes/{id}) apre una pagina nuova. Le guardie su
+    // 'generazione' sono una difesa nel caso un caricamento riparta sulla stessa istanza, cosa che
+    // oggi nessun percorso provoca: il caricamento partito prima potrebbe rispondere per ultimo.
     protected override async Task OnParametersSetAsync()
     {
         var mia = ++generazione;
@@ -269,8 +277,7 @@ else
         // 'avviso' qui e non dopo il caricamento: è la conferma di una creazione appena riuscita
         // (v. Crea), che questo giro altrimenti azzererebbe prima che qualcuno la veda.
         errore = null;
-        avviso = confermaCreazione;
-        confermaCreazione = null;
+        avviso = RitiraConferma();
         conflitto = null;
         sparita = anteprima = false;
         testoCopiato = null;
@@ -285,11 +292,10 @@ else
             await Spazi.AssicuraCaricatoAsync();
             if (Guid.TryParse(await AuthState.GetUserIdAsync(), out var id)) mioId = id;
 
-            // I due await appena sopra sono punti di sospensione: se nel frattempo è partita una nuova
-            // invocazione (altra nota, o questa stessa pagina riaperta), quanto segue non è più
-            // atomico rispetto a quella. Senza questo controllo, un'invocazione vecchia risvegliata in
-            // ritardo rientrerebbe qui e, sul ramo Nuova, cancellerebbe in silenzio il testo che
-            // l'utente ha già iniziato a scrivere nella pagina nel frattempo riaperta.
+            // I due await appena sopra sono punti di sospensione: se nel frattempo fosse partita una
+            // nuova invocazione, quanto segue non sarebbe più atomico rispetto a quella. Senza questo
+            // controllo, un'invocazione vecchia risvegliata in ritardo rientrerebbe qui e, sul ramo
+            // Nuova, cancellerebbe in silenzio il testo che l'utente ha già iniziato a scrivere.
             if (mia != generazione) return;
 
             if (Nuova)
@@ -319,12 +325,8 @@ else
         {
             if (mia != generazione) return;
 
-            // 'nota = null' e non solo 'caricato = true': al primo caricamento 'nota' è già null,
-            // quindi azzerarla non cambia niente. Il caso che conta è la navigazione da una nota a
-            // un'altra — Blazor riusa questa istanza e 'nota' contiene ancora quella precedente —
-            // dove senza l'azzeramento il modulo si aprirebbe con il contenuto della nota vecchia
-            // sotto l'indirizzo della nota nuova: dati sbagliati presentati come giusti. Con 'nota'
-            // a null e '!Nuova' scatta invece il ramo d'errore qui sopra.
+            // 'nota = null' e non solo 'caricato = true': con 'nota' a null e '!Nuova' scatta il ramo
+            // d'errore qui sopra invece del modulo, che altrimenti si aprirebbe con dati non letti.
             // In creazione, però, il modulo resta accessibile lo stesso: qui a fallire è solo
             // l'elenco degli spazi, che serve esclusivamente a calcolare PuoIntervenire — e in
             // creazione PuoIntervenire è vero incondizionatamente (v. 'Nuova ||' più sotto), quindi
@@ -408,8 +410,8 @@ else
     // riscrive in un altro spazio, e se anche quello fallisce si legge lo stesso tipo di frase.
     private async Task Scrivi(Space? spazio)
     {
-        // Blazor riusa questa istanza passando da una nota a un'altra: la risposta di un salvataggio
-        // partito per la nota di prima non deve scrivere la sua frase su quella che c'è ora a schermo.
+        // Stessa difesa di OnParametersSetAsync: se un caricamento ripartisse su questa istanza mentre
+        // il salvataggio è in corso, la risposta di quello partito prima non scriverebbe la sua frase.
         var mia = generazione;
         occupato = true; errore = avviso = null; conflitto = null;
         try
@@ -479,12 +481,11 @@ else
 
         // replace: true perché /notes/new non è un posto in cui tornare col tasto Indietro — la
         // nota ormai esiste, e ripresentare la schermata vuota ne farebbe creare una seconda.
-        // Il cambio di rotta rilancia OnParametersSetAsync su questa stessa istanza, che rilegge
-        // la nota: solo da quel momento c'è una versione con cui fare concorrenza ottimistica.
+        // Il cambio di rotta apre una pagina nuova, che rilegge la nota: solo da quel momento c'è
+        // una versione con cui fare concorrenza ottimistica.
         // Esci e non NavigateTo: qui la guardia va disarmata, il salvataggio è riuscito (v. PaginaEditor.Esci).
-        // La conferma passa da confermaCreazione perché il caricamento azzera 'avviso'.
-        confermaCreazione = "Salvata.";
-        Esci($"notes/{creata.Id}", replace: true);
+        // La conferma passa da Esci perché il caricamento azzera 'avviso'.
+        Esci($"notes/{creata.Id}", replace: true, conferma: "Salvata.");
     }
 
     private async Task SalvaCon(int versione)

@@ -24,7 +24,9 @@
     {
         @if (errore is not null)
         {
-            <div class="errore" role="alert">@errore</div>
+            @* tabindex e @ref: dopo un «Salva recensione» finito in errore il fuoco passa qui, perché
+               il pulsante spento durante il salvataggio l'ha perso (v. OnAfterRenderAsync). *@
+            <div class="errore" role="alert" tabindex="-1" @ref="riquadroErrore">@errore</div>
         }
         @if (avviso is not null)
         {
@@ -154,6 +156,10 @@
     [Parameter] public short VotoMassimo { get; set; } = 10;
     [Parameter] public bool AllaCieca { get; set; }
 
+    // Alzato quando un salvataggio scopre che l'elemento non c'è più: chi ospita il componente può
+    // avere a schermo una conferma («Salvato.») che ha smesso di essere vera.
+    [Parameter] public EventCallback OnElementoSparito { get; set; }
+
     private Guid? io;
     private IReadOnlyList<Review> recensioni = [];
     private Dictionary<Guid, string> nomiMembri = new();
@@ -190,6 +196,9 @@
     private string? errore, avviso;
     private int generazione;
 
+    private ElementReference riquadroErrore;
+    private bool portaAllErrore;
+
     private RiepilogoVoti Riepilogo => CalcoliVoti.PerElemento(recensioni, io);
 
     // Non un campo: 'mia' cambia durante la vita del componente (si vota, si toglie il voto) e un
@@ -204,11 +213,28 @@
         ? mioVoto is not null || !string.IsNullOrWhiteSpace(mioCommento)
         : mioVoto != mia.Rating || mioCommento != (mia.Comment ?? "");
 
-    // Come in CollectionDetail: ElementoId cambia navigando da un elemento all'altro senza smontare
-    // questo componente, quindi il ricaricamento va agganciato a OnParametersSetAsync e non a
-    // OnInitializedAsync, e due caricamenti possono sovrapporsi con quello partito prima che
-    // risponde per ultimo.
-    protected override Task OnParametersSetAsync() => Carica();
+    // Si carica una volta sola: un altro elemento è un altro percorso, e il @key di MainLayout
+    // ricrea la pagina. Non in OnParametersSetAsync, perché un EventCallback (OnElementoSparito) lo
+    // rilancia a ogni ridisegno del genitore, cioè a ogni tasto, e rileggere tutto cancellerebbe la
+    // bozza della recensione. Le guardie su 'generazione' servono a Riprova e alle risposte in ritardo.
+    protected override Task OnInitializedAsync() => Carica();
+
+    // Il fuoco sul messaggio d'errore, se un salvataggio fallito l'ha chiesto. Come
+    // PaginaEditor.OnAfterRenderAsync: è un aiuto, non una funzione.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!portaAllErrore) return;
+        portaAllErrore = false;
+
+        try
+        {
+            await riquadroErrore.FocusAsync();
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[RecensioniElemento] Fuoco sull'errore non riuscito: {ex.Message}");
+        }
+    }
 
     private async Task Carica()
     {
@@ -227,9 +253,8 @@
         mioCommento = "";
         recensori = null;
 
-        // Anche lo stato di interazione, non solo i dati: 'occupato' lasciato acceso da un
-        // salvataggio partito sull'elemento precedente terrebbe il pulsante su "Salvo…" per un
-        // elemento su cui non sta salvando niente.
+        // Anche lo stato di interazione, non solo i dati: Carica riparte pure da Riprova, e un
+        // 'occupato' rimasto acceso terrebbe il pulsante su "Salvo…" senza un salvataggio in corso.
         occupato = false;
 
         try
@@ -341,10 +366,9 @@
     private Task Riprova() => Carica();
 
     // La generazione si cattura anche qui, non solo in Carica: una risposta di salvataggio che arriva
-    // dopo che l'utente è passato a un altro elemento non deve scrivere niente. Senza queste guardie,
-    // la risposta per l'elemento A imposterebbe 'mia', 'mioVoto' e 'mioCommento' con i dati di A
-    // mentre a schermo c'è B — e il Salva successivo, che usa mia.Id, modificherebbe in silenzio la
-    // recensione di A credendo di scrivere quella di B.
+    // dopo un Riprova (un caricamento nuovo sulla stessa istanza) non deve scrivere niente. Senza
+    // queste guardie, la risposta vecchia imposterebbe 'mia', 'mioVoto' e 'mioCommento' sopra lo
+    // stato appena riletto, e il Salva successivo, che usa mia.Id, userebbe dati ormai superati.
     private async Task Salva()
     {
         var miaGenerazione = generazione;
@@ -388,9 +412,13 @@
         }
         finally
         {
-            // Se nel frattempo si è passati a un altro elemento, 'occupato' non è più nostro:
+            // Se nel frattempo è ripartito un caricamento, 'occupato' non è più nostro:
             // appartiene al caricamento nuovo, che l'ha già azzerato da sé in Carica().
-            if (miaGenerazione == generazione) occupato = false;
+            if (miaGenerazione == generazione)
+            {
+                occupato = false;
+                if (errore is not null) portaAllErrore = true;
+            }
         }
     }
 
@@ -430,6 +458,7 @@
                 if (miaGenerazione != generazione) return;
 
                 errore = sparito ?? "Non è stato possibile salvare: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
+                if (sparito is not null) await OnElementoSparito.InvokeAsync();
                 return;
             }
 
@@ -516,6 +545,7 @@
                     if (sparito is not null)
                     {
                         errore = sparito;
+                        await OnElementoSparito.InvokeAsync();
                         break;
                     }
 
@@ -537,7 +567,7 @@
 
     // La RLS risponde allo stesso modo a «eliminato» e a «non sei più membro»: la frase lo distingue
     // con l'elenco degli spazi, come ItemEdit. Null se l'elemento c'è o se non si può sapere: restano
-    // i messaggi di sempre. Lo spazio si legge prima dell'await: l'istanza può ricevere altri parametri.
+    // i messaggi di sempre. Lo spazio si legge prima dell'await, non da un parametro riletto dopo.
     private async Task<string?> FraseSeElementoSparito()
     {
         var spazioId = SpazioId;

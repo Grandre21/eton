@@ -186,9 +186,15 @@ else
            scelta fra Ricarica e Sovrascrivi, che è l'unico modo di uscirne. *@
         @* Con persa o in sola lettura Salva non c'è: non salverebbe niente, e un pulsante grigio
            chiederebbe un perché che qui è già scritto. *@
+        @* @onmousedown:preventDefault, da solo e senza gestore: in Blazor registra comunque il
+           listener che ferma il mousedown. Senza, premendo il mouse su Salva il campo data perde il
+           fuoco, Uscita → ControllaDataAsync ricalcola e il riquadro dell'errore sparisce fra
+           mousedown e mouseup: il pulsante si sposta e il clic non nasce, quindi serve un secondo
+           clic. Con il fuoco che resta sul campo niente si muove prima del clic; le date le
+           rilegge comunque Salva (ValoriSalvabiliAsync). Non su «Salva come nota nuova». *@
         @if (!SolaLettura && persa is null)
         {
-            <button class="btn primario" @onclick="Salva" disabled="@(!PuoSalvare)">
+            <button class="btn primario" @onclick="Salva" @onmousedown:preventDefault="true" disabled="@(!PuoSalvare)">
                 @(occupato ? "Salvo…" : "Salva")
             </button>
         }
@@ -212,7 +218,8 @@ else
         <RecensioniElemento ElementoId="ItemId!.Value"
                             SpazioId="collezione.SpaceId"
                             VotoMassimo="collezione.RatingMax"
-                            AllaCieca="collezione.Blind" />
+                            AllaCieca="collezione.Blind"
+                            OnElementoSparito="@(() => avviso = null)" />
     }
 }
 
@@ -248,9 +255,8 @@ else
     private readonly HashSet<int> dateAMeta = [];
 
     // Come mioId in SpesaEdit.razor: GetUserIdAsync() più Guid.TryParse, popolato dentro Carica()
-    // (v. sotto) e non in OnInitializedAsync, perché qui non esiste — la pagina è rilanciata da
-    // OnParametersSetAsync anche quando Blazor riusa questa istanza da .../items/new a
-    // .../items/{id}, e Carica() è il punto unico da cui passa ogni caricamento.
+    // (v. sotto) e non in OnInitializedAsync, perché qui non esiste — Carica() è il punto unico da
+    // cui passa ogni caricamento, Riprova compreso.
     private Guid? mioId;
 
     private bool Nuovo => ItemId is null;
@@ -304,9 +310,9 @@ else
             dateAMeta.Count > 0 ||
             campi.Any(c => valori.GetValueOrDefault(c.Key, "") != valoriIniziali.GetValueOrDefault(c.Key, "")));
 
-    // Come in NoteEdit e CollectionEdit: passando da .../items/new a .../items/{id} dopo la
-    // creazione Blazor riusa QUESTA istanza e cambia solo il parametro, quindi due caricamenti
-    // possono sovrapporsi e quello partito prima può rispondere per ultimo.
+    // Come in NoteEdit e CollectionEdit: il cambio di rotta apre una pagina nuova, ma due
+    // caricamenti della stessa istanza (qui c'è Riprova) possono sovrapporsi, e quello partito
+    // prima può rispondere per ultimo: da qui le guardie su 'generazione'.
     protected override Task OnParametersSetAsync() => Carica();
 
     // Estratto da OnParametersSetAsync per poterlo richiamare da Riprova: un primo caricamento
@@ -319,8 +325,7 @@ else
         // 'avviso' qui e non dopo il caricamento: è la conferma di una creazione appena riuscita
         // (v. Crea), che questo giro altrimenti azzererebbe prima che qualcuno la veda.
         errore = null;
-        avviso = confermaCreazione;
-        confermaCreazione = null;
+        avviso = RitiraConferma();
         conflitto = null;
         sparito = false;
         persa = null;
@@ -502,6 +507,11 @@ else
         var mia = generazione;
         if (!await ValoriSalvabiliAsync()) return;
 
+        // Il clic su Salva non toglie il fuoco al campo data (v. il pulsante), e la modifica poteva
+        // essere solo una data a metà, svuotata dopo: solo la rilettura qui sopra se ne accorge.
+        // Salvare a vuoto alzerebbe la versione; il ridisegno a fine gestore spegne Salva e dice perché.
+        if (!Cambiata) return;
+
         occupato = true; errore = avviso = null; conflitto = null;
         try
         {
@@ -578,20 +588,19 @@ else
         // replace: true per lo stesso motivo spiegato nel commento gemello di Crea() in
         // Pages/NoteEdit.razor: .../items/new non è un posto in cui tornare col tasto Indietro —
         // l'elemento ormai esiste, e ripresentare la schermata vuota ne farebbe creare uno secondo.
-        // Il cambio di rotta rilancia OnParametersSetAsync su questa stessa istanza, che rilegge
-        // l'elemento: solo da quel momento c'è una versione con cui fare concorrenza ottimistica.
+        // Il cambio di rotta apre una pagina nuova, che rilegge l'elemento: solo da quel momento
+        // c'è una versione con cui fare concorrenza ottimistica.
         // Esci e non NavigateTo: qui la guardia va disarmata, il salvataggio è riuscito (v. PaginaEditor.Esci).
-        // La conferma passa da confermaCreazione perché il caricamento azzera 'avviso'.
-        confermaCreazione = "Salvato.";
-        Esci($"collections/{Id}/items/{creato.Id}", replace: true);
+        // La conferma passa da Esci perché il caricamento azzera 'avviso'.
+        Esci($"collections/{Id}/items/{creato.Id}", replace: true, conferma: "Salvato.");
     }
 
     private async Task SalvaCon(int versione)
     {
-        // Blazor riusa questa istanza passando da un elemento a un altro: la risposta del
-        // salvataggio di A può arrivare quando a schermo c'è già B, e scriverebbe su B i dati, la
-        // frase o la versione di A. 'generazione' cambia a ogni Carica, quindi lo si confronta
-        // dopo ogni await; lo spazio si legge prima, perché poi 'collezione' può essere un'altra.
+        // Se Carica riparte su questa istanza mentre il salvataggio è in corso (Riprova), la risposta
+        // può arrivare dopo e scriverebbe sui dati ricaricati la frase o la versione di prima.
+        // 'generazione' cambia a ogni Carica, quindi lo si confronta dopo ogni await; lo spazio si
+        // legge prima, perché poi 'collezione' può essere un'altra.
         var mia = generazione;
         var spazio = collezione!.SpaceId;
 
