@@ -2,6 +2,7 @@
 // dietro il pannello aperto. Il pannello della spesa sta nel layout e rende inerte il resto; gli altri
 // stanno dentro la pagina, quindi non si può rendere inerte il contenitore: il fuoco lo tiene questo file.
 // In più, completa lo scorrimento del fuoco dentro il corpo dei pannelli (v. in fondo).
+// E porta in vista l'esito che nasce sotto il campo in cui si scrive o si sceglie (v. in fondo).
 // Impedisce che un Invio tenuto premuto scatti da solo il pulsante su cui passa il fuoco dopo un salvataggio (v. in fondo).
 // Nessuno stato per pannello: gli ascoltatori sono unici su document, non c'è niente da smontare.
 
@@ -84,7 +85,30 @@ document.addEventListener("focusin", (e) => {
         // Un blocco più alto dell'area visibile non entrerebbe mai: si porta in vista il solo controllo.
         const alto = corpo && blocco.offsetHeight > corpo.clientHeight;
         (alto ? e.target : blocco).scrollIntoView({ block: "nearest" });
+        mostraEsito(e.target);
     });
+});
+
+// Porta in vista l'esito (il blocco aria-live) scorrendo solo in giù, mai oltre il campo attivo: il fuoco non si sposta.
+// visualViewport tiene conto della tastiera del telefono, che copre il corpo senza rimpicciolirlo.
+function mostraEsito(campo) {
+    const corpo = campo.closest(".pannello-corpo");
+    const esito = corpo?.querySelector("[aria-live]");
+    // Solo dai campi che stanno prima dell'esito: scrivendo la nota, che sta sotto, non si torna su.
+    if (!esito?.firstElementChild || !(campo.compareDocumentPosition(esito) & Node.DOCUMENT_POSITION_FOLLOWING)) return;
+    const area = corpo.getBoundingClientRect();
+    const stacco = parseFloat(getComputedStyle(corpo).scrollPaddingTop) || 0;
+    const vista = window.visualViewport;
+    const fondo = Math.min(area.bottom, vista ? vista.offsetTop + vista.height : area.bottom) - stacco;
+    const cima = Math.max(area.top, vista ? vista.offsetTop : area.top) + stacco;
+    const manca = esito.getBoundingClientRect().bottom - fondo;
+    const margine = (campo.closest(".campo, .scelta") ?? campo).getBoundingClientRect().top - cima;
+    if (manca > 0 && margine > 0) corpo.scrollTop += Math.min(manca, margine);
+}
+
+// input vale anche per radio e date; al fotogramma dopo Blazor ha già ridisegnato l'esito.
+document.addEventListener("input", (e) => {
+    requestAnimationFrame(() => mostraEsito(e.target));
 });
 
 // Invio salva dal campo, poi il fuoco passa a un pulsante («Sì, mettili» o quello che ha aperto il pannello): un Invio ancora

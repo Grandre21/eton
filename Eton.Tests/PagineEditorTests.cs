@@ -558,4 +558,60 @@ public class PagineEditorTests
 
         Assert.Equal("bozza", Leggi(recensioni, "mioCommento"));
     }
+
+    // «Allinea tutto» fermo sul passo di una carta: i passi si prendono all'apertura, che qui non avviene.
+    private static PannelloAllineaTutto AllineaTuttoSulPasso(Card[] carte, Card carta)
+    {
+        var dati = new DatiCarte([.. carte], [], [], []);
+        var pannello = new PannelloAllineaTutto();
+        Imposta(pannello, "Dati", dati);
+        Imposta(pannello, "Voci", CalcoliCarte.Elenco(carta.SpaceId, dati));
+        Imposta(pannello, "Aperto", true);
+        Imposta(pannello, "passi", new List<(Guid Chiave, string Nome, bool Investimento)> { (carta.Id, carta.Name, false) });
+        return pannello;
+    }
+
+    [Fact]
+    public void In_Allinea_tutto_un_saldo_iniziale_futuro_dice_di_saltare_il_passo()
+    {
+        var madre = new Card
+        {
+            Id = Guid.NewGuid(), SpaceId = Guid.NewGuid(), Name = "Carta", Kind = TipoCarta.Pagamento,
+            OpeningBalanceOn = DateTime.Today.AddDays(-10)
+        };
+        var salvadanaio = new Card
+        {
+            Id = Guid.NewGuid(), SpaceId = madre.SpaceId, Name = "Vacanze", Kind = TipoCarta.Risparmio, ParentId = madre.Id,
+            OpeningBalanceOn = DateTime.Today.AddDays(10)
+        };
+
+        var frames = Rendi(AllineaTuttoSulPasso([madre, salvadanaio], salvadanaio));
+
+        Assert.True(HaTesto(frames, "potrai farlo da quel giorno"));
+        Assert.True(HaTesto(frames, "salta questo passo"));
+        Assert.False(HaTesto(frames, "scegli quel giorno"));
+    }
+
+    [Fact]
+    public void In_Allinea_tutto_il_saldo_vero_viene_prima_della_scelta()
+    {
+        var madre = new Card
+        {
+            Id = Guid.NewGuid(), SpaceId = Guid.NewGuid(), Name = "Carta", Kind = TipoCarta.Pagamento,
+            OpeningBalanceOn = DateTime.Today.AddDays(-10)
+        };
+        var salvadanaio = new Card
+        {
+            Id = Guid.NewGuid(), SpaceId = madre.SpaceId, Name = "Vacanze", Kind = TipoCarta.Risparmio, ParentId = madre.Id,
+            OpeningBalanceOn = DateTime.Today.AddDays(-10)
+        };
+
+        var frames = Rendi(AllineaTuttoSulPasso([madre, salvadanaio], madre));
+
+        var saldoVero = frames.FindIndex(f => HaTesto([f], "Saldo vero"));
+        var scelta = frames.FindIndex(f => f.FrameType == RenderTreeFrameType.Component && f.ComponentType == typeof(BancaComprende));
+        Assert.True(saldoVero >= 0, "il passo della carta deve rendere il campo «Saldo vero»");
+        Assert.True(scelta >= 0, "il passo di una carta con sezioni deve rendere «BancaComprende»");
+        Assert.True(saldoVero < scelta, "«Saldo vero» deve venire prima della scelta");
+    }
 }

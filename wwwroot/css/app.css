@@ -2888,6 +2888,10 @@ button.pastiglia {
 .campi-ricorrente > .errore-campo { margin: calc(var(--s2) - var(--s4)) 0 0; }
 /* Il margine negativo, sul primo figlio, uscirebbe dal corpo che scorre e ne taglierebbe la prima riga. */
 .campi-ricorrente > p.spiega:first-child { margin-top: 0; }
+/* L'esito annunciato segue lo stesso passo: 16 fra i blocchi, 8 per l'aiuto. Vuoto resta nel DOM, ma senza il suo stacco. */
+.campi-ricorrente > [aria-live] > p.spiega { margin: 0; }
+.campi-ricorrente > [aria-live] > .allineamento + p.spiega { margin-top: var(--s2); }
+.campi-ricorrente > [aria-live]:not(:has(> *)) { margin-top: calc(-1 * var(--s4)); }
 
 /* Il contorno del tutorial (Shared/Tutorial.razor). Sta qui e non nel CSS isolato del componente:
    l'elemento marcato sta FUORI dal componente, e il CSS isolato di Blazor non lo raggiunge.
@@ -3035,6 +3039,9 @@ button.pastiglia {
 }
 
 .scelta-forma { border: 0; padding: 0; margin: 0 0 var(--s3); }
+/* Sotto un riepilogo la domanda sta già nel gap di .campi-spesa: margine e padding propri lo allargherebbero. */
+.allineamento + .scelta-forma { margin-bottom: 0; }
+.allineamento + .scelta-forma > legend { padding: 0; }
 
 .scelta {
     display: grid;
@@ -3047,6 +3054,8 @@ button.pastiglia {
 }
 
 .scelta input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accento); }
+/* Come per il range di .voto-input: `input:focus { outline: none }` batte la regola generale :focus-visible. */
+.scelta input:focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; }
 .scelta .titolo { display: block; font-weight: 500; }
 .scelta .spiega { display: block; margin-top: 2px; }
 

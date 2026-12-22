@@ -48,21 +48,16 @@
             else if (!passo.Investimento)
             {
                 var inEton = CalcoliCarte.SaldoAFineDi(carta.Id, Dati, DateTime.Today);
-                var motivo = CalcoliCarte.MotivoAllineamentoBloccato(carta, DateTime.Today);
+                // Qui la data è sempre oggi e non si sceglie: con un saldo iniziale futuro non si può dire «scegli quel giorno».
+                var motivo = carta.FundId is null && !carta.Archived && CalcoliCarte.PrimaDelSaldoIniziale(carta, DateTime.Today)
+                    ? $"Il saldo iniziale parte dal {Testi.DataSola(carta.OpeningBalanceOn)}: potrai farlo da quel giorno, per ora salta questo passo."
+                    : CalcoliCarte.MotivoAllineamentoBloccato(carta, DateTime.Today);
                 var nelle = CalcoliCarte.NelleSezioni(carta.Id, Dati, DateTime.Today);
                 var haSezioni = nelle is not (null, null);
                 var motivoTotale = comprende == true ? CalcoliCarte.MotivoTotaleBloccato(carta.Id, Dati, DateTime.Today) : null;
                 <p class="spiega"><strong>@voce.Nome</strong> · @(carta.Kind == TipoCarta.Risparmio ? "salvadanaio" : "carta"). Scrivi il saldo che vedi nella banca o nell'app@(haSezioni ? $", poi di' se comprende anche {CalcoliCarte.SoldiDaParte(nelle)}" : null): Eton registra la differenza come un movimento da fuori o verso fuori.</p>
 
-                if (haSezioni)
-                {
-                    <BancaComprende Disponibile="inEton" Salvadanai="nelle.Salvadanai" Investimenti="nelle.Investimenti" @bind-Comprende="comprende" />
-                    if (motivoTotale is not null)
-                    {
-                        <p class="errore-campo">@motivoTotale</p>
-                    }
-                }
-                else
+                if (!haSezioni)
                 {
                     <dl class="allineamento">
                         <div>
@@ -83,6 +78,15 @@
                 @if (motivo is not null)
                 {
                     <p class="errore-campo">@motivo</p>
+                }
+
+                if (haSezioni)
+                {
+                    <BancaComprende Disponibile="inEton" Salvadanai="nelle.Salvadanai" Investimenti="nelle.Investimenti" @bind-Comprende="comprende" />
+                    if (motivoTotale is not null)
+                    {
+                        <p class="errore-campo">@motivoTotale</p>
+                    }
                 }
 
                 var vero = motivo is null && motivoTotale is null ? SaldoLetto : null;
