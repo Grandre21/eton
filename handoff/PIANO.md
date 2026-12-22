@@ -364,7 +364,7 @@ centro di controllo di gestione»
 | **56-tetto-entrate** (22/12) | l'agente registra entrate fino a 10.000 €, le spese restano a 500 € | side session, cartella principale | 55 e script in produzione | FATTO — fd63ae0, su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 1063 passed, 0 skipped — 15.1s — root: G:/Sviluppo/Eton (verifica SQL sul Supabase locale nel resoconto, 142 ok e 0 KO due volte; script `docs/sql/2026-12-22_tetto-entrate-agente_in_produzione-supabase.sql` consegnato all'utente; frase nuova non vista nel browser; 1 scelta da ratificare) |
 | **57-soldi-giusti** (22/12) | ricorrenti con la carta, saldi allineati senza contare due volte i salvadanai, carta nella conferma e ricordata | side session, cartella principale | sì dell'utente 2026-12-22 | PARZIALE — 25f2c33 su main in locale, non spinta; 1081 test verdi rilanciati dal capo; manca la prova nel browser, che fa il capo dopo la 58 (passi A-E in `SCOSTAMENTI` del resoconto); a un test nuovo manca la prova di fallimento; 6 scelte da ratificare |
 | **58-caselle-e-riquadri** (22/12) | caselle delle note spuntabili, riquadri di Spese interi a 390 px, due difetti lievi, due frasi rimaste dalla 57 (informativa, ricorrente in modifica) | side session, cartella principale | 57 | PIANIFICATA — scheda proposta all'utente 2026-12-22 11:38, parte quando la avvia |
-| **prototipo del giro 2** (22/12) | candidata nuova da `proposta-giro-2.md`, provata da Rosa e Dario, poi mostrata all'utente | coordinatore, solo documenti | sì dell'utente 2026-12-22 | IN CORSO |
+| **prototipo dei giri 2 e 3** (22/12) | giro 2: struttura approvata dall'utente; giro 3 da `proposta-giro-3.md`: tre aspetti, intervista, «Ti aiuto io», tastiera del telefono | coordinatore, solo documenti | sì dell'utente 2026-12-22 | IN CORSO — giro 3 provato da Rosa e Dario; manca la scelta dell'utente fra Luce, Sera e Colori |
 | **analisi semplicità** (notte 21/12) | analisi dell'area spese, carte nel profilo: proposta, non implementazione | coordinatore, tech-advisor | — | PARZIALE — `handoff/analisi-2026-12-21/semplicita.md`: parere sul codice, non provato con persone; quattro scelte aspettano l'utente |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
@@ -395,8 +395,11 @@ Proposta, già rivista col parere di `tech-advisor`: `handoff/direzione-visiva/p
 risolto il 2026-12-22 con l'attività pianificata «Avvia Docker (Eton)», come si usa in `CODA.md`), poi push. Il prototipo si mostra all'utente prima di portarlo nel codice.
 **Prototipo del giro 2 pronto e mostrato all'utente il 2026-12-22**: provato da Rosa e Dario, corretto, ricontrollato nel browser. Struttura
 approvata, aspetto da rifare (vedi `DECISIONI`): giro 3 in `handoff/direzione-visiva/proposta-giro-3.md`, prototipo `candidata-giro-3.html`, da mostrargli.
+Giro 3 provato da Rosa e Dario (`prova-utenti/esito-rosa-giro-3.md`, `esito-dario-giro-3.md`): Rosa terrebbe Luce, Dario Colori; 18 correzioni fatte.
+Dal ricontrollo nel browser un difetto serio, corretto e riprovato: con la tastiera finta aperta il tocco su una categoria si perdeva.
+Da ricordare nell'app: niente posizioni legate al fuoco di un campo; mai provati una tastiera vera di telefono e un lettore di schermo.
 Alla scelta dell'aspetto, nello stesso turno: guida in `docs/direzione-visiva.*` (`regole/direzione-visiva.md`), poi le unità di codice, dopo la 58.
-controllo contesto 2026-12-22 12:36: nulla
+controllo contesto 2026-12-22 15:00: delegato la correzione del prototipo all'agente autore
 **Da qui si riparte dopo lo svuotamento della chat**: 2026-12-22 utente (chat), alla domanda «Partiamo con i giri di utilizzo per
 la grafica?»: «Sì, partiamo», poi «no aspetta, prima voglio fare un clear, poi continuiamo». Nessun giro è ancora cominciato.
 Primo giro: (1) `protocollo.md` e `regole/direzione-visiva.md` da leggere per intero; (2) Docker è spento coi file rimasti: l'utente lancia

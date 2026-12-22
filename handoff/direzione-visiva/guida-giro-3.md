@@ -6,7 +6,8 @@ anche `docs/direzione-visiva-area-spese.md`. Fino ad allora per l'app valgono qu
 
 - **Da dove vengono i valori:** tutti dalla candidata, col nome della variabile CSS. Cercando il nome in quel file si trova il valore.
 - **Contrasti:** calcolati dai colori scritti nel file (formula WCAG 2), non misurati sullo schermo.
-- **Resa:** guardata in un browser prima delle ultime correzioni, non dopo. Mai provati una tastiera vera del telefono e un lettore di schermo.
+- **Resa e uso:** provata da Rosa e Dario, e guardata in un browser, prima di queste ultime correzioni. Dopo, no. Mai provati una tastiera
+  vera del telefono e un lettore di schermo.
 
 ## 1. Principi
 
@@ -139,36 +140,36 @@ Soglie: 4,5 per i testi, 3 per bordi dei campi, barre e fuoco.
 ### Sera
 | Variabile | Valore | Ruolo | Contrasto |
 |---|---|---|---|
-| `--sfondo` | `#1D141F` | fondo della pagina | — |
-| `--scheda` | `#2B1F2E` | schede, pannelli, campi | — |
-| `--scheda-2` | `#37293B` | riquadri dentro una scheda, tessere | — |
-| `--eroe` | `#402B38` | blocco della cifra e degli esiti | — |
-| `--testo` | `#F8EEE9` | testo principale | 8,8 su `--ico-parte` |
-| `--testo-tenue` | `#CFBCC7` | testo secondario | 6,3 su `--bene-tenue` |
-| `--premi` | `#F2A98C` | si preme: fondo dei pulsanti | 5,9 su `--premi-tenue` |
+| `--sfondo` | `#24172B` | fondo della pagina | — |
+| `--scheda` | `#38263F` | schede, pannelli, campi | — |
+| `--scheda-2` | `#45314D` | riquadri dentro una scheda, tessere | — |
+| `--eroe` | `#63374A` | blocco della cifra e degli esiti | — |
+| `--testo` | `#F8EEE9` | testo principale | 6,0 su `--ico-parte` |
+| `--testo-tenue` | `#E6D6DE` | testo secondario | 6,5 su `--bene-tenue` |
+| `--premi` | `#F2A98C` | si preme: fondo dei pulsanti | 4,8 su `--premi-tenue` |
 | `--premi-su` | `#F7BDA5` | lo stesso, al passaggio | — |
 | `--su-premi` | `#2B1512` | testo sopra i pulsanti | 8,8 su `--premi` |
-| `--premi-testo` | `#F6B79E` | si preme: testo e icone | 6,6 su `--premi-tenue` |
-| `--premi-tenue` | `#4A333D` | scelto, al passaggio, pulsante secondario | — |
-| `--bene` | `#A9D1A5` | si constata: entrate, fatto | 6,7 su `--bene-tenue` |
-| `--bene-tenue` | `#2F3D34` | fondo di «fatto» e «nuovo» | — |
-| `--errore` | `#FA8BE8` | errore, sotto zero, eliminare | 5,4 su `--premi-tenue` |
-| `--su-errore` | `#360A31` | testo sopra il fondo d'errore | 7,9 su `--errore` |
-| `--errore-tenue` | `#4A1F48` | fondo della conferma | — |
-| `--bordo-campo` | `#A08A9C` | bordo di campi, tessere e filtri | 4,2 su `--scheda-2` |
-| `--filo` | `#3D2E41` | righe guida del grafico | — |
-| `--fuoco` | `#F6B79E` | contorno di ciò che ha il fuoco | 7,5 su `--eroe` |
-| `--barra` | `#BBA6D6` | barre e linea del grafico | 4,7 su `--barra-fondo` |
-| `--barra-fondo` | `#4A3A50` | parte vuota della barra | — |
-| `--spento` | `#43343F` | pulsante spento | — |
-| `--tinta-spese` | `#2B1F2E` | fondo dell'area spese | — |
-| `--tinta-limiti` | `#2B1F2E` | fondo dell'area limiti | — |
-| `--tinta-parte` | `#2B1F2E` | fondo di «Messi da parte» | — |
-| `--tinta-note` | `#2B1F2E` | fondo delle note | — |
-| `--tinta-coll` | `#2B1F2E` | fondo delle collezioni | — |
-| `--ico-spese` | `#463349` | fondo delle icone, spese | — |
-| `--ico-limiti` | `#463349` | fondo delle icone, limiti | — |
-| `--ico-parte` | `#34463A` | fondo delle icone, da parte | — |
+| `--premi-testo` | `#FAC2AB` | si preme: testo e icone | 6,0 su `--premi-tenue` |
+| `--premi-tenue` | `#5C3D4B` | scelto, al passaggio, pulsante secondario | — |
+| `--bene` | `#B4DFB0` | si constata: entrate, fatto | 6,1 su `--bene-tenue` |
+| `--bene-tenue` | `#374D3E` | fondo di «fatto» e «nuovo» | — |
+| `--errore` | `#FFA6EE` | errore, sotto zero, eliminare | 5,3 su `--premi-tenue` |
+| `--su-errore` | `#360A31` | testo sopra il fondo d'errore | 9,5 su `--errore` |
+| `--errore-tenue` | `#5B2658` | fondo della conferma | — |
+| `--bordo-campo` | `#BBA4B7` | bordo di campi, tessere e filtri | 5,0 su `--scheda-2` |
+| `--filo` | `#513C57` | righe guida del grafico | — |
+| `--fuoco` | `#FAC2AB` | contorno di ciò che ha il fuoco | 6,1 su `--eroe` |
+| `--barra` | `#CDB8EA` | barre e linea del grafico | 5,1 su `--barra-fondo` |
+| `--barra-fondo` | `#553F5D` | parte vuota della barra | — |
+| `--spento` | `#503C4C` | pulsante spento | — |
+| `--tinta-spese` | `#38263F` | fondo dell'area spese | — |
+| `--tinta-limiti` | `#472A38` | fondo dell'area limiti | — |
+| `--tinta-parte` | `#2F3B3C` | fondo di «Messi da parte» | — |
+| `--tinta-note` | `#38263F` | fondo delle note | — |
+| `--tinta-coll` | `#38263F` | fondo delle collezioni | — |
+| `--ico-spese` | `#5B4166` | fondo delle icone, spese | — |
+| `--ico-limiti` | `#6B4050` | fondo delle icone, limiti | — |
+| `--ico-parte` | `#43604F` | fondo delle icone, da parte | — |
 | `--ombra` | `none` | ombra delle schede | — |
 | `--ombra-alta` | `0 14px 50px rgba(0,0,0,.5)` | ombra di ciò che sta sopra | — |
 | `--velo` | `rgba(10,5,11,.62)` | dietro un pannello | — |
@@ -236,10 +237,10 @@ testo `--testo-tenue`, cursore vietato, `aria-disabled` o `disabled`; toccandolo
 | **Testata di pagina** | titolo `--t-xl`, frase sotto in `--testo-tenue`; niente etichetta sopra il titolo. Sul telefono, sopra, lo spazio in uso e l'avatar | — | — |
 | **Scheda** | fondo `--scheda`, `--raggio`, `--ombra`; il titolo è `--t-lg` | non si preme: si premono le sue righe | — |
 | **Blocco richiudibile** | freccia, titolo, seconda riga e totale; tutta l'intestazione si tocca, alta almeno `68px` | la freccia ruota di 90 gradi, il corpo si apre in `--calmo` | chiuso, il contenuto non riceve il fuoco |
-| **Riga di movimento** | icona tonda `44px`, nome in 600, seconda riga `--testo-tenue`, importo a destra; alta almeno `64px`. Le entrate in `--bene` col segno più | fondo `--premi-tenue` | appena segnata: fondo `--bene-tenue` che sfuma in `1.8s` |
+| **Riga di movimento** | icona tonda `44px`, nome in 600, una sola riga secondaria `--testo-tenue` (carta, chi, rata), importo a destra; alta almeno `64px`. Il titolo del gruppo è il giorno: «Oggi», «Ieri», «Venerdì 4 dicembre». Le entrate in `--bene` col segno più | fondo `--premi-tenue` | appena segnata: fondo `--bene-tenue` che sfuma in `1.8s` |
 | **Cifra della Home** | fondo `--eroe`, frase, cifra `--t-cifra`, «fino al», poi la data del saldo; toccando la cifra si apre «Come ci arrivo» | fondo `--scheda` dietro la cifra | sotto zero: «Ti mancano», cifra in `--errore`. Senza conti: la domanda, mai una cifra finta |
-| **Limite** | due righe: icona e nome, poi «restano 95,20 € di 120,00»; barra `12px` in `--barra` su `--barra-fondo` | fondo `--premi-tenue`; toccarlo apre «Segna una spesa» già su quella categoria | superato: la frase diventa «superato di X €» e la barra è `--errore` |
-| **Voce di «Ogni mese»** | due righe: nome e importo, poi una cosa sola, la più utile («Il 14 dicembre», «Rata 3 di 10, il 20 dicembre»); il resto è nel dettaglio | fondo `--premi-tenue` | in ritardo: «Doveva uscire il …» |
+| **Limite** | due righe: icona e nome, poi «restano 95,20 € di 120,00»; barra `12px` in `--barra` su `--barra-fondo` | fondo `--premi-tenue`; toccarlo apre «Segna una spesa» già su quella categoria | oltre: la frase diventa «oltre di X €», in `--errore` e in 700, come la barra |
+| **Voce di «Ogni mese»** | il giorno è il titolo («Il 14 dicembre»), in `--t-lg`; sotto il nome una cosa sola: la carta, oppure «Rata 3 di 10». La stessa voce ha la stessa icona ovunque | fondo `--premi-tenue` | in ritardo: sta per prima, sotto «Da segnare», con «Doveva uscire il …» |
 | **Come funziona** | una riga di spiegazione, il resto chiuso dietro «Come funziona» | come un pulsante di testo | — |
 | **Carta** | nome in 600, saldo `--t-2xl`, due pulsanti; salvadanai e investimenti in un blocco a parte | come i pulsanti | — |
 | **Pulsante principale** | fondo `--premi`, testo `--su-premi`, pillola; `54px` se è largo quanto il blocco. Uno per schermata | `--premi-su`; premuto si stringe a `scale(.98)` | spento come sopra. Attesa: non c'è, vedi sotto |
@@ -248,10 +249,10 @@ testo `--testo-tenue`, cursore vietato, `aria-disabled` o `disabled`; toccandolo
 | **Pulsante che elimina** | bordo e testo `--errore`; pieno solo dentro la conferma | come gli altri | — |
 | **Campo** | alto almeno `52px`, bordo `1.5px` `--bordo-campo`, `--raggio-m`, nome sopra in 600; «facoltativo» è scritto | fuoco: contorno `3px` `--fuoco` | bordo `--errore` da `2px`, e sotto un segno «!» con la frase che dice come correggere |
 | **Campo dell'importo** | cifra `2.5rem` in 700, «€» accanto | tutto il riquadro porta al campo | come il campo |
-| **Scelta a tessera** | icona e nome, alta almeno `88px`, tre per riga, fondo `--scheda-2` | fondo `--premi-tenue` | scelta: bordo interno `3px` `--premi` e fondo `--premi-tenue` |
+| **Scelta a tessera** | icona e nome, alta almeno `88px`, tre per riga, fondo `--scheda-2`. Se la categoria usa un'altra carta, sotto c'è il segno della carta col nome, `--t-xs` in 600 e `--testo` | fondo `--premi-tenue` | scelta: bordo interno `3px` `--premi` e fondo `--premi-tenue` |
 | **Pannello** | dal basso sul telefono, a destra da 900px, largo `480px`; `28px` di raggio, `--ombra-alta`, `--velo` dietro; titolo e X sempre in vista | — | in chiusura non risponde ai tocchi. Esc e X chiudono, il fuoco torna dov'era |
 | **Conferma** | riquadro `--errore-tenue` dentro il pannello, con la domanda, «Sì, elimina» e «Annulla» | come i pulsanti | — |
-| **Avviso in basso** | fondo `--testo`, testo `--sfondo`; dice che cosa è successo e offre «Annulla» e, dopo una spesa, «Correggi»; annullata una correzione dice che cosa è tornato («Rimessa com'era: Spesa alimentare, 12,50 €.») | resta finché il mouse è sopra | sparisce dopo 6 secondi, 10 se c'è «Correggi»; sul telefono sta sopra la barra |
+| **Avviso in basso** | fondo `--testo`, testo `--sfondo`, `.875rem`; due righe al massimo, con la carta in grassetto; dice che cosa è successo e offre «Annulla» e, dopo una spesa, «Correggi»; annullata una correzione dice che cosa è tornato («Rimessa com'era: Spesa alimentare, 12,50 €.») | resta finché il mouse è sopra | sparisce cambiando pagina, oppure dopo 6 secondi, 10 se c'è «Correggi»; sul telefono sta sopra la barra |
 | **Navigazione** | telefono: cinque voci in basso con icona e nome. Da 900px: colonna a sinistra larga `264px`, con «Ti aiuto io» in fondo | fondo `--scheda-2` nella colonna | pagina attiva: `--premi-testo`, `--premi-tenue` e peso 600 |
 | **Grafici** | una linea `3px` `--barra`, sei punti, il mese di adesso in 700; sotto, le stesse cose in parole. Niente torte | — | senza dati la frase lo dice, e il grafico non si disegna |
 | **Stato vuoto** | una frase su che cosa ci andrà, e un pulsante che risponde proprio alla domanda che pone; un disegno. Sotto un elenco corto: disegno e una frase, senza pulsante | come i pulsanti | — |
@@ -266,7 +267,7 @@ passo; in basso «Avanti», e sotto «Indietro», «Salta» e, dalla prima rispo
 finisce mai sotto. X, Esc e «indietro» del telefono non perdono niente.
 
 **Intervista**, al primo avvio:
-1. **Saluto**: un disegno, il nome, che cosa succede, «Cominciamo» o «Faccio da solo».
+1. **Saluto**: un disegno, il nome, che cosa succede, «Cominciamo» o «Guardo prima in giro».
 2. **Dove tieni i soldi che usi di più?** Nome e quanto c'è; «Ne ho un altro» aggiunge un conto.
 3. **Cosa esce ogni mese, di sicuro?** Quattro voci pronte e «Altro». Se il giorno è passato, o è oggi, chiede «Questo mese è già uscito?»; senza
    risposta «Avanti» si ferma sulla voce: si risponde, oppure «Lascia perdere questa voce». Non sparisce mai in silenzio.
@@ -274,14 +275,26 @@ finisce mai sotto. X, Esc e «indietro» del telefono non perdono niente.
 5. **Ecco da dove parti**: la cifra con la sottrazione, un solo elenco di ciò che è stato scritto, e «Segna la prima spesa».
 
 Ogni risposta completa si salva subito. «Quello che ho capito» la mostra; toccando una riga si corregge e si torna al punto di prima. Chi si
-ferma trova in Home l'invito a riprendere, che si chiude con la X e non torna. Se non ha scritto niente, la Home
-ha il pulsante «Dimmi quanto hai adesso». Un errore si porta sempre in vista sopra il piede.
+ferma trova in Home un invito solo. Senza una cifra è il pulsante del primo riquadro («Partiamo insieme» o «Riprendiamo da dove eri»); con una
+cifra è un blocco che si chiude con la X e non torna. All'ultimo passo di una procedura «Salta» dice che cosa si perde: «Non creare il limite». Un errore si porta sempre in vista sopra il piede.
 
 **«Ti aiuto io»**, in Altro e nella colonna a sinistra:
 - **Il saldo non torna, o non segno da un po'**: porta a «Il saldo non è giusto?».
-- **Spendere meno in qualcosa**: in che cosa, quanto al massimo, conferma. Dice che la cifra della Home non cambia.
+- **Spendere meno in qualcosa**: in che cosa (anche una categoria scritta lì), quanto al massimo, conferma. Si apre anche da «Aggiungi un limite»,
+  accanto al titolo «I tuoi limiti», in Home e in Spese. Dice che la cifra della Home non cambia.
 - **Mettere da parte per qualcosa**: per che cosa, quanto serve ed entro quando (facoltativi), quanto adesso e se ripeterlo, conferma. Dice di quanto
-  cambia la cifra della Home, e che in banca i soldi li sposta la persona.
+  cambia la cifra della Home, e che in banca i soldi li sposta la persona. Si apre anche da «Sposta soldi», con «Qualcosa di nuovo».
+
+**«Ogni mese» e «A rate» in «Segna una spesa»**: chiedono subito il giorno, con oggi già scelto, e il nome, facoltativo.
+
+| Giorno scelto | Che cosa succede | Pulsante |
+|---|---|---|
+| Oggi | si segna, e la prossima è fra un mese | «Segna 50,00 €, e poi ogni mese», «Segna la prima rata, 33,34 €» |
+| Più avanti | oggi non si segna niente; è già tolta da quello che si può spendere | «Comincia dal 15 dicembre» |
+| Già passato | chiede «Questo mese è già uscito?»; senza risposta non salva | secondo la risposta |
+
+**«Il saldo non è giusto?»**: se ci sono soldi da parte chiede se sono «un conto a parte» o «dentro questa cifra». Se sono più della cifra scritta
+non chiede: li tiene a parte e lo dice in una riga.
 
 ## 6. Tastiera del telefono
 
@@ -293,6 +306,9 @@ Quando si scrive restano circa 400-500 px di altezza: ogni punto in cui si scriv
 - La tastiera si apre da sola solo dove scrivere è il primo gesto: importo di una spesa nuova, quanto c'è sul conto. Mai per correggere.
 - Scorrere le categorie o toccarne una la chiude; toccarla salva anche a tastiera aperta.
 - Il giorno del mese si sceglie da un elenco, non si scrive.
+- Un solo «Avanti» alla volta: nell'intervista, finché c'è un altro campo da scrivere, il pulsante si nasconde e resta il tasto della tastiera.
+- Nella spesa resta una riga corta, «Tocca la categoria per segnarla». Nel saldo resta «In Eton risultano 906,20 €» accanto al campo.
+- Nella nota «Fatto» sta in alto, sempre in vista: chiude la tastiera e conferma «Salvata.».
 
 **Come si comporta l'app**: la classe `con-tastiera` si accende sotto 900px quando un campo di testo ha il fuoco e l'altezza è calata o è già poca.
 
@@ -305,8 +321,8 @@ Quando si scrive restano circa 400-500 px di altezza: ogni punto in cui si scriv
 | Categorie di una spesa | due colonne, icona di `22px` accanto al nome, alte `48px`; subito sotto l'importo |
 | Una volta, Ogni mese, A rate; carta e dettagli | sotto le categorie |
 
-**Tasto Invio**: va al campo dopo, sull'ultimo conferma. La scritta segue `enterkeyhint`: `next` se c'è un altro campo o una scelta da
-toccare, `done` sull'ultimo, `search` nella ricerca, `enter` nel testo di una nota.
+**Tasto Invio**: va al campo dopo; sull'ultimo si chiama «Fatto» e chiude la tastiera, ad andare avanti è il pulsante. Al computer invece
+conferma. La scritta segue `enterkeyhint`: `next` se c'è un altro campo da scrivere, `done` sull'ultimo, `search` nella ricerca, `enter` nel testo di una nota.
 
 **Tipo di tastiera**: `inputmode="decimal"` per i soldi, `inputmode="numeric"` per il numero di rate, lettere per il resto.
 
@@ -326,9 +342,11 @@ Frasi brevi: che cosa è successo, che cosa si può fare. Nessun rimprovero, nes
 | Il tuo voto prima di sapere il loro | Cose da provare insieme: ognuno dà il suo voto, e qui vedi la media. |
 | Non conta come spesa | Qui lo segni soltanto: in banca li sposti tu. Non conta come spesa. |
 | Spazio condiviso · 2 membri | Lo vedete in 2. |
-| Limite superato | Questo mese li hai già superati di 12,00 €: puoi partire lo stesso, e a gennaio si ricomincia. |
+| Limite superato | Questo mese sei già oltre di 12,00 €: puoi partire lo stesso, e a gennaio si ricomincia. |
+| Faccio da solo | Guardo prima in giro |
+| Ti eri fermato a… | Riprendiamo da dove eri |
 
-L'ultima riga di «Prima» è un esempio da evitare, non un testo preso dal giro 2.
+Mai il maschile per chi usa l'app: la frase si gira. «Limite superato» è un esempio da evitare, non un testo preso dal giro 2.
 
 ## 8. Divieti
 
@@ -375,7 +393,7 @@ L'ultima riga di «Prima» è un esempio da evitare, non un testo preso dal giro
 | Altezza minima di ciò che si tocca | G §7.6 | **cambiata**: `--tocco` ovunque, anche per filtri e pillole |
 | Schede e blocchi richiudibili nell'area spese | S §2 | **tenuta**, estesa a tutta l'app |
 | Giorni del registro richiudibili col totale | S §2 | **tenuta** |
-| Filtri a pastiglia | S §2 | **cambiata**: il periodo in vista, il resto sotto «Filtra» |
+| Filtri a pastiglia | S §2 | **cambiata**: il periodo in vista, il resto sotto «Cerca o filtra» |
 | Cinque pillole nelle spese | S §2 | **cambiata**: tre, «Movimenti», «Carte», «Ogni mese» |
 | Riepilogo in tre schede che scorrono di lato | S §2 | **cambiata**: un blocco solo |
 | Decimali più piccoli | S §1 | **tenuta** nelle cifre grandi e nei totali dei giorni; nelle singole righe sono uguali |
