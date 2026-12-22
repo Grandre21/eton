@@ -187,19 +187,23 @@ public static class CalcoliPassaggi
             return $"{importo} {verso} ({Cadenza(r)})";
         }
 
+        var sezione = carta.Kind != TipoCarta.Pagamento;
+        var seArchivi = sezione ? "Se lo archivi" : "Se la archivi";
         foreach (var gruppo in regole.GroupBy(Descrizione))
         {
             var quanti = gruppo.Count();
             avvisi.Add(quanti == 1
-                ? $"Se la archivi, si ferma il passaggio automatico {gruppo.Key}."
-                : $"Se la archivi, si fermano {quanti} passaggi automatici {gruppo.Key}.");
+                ? $"{seArchivi}, si ferma il passaggio automatico {gruppo.Key}."
+                : $"{seArchivi}, si fermano {quanti} passaggi automatici {gruppo.Key}.");
         }
 
         var primo = CalcoliBudget.PrimoDelMese(oggi);
         // Non si usa CalcoliBudget.ValeNelMese di proposito: anche un budget che comincia nei prossimi mesi resta collegato alla carta.
         foreach (var categoria in budget.Where(b => b.CardId == cartaId && (b.EndsOn is null || b.EndsOn.Value.Date >= primo))
                      .Select(b => b.Category).Distinct())
-            avvisi.Add($"Se la archivi, il budget «{categoria}» resterà collegato a questa carta: potrai sceglierne un'altra nel budget.");
+            avvisi.Add(sezione
+                ? $"Se lo archivi, il budget «{categoria}» resterà collegato a questo {CalcoliCarte.Parola(carta.Kind)}: potrai scegliere un'altra carta nel budget."
+                : $"Se la archivi, il budget «{categoria}» resterà collegato a questa carta: potrai sceglierne un'altra nel budget.");
         return avvisi;
     }
 }

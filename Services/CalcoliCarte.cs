@@ -306,11 +306,14 @@ public static class CalcoliCarte
                 : null;
 
         if (voce.Sezione && elenco.FirstOrDefault(v => v.Chiave == carta.ParentId) is { Archiviata: true })
-            return "La carta che la contiene è archiviata: riattiva prima quella.";
+            return "La carta che lo contiene è archiviata: riattiva prima quella.";
 
-        return NomeGiaUsato(carta.Name, carta.CreatedBy, carta.Id, tutte.Select(v => v.Carta).OfType<Card>().ToList())
-            ? "C'è già una carta attiva con questo nome: cambiale nome qui sopra e premi «Salva», poi riattivala."
-            : null;
+        if (CartaColNome(carta.Name, carta.CreatedBy, carta.Id, tutte.Select(v => v.Carta).OfType<Card>().ToList()) is not { } altra) return null;
+        if (!voce.Sezione) return "C'è già una carta attiva con questo nome: cambiale nome qui sopra e premi «Salva», poi riattivala.";
+
+        // Il nome può essere di una carta vera, e allora si dice carta.
+        var quale = altra.Kind == TipoCarta.Pagamento ? "una carta attiva" : $"un {Parola(altra.Kind)} attivo";
+        return $"C'è già {quale} con questo nome: cambiagli nome qui sopra e premi «Salva», poi riattivalo.";
     }
 
     /// <summary>La carta principale dell'elenco, o <c>null</c> se nessuna lo è.</summary>
@@ -395,18 +398,38 @@ public static class CalcoliCarte
             ? $"È una data più vecchia dell'ultimo valore segnato: se salvi, questo prende il posto di {Denaro.Testo(valore)} € al {Testi.DataSola(al)}."
             : null;
 
-    /// <summary>Vero se l'autore ha già un'altra carta con questo nome: attiva, non eliminata, e diversa da <paramref name="esclusa"/>.
-    /// Il nome si confronta senza spazi ai bordi, con quelli interni compattati e senza badare alle maiuscole; gli accenti contano
-    /// («Papà» e «Papa» sono due nomi), quindi non <see cref="SchemaCampi.ChiaveConfronto"/>. Le sezioni contano: nelle tendine
-    /// compaiono col solo nome. Senza autore noto, falso.</summary>
+    /// <summary>Vero se l'autore ha già un'altra carta con questo nome (vedi <see cref="CartaColNome"/>).</summary>
     public static bool NomeGiaUsato(string nome, Guid? autore, Guid? esclusa, IReadOnlyList<Card> carte)
+        => CartaColNome(nome, autore, esclusa, carte) is not null;
+
+    /// <summary>L'altra carta dell'autore che ha questo nome: attiva, non eliminata, e diversa da <paramref name="esclusa"/>; <c>null</c>
+    /// se non c'è. Il nome si confronta senza spazi ai bordi, con quelli interni compattati e senza badare alle maiuscole; gli accenti
+    /// contano («Papà» e «Papa» sono due nomi), quindi non <see cref="SchemaCampi.ChiaveConfronto"/>. Le sezioni contano: nelle tendine
+    /// compaiono col solo nome. Senza autore noto, <c>null</c>.</summary>
+    public static Card? CartaColNome(string nome, Guid? autore, Guid? esclusa, IReadOnlyList<Card> carte)
     {
-        if (autore is null) return false;
+        if (autore is null) return null;
         var cercato = Normalizzato(nome);
-        return carte.Any(c => c.CreatedBy == autore && c.Id != esclusa && !c.Archived && c.EliminataIl is null && Normalizzato(c.Name) == cercato);
+        return carte.FirstOrDefault(c => c.CreatedBy == autore && c.Id != esclusa && !c.Archived && c.EliminataIl is null && Normalizzato(c.Name) == cercato);
 
         static string Normalizzato(string testo) => NomeDaSalvare(testo).ToUpperInvariant();
     }
+
+    /// <summary>La parola per un tipo di carta nei testi: «salvadanaio», «investimento», altrimenti «carta».</summary>
+    public static string Parola(string tipo) => tipo switch
+    {
+        TipoCarta.Risparmio => "salvadanaio",
+        TipoCarta.Investimento => "investimento",
+        _ => "carta"
+    };
+
+    /// <summary>La parola per un tipo di carta con l'articolo: «il salvadanaio», «l'investimento», altrimenti «la carta».</summary>
+    public static string ConArticolo(string tipo) => tipo switch
+    {
+        TipoCarta.Risparmio => "il salvadanaio",
+        TipoCarta.Investimento => "l'investimento",
+        _ => "la carta"
+    };
 
     /// <summary>Il nome da salvare: le parole unite da uno spazio solo (tab e spazi unificatori compresi). Se quello scritto, senza
     /// spazi ai bordi, è già il nome <paramref name="salvato"/> torna quello com'è: non lo si è modificato, e un nome salvato in passato

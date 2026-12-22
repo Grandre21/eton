@@ -24,7 +24,8 @@
             </label>
             @if (NomeDoppio)
             {
-                <p class="errore-campo">@(Autore == MioId ? "Hai già una carta con questo nome: scegline uno diverso." : "C'è già una carta con questo nome della stessa persona: scegline uno diverso.")</p>
+                var quale = IsSezione && Omonima is { } omonima && omonima.Kind != TipoCarta.Pagamento ? $"un {CalcoliCarte.Parola(omonima.Kind)}" : "una carta";
+                <p class="errore-campo">@(Autore == MioId ? $"Hai già {quale} con questo nome: scegline uno diverso." : $"C'è già {quale} con questo nome della stessa persona: scegline uno diverso.")</p>
             }
             @if (Carta is null)
             {
@@ -115,8 +116,8 @@
         @if (Carta is not null && corrente is { } gestita)
         {
             <div class="pannello-staccato">
-                <button type="button" class="btn" @onclick="Archivia" disabled="@(MotivoArchiviazioneBloccata is not null)">@(gestita.Archived ? "Riattiva la carta" : "Archivia la carta")</button>
-                <p class="spiega">@(MotivoArchiviazioneBloccata ?? "Una carta archiviata sparisce dall'elenco e dai moduli, ma i suoi movimenti restano.")</p>
+                <button type="button" class="btn" @onclick="Archivia" disabled="@(MotivoArchiviazioneBloccata is not null)">@((gestita.Archived ? "Riattiva " : "Archivia ") + CalcoliCarte.ConArticolo(TipoSalvato))</button>
+                <p class="spiega">@(MotivoArchiviazioneBloccata ?? (SalvataComeSezione ? $"Un {CalcoliCarte.Parola(TipoSalvato)} archiviato sparisce dall'elenco e dai moduli, ma i suoi movimenti restano." : "Una carta archiviata sparisce dall'elenco e dai moduli, ma i suoi movimenti restano."))</p>
                 @if (MotivoArchiviazioneBloccata is null)
                 {
                     foreach (var avviso in Avvisi)
@@ -128,9 +129,9 @@
             @if (gestita.Archived && Eliminazione is not null)
             {
                 <ConfermaAzione Chiave="@gestita.Id" Occupato="@occupato" OnConferma="Elimina"
-                                Titolo="Elimina la carta"
+                                Titolo="@("Elimina " + CalcoliCarte.ConArticolo(TipoSalvato))"
                                 Spiegazione="Se non ti serve più: sparisce per tutti i membri dello spazio."
-                                Etichetta="Elimina la carta" EtichettaConferma="Sì, elimina la carta"
+                                Etichetta="@("Elimina " + CalcoliCarte.ConArticolo(TipoSalvato))" EtichettaConferma="@("Sì, elimina " + CalcoliCarte.ConArticolo(TipoSalvato))"
                                 Perdita="@PerditaEliminazione" />
             }
         }
@@ -232,9 +233,16 @@
 
     // La carta appena scritta (creata) non deve bloccare il secondo tentativo sulla principale. In modifica, un nome già uguale
     // a quello della carta non è un errore: le carte che già si chiamano uguali si cambiano in tutto il resto.
-    private bool NomeDoppio
+    private Card? Omonima
         => CalcoliCarte.NomeDaSalvare(nome, corrente?.Name) != corrente?.Name
-            && CalcoliCarte.NomeGiaUsato(nome, Autore, (corrente ?? creata)?.Id, CarteDelloSpazio);
+            ? CalcoliCarte.CartaColNome(nome, Autore, (corrente ?? creata)?.Id, CarteDelloSpazio)
+            : null;
+
+    private bool NomeDoppio => Omonima is not null;
+
+    // Il tipo della carta com'è salvata: per archiviare, riattivare ed eliminare conta questo, non la scelta ancora aperta nel select.
+    private string TipoSalvato => corrente?.Kind ?? TipoCarta.Pagamento;
+    private bool SalvataComeSezione => TipoSalvato != TipoCarta.Pagamento;
 
     private IReadOnlyList<VoceCarta> SezioniAttive => Sezioni.Where(s => !s.Archiviata).ToList();
 
@@ -351,7 +359,9 @@
         await Carte.EliminaAsync(corrente.Id);
         await OnSalvata.InvokeAsync();
         return true;
-    }, "Non si può eliminare: la carta è cambiata nel frattempo, oppure è collegata a un fondo di un'altra persona. Ho riletto i dati.");
+    }, SalvataComeSezione
+        ? $"Non si può eliminare: {CalcoliCarte.ConArticolo(TipoSalvato)} è cambiato nel frattempo, oppure è collegato a un fondo di un'altra persona. Ho riletto i dati."
+        : "Non si può eliminare: la carta è cambiata nel frattempo, oppure è collegata a un fondo di un'altra persona. Ho riletto i dati.");
 
     // OnSalvata chiede alla pagina di rileggere, e va chiamata appena una scrittura è riuscita, anche se il passo dopo fallisce:
     // la chiusura (OnChiudi) la fa Esegui solo quando è andato tutto bene.
@@ -421,15 +431,17 @@
                     spiccioli = spiccioliCaricato = SpiccioliDi(nuova);
                 }
 
-                errore = "Qualcuno l'ha appena cambiata: ora vedi la versione nuova. Controlla e salva di nuovo.";
+                errore = SalvataComeSezione
+                    ? "Qualcuno l'ha appena cambiato: ora vedi la versione nuova. Controlla e salva di nuovo."
+                    : "Qualcuno l'ha appena cambiata: ora vedi la versione nuova. Controlla e salva di nuovo.";
                 await OnSalvata.InvokeAsync();
                 return false;
             case EsitoSalvataggio.Sparita:
-                errore = "Questa carta non c'è più.";
+                errore = SalvataComeSezione ? $"Questo {CalcoliCarte.Parola(TipoSalvato)} non c'è più." : "Questa carta non c'è più.";
                 await OnSalvata.InvokeAsync();
                 return false;
             default:
-                errore = "Non hai il permesso di cambiarla.";
+                errore = SalvataComeSezione ? "Non hai il permesso di cambiarlo." : "Non hai il permesso di cambiarla.";
                 return false;
         }
     }

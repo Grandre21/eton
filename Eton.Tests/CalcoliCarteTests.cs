@@ -1103,12 +1103,19 @@ public class CalcoliCarteTests
         var daRiattivare = CartaDi(autore, "Conto casa", archiviata: true);
         Assert.Null(CalcoliCarte.MotivoArchiviazioneBloccata(daRiattivare.Id, ElencoConArchiviate(daRiattivare, altroAutore)));
         Assert.Null(CalcoliCarte.MotivoArchiviazioneBloccata(daRiattivare.Id, ElencoConArchiviate(daRiattivare, altraArchiviata)));
+
+        var madreDelSalvadanaio = Carta("Madre");
+        var salvadanaio = CartaDi(autore, "Vacanze");
+        salvadanaio.Kind = TipoCarta.Risparmio;
+        salvadanaio.ParentId = madreDelSalvadanaio.Id;
+        var cartaArchiviata = CartaDi(autore, "vacanze", archiviata: true);
+        Assert.Equal(FraseNomeInUso, CalcoliCarte.MotivoArchiviazioneBloccata(cartaArchiviata.Id, ElencoConArchiviate(madreDelSalvadanaio, salvadanaio, cartaArchiviata)));
     }
 
     [Theory]
-    [InlineData(TipoCarta.Risparmio)]
-    [InlineData(TipoCarta.Investimento)]
-    public void Anche_un_salvadanaio_o_un_investimento_non_si_riattiva_col_nome_di_una_carta_attiva(string tipo)
+    [InlineData(TipoCarta.Risparmio, "salvadanaio")]
+    [InlineData(TipoCarta.Investimento, "investimento")]
+    public void Anche_un_salvadanaio_o_un_investimento_non_si_riattiva_col_nome_di_una_carta_attiva(string tipo, string parola)
     {
         var autore = Guid.NewGuid();
         Card Sezione(string nome, Card genitore, bool archiviata = false)
@@ -1125,13 +1132,19 @@ public class CalcoliCarteTests
         var stessaMadre = Sezione("vacanze", madre);
         var altraSezione = Sezione("VACANZE", altraMadre);
 
-        Assert.Equal(FraseNomeInUso, CalcoliCarte.MotivoArchiviazioneBloccata(vecchia.Id, ElencoConArchiviate(madre, vecchia, stessaMadre)));
-        Assert.Equal(FraseNomeInUso, CalcoliCarte.MotivoArchiviazioneBloccata(vecchia.Id, ElencoConArchiviate(madre, altraMadre, vecchia, altraSezione)));
+        var frase = $"C'è già un {parola} attivo con questo nome: cambiagli nome qui sopra e premi «Salva», poi riattivalo.";
+        Assert.Equal(frase, CalcoliCarte.MotivoArchiviazioneBloccata(vecchia.Id, ElencoConArchiviate(madre, vecchia, stessaMadre)));
+        Assert.Equal(frase, CalcoliCarte.MotivoArchiviazioneBloccata(vecchia.Id, ElencoConArchiviate(madre, altraMadre, vecchia, altraSezione)));
+
+        // Il nome è di una carta di pagamento vera: resta «una carta».
+        var quellaCarta = CartaDi(autore, "vacanze");
+        Assert.Equal("C'è già una carta attiva con questo nome: cambiagli nome qui sopra e premi «Salva», poi riattivalo.",
+            CalcoliCarte.MotivoArchiviazioneBloccata(vecchia.Id, ElencoConArchiviate(madre, vecchia, quellaCarta)));
 
         // Con la madre archiviata prima va riattivata lei: la frase di sempre vince su quella del nome.
         var madreArchiviata = Carta("Madre vecchia", archiviata: true);
         var dellaMadreArchiviata = Sezione("Vacanze", madreArchiviata, archiviata: true);
-        Assert.Equal("La carta che la contiene è archiviata: riattiva prima quella.",
+        Assert.Equal("La carta che lo contiene è archiviata: riattiva prima quella.",
             CalcoliCarte.MotivoArchiviazioneBloccata(dellaMadreArchiviata.Id, ElencoConArchiviate(madre, madreArchiviata, dellaMadreArchiviata, stessaMadre)));
     }
 

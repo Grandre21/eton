@@ -529,6 +529,28 @@ public class CalcoliPassaggiTests
         Assert.Equal(["Se la archivi, il budget «Spesa» resterà collegato a questa carta: potrai sceglierne un'altra nel budget."], avvisi);
     }
 
+    [Theory]
+    [InlineData(TipoCarta.Risparmio, "salvadanaio")]
+    [InlineData(TipoCarta.Investimento, "investimento")]
+    public void Archiviando_un_salvadanaio_o_un_investimento_gli_avvisi_sono_al_maschile(string tipo, string parola)
+    {
+        var conto = Carta("Conto");
+        var sezione = Carta("Vacanze", tipo: tipo, madre: conto);
+        var inArrivo = Mensile(conto, sezione, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 8, 1));
+        var primo = Mensile(sezione, conto, ModoPassaggio.Fisso, 10, 5, new DateTime(2026, 8, 1));
+        var secondo = Mensile(sezione, conto, ModoPassaggio.Fisso, 10, 5, new DateTime(2026, 8, 1));
+        var dati = Dati([conto, sezione], [inArrivo, primo, secondo]);
+
+        var avvisi = CalcoliPassaggi.AvvisiArchiviazione(sezione.Id, dati, [Budget("Spesa", sezione)], new DateTime(2026, 12, 5));
+
+        Assert.Equal(
+        [
+            "Se lo archivi, si ferma il passaggio automatico di 40,00 € da «Conto» (ogni mese, il 13).",
+            "Se lo archivi, si fermano 2 passaggi automatici di 10,00 € verso «Conto» (ogni mese, il 5).",
+            $"Se lo archivi, il budget «Spesa» resterà collegato a questo {parola}: potrai scegliere un'altra carta nel budget."
+        ], avvisi);
+    }
+
     [Fact]
     public void Riattivando_una_carta_archiviata_con_un_passaggio_che_riprende_l_avviso_e_uno_solo()
     {
