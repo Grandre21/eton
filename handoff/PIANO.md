@@ -45,6 +45,11 @@ centro di controllo di gestione»
 
 ## DECISIONI
 
+- 2026-12-22 utente (chat), al prototipo del giro 3 («Quale aspetto scegli per Eton: Luce, Sera o Colori?»), verbatim: «ma teniamole
+  tutte no». Lettura: direzione approvata, i tre aspetti restano e chi usa l'app sceglie il suo. Guida unica: `docs/direzione-visiva.md`
+  e `.html`; quelle del 17/12 in `storico/docs/direzione-visiva-2026-12-17.*` e `direzione-visiva-area-spese-2026-12-17.md`.
+- 2026-12-22 `da ratificare` (coordinatore): si parte con Colori, per tutti; si cambia da «Aspetto» nel Profilo e la scelta resta su quel
+  dispositivo (niente database). Raccomandazione: confermare. Si annulla cambiando il valore di partenza.
 - 2026-12-22 utente (chat): «nel layout da telefono considera che quando devi scrivere si alza la tastiera». Regola in
   `handoff/direzione-visiva/proposta-giro-3.md` §E; entra nella guida nuova e nei brief di codice, con prova su un telefono vero.
 - 2026-12-22 utente (chat), mentre si costruiva il prototipo del giro 3: «Considera di aggiornare anche la nostra direzione grafica».

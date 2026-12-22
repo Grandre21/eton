@@ -1,279 +1,404 @@
-# Eton · Direzione visiva approvata (variante D, «combinata»)
+# Eton · Guida grafica del giro 3 — bozza, NON approvata
 
-Approvata il 2026-12-06 — utente (chat): «Sì, va bene D».
+Stato al 2026-12-22: **bozza, NON approvata**. Descrive `handoff/direzione-visiva/candidata-giro-3.html`, che l'utente non ha ancora
+visto. Quando l'utente sceglie un aspetto, questo file tiene solo le sue colonne, diventa `docs/direzione-visiva.md` e sostituisce
+anche `docs/direzione-visiva-area-spese.md`. Fino ad allora per l'app valgono quelle due.
 
-> **In revisione dal 2026-12-22:** l'utente vuole un aspetto più morbido e accogliente. Questa guida vale ancora per le correzioni
-> all'app di oggi, non per schermate nuove, finché non sceglie l'aspetto (`handoff/direzione-visiva/proposta-giro-3.md`).
+- **Da dove vengono i valori:** tutti dalla candidata, col nome della variabile CSS. Cercando il nome in quel file si trova il valore.
+- **Contrasti:** calcolati dai colori scritti nel file (formula WCAG 2), non misurati sullo schermo.
+- **Resa e uso:** provata da Rosa e Dario, e guardata in un browser, prima di queste ultime correzioni. Dopo, no. Mai provati una tastiera
+  vera del telefono e un lettore di schermo.
 
-**Area spese, approvata il 2026-12-17:** schede e blocchi richiudibili, registro per giorno, «Budget e fondi», filtri a
-chip, dettaglio laterale. Per quell'area vale `docs/direzione-visiva-area-spese.md`, che prevale su questo file dove i
-due si toccano. La guida di prima resta in `storico/docs/direzione-visiva-2026-12-06.md` e `.html`.
+## 1. Principi
 
-- **Pagina di riferimento:** `docs/direzione-visiva.html` (dal 2026-12-17 è la pagina con l'area spese nuova; i numeri
-  di riga `:N` di questo file si riferiscono a `handoff/direzione-visiva/prototipo-app.html`, non a questa pagina).
-- **Fonti:** `handoff/direzione-visiva/prototipo-app.html` (ogni valore qui sotto porta la sua riga, nella forma `:N` = `prototipo-app.html:N`); `handoff/analisi-2026-12-06/semplificazione.md` (le dieci semplificazioni d'uso); `handoff/consenso-2026-12-06/esito.md`, voce 02 «Direzione grafica».
-- **Cos'è D:** la base B (libro mastro: titoli serif, cifre in mono, sezioni ad angoli vivi separate da un filetto) con elementi di A, più tre correzioni prese da C: confronto col mese scorso in forma corta su una riga con la freccia e la nota sotto; etichette in prosa minuscola a 14px; un'etichetta sola per blocco.
-- **Come leggere i valori:** il file ha le variabili di base in `:root` (`:14-50`) e le sovrascritture di D in `:root[data-variante="d"]` (`:123-140`), più regole `:root[data-variante="d"] …` sparse. Qui c'è sempre il **valore finale** per D; dove D rimanda a un'altra variabile è scritto anche il nome. Le regole di A, B e C nel file sono residuo del prototipo e non fanno parte della guida.
+Ognuno si può controllare guardando una schermata.
 
-Questa guida è la SPECIFICA-UI che i brief di implementazione portano. Il contenuto (quali parole, quali voci, cosa si toglie) sta in `semplificazione.md`, non qui.
+1. **Una cosa importante per blocco.** In ogni blocco un solo elemento è più grande degli altri. In Home è la cifra.
+2. **Separa lo spazio, non una riga.** Nessun filetto fra le righe di un elenco né attorno alle schede.
+3. **Niente angoli vivi.** Ogni superficie, campo e barra ha un raggio della scala.
+4. **Si legge senza sforzo.** Testo base `--t-md`, niente sotto `--t-xs`; un solo carattere in tutta l'app.
+5. **Un colore solo si preme.** Chi vede quel colore sa che può toccare. Il verde constata, e non si preme.
+6. **Il colore non è mai da solo.** Errore, limite superato e «fatto» hanno sempre anche una parola o un segno.
+7. **Si chiede una cosa alla volta.** Una domanda per schermata, sempre con una via d'uscita, e niente va perso.
+8. **Un elenco resta un elenco.** Le schede affiancate servono solo per cose che si confrontano (carte, note, collezioni).
 
----
+## 2. Comune ai tre aspetti
 
-## 1. Colori
+### Caratteri
+Inter ovunque (`"Inter",system-ui,sans-serif`), dal file `wwwroot/fonts/inter.woff2`. Titoli e cifre grandi in peso 700, nomi e pulsanti
+600, testo 400. Titoli con spaziatura `-.02em` e interlinea `1.2`; testo con interlinea `1.5`. Le cifre sono in `tabular-nums`, con due
+decimali sempre, a destra negli elenchi, col segno meno vero (−). Dove i centesimi sono più piccoli non scendono sotto `13px` (`max(13px,.72em)`).
+Nei totali del giorno e in «Come ci arrivo» cifre e simbolo € stanno in colonna; il simbolo c'è anche sulle entrate.
 
-| Ruolo | Variabile | Valore | Riga |
-|---|---|---|---|
-| Fondo della pagina (nero pieno) | `--sfondo` | `#000000` | `:15` (anche `html{background:#000}` `:144`) |
-| Fondo alternativo | `--sfondo-alt` | `#0a0a0a` | `:16` |
-| Superficie (pannello «Segna una spesa», avviso a scomparsa) | `--superficie` | `#121212` | `:17` |
-| Superficie in evidenza (avatar, leva dell'interruttore) | `--superficie-alta` | `#1b1b1b` | `:18` |
-| Bordo leggero (divisori fra righe) | `--bordo` | `#242424` | `:19` (D non lo sovrascrive) |
-| Bordo forte (filetto sopra le sezioni, campi, pulsante secondario) | `--bordo-forte` | `#333333` | `:20` (D non lo sovrascrive) |
-| Testo principale | `--testo` | `#f2f2f2` | `:21` |
-| Testo tenue (secondario, etichette di sezione) | `--testo-tenue` | `#a1a1a1` | `:22` |
-| Testo fioco (meta, note, segnaposto) | `--testo-fioco` | `#8a8a8a` | `:23` |
-| **Blu = premere** (azioni, navigazione attiva, fuoco, scelta selezionata) | `--accento` | `#4c8dff` | `:24` |
-| Blu tenue (fondo di scelta attiva, alone di hover/fuoco) | `--accento-tenue` | `rgba(76,141,255,.14)` | `:25` |
-| Testo sopra il blu pieno | `--su-accento` | `#04122e` | `:26` |
-| **Verde = constatare** (valori, cifre in calo, restante del budget, entrate, filo) | `--secondario` | `#b6f36a` | `:27` |
-| Verde tenue (riga appena aggiunta) | `--secondario-tenue` | `rgba(182,243,106,.12)` | `:28` |
-| Errore / sforamento / azione distruttiva | `--errore` | `#ff9b9b` | `:29` |
-| Bordo del pulsante distruttivo | — | `rgba(255,155,155,.45)` | `:272` |
-| Riquadro di conferma distruttiva | — | bordo `rgba(255,155,155,.35)`, fondo `rgba(255,155,155,.05)` | `:577` |
-| Velo dietro il pannello | — | `rgba(0,0,0,.72)` | `:583` |
-| Hover di righe e voci | — | `rgba(255,255,255,.03)` righe (`:419`), `.04` voci (`:193`), `.06` voce attiva (`:194`) | |
-| Colore di stato «successo» separato dal verde | — | non definito nel prototipo (si usa `--secondario`) | |
-| Colore di stato «attenzione» | — | non definito nel prototipo | |
-| Fondo e bordo dei messaggi d'errore | — | non definito nel prototipo (l'errore è solo testo `--errore`, `:530-532`) | |
-| Blu scuro (premuto) | — | non definito nel prototipo | |
+### Scala dei testi
+| Variabile | Valore | Uso |
+|---|---|---|
+| `--t-xs` | `.8125rem` | nomi della barra in basso, etichette piccole: è il minimo |
+| `--t-sm` | `.9375rem` | seconda riga degli elenchi, spiegazioni, etichette dei campi |
+| `--t-md` | `1.0625rem` | testo, righe, pulsanti, campi |
+| `--t-lg` | `1.25rem` | titolo di blocco, nome in evidenza |
+| `--t-xl` | `1.75rem` | titolo di pagina sul telefono, titolo della domanda |
+| `--t-2xl` | `2.25rem` | titolo di pagina da 900px, saldo di una carta |
+| `--t-cifra` | `3.25rem` | cifra della Home; `4rem` da 480px |
 
-Il browser è dichiarato scuro (`color-scheme:dark`, `accent-color:#4c8dff`, `:48-49`).
+### Spazi
+| Variabile | Valore | Uso |
+|---|---|---|
+| `--s1` | `4px` | fra testo e testo dello stesso elemento |
+| `--s2` | `8px` | fra pulsanti vicini |
+| `--s3` | `12px` | fra icona e testo |
+| `--s4` | `16px` | margine della pagina, spazio fra due schede sul telefono |
+| `--s5` | `24px` | fra due schede da 1100px, sotto la testata |
+| `--s6` | `32px` | margine della pagina da 900px |
+| `--s7` | `56px` | fondo della pagina da 900px |
 
-## 2. Caratteri
-
-| Famiglia | Variabile | Pila | Riga |
-|---|---|---|---|
-| Prosa | `--prosa` | `"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif` | `:30` |
-| Mono | `--mono` | `"Plex Mono","IBM Plex Mono",ui-monospace,"Cascadia Code",Consolas,monospace` | `:31` |
-| Serif | `--serif` | `ui-serif,Georgia,"Times New Roman",serif` | `:32` |
-
-Il prototipo non carica nessun file di carattere (nessun `@font-face`, nessun `<link>`): nel browser si vedono i ripieghi di sistema. **I caratteri veri si giudicano nell'app avviata**, dove Inter e Plex Mono sono serviti.
-
-| Ruolo | Famiglia | Peso | Spaziatura | Maiuscole | Riga |
-|---|---|---|---|---|---|
-| Titoli (pagina, sezione, pannello, mese, nomi in evidenza) | serif (`--f-titolo`) | 400 (`--p-titolo`) | `-.02em` (`--sp-titolo`) | no | `:124` |
-| Prosa (corpo) | prosa | 400, interlinea 1.5 | — | no | `:145` |
-| Cifra grande del mese | mono (`--f-cifra`) | 400 (`--p-cifra`) | `-.03em` (`--sp-cifra`) | — | `:126`, `:295` |
-| Numeri in riga e importi (`.num`, importi del registro) | mono (`--f-num`), cifre tabellari | 400 (`--p-importo`) | — | — | `:127`, `:148`, `:433` |
-| Colore della cifra | `--testo` `#f2f2f2`, senza ombra (`--ombra-cifra:none`) | | | | `:126` |
-| Etichetta (sopra il titolo di pagina e del pannello) | prosa (`--f-etichetta`) | 500 (`--p-etichetta`) | `0` (`--sp-etichetta`) | no (`--maiuscolo:none`) | `:125`, `:237` |
-| Colore dell'etichetta | `--testo-tenue` `#a1a1a1` (`--col-etichetta`) | | | | `:125` |
-| Meta (accanto al titolo di sezione, sotto le voci) | mono | 500, interlinea 1.3 | `.04em` | no (segue `--maiuscolo`) | `:238` |
-| Intestazione di colonna del registro e della tabella | mono | 500 | `.06em` | **sì** (scritto fisso) | `:435`, `:691` |
-| Pulsanti | prosa | 600 | — | no | `:266` |
-
-## 3. Scale
-
-### Testi (`--t-*`, D non sovrascrive la scala: valgono i valori di base)
-
-| Variabile | Valore | In px | Uso in D | Riga |
-|---|---|---|---|---|
-| `--t-xs` | `.6875rem` | 11px | meta, nota del confronto, etichette dei campi, barra in basso, intestazioni di colonna | `:35` |
-| `--t-sm` | `.8125rem` | 13px | dati secondari, confronto col mese, pillole | `:35` |
-| `--t-md` | `.9375rem` | 15px | pulsanti, voci di navigazione, righe del registro | `:35` |
-| `--t-base` | `1rem` | 16px | prosa, campi | `:35` |
-| `--t-lg` | `1.25rem` | 20px | mese in corso, nomi di nota | `:35` |
-| `--t-xl` | `1.625rem` | 26px | **titolo di sezione** (`--t-titolo-sezione`), importo nel pannello | `:35`, `:124` |
-| `--t-2xl` | `2.25rem` | 36px | **titolo di pagina** (`--t-titolo-pagina`), interlinea 1.08 | `:35`, `:124`, `:229` |
-| `--t-3xl` | `3.25rem` | 52px | cifra grande del mese, interlinea 1 | `:35`, `:295` |
-| `--t-etichetta` | `14px` | 14px | etichetta in prosa | `:125` |
-
-**Deroga al prototipo (decisa 2026-12-06, da ratificare):** nel prototipo `--t-xs` vale 11px e ci sono corpi fissi sotto i 12px (`11px` a `:214`, `:370`, `:735`; `9px` a `:661`). **Nella guida `--t-xs` vale 12px**, e ogni testo da leggere fissato sotto i 12px sale a 12px (regola 1 della sezione 7, dalla prova con utenti inesperti, `handoff/analisi-2026-12-06/semplificazione.md` voce 9). Annullare: `--t-xs` torna 11px.
-
-### Spazi (`--s*`)
-
-| `--s1` | `--s2` | `--s3` | `--s4` | `--s5` | `--s6` | `--s7` | `--s8` |
-|---|---|---|---|---|---|---|---|
-| `.25rem` (4px) | `.5rem` (8px) | `.75rem` (12px) | `1rem` (16px) | `1.5rem` (24px) | `2rem` (32px) | `3rem` (48px) | `4.5rem` (72px) |
-
-Riga `:34`. Bersaglio toccabile `--tocco:48px` (`:36`); barra laterale `--barra:248px` (`:37`).
+Dentro una scheda: `20px`, `24px` da 600px. Tutto ciò che si tocca è alto almeno `--tocco` (`48px`). La barra in basso è alta
+`--nav-h` (`72px`), e la pagina finisce sempre sopra di lei.
 
 ### Raggi
+| Variabile | Valore | Uso |
+|---|---|---|
+| `--raggio` | `22px` | schede, avviso in basso |
+| `--raggio-m` | `16px` | campi, righe al passaggio, riquadri dentro una scheda |
+| `--raggio-s` | `12px` | voci dei menu a tendina |
+| senza variabile | `28px` | blocco della cifra, pannelli |
+| senza variabile | `99px` | pulsanti, filtri, barre |
 
-| Variabile | Valore | Uso in D | Riga |
+Icone, avatar e segni sono tondi (`50%`).
+
+### Ombre
+`--ombra` stacca le schede solo in Luce: in Sera e Colori vale `none`, perché le stacca già il fondo. `--ombra-alta` è per ciò che sta
+sopra la pagina: pannelli, avviso, menu a tendina. Nessuna ombra colorata.
+
+### Movimento
+| Variabile | Valore | Uso |
+|---|---|---|
+| `--moto` | `cubic-bezier(.22,.8,.3,1)` | tutti gli spostamenti |
+| `--breve` | `.18s` | passaggio, premuto, cambio di stato |
+| `--calmo` | `.32s` | blocchi che si aprono e chiudono |
+
+Pannelli e intervista entrano in `.34s` e `.3s`; le schede compaiono in `.42s`, una dopo l'altra di `45ms`. Niente rimbalzi, niente che si
+ripete all'infinito. L'app non segue l'impostazione di sistema che riduce le animazioni: è una scelta del proprietario, non si aggiunge.
+
+### Sfondo neurale
+Un disegno fisso dietro tutto, mai sotto un testo: ciò che sta fuori dalle schede ha dietro una striscia di `--sfondo` sfumata ai bordi.
+
+| Che cosa | Valore nel file |
+|---|---|
+| Nodi, distanza dei fili, fili per nodo | `QUANTI = 46`, `DIST = 1`, `MAXGRADO = 3` |
+| Raggio dei nodi | `(3 + 7 * n.k)`, più grandi se vicini |
+| Rotazione | `t * .012` |
+| Fili | spessore `1.5`, opacità `.08 + i * .12` secondo la profondità |
+| Impulsi | al massimo due insieme (`impulsi.length < 2`), uno ogni `4 + caso() * 4` secondi, senza luce additiva |
+| Tinte e intensità | `--neurale-tinta`, `--neurale-impulso`, `--neurale-intensita`, una per aspetto |
+
+## 3. Colori per ruolo
+
+Il ruolo è uguale nei tre aspetti; cambia solo il valore. «Contrasto» è il rapporto più basso fra quel colore e i fondi su cui può stare.
+Soglie: 4,5 per i testi, 3 per bordi dei campi, barre e fuoco.
+
+### Luce
+| Variabile | Valore | Ruolo | Contrasto |
 |---|---|---|---|
-| `--raggio-l` | 16px | pannello dal basso (`--drw-raggio:16px`) | `:33`, `:136` |
-| `--raggio` | 12px | tasto «+» | `:33`, `:224` |
-| `--raggio-s` | 8px | pulsanti (`--btn-raggio`), campi (`--campo-raggio`), leva dell'interruttore | `:33`, `:130-131`, `:575` |
-| `--raggio-pieno` | 999px | pillole e pastiglie (`--pill-raggio:999px`) | `:33`, `:132` |
-| Sezioni, righe, barre del budget, spunte, segni «rata», gettoni di voto | 0 | angoli vivi | `:128-129`, `:133-134`, `:467`, `:662` |
+| `--sfondo` | `#EDF3FA` | fondo della pagina | — |
+| `--scheda` | `#FFFFFF` | schede, pannelli, campi | — |
+| `--scheda-2` | `#F2F6FC` | riquadri dentro una scheda, tessere | — |
+| `--eroe` | `#D9E7FD` | blocco della cifra e degli esiti | — |
+| `--testo` | `#18233A` | testo principale | 12,5 su `--eroe` |
+| `--testo-tenue` | `#4E5C76` | testo secondario | 5,2 su `--spento` |
+| `--premi` | `#1D57D0` | si preme: fondo dei pulsanti | 5,3 su `--premi-tenue` |
+| `--premi-su` | `#1748B0` | lo stesso, al passaggio | — |
+| `--su-premi` | `#FFFFFF` | testo sopra i pulsanti | 6,3 su `--premi` |
+| `--premi-testo` | `#1B4FBF` | si preme: testo e icone | 5,7 su `--eroe` |
+| `--premi-tenue` | `#E4EDFD` | scelto, al passaggio, pulsante secondario | — |
+| `--bene` | `#17703F` | si constata: entrate, fatto | 5,2 su `--premi-tenue` |
+| `--bene-tenue` | `#DDF2E4` | fondo di «fatto» e «nuovo» | — |
+| `--errore` | `#B3261E` | errore, sotto zero, eliminare | 5,2 su `--eroe` |
+| `--su-errore` | `#FFFFFF` | testo sopra il fondo d'errore | 6,5 su `--errore` |
+| `--errore-tenue` | `#FDEAE8` | fondo della conferma | — |
+| `--bordo-campo` | `#74839D` | bordo di campi, tessere e filtri | 3,4 su `--sfondo` |
+| `--filo` | `#E3E9F2` | righe guida del grafico | — |
+| `--fuoco` | `#1D57D0` | contorno di ciò che ha il fuoco | 5,0 su `--eroe` |
+| `--barra` | `#3B7080` | barre e linea del grafico | 4,4 su `--barra-fondo` |
+| `--barra-fondo` | `#DFE7F1` | parte vuota della barra | — |
+| `--spento` | `#DDE4EE` | pulsante spento | — |
+| `--tinta-spese` | `#FFFFFF` | fondo dell'area spese | — |
+| `--tinta-limiti` | `#FFFFFF` | fondo dell'area limiti | — |
+| `--tinta-parte` | `#FFFFFF` | fondo di «Messi da parte» | — |
+| `--tinta-note` | `#FFFFFF` | fondo delle note | — |
+| `--tinta-coll` | `#FFFFFF` | fondo delle collezioni | — |
+| `--ico-spese` | `#E4EDFB` | fondo delle icone, spese | — |
+| `--ico-limiti` | `#E4EDFB` | fondo delle icone, limiti | — |
+| `--ico-parte` | `#E0F2E7` | fondo delle icone, da parte | — |
+| `--ombra` | `0 1px 2px rgba(24,35,58,.05),0 10px 28px rgba(24,35,58,.06)` | ombra delle schede | — |
+| `--ombra-alta` | `0 12px 44px rgba(24,35,58,.20)` | ombra di ciò che sta sopra | — |
+| `--velo` | `rgba(24,35,58,.42)` | dietro un pannello | — |
+| `--neurale-tinta` | `#8FB2EE` | sfondo: nodi e fili | — |
+| `--neurale-impulso` | `#5FAF82` | sfondo: impulsi | — |
+| `--neurale-intensita` | `.42` | sfondo: opacità | — |
 
-### Bordi, ombre e filtri delle sezioni (`--sch-*`)
-
-| Variabile | Valore in D | Riga |
-|---|---|---|
-| `--sch-sfondo` | `#000` (copre lo sfondo 3D: le cifre non stanno mai sopra la rete, `:244`) | `:128` |
-| `--sch-bordo` | `0 solid transparent` (nessun bordo laterale) | `:128` |
-| `--sch-bordo-alto` | `1px solid #333333` (`var(--bordo-forte)`) | `:128` |
-| `--sch-raggio` | `0` | `:128` |
-| `--sch-ombra` | `none` | `:128` |
-| `--sch-filtro` | `none` (niente vetro) | `:128` |
-| `--sch-pad` | `16px 0 8px` (`var(--s4) 0 var(--s2)`) | `:128` |
-| `--sch-gap` | `48px` (`var(--s7)`) fra sezioni impilate | `:128` |
-| Colonne da 1024px | `5fr / 7fr`, spazio `72px` (`var(--s8)`) | `:256`, `:258` |
-
-Ombre definite altrove: tasto «+» `0 8px 24px rgba(0,0,0,.6)` (`:220`); avviso a scomparsa `0 12px 40px rgba(0,0,0,.7)` (`:717`); pannello in D nessuna (`--drw-ombra:none`, `:136`).
-
-## 4. Componenti
-
-### Testata di pagina
-Etichetta 14px in prosa tenue, poi il titolo serif 400 da 36px, interlinea 1.08 (`:229`, markup `:1154`); frase sotto in `--t-md` tenue, larga al massimo 60 caratteri (`:230`). In D la testata chiude con `padding-bottom:16px` e un filetto `1px solid #333333` (`:233`).
-
-### Blocco / sezione
-- Forma: vedi `--sch-*` sopra (`:245`).
-- **Etichetta unica:** in D l'etichetta sopra il titolo di sezione è nascosta (`:252`); il blocco ha solo il titolo serif 400 da 26px, interlinea 1.15 (`:250`) e, a destra sulla stessa linea di base, il meta in mono 11px fioco (`:238`, markup `:1159`).
-- Spazio fra testata e contenuto: 16px (`:248`).
-- Stato vuoto: titolo serif `--t-lg`, testo `--t-md` tenue, pulsante sotto a 12px (`:261-263`).
-
-### Confronto col mese scorso (forma corta)
-- Una riga sola, senza andare a capo (`:307`): freccia 14px + percentuale in grassetto + «·» + differenza in euro + «su <mese>» (markup `:1280`; il testo lungo è nascosto, `:308-309`).
-- Carattere: 400 `--t-sm` (13px) interlinea 1.5, mono, cifre tabellari (`:297`).
-- Colore: **verde** `#b6f36a` se la spesa è scesa; **tenue** `#a1a1a1` con la freccia ruotata di 180° se è salita (`:297-301`). I separatori sono fiochi (`:299`).
-- Nota sotto: «Confronto con <mese> allo stesso giorno del mese», blocco a capo, 8px sopra, `--t-xs` fioco (`:310`, markup `:1281`).
-- Senza dati del mese prima: frase tenue che può andare a capo, senza freccia (`:311`, `:1282`).
-
-### Cifra del mese
-Mono 400, 52px, interlinea 1, `-.03em`, `#f2f2f2`, nessuna ombra; il «€» accanto a `.42em`, tenue, peso 500 (`:295-296`). Righe di dettaglio sotto: `--t-sm` tenue, valori in `--testo` peso 500, verdi dove sono valori (`:313-315`).
-
-### Righe del registro
-- Colonne in D: `22px 3.6rem minmax(0,1fr) auto` (filo, data, voce, importo) (`:457`); da 600px `22px 4rem minmax(0,1fr) minmax(0,8rem) 6.5rem` con la categoria in colonna propria (`:461-463`).
-- Altezza minima 48px (`--riga-alt`), angoli vivi, divisorio `1px solid #242424` (`:129`, `:418`); il registro apre con un filetto `#333333` (`:458`).
-- Data in mono `--t-sm` tenue (`:422`); voce fino a due righe, poi puntini (`:425`); sotto-riga `--t-xs` fioco (`:428`); importo mono 400 `--t-md`, allineato a destra, verde se è un'entrata (`:433-434`).
-- Intestazione di colonna: alta 36px, mono 500 `--t-xs`, `.06em`, maiuscole, fioca, filetto `#333333` (`:435`).
-- Riga appena aggiunta: fondo verde tenue che sfuma in 1400ms con una discesa di 8px (`:439-440`).
-- Piede con i totali: filetto `#333333`, mono `--t-xs`, numeri in `--t-sm` (`:441-443`).
-- Valuta nascosta in riga (`:465`); segno «rata» ad angoli vivi, bordo verde `rgba(182,243,106,.35)` (`:431`, `:467`).
-
-### Il filo (lega le spese di uno stesso budget)
-Sta nella colonna vuota di 22px a sinistra, mai dietro le cifre (`:483`). Tratto verde `#b6f36a` (`:485-486`). In D: tutti i gruppi visibili a opacità .32, tratto 1.6, nodi di raggio 2.5px (`:493-495`); il gruppo scelto a .9 con `drop-shadow(0 0 2px rgba(182,243,106,.7))` (`:496`); al passaggio quello puntato a 1 con doppio alone (`:498`) e gli altri a .12 (`:497`). Transizioni di 200ms (`:484`).
-
-### Budget
-Voce con divisorio `#242424`, nome peso 500, quota `--t-sm` mono tenue con il restante in verde (rosso se sforato) (`:375-380`). Barra alta 2px, angoli vivi, fondo `#333333`, riempimento verde, rosso se oltre (`:133`, `:387-389`); cresce da sinistra in 900ms (`:388`, `:390`). Budget legato al filo: nome verde e barra con `--luce-secondario` `0 0 20px -6px rgba(182,243,106,.4)` (`:38`, `:385-386`).
-
-### Avvisi in home
-Lista con filetto `#242424` (`:329`); voce alta almeno 48px, `--t-md` (`:319`); icona tenue, verde se «nuovo» (`:339`); pallino «nuovo» 10px verde che respira (2400ms) (`:326-328`, `:342`).
-
-### Pillole (categorie) e pastiglie (filtri)
-Alte 48px, `0 16px`, `--t-sm`, raggio pieno, tenui (`:539`, `:554`). In D senza bordo, con contorno `0 0 0 .5px rgba(255,255,255,.18)` e peso 500 (`:546`, `:562`); scelta: fondo `--accento-tenue`, contorno interno `1px #4c8dff` (`:547`, `:563`). Fuoco sulla pillola: come il fuoco generale (`:542`).
-
-### Segmenti (spesa/entrata)
-Bordo `#333333`, raggio 8px, voci alte 48px `--t-sm` tenui; scelta: fondo blu tenue e riga blu di 2px sotto (`:285-288`).
-
-### Pulsanti
-| Tipo | Aspetto | Riga |
-|---|---|---|
-| Primario | fondo `#4c8dff`, testo `#04122e`, peso 600, `--t-md`, alto 48px, `0 24px`, raggio 8px, icona 18px | `:266-267`, `:130` |
-| Primario al passaggio | alone `0 0 0 4px rgba(76,141,255,.14)` | `:268` |
-| Secondario | trasparente, testo `#f2f2f2`, bordo `#333333`; al passaggio bordo blu | `:270-271` |
-| Distruttivo | trasparente, testo `#ff9b9b`, bordo `rgba(255,155,155,.45)`; al passaggio bordo `#ff9b9b` | `:272-273` |
-| Collegamento | blu, sottolineato a 3px, peso 500, alto 48px | `:274` |
-| Solo icona | 48×48 | `:275` |
-| Disabilitato | `aria-disabled` o secondario disabilitato: opacità .55, cursore vietato; primario disabilitato durante il salvataggio: cursore d'attesa | `:269`, `:277` |
-| Fuoco (tutti) | `outline:2px solid #4c8dff` (`--contorno-fuoco`), scostato di 2px, nessun anello (`--anello-fuoco:none`) | `:135`, `:150` |
-| Premuto | non definito nel prototipo per D (lo `scale(.97)` è solo di C, `:278`) | |
-
-### Campi
-Etichetta del campo: 500 `--t-xs` interlinea 1.2, prosa (`--f-etichetta`), tenue, senza maiuscole (`:517`). Campo: alto 48px, `0 12px`, fondo `#000`, bordo `1px #333333`, raggio 8px, `--t-base` (`:131`, `:520`); fuoco: bordo blu e alone `0 0 0 3px rgba(76,141,255,.14)` (`:522`); errato: bordo `#ff9b9b` (`:524`), messaggio sotto `--t-sm` rosso (`:530`). Importo nel pannello: alto 64px, mono 400 26px, allineato a destra (`:528`). Interruttore 44×26, raggio 8px (pomello 4px), acceso blu (`:565-575`). Spunte 18px, angoli vivi, spuntate in blu (`:134`, `:633-636`).
-
-### Pannello «Segna una spesa»
-- **Sotto 900px, dal basso:** largo quanto lo schermo, alto al massimo 92vh, fondo `#121212` (`--drw-sfondo:var(--superficie)`), filetto alto `#333333`, raggio 16px sui due angoli alti, nessuna ombra, `12px 16px` di margine interno (`:136`, `:586`). Maniglia 44×5px `rgba(255,255,255,.22)` (`:136`, `:588`, `:597`).
-- **Da 900px, da destra:** largo `min(440px, 100vw - 48px)`, a tutta altezza, filetto sinistro `#333333`, angoli vivi (`--drw-raggio-lato:0`), margine interno `64px 24px 32px`, nessuna maniglia (`:589-591`).
-- Entra e esce in 560ms con la curva di moto (`:586-587`); velo `rgba(0,0,0,.72)` in dissolvenza (`:583`).
-- Testata: etichetta 14px + titolo serif 26px (`:600`, markup `:766`).
-- **Attesa al salvataggio:** «Salva» si disabilita, mostra la rotella (16px, bordo 1.5px, giro in 900ms) e la scritta «Salvo…»; tutti gli altri campi si disabilitano; dopo 1200ms il pannello si chiude e compare l'avviso a scomparsa; un secondo click non crea una seconda voce (`:280-282`, `:1741-1757`).
-- Avviso a scomparsa: fondo `#1b1b1b`, bordo `#333`, raggio 8px, `--t-sm`, parola chiave in verde; sale di 12px; resta 2800ms; sotto 900px a 128px dal fondo, sopra centrato sull'area del contenuto a 24px dal fondo (`:717-720`, `:1670`).
-- Eliminazione: in una zona separata con filetto e 24px sopra (`:580`); conferma in un riquadro rosato a parte (`:577-579`).
-
-### Navigazione
-- **Sotto 900px:** barra in basso a cinque voci, fondo `#000`, filetto alto `#242424`, voci alte 60px, icone 22px, nome `--t-xs` tenue; voce attiva in `#f2f2f2` con riga blu di 2px in alto (`:137`, `:199-204`). In testa una striscia alta 60px col selettore dello spazio e l'avatar (`:180`).
-- **Da 900px:** barra laterale larga 248px, fondo `#000`, filetto destro `#242424` (`:187`); marchio serif `--t-xl` (`:189`); voci alte 48px, `--t-md`, tenui; attiva: testo pieno, fondo `rgba(255,255,255,.06)`, riga blu di 2px a sinistra (`:191-194`); sottovoci `--t-sm` rientrate (`:195`).
-- Nessun vetro: `--nav-filtro:none` (`:137`).
-
-### Tasto «+»
-Solo sotto 900px, in Home e Spese: 56×56, fondo `#4c8dff`, icona 24px `#04122e`, raggio 12px in D, a 16px dal bordo destro e 76px dal fondo (sopra la barra), ombra `0 8px 24px rgba(0,0,0,.6)` (`:220-224`, markup `:759`). Da 900px il suo posto lo prende il pulsante «Segna una spesa» in testata (`:1150`).
-
-## 5. Sfondo neurale 3D
-
-| Parametro | Valore | Riga |
-|---|---|---|
-| Superficie | un `<canvas id="neurale">` fisso dietro tutto, `z-index:0`, non cliccabile | `:153`, `:744` |
-| Nodi | 160, in un ellissoide di semiassi 2.0 × 1.2 × 1.5; in Eton 320 (telefono ×.6), semiassi 3.2 × 1.8 × 3.2 | `:1000`, `:1010`; Eton `wwwroot/js/sfondo-neurale.js:31-32` |
-| Collegamenti | distanza massima .5, al massimo 4 per nodo, cercati una volta con una griglia spaziale; in Eton distanza massima .65 | `:1000`, `:1012-1028`; Eton `wwwroot/js/sfondo-neurale.js:34-35` |
-| Camera | distanza 3.5, rotazione lentissima (`t * .03`), inclinazione .24; in Eton distanza 2.6, `t * .04`, inclinazione `.20 + .08 sin(t * .07)` | `:1000`, `:1046-1047`; Eton `wwwroot/js/sfondo-neurale.js:33`, `:192-193` |
-| Nebbia | lontano = tenue (fattore da .06 a 1); in Eton nebbia esponenziale con i lontani, `exp(-.35 × max(0, prof − 1.5))`; dissolvenza (smoothstep fra .3 e .8) dei vicinissimi sull'alpha di nodi, alone, fili e viaggiatori; nodi con prof < .3 saltati | `:1057`; Eton `wwwroot/js/sfondo-neurale.js:196-215` |
-| Fotogrammi | 30 al secondo (scarta i fotogrammi a meno di 32ms) | `:1042` |
-| Densità dei pixel massima | 1.5 | `:1032` |
-| Intensità (opacità del canvas) in D | `.24` (`--neurale-intensita`) | `:139`, `:991`; Eton `wwwroot/css/app.css:287-289` |
-| Tinta di nodi e fili in D | `#4c8dff` (`--neurale-tinta`) | `:139` |
-| Colore degli impulsi in D | `#729842` (`--neurale-impulso`) | `:139`; Eton `wwwroot/css/app.css:287-289` |
-| Impulsi | al massimo 3 insieme, uno ogni 1.8–4.6 s (primo dopo 1.4 s), in luce additiva (`lighter`); in Eton non ci sono: li sostituiscono i viaggiatori, sul 6% dei fili, al massimo 40 (telefono 16), dischi pieni `luce` in source-over | `:996`, `:1084-1088`; Eton `wwwroot/js/sfondo-neurale.js:37`, `:116-123`, `:262-275` |
-| Fili | quattro fasce di profondità, opacità `.3 + fascia × .23`, spessore 1.25; in Eton otto fasce di k, opacità `.08 + .34 × k`, spessore `CAM / prof` fra .5 e 3, curvi (Bézier) | `:1064-1076`; Eton `wwwroot/js/sfondo-neurale.js:216-245` |
-| Parallasse | col puntatore del mouse; su telefono con l'inclinazione e lo scorrimento; in Eton lo scorrimento è smorzato (`sc += (scrollY − sc) × .06`) | `:1046`, `:1109-1116`; Eton `wwwroot/js/sfondo-neurale.js:188`, `:192` |
-| Fermo | a scheda nascosta | `:1105-1107` |
-| Cambio d'intensità | dissolvenza 600ms | `:153` |
-| Seme | `20261206` (rete sempre uguale) | `:1001` |
-
-**Deroga al prototipo (decisa 2026-12-07, unità 09, da ratificare):** su richiesta dell'utente, che sull'app pubblicata vedeva appena lo sfondo e lo voleva più tridimensionale, come nei riferimenti (SLY: `handoff/09-sfondo-visibile/specifica-ui-sly.md`), il disegno di Eton non è quello del prototipo; l'utente ha scelto il disegno B fra quattro varianti. Prototipo: intensità .12 con tetto .18; impulso `#b6f36a` in luce additiva (`lighter`); 160 nodi, fili retti in quattro fasce `.1 + fascia × .18`, spessore 1; nodi con alpha `.2 + .8k` e raggio `.5 + 1.7k`; bagliore dell'impulso con r `4 + 9k` e stop .4/.3; scia dell'impulso spessa 1.2; nessun campo di particelle, nessuna vignetta. Eton, disegno B «dentro la rete» (`wwwroot/js/sfondo-neurale.js`): 320 nodi (telefono ×.6) in un ellissoide 3.2 × 1.8 × 3.2, camera a 2.6, collegamenti a distanza .65 (al massimo 4 per nodo); nodi con alpha `(.5 + .5k) × h` (h = dissolvenza smoothstep dei vicinissimi) e raggio `1.4 × CAM / prof` più un respiro di .35 px (`wwwroot/js/sfondo-neurale.js:246-261`), e un alone (disco largo e fioco, senza sfocatura) per quelli a prof < 1.3 sul desktop (`wwwroot/js/sfondo-neurale.js:251-256`); fili curvi, Bézier con curvatura ±`.16 + .03 sin(t × .4 + φ)` della lunghezza, in otto fasce, opacità `.08 + .34k`; viaggiatori verdi (`luce`) sul 6% dei fili, al massimo 40 (telefono 16) (`wwwroot/js/sfondo-neurale.js:262-275`); campo di particelle davanti alla rete (fino a 200, `tinta`, alpha .15–.5, deriva 2,7 px/s, parallasse opposta) (`wwwroot/js/sfondo-neurale.js:127-138`, `:276-287`); vignetta nera, trasparente fino al 52% del raggio e poi fino ad alpha .42 (`wwwroot/js/sfondo-neurale.js:154-158`, `:288-290`); scroll smorzato. Il tetto di luminanza è invariato: solo source-over, solo `tinta`, `luce` e nero, alpha in [0, 1], intensità .24 (commento del blocco «sfondo neurale» di `wwwroot/css/app.css`): il tetto è la luminanza del fondo per il testo fioco, che deve restare a 4,5:1. Annullare: ripristinare `wwwroot/js/sfondo-neurale.js` dal commit 8b0fb49 (disegno di prima) o rimettere i valori del prototipo, sapendo che con intensità sopra .24 o con la luce additiva il testo fioco sul fondo scende sotto 4,5:1.
-
-Le superfici delle sezioni sono nere piene (`--sch-sfondo:#000`): la rete si vede solo nei margini, mai sotto le cifre (`:244`).
-
-## 6. Movimento
-
-| Variabile / effetto | Valore | Riga |
-|---|---|---|
-| `--curva-dissolvenza` (opacità, colori) | `cubic-bezier(.25,1,.5,1)` | `:40` |
-| `--curva-moto` (spostamenti) | `cubic-bezier(.16,1,.3,1)` | `:41` |
-| `--durata-passaggio` (hover, cambi di stato) | 200ms | `:42` |
-| `--durata-ingresso` in D | 380ms | `:138` (base `:43`) |
-| `--passo-ingresso` (scalino fra voci che entrano, fermo alla sesta) | 80ms | `:44`, `:157` |
-| `--durata-disegno` (barre, grafici) | 900ms | `:45` |
-| `--durata-pannello` | 560ms | `:46` |
-| `--salita` (quanto sale una voce che entra) | 8px | `:47` |
-| Ingresso | opacità con la curva di dissolvenza + salita con la curva di moto | `:157-159` |
-| Riga appena aggiunta | 1400ms | `:439` |
-| Pallino «nuovo» | respiro 2400ms, ciclico | `:327-328` |
-| Rotella | 900ms lineare, ciclica | `:280` |
-| Avviso a scomparsa | 2800ms visibile | `:1670` |
-| Attesa del salvataggio | 1200ms | `:1741-1757` |
-
-**L'app non rispetta `prefers-reduced-motion`, per scelta del proprietario: non si aggiunge quel blocco.** Il prototipo spegne gli ingressi solo con la sua classe interna `.no-ingresso` (`:160`).
-
-## 7. Divieti e regole d'uso
-
-1. **Nessun testo da leggere sotto i 12px.** (Nel prototipo `--t-xs` è 11px; nella guida 12px: vedi la deroga nella sezione 3.)
-2. **Un'etichetta sola per blocco:** la sezione ha il titolo e, se serve, il meta; l'etichetta sopra il titolo di sezione non c'è (`:252`).
-3. **Le azioni distruttive stanno staccate da «Salva»**, in una zona propria con filetto e 24px sopra, e chiedono conferma in un riquadro a parte (`:577-580`).
-4. **Niente neon né bagliori colorati.** Il riferimento SLY ottiene la luce con la luce additiva su nero pieno, non con aloni. Le sole luci colorate ammesse sono quelle che D già definisce: il filo scelto o puntato (`:496-498`), la barra del budget legato (`:386`), il pallino «nuovo» (`:328`), gli impulsi dello sfondo (`:1088`; in Eton dal 2026-12-07 sono «viaggiatori» verdi sui fili, dischi pieni in source-over, non luce additiva: vedi la deroga nella sezione 5). Non se ne aggiungono altre; niente vetro (`--sch-filtro`, `--drw-filtro`, `--nav-filtro` tutti `none`).
-5. **Contrasto del testo almeno 4,5:1.** Il grigio più tenue, `#8a8a8a`, misura 6,08:1 su nero (`wwwroot/css/app.css:108`).
-6. **Bersagli toccabili almeno 44px**; il prototipo usa 48px (`--tocco`, `:36`).
-7. **Blu = premere, verde = constatare.** Il blu non segna valori, il verde non segna azioni (`:24-28`).
-8. Le dieci semplificazioni d'uso (parole, voci tolte, ordine) sono **contenuto, non stile**: stanno in `handoff/analisi-2026-12-06/semplificazione.md`.
-
-## 8. Com'è oggi l'app
-
-Confronto con `wwwroot/css/app.css`, blocco `:root` (righe 84-241).
-
-| Voce | Guida (prototipo) | app.css | Esito |
+### Sera
+| Variabile | Valore | Ruolo | Contrasto |
 |---|---|---|---|
-| Fondo `--sfondo` | `#000000` (`:15`) | `#000000` (`app.css:94`) | combacia |
-| Superfici e bordi (`--sfondo-alt`, `--superficie`, `--superficie-alta`, `--bordo`, `--bordo-forte`) | `#0a0a0a`, `#121212`, `#1b1b1b`, `#242424`, `#333333` (`:16-20`) | stessi valori (`app.css:95-99`) | combacia |
-| Tre livelli di testo | `#f2f2f2`, `#a1a1a1`, `#8a8a8a` (`:21-23`) | stessi (`app.css:102-115`) | combacia |
-| Accento blu e derivati | `#4c8dff`, `rgba(76,141,255,.14)`, `#04122e` (`:24-26`) | stessi (`app.css:118-123`) | combacia |
-| Accento verde e tenue | `#b6f36a`, `rgba(182,243,106,.12)` (`:27-28`) | stessi (`app.css:126-127`) | combacia |
-| Errore | `#ff9b9b` (`:29`) | `#ff9b9b` (`app.css:130`) | combacia |
-| Carattere di prosa | `"Inter",system-ui,…` (`:30`) | stesso (`app.css:138`) | combacia |
-| Carattere mono | `"Plex Mono","IBM Plex Mono",ui-monospace,…` (`:31`) | `"Plex Mono",ui-monospace,…` (`app.css:139`) | da portare (manca `"IBM Plex Mono"`) |
-| Carattere serif dei titoli | `--serif: ui-serif,Georgia,"Times New Roman",serif` (`:32`) | non c'è | da portare |
-| Ruoli tipografici di D (`--f-titolo` serif 400, `--f-cifra`/`--f-num` mono 400, `--f-etichetta` prosa 500 14px, `--t-titolo-pagina` 36px, `--t-titolo-sezione` 26px) | `:124-127` | non ci sono | da portare |
-| Scala dei testi `--t-xs`…`--t-3xl` | 11/13/15/16/20/26/36/52px (`:35`) | stessa (`app.css:179-186`) | combacia da `--t-sm` in su; `--t-xs` da portare: 11px → 12px (deroga, sezione 3) |
-| Etichetta a 14px | `--t-etichetta:14px` (`:125`) | non c'è; il commento di `app.css:179` dice micro-etichette a 11px maiuscole in mono | da portare |
+| `--sfondo` | `#24172B` | fondo della pagina | — |
+| `--scheda` | `#38263F` | schede, pannelli, campi | — |
+| `--scheda-2` | `#45314D` | riquadri dentro una scheda, tessere | — |
+| `--eroe` | `#63374A` | blocco della cifra e degli esiti | — |
+| `--testo` | `#F8EEE9` | testo principale | 6,0 su `--ico-parte` |
+| `--testo-tenue` | `#E6D6DE` | testo secondario | 6,5 su `--bene-tenue` |
+| `--premi` | `#F2A98C` | si preme: fondo dei pulsanti | 4,8 su `--premi-tenue` |
+| `--premi-su` | `#F7BDA5` | lo stesso, al passaggio | — |
+| `--su-premi` | `#2B1512` | testo sopra i pulsanti | 8,8 su `--premi` |
+| `--premi-testo` | `#FAC2AB` | si preme: testo e icone | 6,0 su `--premi-tenue` |
+| `--premi-tenue` | `#5C3D4B` | scelto, al passaggio, pulsante secondario | — |
+| `--bene` | `#B4DFB0` | si constata: entrate, fatto | 6,1 su `--bene-tenue` |
+| `--bene-tenue` | `#374D3E` | fondo di «fatto» e «nuovo» | — |
+| `--errore` | `#FFA6EE` | errore, sotto zero, eliminare | 5,3 su `--premi-tenue` |
+| `--su-errore` | `#360A31` | testo sopra il fondo d'errore | 9,5 su `--errore` |
+| `--errore-tenue` | `#5B2658` | fondo della conferma | — |
+| `--bordo-campo` | `#BBA4B7` | bordo di campi, tessere e filtri | 5,0 su `--scheda-2` |
+| `--filo` | `#513C57` | righe guida del grafico | — |
+| `--fuoco` | `#FAC2AB` | contorno di ciò che ha il fuoco | 6,1 su `--eroe` |
+| `--barra` | `#CDB8EA` | barre e linea del grafico | 5,1 su `--barra-fondo` |
+| `--barra-fondo` | `#553F5D` | parte vuota della barra | — |
+| `--spento` | `#503C4C` | pulsante spento | — |
+| `--tinta-spese` | `#38263F` | fondo dell'area spese | — |
+| `--tinta-limiti` | `#472A38` | fondo dell'area limiti | — |
+| `--tinta-parte` | `#2F3B3C` | fondo di «Messi da parte» | — |
+| `--tinta-note` | `#38263F` | fondo delle note | — |
+| `--tinta-coll` | `#38263F` | fondo delle collezioni | — |
+| `--ico-spese` | `#5B4166` | fondo delle icone, spese | — |
+| `--ico-limiti` | `#6B4050` | fondo delle icone, limiti | — |
+| `--ico-parte` | `#43604F` | fondo delle icone, da parte | — |
+| `--ombra` | `none` | ombra delle schede | — |
+| `--ombra-alta` | `0 14px 50px rgba(0,0,0,.5)` | ombra di ciò che sta sopra | — |
+| `--velo` | `rgba(10,5,11,.62)` | dietro un pannello | — |
+| `--neurale-tinta` | `#8A6277` | sfondo: nodi e fili | — |
+| `--neurale-impulso` | `#F2A98C` | sfondo: impulsi | — |
+| `--neurale-intensita` | `.38` | sfondo: opacità | — |
+
+### Colori
+| Variabile | Valore | Ruolo | Contrasto |
+|---|---|---|---|
+| `--sfondo` | `#FFF6DB` | fondo della pagina | — |
+| `--scheda` | `#FFFFFF` | schede, pannelli, campi | — |
+| `--scheda-2` | `#FFFBEE` | riquadri dentro una scheda, tessere | — |
+| `--eroe` | `#FFDD80` | blocco della cifra e degli esiti | — |
+| `--testo` | `#2C2140` | testo principale | 11,3 su `--eroe` |
+| `--testo-tenue` | `#57496C` | testo secondario | 6,1 su `--eroe` |
+| `--premi` | `#6A2A8C` | si preme: fondo dei pulsanti | 7,4 su `--premi-tenue` |
+| `--premi-su` | `#561F74` | lo stesso, al passaggio | — |
+| `--su-premi` | `#FFFFFF` | testo sopra i pulsanti | 9,0 su `--premi` |
+| `--premi-testo` | `#6A2A8C` | si preme: testo e icone | 6,8 su `--eroe` |
+| `--premi-tenue` | `#F1E4F8` | scelto, al passaggio, pulsante secondario | — |
+| `--bene` | `#17653D` | si constata: entrate, fatto | 5,4 su `--tinta-coll` |
+| `--bene-tenue` | `#D8F1E1` | fondo di «fatto» e «nuovo» | — |
+| `--errore` | `#AE1F1A` | errore, sotto zero, eliminare | 5,2 su `--eroe` |
+| `--su-errore` | `#FFFFFF` | testo sopra il fondo d'errore | 6,9 su `--errore` |
+| `--errore-tenue` | `#FFE9E5` | fondo della conferma | — |
+| `--bordo-campo` | `#85769A` | bordo di campi, tessere e filtri | 3,8 su `--sfondo` |
+| `--filo` | `#EFE6D2` | righe guida del grafico | — |
+| `--fuoco` | `#6A2A8C` | contorno di ciò che ha il fuoco | 6,8 su `--eroe` |
+| `--barra` | `#8C4517` | barre e linea del grafico | 6,4 su `--barra-fondo` |
+| `--barra-fondo` | `#FFF3E9` | parte vuota della barra | — |
+| `--spento` | `#E9E1EE` | pulsante spento | — |
+| `--tinta-spese` | `#FFE7A6` | fondo dell'area spese | — |
+| `--tinta-limiti` | `#FFDCC6` | fondo dell'area limiti | — |
+| `--tinta-parte` | `#CFF0DB` | fondo di «Messi da parte» | — |
+| `--tinta-note` | `#D5EAFB` | fondo delle note | — |
+| `--tinta-coll` | `#FBDAE8` | fondo delle collezioni | — |
+| `--ico-spese` | `#FFE7A6` | fondo delle icone, spese | — |
+| `--ico-limiti` | `#FFDCC6` | fondo delle icone, limiti | — |
+| `--ico-parte` | `#CFF0DB` | fondo delle icone, da parte | — |
+| `--ombra` | `none` | ombra delle schede | — |
+| `--ombra-alta` | `0 14px 44px rgba(44,33,64,.22)` | ombra di ciò che sta sopra | — |
+| `--velo` | `rgba(44,33,64,.44)` | dietro un pannello | — |
+| `--neurale-tinta` | `#F0B94A` | sfondo: nodi e fili | — |
+| `--neurale-impulso` | `#E58A6A` | sfondo: impulsi | — |
+| `--neurale-intensita` | `.42` | sfondo: opacità | — |
+
+**Come si usano**
+- **Luce**: il più vicino all'app di oggi. Il blu si preme, il verde constata. Le aree non hanno tinta.
+- **Sera**: scuro e caldo. Il pesca si preme, il salvia constata. L'errore è un magenta freddo, lontano dal pesca in tinta.
+- **Colori**: una tinta per area, solo sui fondi di schede e icone, mai su testo o pulsanti. Il melanzana si preme, in tutta l'app.
+
+**Disegni.** Tutti e tre gli aspetti li hanno: saluto, blocchi vuoti, sotto elenchi corti. Il soggetto è di Eton: la rete di punti che collega
+monete e foglietti. Cambia la lingua: linee sottili in Luce, luci sul buio in Sera, forme piene in Colori. Mai facce né mascotte.
+
+## 4. Componenti e stati
+
+Dove uno stato non è scritto, il componente non ce l'ha.
+
+**Stati comuni.** Passaggio: il fondo diventa `--premi-tenue`. Fuoco: contorno `3px` `--fuoco`, staccato di `3px`. Spento: fondo `--spento`,
+testo `--testo-tenue`, cursore vietato, `aria-disabled` o `disabled`; toccandolo si legge che cosa manca, e non si salva niente.
+
+| Componente | Normale | Passaggio e premuto | Errore, spento, attesa |
+|---|---|---|---|
+| **Testata di pagina** | titolo `--t-xl`, frase sotto in `--testo-tenue`; niente etichetta sopra il titolo. Sul telefono, sopra, lo spazio in uso e l'avatar | — | — |
+| **Scheda** | fondo `--scheda`, `--raggio`, `--ombra`; il titolo è `--t-lg` | non si preme: si premono le sue righe | — |
+| **Blocco richiudibile** | freccia, titolo, seconda riga e totale; tutta l'intestazione si tocca, alta almeno `68px` | la freccia ruota di 90 gradi, il corpo si apre in `--calmo` | chiuso, il contenuto non riceve il fuoco |
+| **Riga di movimento** | icona tonda `44px`, nome in 600, una sola riga secondaria `--testo-tenue` (carta, chi, rata), importo a destra; alta almeno `64px`. Il titolo del gruppo è il giorno: «Oggi», «Ieri», «Venerdì 4 dicembre». Le entrate in `--bene` col segno più | fondo `--premi-tenue` | appena segnata: fondo `--bene-tenue` che sfuma in `1.8s` |
+| **Cifra della Home** | fondo `--eroe`, frase, cifra `--t-cifra`, «fino al», poi la data del saldo; toccando la cifra si apre «Come ci arrivo» | fondo `--scheda` dietro la cifra | sotto zero: «Ti mancano», cifra in `--errore`. Senza conti: la domanda, mai una cifra finta |
+| **Limite** | due righe: icona e nome, poi «restano 95,20 € di 120,00»; barra `12px` in `--barra` su `--barra-fondo` | fondo `--premi-tenue`; toccarlo apre «Segna una spesa» già su quella categoria | oltre: la frase diventa «oltre di X €», in `--errore` e in 700, come la barra |
+| **Voce di «Ogni mese»** | il giorno è il titolo («Il 14 dicembre»), in `--t-lg`; sotto il nome una cosa sola: la carta, oppure «Rata 3 di 10». La stessa voce ha la stessa icona ovunque | fondo `--premi-tenue` | in ritardo: sta per prima, sotto «Da segnare», con «Doveva uscire il …» |
+| **Come funziona** | una riga di spiegazione, il resto chiuso dietro «Come funziona» | come un pulsante di testo | — |
+| **Carta** | nome in 600, saldo `--t-2xl`, due pulsanti; salvadanai e investimenti in un blocco a parte | come i pulsanti | — |
+| **Pulsante principale** | fondo `--premi`, testo `--su-premi`, pillola; `54px` se è largo quanto il blocco. Uno per schermata | `--premi-su`; premuto si stringe a `scale(.98)` | spento come sopra. Attesa: non c'è, vedi sotto |
+| **Pulsante secondario** | fondo `--premi-tenue`, testo `--premi-testo` | bordo interno `--premi-testo` | scelto: come il principale, con `aria-pressed` |
+| **Pulsante di testo** | `--premi-testo` sottolineato | sottolineatura più spessa | — |
+| **Pulsante che elimina** | bordo e testo `--errore`; pieno solo dentro la conferma | come gli altri | — |
+| **Campo** | alto almeno `52px`, bordo `1.5px` `--bordo-campo`, `--raggio-m`, nome sopra in 600; «facoltativo» è scritto | fuoco: contorno `3px` `--fuoco` | bordo `--errore` da `2px`, e sotto un segno «!» con la frase che dice come correggere |
+| **Campo dell'importo** | cifra `2.5rem` in 700, «€» accanto | tutto il riquadro porta al campo | come il campo |
+| **Scelta a tessera** | icona e nome, alta almeno `88px`, tre per riga, fondo `--scheda-2`. Se la categoria usa un'altra carta, sotto c'è il segno della carta col nome, `--t-xs` in 600 e `--testo` | fondo `--premi-tenue` | scelta: bordo interno `3px` `--premi` e fondo `--premi-tenue` |
+| **Pannello** | dal basso sul telefono, a destra da 900px, largo `480px`; `28px` di raggio, `--ombra-alta`, `--velo` dietro; titolo e X sempre in vista | — | in chiusura non risponde ai tocchi. Esc e X chiudono, il fuoco torna dov'era |
+| **Conferma** | riquadro `--errore-tenue` dentro il pannello, con la domanda, «Sì, elimina» e «Annulla» | come i pulsanti | — |
+| **Avviso in basso** | fondo `--testo`, testo `--sfondo`, `.875rem`; due righe al massimo, con la carta in grassetto; dice che cosa è successo e offre «Annulla» e, dopo una spesa, «Correggi»; annullata una correzione dice che cosa è tornato («Rimessa com'era: Spesa alimentare, 12,50 €.») | resta finché il mouse è sopra | sparisce cambiando pagina, oppure dopo 6 secondi, 10 se c'è «Correggi»; sul telefono sta sopra la barra |
+| **Navigazione** | telefono: cinque voci in basso con icona e nome. Da 900px: colonna a sinistra larga `264px`, con «Ti aiuto io» in fondo | fondo `--scheda-2` nella colonna | pagina attiva: `--premi-testo`, `--premi-tenue` e peso 600 |
+| **Grafici** | una linea `3px` `--barra`, sei punti, il mese di adesso in 700; sotto, le stesse cose in parole. Niente torte | — | senza dati la frase lo dice, e il grafico non si disegna |
+| **Stato vuoto** | una frase su che cosa ci andrà, e un pulsante che risponde proprio alla domanda che pone; un disegno. Sotto un elenco corto: disegno e una frase, senza pulsante | come i pulsanti | — |
+
+**Attesa del salvataggio: da decidere.** Nel prototipo salvare è immediato, quindi l'attesa non è disegnata. Proposta per l'app, da ratificare:
+il pulsante si spegne e la scritta diventa «Salvo…».
+
+## 5. Intervista e procedure
+
+**Cornice.** A tutto schermo sotto la barra dell'app. In alto «2 di 3» coi segni e una X; al centro la domanda, che riceve il fuoco a ogni
+passo; in basso «Avanti», e sotto «Indietro», «Salta» e, dalla prima risposta, «Basta così». Il contenuto scorre sopra il piede e non ci
+finisce mai sotto. X, Esc e «indietro» del telefono non perdono niente.
+
+**Intervista**, al primo avvio:
+1. **Saluto**: un disegno, il nome, che cosa succede, «Cominciamo» o «Guardo prima in giro».
+2. **Dove tieni i soldi che usi di più?** Nome e quanto c'è; «Ne ho un altro» aggiunge un conto.
+3. **Cosa esce ogni mese, di sicuro?** Quattro voci pronte e «Altro». Se il giorno è passato, o è oggi, chiede «Questo mese è già uscito?»; senza
+   risposta «Avanti» si ferma sulla voce: si risponde, oppure «Lascia perdere questa voce». Non sparisce mai in silenzio.
+4. **Vuoi che ti aiuti anche con…?** Le due procedure qui sotto, oppure basta così.
+5. **Ecco da dove parti**: la cifra con la sottrazione, un solo elenco di ciò che è stato scritto, e «Segna la prima spesa».
+
+Ogni risposta completa si salva subito. «Quello che ho capito» la mostra; toccando una riga si corregge e si torna al punto di prima. Chi si
+ferma trova in Home un invito solo. Senza una cifra è il pulsante del primo riquadro («Partiamo insieme» o «Riprendiamo da dove eri»); con una
+cifra è un blocco che si chiude con la X e non torna. All'ultimo passo di una procedura «Salta» dice che cosa si perde: «Non creare il limite». Un errore si porta sempre in vista sopra il piede.
+
+**«Ti aiuto io»**, in Altro e nella colonna a sinistra:
+- **Il saldo non torna, o non segno da un po'**: porta a «Il saldo non è giusto?».
+- **Spendere meno in qualcosa**: in che cosa (anche una categoria scritta lì), quanto al massimo, conferma. Si apre anche da «Aggiungi un limite»,
+  accanto al titolo «I tuoi limiti», in Home e in Spese. Dice che la cifra della Home non cambia.
+- **Mettere da parte per qualcosa**: per che cosa, quanto serve ed entro quando (facoltativi), quanto adesso e se ripeterlo, conferma. Dice di quanto
+  cambia la cifra della Home, e che in banca i soldi li sposta la persona. Si apre anche da «Sposta soldi», con «Qualcosa di nuovo».
+
+**«Ogni mese» e «A rate» in «Segna una spesa»**: chiedono subito il giorno, con oggi già scelto, e il nome, facoltativo.
+
+| Giorno scelto | Che cosa succede | Pulsante |
+|---|---|---|
+| Oggi | si segna, e la prossima è fra un mese | «Segna 50,00 €, e poi ogni mese», «Segna la prima rata, 33,34 €» |
+| Più avanti | oggi non si segna niente; è già tolta da quello che si può spendere | «Comincia dal 15 dicembre» |
+| Già passato | chiede «Questo mese è già uscito?»; senza risposta non salva | secondo la risposta |
+
+**«Il saldo non è giusto?»**: se ci sono soldi da parte chiede se sono «un conto a parte» o «dentro questa cifra». Se sono più della cifra scritta
+non chiede: li tiene a parte e lo dice in una riga.
+
+## 6. Tastiera del telefono
+
+Quando si scrive restano circa 400-500 px di altezza: ogni punto in cui si scrive è disegnato per quello spazio.
+
+**Regole**
+- Il campo e la sua domanda si vedono insieme; il pulsante per proseguire sta appena sopra la tastiera.
+- Spariscono barra in basso, testata dello spazio, avviso, disegni, spiegazioni e «Quello che ho capito». Testata e piede si abbassano.
+- La tastiera si apre da sola solo dove scrivere è il primo gesto: importo di una spesa nuova, quanto c'è sul conto. Mai per correggere.
+- Scorrere le categorie o toccarne una la chiude; toccarla salva anche a tastiera aperta.
+- Il giorno del mese si sceglie da un elenco, non si scrive.
+- Un solo «Avanti» alla volta: nell'intervista, finché c'è un altro campo da scrivere, il pulsante si nasconde e resta il tasto della tastiera.
+- Nella spesa resta una riga corta, «Tocca la categoria per segnarla». Nel saldo resta «In Eton risultano 906,20 €» accanto al campo.
+- Nella nota «Fatto» sta in alto, sempre in vista: chiude la tastiera e conferma «Salvata.».
+
+**Come si comporta l'app**: la classe `con-tastiera` si accende sotto 900px quando un campo di testo ha il fuoco e l'altezza è calata o è già poca.
+
+| Che cosa | Valore nel file |
+|---|---|
+| Altezza coperta e altezza che resta | `var(--tastiera,0px)`, `var(--alto-visibile,100dvh)`, scritte dallo script solo a tastiera aperta |
+| Quando si considera aperta | `k > 80` da `window.visualViewport`, `T.alto - h > 120`, oppure `h < 560` |
+| Titolo di pannello e domanda | `1.125rem`, su una riga con la X |
+| Importo di una spesa | cifra `1.75rem`, alto `54px` |
+| Categorie di una spesa | due colonne, icona di `22px` accanto al nome, alte `48px`; subito sotto l'importo |
+| Una volta, Ogni mese, A rate; carta e dettagli | sotto le categorie |
+
+**Tasto Invio**: va al campo dopo; sull'ultimo si chiama «Fatto» e chiude la tastiera, ad andare avanti è il pulsante. Al computer invece
+conferma. La scritta segue `enterkeyhint`: `next` se c'è un altro campo da scrivere, `done` sull'ultimo, `search` nella ricerca, `enter` nel testo di una nota.
+
+**Tipo di tastiera**: `inputmode="decimal"` per i soldi, `inputmode="numeric"` per il numero di rate, lettere per il resto.
+
+**Da verificare su telefoni veri, prima di pubblicare**: `interactive-widget=resizes-content` nel meta viewport (Android), le altezze in
+`100dvh` e `window.visualViewport` (iPhone). La tastiera finta della candidata serve solo a vedere lo spazio, e nell'app non ci sarà.
+
+## 7. Tono dei testi
+
+Frasi brevi: che cosa è successo, che cosa si può fare. Nessun rimprovero, nessun termine da contabile, niente faccine.
+
+| Prima | Dopo |
+|---|---|
+| Fisse | Ogni mese |
+| Nuova voce fissa | Aggiungi una voce |
+| Quello che entra o esce da solo: Eton lo segna per te nel giorno giusto. | Quello che torna sempre uguale, come l'affitto: lo scrivi una volta, e nel giorno giusto lo segna Eton. |
+| 3 rate da 33,33 € | 3 rate: 33,34 € e poi due da 33,33 €, una al mese. |
+| Il tuo voto prima di sapere il loro | Cose da provare insieme: ognuno dà il suo voto, e qui vedi la media. |
+| Non conta come spesa | Qui lo segni soltanto: in banca li sposti tu. Non conta come spesa. |
+| Spazio condiviso · 2 membri | Lo vedete in 2. |
+| Limite superato | Questo mese sei già oltre di 12,00 €: puoi partire lo stesso, e a gennaio si ricomincia. |
+| Faccio da solo | Guardo prima in giro |
+| Ti eri fermato a… | Riprendiamo da dove eri |
+
+Mai il maschile per chi usa l'app: la frase si gira. «Limite superato» è un esempio da evitare, non un testo preso dal giro 2.
+
+## 8. Divieti
+
+1. Niente testo sotto `--t-xs`, niente testo sotto 4,5 di contrasto, niente bersagli più bassi di `--tocco`.
+2. Niente filetti fra le righe, angoli vivi, titoli con le grazie, cifre a spaziatura fissa.
+3. Niente etichette sopra i titoli, niente scritte tutte maiuscole.
+4. Niente vetro, neon, aloni o sfumature decorative.
+5. Il colore che si preme non segna valori; il verde e le tinte d'area non segnano azioni.
+6. Niente elenchi trasformati in griglie di schede uguali.
+7. Niente cifre inventate o suggerite: senza dati si dice che cosa manca.
+8. Le azioni che eliminano stanno lontane da «Salva» e chiedono conferma.
+9. Nessuno scorrimento orizzontale, e nessun testo sotto la barra in basso o un pulsante fisso.
+10. Niente campo in cui si scrive coperto dalla tastiera, e niente tastiera che sale dove basta toccare.
+11. Niente blocco che spegne le animazioni secondo l'impostazione di sistema.
+
+## 9. Che cosa cambia rispetto alla guida di oggi
+
+«G» è `docs/direzione-visiva.md`, «S» è `docs/direzione-visiva-area-spese.md`.
+
+| Regola di oggi | Dove | Esito |
+|---|---|---|
+| Fondo nero pieno | G §1 | **cambiata**: `--sfondo` dell'aspetto scelto |
+| Tre livelli di testo | G §1 | **cambiata**: due, `--testo` e `--testo-tenue` |
+| Blu si preme, verde constata | G §7.7 | **tenuta** come ruolo; i colori sono quelli dell'aspetto |
+| Titoli con le grazie, cifre a spaziatura fissa | G §2 | **tolta**: solo Inter |
+| Scala dei testi e minimo leggibile | G §3, §7.1 | **cambiata**: tutto più grande, minimo `--t-xs` |
+| Etichetta sopra il titolo di pagina e di pannello | G §4 | **tolta**; al suo posto, dove serve, una frase sotto |
+| Una sola etichetta per blocco | G §7.2 | **cambiata**: nessuna, basta il titolo |
+| Sezioni ad angoli vivi con un filetto in alto | G §3, §4 | **cambiata**: schede tonde |
+| Niente ombre sulle sezioni | G §3 | **cambiata** in Luce, **tenuta** in Sera e Colori |
+| Registro a colonne col filo che lega le spese di un limite | G §4 | **tolta** |
+| Barra del limite sottile e verde | G §4 | **cambiata**: più alta, in `--barra` |
+| Confronto col mese scorso in una riga, con la freccia | G §4 | **cambiata**: una frase in «Com'è andato il mese» |
+| Tasto «+» che galleggia | G §4 | **tolta**: «Segna una spesa» sta in Home e in Spese |
+| Barra in basso a cinque voci, colonna a sinistra da 900px | G §4 | **tenuta** nella posizione, **cambiata** nell'aspetto |
+| Pannello dal basso sul telefono, a destra da 900px | G §4 | **tenuta**; da 900px è staccato dai bordi |
+| Rotella e attesa al salvataggio | G §4 | **da decidere** (§4 qui sopra) |
+| Sfondo neurale, mai sotto le cifre | G §5 | **tenuta**; **cambiato** il disegno: meno nodi, più grandi e lenti |
+| Durate e curve | G §6 | **cambiate** |
+| Animazioni sempre accese | G §6 | **tenuta** |
+| Eliminare sta staccato da «Salva» e chiede conferma | G §7.3 | **tenuta** |
+| Niente neon né vetro | G §7.4 | **tenuta**; **tolte** le luci colorate ammesse |
+| Contrasto minimo dei testi | G §7.5 | **tenuta**; **aggiunto** quello di bordi e barre |
+| Altezza minima di ciò che si tocca | G §7.6 | **cambiata**: `--tocco` ovunque, anche per filtri e pillole |
+| Schede e blocchi richiudibili nell'area spese | S §2 | **tenuta**, estesa a tutta l'app |
+| Giorni del registro richiudibili col totale | S §2 | **tenuta** |
+| Filtri a pastiglia | S §2 | **cambiata**: il periodo in vista, il resto sotto «Cerca o filtra» |
+| Cinque pillole nelle spese | S §2 | **cambiata**: tre, «Movimenti», «Carte», «Ogni mese» |
+| Riepilogo in tre schede che scorrono di lato | S §2 | **cambiata**: un blocco solo |
+| Decimali più piccoli | S §1 | **tenuta** nelle cifre grandi e nei totali dei giorni; nelle singole righe sono uguali |
+| Icona della categoria su un quadrato | S §2 | **cambiata**: tonda |
+| Divisore tenue fra le righe | S §2 | **tolta** |
+| Righe in arrivo in corsivo | S §2 | **tolta**: stanno in un blocco «In arrivo» |
+| Dettaglio a destra da 900px, senza velo | S §2 | **tenuta** |
+| Importazione da Satispay | S §2 | **da decidere**: non è disegnata né nel giro 2 né qui |

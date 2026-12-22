@@ -25,7 +25,7 @@ PERIMETRO: `Pages/Privacy.razor`, `Shared/MarkdownView.razor`, `Pages/NoteEdit.r
 NON TOCCARE: `supabase/`, `docs/`, `storico/`, `Pages/Home.razor`, i file della 57 (`handoff/57-soldi-giusti/mandato.md`),
 `handoff/PIANO.md`, `handoff/CODA.md`. Nessuna migration, nessuna dipendenza, nessun ridisegno, nessun tipo nuovo di nota.
 
-CONTRATTI: nessuna firma decisa dal capo. GUIDA: `docs/direzione-visiva.md` e `docs/direzione-visiva-area-spese.md`.
+CONTRATTI: nessuna firma decisa dal capo. GUIDA: l'app è ancora con l'aspetto vecchio, quindi per questa unità valgono `storico/docs/direzione-visiva-2026-12-17.md` e `storico/docs/direzione-visiva-area-spese-2026-12-17.md`; la guida nuova in `docs/` (2026-12-22) arriva con unità proprie, non anticiparla.
 STATO: la 57 è chiusa su `main` (25f2c33, 1081 test verdi); il suo resoconto è in `handoff/57-soldi-giusti/resoconto.md`. Fatti di partenza in
 `handoff/direzione-visiva/prova-utenti/giro-1-2026-12-22.md`. Lavori nella cartella principale, su `main`: committi lì, solo i tuoi file.
 **Nessun push**: spingere su main pubblica l'app.
