@@ -9,10 +9,10 @@ Modello delle unità: Opus 5.6, chiesto dall'utente in chat il 2026-12-21.
 Unite, provate nel browser e pubblicate: dalla 30 alla 55. Pubblicata anche la 56 (fd63ae0), script
 lanciato dall'utente il 2026-12-22; la sua frase nuova non è stata vista nel browser. In corso: niente.
 
-In fila: i giri di utilizzo per la grafica, col sì dell'utente del 2026-12-22; non ancora cominciati, i passi sono in
-`PROSSIMA AZIONE` di `PIANO.md`. Li fa il coordinatore con lui, non sono una side. Scheda unica delle ratifiche ancora da portare.
+Giro 1 di utilizzo per la grafica: prove concluse il 2026-12-22, proposta da mostrare all'utente; passi in
+`PROSSIMA AZIONE` di `PIANO.md`. In attesa del suo sì: unità 57 (correzioni che non dipendono dall'aspetto), poi il giro 2. Scheda unica delle ratifiche ancora da portare.
 
 Quota: 2026-12-21 utente (chat): «non preoccuparti della quota, procedi pure».
 
-Docker: spento. Prima di riaccenderlo i file rimasti (`dockerInference`, `engine.sock`) li toglie l'utente.
+Docker: spento il 2026-12-22 a fine giro 1. Prima di riaccenderlo i file rimasti (`dockerInference`, `engine.sock`) li toglie l'utente.
 Mai `docs/sql/2026-12-14_chiave-assistente…`.

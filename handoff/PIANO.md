@@ -369,6 +369,13 @@ controllate dal solo schema, file in `storico/docs/sql/`. Le righe 31, 32, 35 e 
 questa. Anche lo script della 56 (tetto delle entrate dell'agente) è stato lanciato: 2026-12-22 utente (chat): «Lanciato»; è in
 `storico/docs/sql/` e la 56 è pubblicata (1338a4e, deploy riuscito). Lo script api-agente del 21/12 non va più rilanciato.
 Nessuna unità aperta.
+**2026-12-22, giro 1 di utilizzo: prove concluse, proposta da mostrare all'utente** (il testo qui sotto, fino a «Tre domande»,
+è il punto di partenza ed è superato da queste righe). Rosa e Dario (agenti che recitano) hanno usato l'app vera, due corse
+ciascuno: esito in `handoff/direzione-visiva/prova-utenti/giro-1-2026-12-22.md`, dati finti riusabili in
+`handoff/direzione-visiva/dati-di-prova/`. Ambiente spento: app, Supabase locale, Docker, `.unita/prova-locale` tolta.
+Prossimi passi: (1) parere di `tech-advisor` sulla proposta, chiesto; (2) proposta all'utente in chat; (3) al suo sì, e non
+prima, una side per le correzioni che non dipendono dall'aspetto (unità 57) e la candidata nuova per il giro 2.
+controllo contesto 2026-12-22 10:46: nulla
 **Da qui si riparte dopo lo svuotamento della chat**: 2026-12-22 utente (chat), alla domanda «Partiamo con i giri di utilizzo per
 la grafica?»: «Sì, partiamo», poi «no aspetta, prima voglio fare un clear, poi continuiamo». Nessun giro è ancora cominciato.
 Primo giro: (1) `protocollo.md` e `regole/direzione-visiva.md` da leggere per intero; (2) Docker è spento coi file rimasti: l'utente lancia
