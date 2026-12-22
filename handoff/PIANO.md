@@ -471,9 +471,12 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
 ## APERTO
 
 - 2026-12-22 05:50: il blocco notturno ha negato un comando `sed` su questo file che segnava la 54 come provata nel browser e
-  aggiungeva la riga della 55. Non ripetuto. Fino al recepimento della 55 lo stato vero è: 54 provata nel browser; in corso
-  `55-archivia-con-soldi` (M25-M27 di `handoff/prove-app-2026-12-22.md`), mandato in `handoff/55-archivia-con-soldi/`.
+  aggiungeva la riga della 55. Non ripetuto, quindi PARTIZIONE e PROSSIMA AZIONE sono indietro. Stato vero: 54 provata nel
+  browser; ambiente di prova smontato (server, cartelle, utenti finti, Docker) alle 05:52; nessuna unità aperta.
   controllo contesto 2026-12-22 05:50: nulla
+- BLOCKED — ASPETTA L'UTENTE (2026-12-22): unità `55-archivia-con-soldi` (M25-M27 di `handoff/prove-app-2026-12-22.md`), mandato
+  pronto in `handoff/55-archivia-con-soldi/`, non lanciata: il lancio vuole la sua riga in PARTIZIONE, cioè la scrittura negata
+  sopra. Al sì dell'utente: scrivere la riga, aprire l'unità, provarla nel browser (Docker da riaccendere).
 - CHIUSO 2026-12-22: alle 03:22 il blocco notturno ha negato un comando unico che aggiornava `handoff/CODA.md` e faceva
   il commit locale del piano. Piano e coda sono entrati nel commit d0f2e82, fatto al recepimento della 48.
 - CHIUSO 2026-12-22: due ritocchi di stile al prototipo grafico fermati dal blocco notturno (spiccioli sopra il «+»,

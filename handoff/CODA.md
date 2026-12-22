@@ -6,9 +6,9 @@ Modello delle unità: 5.6, chiesto dall'utente in chat il 2026-12-21. Nel lancio
 virgolette (senza, la guardia lo rifiuta) e prima di `--permission-mode`; l'alias `opus` porta ancora a 5.5. Dopo ogni
 lancio: tornare col `cd` nella radice e controllare il modello nel transcript.
 
-Unite: dalla 30 alla 54 (SQL e HTTP provati sul Supabase locale il 2026-12-22). In corso: `55-archivia-con-soldi`, in `.unita/55-archivia-con-soldi`.
+Unite: dalla 30 alla 54 (SQL e HTTP provati sul Supabase locale il 2026-12-22). In corso: nessuna unità. La 55 è ferma (APERTO di `PIANO.md`).
 
-In fila: prova nel browser della 55, poi smontare l'ambiente di prova, resoconto finale, messaggio all'amministratore.
+In fila: la 55, al sì dell'utente. Ambiente di prova smontato alle 05:52 del 2026-12-22.
 
 Quota: 2026-12-21 utente (chat): «non preoccuparti della quota, procedi pure». Nessun tetto sui lanci; se la quota si
 esaurisce, si scrive `PROSSIMA AZIONE` e si riparte dalla coda dopo l'azzeramento (24/12 alle 12:00 UTC).
@@ -19,7 +19,7 @@ pubblicazione, §7, scheda unica delle ratifiche. Mai `docs/sql/2026-12-14_chiav
 Insieme alle unità, nel coordinatore: direzione grafica «semplificare l'utilizzo» (misure, candidata, prova con agenti
 inesperti); non dà lavoro alle unità prima del sì dell'utente.
 
-Docker: acceso il 2026-12-22 col sì dell'utente; si spegne finite le prove (`docker desktop stop`).
+Docker: spento il 2026-12-22 alle 05:52, prove finite. Si riaccende solo per la prova della 55.
 
 Prima di chiudere: controllo di tutte le funzioni, `handoff/controllo-totale-2026-12-22.md`, e correzione degli errori trovati.
 Fine notte: l'amministratore (sessione `local_d88be40f-62a9-4fa1-bf85-7f98e6640b93`) spegne il PC quando Eton e Synapse hanno finito
