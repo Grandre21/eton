@@ -10,9 +10,16 @@ Unite, provate nel browser e pubblicate: dalla 30 alla 55, 57 e 58 (e7a207f, 202
 lanciato dall'utente il 2026-12-22; la sua frase nuova non è stata vista nel browser.
 
 Giro 1 di utilizzo per la grafica concluso; proposta approvata dall'utente il 2026-12-22 («Procedi con entrambi»).
-Nessuna unità in corso; la 59 è la voce successiva, proposta all'utente. Nuova grafica approvata dall'utente il 2026-12-22 con tutti e tre gli aspetti
-(`docs/direzione-visiva.md` e `.html`). In fila, una alla volta: 59, 60, 61 (si pubblicano insieme), 62 (script in
-produzione), 63, 64 (script in produzione), 65, 66. Mandato della 59 pronto (`handoff/59-tre-aspetti/mandato.md`), dalla 60 in poi da scrivere.
+Nuova grafica approvata dall'utente il 2026-12-22 con tutti e tre gli aspetti (`docs/direzione-visiva.md` e `.html`).
+
+Fila approvata: 2026-12-22 utente (chat): «puoi avviare tutte le sessioni mancanti, ho bisogno di finire in fretta». A onde, al più due che
+scrivono insieme, a file disgiunti, ognuna nel suo worktree (la 59 nella cartella principale):
+1. in corso: 59 (tre aspetti) e 62 (dati e calcoli per entrate sulla carta e obiettivi);
+2. alla chiusura della 59: 60 (area spese) e 61 (altre pagine), mandati pronti in `handoff/`;
+3. unione, prova nel browser, script della 62 lanciati dall'utente, poi la prima pubblicazione;
+4. 63 (Home, spesa in due gesti, «Arriva su» per le entrate) e 64 (obiettivi, schermate);
+5. 65 (intervista), poi 66 («Ti aiuto io»).
+Nessun push prima del punto 3.
 
 Quota: 2026-12-21 utente (chat): «non preoccuparti della quota, procedi pure».
 

@@ -45,6 +45,11 @@ centro di controllo di gestione»
 
 ## DECISIONI
 
+- 2026-12-22 utente (chat): «puoi avviare tutte le sessioni mancanti, ho bisogno di finire in fretta». Lettura: 59-66 partono senza
+  chiederle una per una, al più due che scrivono insieme, a file disgiunti, in worktree separati.
+- 2026-12-22 `da ratificare` (coordinatore, parere di `tech-advisor`): un'entrata alza il saldo solo se ha una carta, e quelle già scritte
+  restano senza effetto; «nessuna carta» resta ammessa; la cifra della Home conta tutte le carte di pagamento dello spazio aperto, anche se
+  condiviso, perché nell'app le carte sono dello spazio. Raccomandazione: confermare. Si annulla nel calcolo, senza toccare i dati.
 - 2026-12-22 utente (chat), al prototipo del giro 3 («Quale aspetto scegli per Eton: Luce, Sera o Colori?»), verbatim: «ma teniamole
   tutte no». Lettura: direzione approvata, i tre aspetti restano e chi usa l'app sceglie il suo. Guida unica: `docs/direzione-visiva.md`
   e `.html`; quelle del 17/12 in `storico/docs/direzione-visiva-2026-12-17.*` e `direzione-visiva-area-spese-2026-12-17.md`.
@@ -370,14 +375,14 @@ centro di controllo di gestione»
 | **57-soldi-giusti** (22/12) | ricorrenti con la carta, saldi allineati senza contare due volte i salvadanai, carta nella conferma e ricordata | side session, cartella principale | sì dell'utente 2026-12-22 | FATTO — 25f2c33 e ritocco ai pannelli «Allinea» d2bc1d5, pubblicata 2026-12-22 (e7a207f); verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 1133 passed, 0 skipped — 17.7s — root: G:/Sviluppo/Eton (provata nel browser: 22 passi su 22, poi i pannelli ritoccati 6 su 6; mai provata la tastiera vera di un telefono; a un test manca la prova di fallimento; 7 scelte da ratificare) |
 | **58-caselle-e-riquadri** (22/12) | caselle delle note spuntabili, riquadri di Spese interi a 390 px, due difetti lievi, due frasi rimaste dalla 57 (informativa, ricorrente in modifica) | side session, cartella principale | 57 | FATTO — 1e4b638, elenchi de69161, sicurezza dei blocchi di codice nelle note b2dacba, pubblicata 2026-12-22 (e7a207f); verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 1133 passed, 0 skipped — 17.7s — root: G:/Sviluppo/Eton (provata nel browser: 17 passi su 17, elenchi riguardati dal capo a 390 px; non provati dialogo nativo d'uscita e tocco vero; 6 scelte da ratificare) |
 | **prototipo dei giri 2 e 3** (22/12) | giro 2: struttura approvata dall'utente; giro 3 da `proposta-giro-3.md`: tre aspetti, intervista, «Ti aiuto io», tastiera del telefono | coordinatore, solo documenti | sì dell'utente 2026-12-22 | FATTO — approvato con tutti e tre gli aspetti (`docs/direzione-visiva.md`); verifica: `git -C G:/Sviluppo/Eton log -1 --oneline` → `59c948f Scelta dell'aspetto nel Profilo del prototipo, guida definitiva e mandato della 59` («Aspetto» riguardato dal coordinatore a 390, 360 e 1280 px; tastiera vera e lettore di schermo mai provati) |
-| **59-tre-aspetti** | Luce, Sera e Colori da «Aspetto» nel Profilo, applicati prima del primo disegno; variabili, componenti comuni, sfondo, stato «tastiera aperta» | side session, cartella principale | 58 | PIANIFICATA — non si pubblica da sola |
-| **60-spese-guida-nuova** | area spese (movimenti, carte, ogni mese, limiti, pannelli) alla guida nuova, tastiera compresa | side session, cartella principale | 59 | PIANIFICATA — non si pubblica da sola |
-| **61-altre-pagine** | note, collezioni, spazi, profilo, benvenuto e resto alla guida nuova; poi prova di 59, 60 e 61 nei tre aspetti e pubblicazione insieme | side session, cartella principale | 60 | PIANIFICATA — prima pubblicazione della grafica nuova |
-| **62-dove-arriva-entrata** | un'entrata dice su quale carta arriva e ne alza il saldo; somma delle carte negli spazi condivisi | side session, cartella principale | 61 | PIANIFICATA — con migration: script in produzione, lo lancia l'utente prima del codice |
-| **63-puoi-ancora-spendere** | Home con la cifra, i limiti, cosa deve uscire; spesa in due gesti | side session, cartella principale | 62 | PIANIFICATA |
-| **64-obiettivi-da-parte** | quanto serve ed entro quando per ciò che si mette da parte | side session, cartella principale | 63 | PIANIFICATA — con migration, script come la 62 |
-| **65-intervista** | benvenuto, tre domande salvate una per una, «Ecco da dove parti» | side session, cartella principale | 64 | PIANIFICATA |
-| **66-ti-aiuto-io** | tre procedure guidate e il loro ingresso | side session, cartella principale | 65 | PIANIFICATA |
+| **59-tre-aspetti** | Luce, Sera e Colori da «Aspetto» nel Profilo, applicati prima del primo disegno; variabili, componenti comuni, sfondo, stato «tastiera aperta» | side session, cartella principale | 58 | IN CORSO — avviata 2026-12-22 (`local_edeff305-8f75-4cb3-baa7-b9397bda7463`); non si pubblica da sola |
+| **60-spese-guida-nuova** | area spese (movimenti, carte, ogni mese, limiti, pannelli) alla guida nuova, tastiera compresa | side session, worktree suo, insieme alla 61 | 59 | PIANIFICATA — mandato pronto; non si pubblica da sola |
+| **61-altre-pagine** | note, collezioni, spazi, profilo, benvenuto e resto alla guida nuova | side session, worktree suo, insieme alla 60 | 59 | PIANIFICATA — mandato pronto; dopo, il capo unisce, prova nei tre aspetti e pubblica 59-62 insieme |
+| **62-dati-entrate-obiettivi** | soli dati e calcoli: un'entrata con carta ne alza il saldo, cifra «Puoi ancora spendere», quanto serve ed entro quando | side session, worktree suo, insieme alla 59 | 58 | IN CORSO — avviata 2026-12-22; con due script in produzione, li lancia l'utente prima del codice |
+| **63-puoi-ancora-spendere** | Home con la cifra, i limiti, cosa deve uscire; spesa in due gesti; «Arriva su X · Cambia» per le entrate | side session, worktree suo, insieme alla 64 | 60, 61, 62 | PIANIFICATA |
+| **64-obiettivi-da-parte** | schermate di quanto serve ed entro quando per ciò che si mette da parte | side session, worktree suo, insieme alla 63 | 60, 61, 62 | PIANIFICATA |
+| **65-intervista** | benvenuto, tre domande salvate una per una, «Ecco da dove parti», cornice delle procedure | side session | 63, 64 | PIANIFICATA |
+| **66-ti-aiuto-io** | tre procedure guidate e il loro ingresso | side session | 65 | PIANIFICATA |
 | **analisi semplicità** (notte 21/12) | analisi dell'area spese, carte nel profilo: proposta, non implementazione | coordinatore, tech-advisor | — | PARZIALE — `handoff/analisi-2026-12-21/semplicita.md`: parere sul codice, non provato con persone; quattro scelte aspettano l'utente |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
@@ -420,12 +425,15 @@ Da ratificare, scelte del coordinatore: il punto a cui si è arrivati nell'inter
 **2026-12-22 16:51: 57 e 58 pubblicate** (e7a207f, deploy riuscito, sito aperto), coi ritocchi usciti dalle prove: elenchi delle note, pannelli
 «Allinea», e un problema di sicurezza che c'era da prima (dalla riga d'apertura di un blocco di codice l'autore di una nota sceglieva le classi).
 Ambiente di prova spento, `.unita/prova-locale` tolta. Il testo sopra che le dà «da provare e spingere» è superato.
-**Adesso: lancio della 59** (mandato aggiornato), proposta all'utente; poi si scrivono i mandati dalla 60 in poi. 59, 60 e 61 non si spingono da sole.
+**Adesso (2026-12-22 17:12), fila approvata dall'utente** («puoi avviare tutte le sessioni mancanti, ho bisogno di finire in fretta»), a onde:
+(1) 59 nella cartella principale e 62 (soli dati e calcoli) in un worktree, insieme, a file disgiunti; (2) alla chiusura della 59: 60 e 61
+insieme, un worktree ciascuna, mandati pronti; il capo unisce 59, 62, 60, 61, prova nel browser nei tre aspetti; (3) l'utente lancia i due script
+della 62 e solo dopo si pubblica (il codice della 62 conosce colonne nuove); (4) 63 e 64 insieme; (5) 65, poi 66. Nessun push finché 59, 60 e
+61 non sono unite e provate: nemmeno dei soli documenti, perché porterebbe su anche il codice già su main.
 Da ratificare: in «Allinea tutto» prima il saldo, poi la domanda; una casella si spunta toccando la casella, non il testo.
 Da guardare su un telefono vero: «Allinea saldo» con la tastiera aperta, la «Differenza» potrebbe restare coperta.
-Residui lievi: tornando nel campo del saldo la «Differenza» può stare 13 px sotto il bordo a 1280x800; O1 e O4 della prova della 58 (a 900 px il
-tasto fisso copre in parte «Dal»; dopo una spunta non riuscita si legge «Non c'è niente da salvare») vanno nel mandato della 60 e della 61.
-controllo contesto 2026-12-22 16:53: delegato la riprova dei pannelli e delle note a `live-testing`
+I residui lievi di 57 e 58 sono nei mandati della 60 e della 61.
+controllo contesto 2026-12-22 17:12: delegato la ricognizione a `scout` e il parere sulle entrate a `tech-advisor`
 **Da qui si riparte dopo lo svuotamento della chat**: 2026-12-22 utente (chat), alla domanda «Partiamo con i giri di utilizzo per
 la grafica?»: «Sì, partiamo», poi «no aspetta, prima voglio fare un clear, poi continuiamo». Nessun giro è ancora cominciato.
 Primo giro: (1) `protocollo.md` e `regole/direzione-visiva.md` da leggere per intero; (2) Docker è spento coi file rimasti: l'utente lancia
