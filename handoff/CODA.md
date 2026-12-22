@@ -10,8 +10,8 @@ Unite, provate nel browser e pubblicate: dalla 30 alla 55. Pubblicata anche la 5
 lanciato dall'utente il 2026-12-22; la sua frase nuova non è stata vista nel browser. In corso: niente.
 
 Giro 1 di utilizzo per la grafica concluso; proposta approvata dall'utente il 2026-12-22 («Procedi con entrambi»).
-In corso: 57 (`handoff/57-soldi-giusti/mandato.md`). Dopo: 58 (`handoff/58-caselle-e-riquadri/mandato.md`), poi la prova nel browser
-delle due e il push. Insieme, fatto dal coordinatore: prototipo del giro 2 (`handoff/direzione-visiva/proposta-giro-2.md`).
+57 chiusa (25f2c33, non spinta). In corso: 58 (`handoff/58-caselle-e-riquadri/mandato.md`). Dopo: la prova nel browser delle due (per la
+57 i passi A-E del suo resoconto) e il push. Insieme, fatto dal coordinatore: prototipo del giro 2 (`handoff/direzione-visiva/proposta-giro-2.md`).
 
 Quota: 2026-12-21 utente (chat): «non preoccuparti della quota, procedi pure».
 

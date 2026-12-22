@@ -1,5 +1,5 @@
 UNITÀ: 58 — Caselle che si spuntano e riquadri interi sul telefono
-CAPO: COORIDNATORE ETON
+CAPO: local_60dd27d5-940a-47dc-9bd1-5ab5e7cc403c (coordinatore di Eton)
 
 OBIETTIVO: una lista scritta in una nota si spunta con un tocco, e a 390 px nella pagina Spese non c'è niente di tagliato. Parole
 dell'utente (2026-12-22, chat, alla proposta che elencava «caselle spuntabili e riquadri di Spese non più tagliati sul telefono»):
@@ -15,19 +15,22 @@ COSA DEVE ESSERE VERO:
    orizzontale della pagina; anche a 360 px.
 3. Due difetti lievi dello stesso giro, aggiunti dal capo: nel nuovo budget le etichette «Descrizione» e «Durata» toccano il campo sopra;
    in «Nuova ricorrente» a 390 px il pulsante fisso copre il campo «Dal».
+4. Due frasi rimaste dalla 57 (CC1 e CC2 in `FUORI SCOPE` del suo resoconto), aggiunte dal capo: l'informativa sulla privacy dice che
+   l'ultima carta usata resta in questo browser e che si cancella uscendo dall'account, solo ciò che il codice fa davvero; la pagina di
+   modifica di una ricorrente spiega la carta con le frasi per ciò che si ripete, riusando quelle che ha scritto la 57.
 
-PERIMETRO: `Shared/MarkdownView.razor`, `Pages/NoteEdit.razor`, `Pages/Notes.razor`, i servizi delle note, `Pages/Spese.razor` e `.css`,
+PERIMETRO: `Pages/Privacy.razor`, `Shared/MarkdownView.razor`, `Pages/NoteEdit.razor`, `Pages/Notes.razor`, i servizi delle note, `Pages/Spese.razor` e `.css`,
 `Shared/NavigazioneSpese.razor` e `.css`, `Shared/RiepilogoPeriodo.razor` e `.css`, `Pages/BudgetEdit.razor`, `Pages/RicorrenteEdit.razor`,
 `wwwroot/css/`, `Eton.Tests/`, `handoff/58-caselle-e-riquadri/`. Un file fuori elenco che serve davvero va dichiarato in `SCOSTAMENTI`.
 NON TOCCARE: `supabase/`, `docs/`, `storico/`, `Pages/Home.razor`, i file della 57 (`handoff/57-soldi-giusti/mandato.md`),
 `handoff/PIANO.md`, `handoff/CODA.md`. Nessuna migration, nessuna dipendenza, nessun ridisegno, nessun tipo nuovo di nota.
 
 CONTRATTI: nessuna firma decisa dal capo. GUIDA: `docs/direzione-visiva.md` e `docs/direzione-visiva-area-spese.md`.
-STATO: parte dopo la 57; il suo resoconto è in `handoff/57-soldi-giusti/resoconto.md`. Fatti di partenza in
+STATO: la 57 è chiusa su `main` (25f2c33, 1081 test verdi); il suo resoconto è in `handoff/57-soldi-giusti/resoconto.md`. Fatti di partenza in
 `handoff/direzione-visiva/prova-utenti/giro-1-2026-12-22.md`. Lavori nella cartella principale, su `main`: committi lì, solo i tuoi file.
 **Nessun push**: spingere su main pubblica l'app.
 
-PROVA NEL BROWSER: la fa il capo dopo questa unità, insieme alla 57, perché Docker non si riavvia senza comandi dell'utente. Non avviare
+PROVA NEL BROWSER: la fa il capo dopo questa unità, insieme alla 57, in una volta sola. Non avviare
 Docker né l'app. In `SCOSTAMENTI` scrivi che il §7 è da fare e l'elenco esatto dei passi da provare, col risultato atteso.
 
 GATE: `mcp__synapse__test` verde. La build la lancia solo la tua sessione, non gli implementer.
