@@ -45,6 +45,8 @@ centro di controllo di gestione»
 
 ## DECISIONI
 
+- 2026-12-22 utente (chat): «nel layout da telefono considera che quando devi scrivere si alza la tastiera». Regola in
+  `handoff/direzione-visiva/proposta-giro-3.md` §E; entra nella guida nuova e nei brief di codice, con prova su un telefono vero.
 - 2026-12-22 utente (chat), mentre si costruiva il prototipo del giro 3: «Considera di aggiornare anche la nostra direzione grafica».
   Quindi: `docs/direzione-visiva.md`, `.html` e `docs/direzione-visiva-area-spese.md` si riscrivono in una guida sola, per tutta
   l'app, nel turno in cui sceglie l'aspetto; le vecchie in `storico/docs/` con la loro data. Fino ad allora in testa c'è l'avviso.

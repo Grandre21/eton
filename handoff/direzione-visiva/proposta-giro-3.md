@@ -67,6 +67,22 @@ regalo) restano fuori da questo giro: oggi l'app non sa dividere una spesa.
 Frasi brevi e calme: che cosa è successo, che cosa si può fare; nessun rimprovero a chi sfora o non segna. Un aiuto di una riga dove
 Rosa e Dario si sono fermati. Niente punti esclamativi a raffica, niente faccine.
 
+## E. La tastiera del telefono
+
+Quando si scrive restano circa 400-500 px di altezza: ogni punto in cui si scrive si disegna per quello spazio.
+
+- Il campo in cui si scrive e la sua domanda restano visibili insieme; il pulsante per proseguire sta appena sopra la tastiera.
+- Con la tastiera aperta spariscono la barra in basso, i disegni e «Quello che ho capito»; la testata si accorcia.
+- Mai due cose importanti insieme: se dopo aver scritto si sceglie da tessere (categorie, giorno), le tessere scorrono sotto l'importo,
+  e scorrere o toccare una scelta chiude la tastiera.
+- La tastiera si apre da sola solo dove scrivere è il primo gesto (importo di una spesa, quanto c'è sul conto); mai dove si può
+  rispondere toccando.
+- Tipo giusto: cifre con la virgola per i soldi, sole cifre per il giorno. «Avanti» sulla tastiera passa al campo dopo, sull'ultimo
+  conferma il passo.
+- Il giorno del mese si tocca, non si scrive.
+- Il prototipo ha un interruttore «Tastiera» che ne disegna una finta, solo in formato telefono. La prova vera si fa su un telefono, prima
+  di pubblicare.
+
 ## Che cosa chiederà codice nuovo
 
 - Database: quanto serve ed entro quando per ciò che si mette da parte.
