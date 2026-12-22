@@ -10,7 +10,8 @@ Unite, provate nel browser e pubblicate: dalla 30 alla 55. Pubblicata anche la 5
 lanciato dall'utente il 2026-12-22; la sua frase nuova non è stata vista nel browser. In corso: niente.
 
 Giro 1 di utilizzo per la grafica: prove concluse il 2026-12-22, proposta da mostrare all'utente; passi in
-`PROSSIMA AZIONE` di `PIANO.md`. In attesa del suo sì: unità 57 (correzioni che non dipendono dall'aspetto), poi il giro 2. Scheda unica delle ratifiche ancora da portare.
+`PROSSIMA AZIONE` di `PIANO.md`. In attesa del suo sì: unità 57 (soldi), poi 58 (aspetto), e il giro 2
+(`handoff/direzione-visiva/proposta-giro-2.md`). Scheda unica delle ratifiche ancora da portare.
 
 Quota: 2026-12-21 utente (chat): «non preoccuparti della quota, procedi pure».
 

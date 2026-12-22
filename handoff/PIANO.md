@@ -373,8 +373,8 @@ Nessuna unità aperta.
 è il punto di partenza ed è superato da queste righe). Rosa e Dario (agenti che recitano) hanno usato l'app vera, due corse
 ciascuno: esito in `handoff/direzione-visiva/prova-utenti/giro-1-2026-12-22.md`, dati finti riusabili in
 `handoff/direzione-visiva/dati-di-prova/`. Ambiente spento: app, Supabase locale, Docker, `.unita/prova-locale` tolta.
-Prossimi passi: (1) parere di `tech-advisor` sulla proposta, chiesto; (2) proposta all'utente in chat; (3) al suo sì, e non
-prima, una side per le correzioni che non dipendono dall'aspetto (unità 57) e la candidata nuova per il giro 2.
+Proposta, già rivista col parere di `tech-advisor`: `handoff/direzione-visiva/proposta-giro-2.md`. ASPETTA L'UTENTE: il suo sì, chiesto in
+chat. Al sì, e non prima: side per la 57 (soldi), poi per la 58 (aspetto), in fila; intanto il prototipo del giro 2.
 controllo contesto 2026-12-22 10:46: nulla
 **Da qui si riparte dopo lo svuotamento della chat**: 2026-12-22 utente (chat), alla domanda «Partiamo con i giri di utilizzo per
 la grafica?»: «Sì, partiamo», poi «no aspetta, prima voglio fare un clear, poi continuiamo». Nessun giro è ancora cominciato.
