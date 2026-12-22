@@ -6,35 +6,7 @@ namespace Eton.Tests;
 
 public class IstruzioniAgenteTests
 {
-    private const string Migration = "20261221900000_api_agente.sql";
-
-    private static string Leggi(params string[] percorso)
-    {
-        var partenza = AppContext.BaseDirectory;
-        string? file = null;
-        for (var dir = new DirectoryInfo(partenza); dir is not null && file is null; dir = dir.Parent)
-        {
-            var candidato = Path.Combine(new[] { dir.FullName }.Concat(percorso).ToArray());
-            if (File.Exists(candidato))
-                file = candidato;
-        }
-        Assert.True(file is not null, $"{string.Join('/', percorso)} non trovato risalendo da {partenza}");
-        return File.ReadAllText(file!);
-    }
-
-    private static string TestoMigration() => Leggi("supabase", "migrations", Migration);
-
-    private static string TestoIstruzioni() => Leggi("wwwroot", "agente", "istruzioni.md");
-
-    private static string SenzaCommenti(string testo) =>
-        Regex.Replace(testo, @"--[^\r\n]*", "");
-
-    private static string[] ConcesseA(string ruolo) =>
-        [.. Regex.Matches(SenzaCommenti(TestoMigration()),
-                @"grant\s+execute\s+on\s+function\s+public\.(\w+)\s*\([^)]*\)\s+to\s+(\w+)", RegexOptions.IgnoreCase)
-            .Where(m => m.Groups[2].Value == ruolo)
-            .Select(m => m.Groups[1].Value)
-            .Order(StringComparer.Ordinal)];
+    private static string TestoIstruzioni() => MigrationAgente.Leggi("wwwroot", "agente", "istruzioni.md");
 
     // Una funzione descritta e non concessa, o concessa e non descritta, è un'istruzione sbagliata per l'agente.
     [Fact]
@@ -46,7 +18,7 @@ public class IstruzioniAgenteTests
             .Order(StringComparer.Ordinal)
             .ToArray();
 
-        Assert.Equal(ConcesseA("anon"), nelFile);
+        Assert.Equal(MigrationAgente.ConcesseA("anon"), nelFile);
     }
 
     // Nomi e ordine dei parametri nell'esempio sono quelli che PostgREST si aspetta.
@@ -65,13 +37,7 @@ public class IstruzioniAgenteTests
         {
             var funzione = titolo.Groups[1].Value;
 
-            var m = Regex.Match(SenzaCommenti(TestoMigration()),
-                $@"create or replace function public\.{funzione}\s*\((?<args>.*?)\)\s*returns", RegexOptions.Singleline | RegexOptions.IgnoreCase);
-            Assert.True(m.Success, $"Funzione {funzione} non trovata nella migration");
-            var attesi = m.Groups["args"].Value
-                .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-                .Select(a => a.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)[0])
-                .ToArray();
+            var attesi = MigrationAgente.Parametri(funzione);
 
             var blocco = Regex.Match(testo, @"```json\s*\n(?<json>.*?)\n\s*```", RegexOptions.Singleline);
             Assert.True(blocco.Success, $"{funzione}: blocco json non trovato");
@@ -80,6 +46,22 @@ public class IstruzioniAgenteTests
             Assert.Equal(JsonValueKind.Object, documento.RootElement.ValueKind);
             Assert.Equal(attesi, documento.RootElement.EnumerateObject().Select(p => p.Name));
         }
+    }
+
+    // Un massimo sbagliato qui fa rinunciare l'agente a un movimento ammesso, o gliene fa tentare uno rifiutato.
+    [Fact]
+    public void I_massimi_scritti_per_i_movimenti_sono_quelli_della_funzione()
+    {
+        var sezione = Regex.Match(TestoIstruzioni().Replace("\r\n", "\n"),
+            @"^### `agent_add_movement`\n(?<corpo>.*?)(?=^### |\z)", RegexOptions.Multiline | RegexOptions.Singleline);
+        Assert.True(sezione.Success, "Sezione agent_add_movement non trovata");
+
+        var spesa = MigrationAgente.Costante("agent_add_movement", "c_spesa_max");
+        var entrata = MigrationAgente.Costante("agent_add_movement", "c_entrata_max");
+
+        // [^`]* tiene ogni cifra nella frase del suo tipo, senza sconfinare nell'altro.
+        Assert.Matches($@"`expense`[^`]*\ba {spesa} euro", sezione.Groups["corpo"].Value);
+        Assert.Matches($@"`income`[^`]*\ba {entrata} euro", sezione.Groups["corpo"].Value);
     }
 
     // Il file è pubblico: una chiave dentro sarebbe di tutti.

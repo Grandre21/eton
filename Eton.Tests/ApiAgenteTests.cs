@@ -5,49 +5,15 @@ namespace Eton.Tests;
 
 public class ApiAgenteTests
 {
-    private const string Migration = "20261221900000_api_agente.sql";
-    private const string Produzione = "2026-12-21_api-agente_in_produzione-supabase.sql";
-
-    private static string Leggi(params string[] percorso)
-    {
-        var partenza = AppContext.BaseDirectory;
-        string? file = null;
-        for (var dir = new DirectoryInfo(partenza); dir is not null && file is null; dir = dir.Parent)
-        {
-            var candidato = Path.Combine(new[] { dir.FullName }.Concat(percorso).ToArray());
-            if (File.Exists(candidato))
-                file = candidato;
-        }
-        Assert.True(file is not null, $"{string.Join('/', percorso)} non trovato risalendo da {partenza}");
-        return File.ReadAllText(file!);
-    }
-
-    private static string TestoMigration() => Leggi("supabase", "migrations", Migration);
-
-    private static string SenzaCommenti(string testo) =>
-        Regex.Replace(testo, @"--[^\r\n]*", "");
-
     private static string[] Normalizza(string testo) =>
         testo.Replace("\r\n", "\n").TrimEnd('\n').Split('\n');
-
-    // Le funzioni a cui il ruolo può dare «execute», dal testo della migration.
-    private static string[] ConcesseA(string ruolo) =>
-        [.. Regex.Matches(SenzaCommenti(TestoMigration()),
-                @"grant\s+execute\s+on\s+function\s+public\.(\w+)\s*\([^)]*\)\s+to\s+(\w+)", RegexOptions.IgnoreCase)
-            .Where(m => m.Groups[2].Value == ruolo)
-            .Select(m => m.Groups[1].Value)
-            .Order(StringComparer.Ordinal)];
 
     // Le fisse di agent_categories duplicano quelle di C#, come il vincolo expense_categories_name_non_fissa:
     // senza questo test una divergenza passerebbe in silenzio.
     [Fact]
     public void Le_categorie_fisse_della_migration_coincidono_con_quelle_di_C_sharp()
     {
-        var corpo = Regex.Match(TestoMigration(),
-            @"create or replace function public\.agent_categories.*?\$\$;", RegexOptions.Singleline | RegexOptions.IgnoreCase);
-        Assert.True(corpo.Success, "Funzione agent_categories non trovata nella migration");
-
-        var elenchi = Regex.Matches(corpo.Value, @"array\[([^\]]*)\]")
+        var elenchi = Regex.Matches(MigrationAgente.InVigore("agent_categories"), @"array\[([^\]]*)\]")
             .Select(m => Regex.Matches(m.Groups[1].Value, "'([^']*)'").Select(v => v.Groups[1].Value).ToArray())
             .ToArray();
 
@@ -57,12 +23,14 @@ public class ApiAgenteTests
     }
 
     // Lo script di produzione è la migration con due righe d'intestazione: se divergono, in produzione gira un'altra cosa.
-    [Fact]
-    public void Lo_script_di_produzione_e_la_migration_con_due_righe_in_testa()
+    [Theory]
+    [InlineData("20261221900000_api_agente.sql", "2026-12-21_api-agente_in_produzione-supabase.sql")]
+    [InlineData("20261222100000_tetto_entrate_agente.sql", "2026-12-22_tetto-entrate-agente_in_produzione-supabase.sql")]
+    public void Lo_script_di_produzione_e_la_migration_con_due_righe_in_testa(string migration, string script)
     {
-        var script = Normalizza(Leggi("docs", "sql", Produzione));
+        var righe = Normalizza(MigrationAgente.Script(script));
 
-        Assert.Equal(Normalizza(TestoMigration()), script.Skip(2));
+        Assert.Equal(Normalizza(MigrationAgente.Leggi("supabase", "migrations", migration)), righe.Skip(2));
     }
 
     // anon esegue solo le otto funzioni dell'agente, authenticated solo le tre della persona: ogni altra in più apre una porta.
@@ -72,10 +40,10 @@ public class ApiAgenteTests
         Assert.Equal(
             ["agent_add_movement", "agent_context", "agent_create_budget", "agent_create_card", "agent_create_category", "agent_create_recurring",
                 "agent_create_savings", "agent_create_transfer_rule"],
-            ConcesseA("anon"));
+            MigrationAgente.ConcesseA("anon"));
         Assert.Equal(
             ["agent_create_key", "agent_list_keys", "agent_revoke_key"],
-            ConcesseA("authenticated"));
+            MigrationAgente.ConcesseA("authenticated"));
     }
 
     // Nomi e ordine dei parametri sono il contratto con l'agente (PostgREST li chiama per nome).
@@ -94,29 +62,19 @@ public class ApiAgenteTests
     [InlineData("agent_revoke_key", "p_id")]
     public void I_parametri_di_una_funzione_concessa_sono_quelli_del_contratto(string funzione, string attesi)
     {
-        var m = Regex.Match(SenzaCommenti(TestoMigration()),
-            $@"create or replace function public\.{funzione}\s*\((?<args>.*?)\)\s*returns", RegexOptions.Singleline | RegexOptions.IgnoreCase);
-        Assert.True(m.Success, $"Funzione {funzione} non trovata nella migration");
-
-        var nomi = m.Groups["args"].Value
-            .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-            .Select(a => a.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)[0]);
-
-        Assert.Equal(attesi.Length == 0 ? [] : attesi.Split(','), nomi);
+        Assert.Equal(attesi.Length == 0 ? [] : attesi.Split(','), MigrationAgente.Parametri(funzione));
     }
 
     // Le cadenze che l'agente può dare a una ricorrente sono quelle del selettore dell'app: una divergenza creerebbe ricorrenze che l'app non sa mostrare.
     [Fact]
     public void Le_cadenze_delle_ricorrenti_sono_quelle_dell_app()
     {
-        var corpo = Regex.Match(SenzaCommenti(TestoMigration()),
-            @"create or replace function public\.agent_create_recurring.*?\$\$;", RegexOptions.Singleline | RegexOptions.IgnoreCase);
-        Assert.True(corpo.Success, "Funzione agent_create_recurring non trovata nella migration");
+        var corpo = MigrationAgente.SenzaCommenti(MigrationAgente.InVigore("agent_create_recurring"));
 
-        var elenco = Regex.Match(corpo.Value, @"not\s+in\s*\(\s*(?<valori>\d+(?:\s*,\s*\d+)*)\s*\)", RegexOptions.IgnoreCase);
+        var elenco = Regex.Match(corpo, @"not\s+in\s*\(\s*(?<valori>\d+(?:\s*,\s*\d+)*)\s*\)", RegexOptions.IgnoreCase);
         Assert.True(elenco.Success, "Elenco numerico 'not in (...)' non trovato in agent_create_recurring");
 
-        var selettore = Regex.Match(Leggi("Pages", "RicorrenteEdit.razor"),
+        var selettore = Regex.Match(MigrationAgente.Leggi("Pages", "RicorrenteEdit.razor"),
             @"<select @bind=""ogniMesi"".*?</select>", RegexOptions.Singleline);
         Assert.True(selettore.Success, "Selettore ogniMesi non trovato in RicorrenteEdit.razor");
 
@@ -127,11 +85,33 @@ public class ApiAgenteTests
         Assert.Equal(nellApp, nellaFunzione);
     }
 
-    // Una chiave vera nel repository sarebbe pubblica: nella migration e nello script ce ne sono solo i prefissi.
+    // Ridefinire una funzione ne riscrive tutto il corpo: fra le due versioni devono cambiare solo le righe degli importi.
     [Fact]
-    public void Ne_la_migration_ne_lo_script_di_produzione_contengono_una_chiave()
+    public void Il_tetto_delle_entrate_cambia_solo_gli_importi_della_funzione()
     {
-        Assert.DoesNotMatch(@"eton_ak_[0-9a-fA-F]+", TestoMigration());
-        Assert.DoesNotMatch(@"eton_ak_[0-9a-fA-F]+", Leggi("docs", "sql", Produzione));
+        static string[] Righe(string migration) =>
+            MigrationAgente.SenzaCommenti(MigrationAgente.UltimaDefinizione(
+                    MigrationAgente.Leggi("supabase", "migrations", migration), "agent_add_movement"))
+                .Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+        static bool DegliImporti(string riga) =>
+            Regex.IsMatch(riga, @"c_importo_max|c_spesa_max|c_entrata_max|v_max");
+
+        var prima = Righe(MigrationAgente.Prima);
+        var dopo = Righe("20261222100000_tetto_entrate_agente.sql");
+
+        Assert.NotEqual(prima, dopo);
+        // Tolte le righe degli importi, il resto è identico, ordine compreso.
+        Assert.Equal(prima.Where(r => !DegliImporti(r)), dopo.Where(r => !DegliImporti(r)));
+    }
+
+    // Una chiave vera nel repository sarebbe pubblica: nella migration e nello script ce ne sono solo i prefissi.
+    [Theory]
+    [InlineData("20261221900000_api_agente.sql", "2026-12-21_api-agente_in_produzione-supabase.sql")]
+    [InlineData("20261222100000_tetto_entrate_agente.sql", "2026-12-22_tetto-entrate-agente_in_produzione-supabase.sql")]
+    public void Ne_la_migration_ne_lo_script_di_produzione_contengono_una_chiave(string migration, string script)
+    {
+        Assert.DoesNotMatch(@"eton_ak_[0-9a-fA-F]+", MigrationAgente.Leggi("supabase", "migrations", migration));
+        Assert.DoesNotMatch(@"eton_ak_[0-9a-fA-F]+", MigrationAgente.Script(script));
     }
 }

@@ -1,9 +1,11 @@
--- database: Supabase locale (postgres, porta 54322 o quella configurata) - da lanciare dopo la migration 20261221900000_api_agente.sql
+-- database: Supabase locale (postgres, porta 54322 o quella configurata) - da lanciare dopo le migration 20261221900000_api_agente.sql e 20261222100000_tetto_entrate_agente.sql
 -- Senza accenti per attraversare il terminale Windows e psql nel container Linux.
 -- Scrive solo dentro una transazione che finisce in rollback: nessun dato resta. Ogni riga e "controllo | esito": tutte devono dire ok.
--- Come si esegue (sul database locale, senza reset: la migration e idempotente, e si lancia due volte per provarlo):
+-- Come si esegue (sul database locale, senza reset: le migration sono idempotenti, e si lanciano due volte per provarlo):
 -- docker exec -i supabase_db_Eton psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f - < supabase/migrations/20261221900000_api_agente.sql
 -- docker exec -i supabase_db_Eton psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f - < supabase/migrations/20261221900000_api_agente.sql
+-- docker exec -i supabase_db_Eton psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f - < supabase/migrations/20261222100000_tetto_entrate_agente.sql
+-- docker exec -i supabase_db_Eton psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f - < supabase/migrations/20261222100000_tetto_entrate_agente.sql
 -- docker exec -i supabase_db_Eton psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f - < handoff/35-api-agente/verifica-api-agente.sql
 -- Le chiavi le crea lo script a ogni lancio con agent_create_key (nessun segreto e scritto qui) e le tiene in una tabella temporanea.
 -- Gira come postgres, tranne le chiamate delle funzioni: quelle della persona col ruolo authenticated e l'identita dell'utente, quelle
@@ -801,7 +803,8 @@ exception when others then
     insert into esiti values ('16 movimenti accettati', 'KO: ' || sqlerrm);
 end $$;
 
--- 17. importi: 0, negativo, 500.01, tre decimali, NaN, Infinity, null e un'entrata di 500.01 rifiutati (ognuno con la sua riga di registro); 500 accettato.
+-- 17. importi: 0, negativo, 500.01, tre decimali, NaN, Infinity, null e un'entrata di 10000.01 rifiutati (ognuno con la sua riga di registro);
+-- una spesa di 500 e un'entrata di 10000 accettate. Il rifiuto dice il massimo del tipo.
 do $$
 declare
     v_k text := (select c.chiave from chiavi c where c.nome = 'all');
@@ -811,6 +814,7 @@ declare
     v_dopo integer;
     v_rif jsonb;
     v_ok jsonb;
+    v_ent jsonb;
 begin
     select count(*) into v_prima from public.assistant_calls l
      where l.key_id = v_kid and l.action = 'agent_add_movement' and l.outcome = 'rifiutata' and l.error is not null;
@@ -823,20 +827,24 @@ begin
         'nan', public.agent_add_movement(v_k, 'imp-nan', 'expense', 'NaN'::numeric, 'Importo prova', 'Altro'),
         'inf', public.agent_add_movement(v_k, 'imp-inf', 'expense', 'Infinity'::numeric, 'Importo prova', 'Altro'),
         'nul', public.agent_add_movement(v_k, 'imp-nul', 'expense', null::numeric, 'Importo prova', 'Altro'),
-        'entalto', public.agent_add_movement(v_k, 'imp-entalto', 'income', 500.01, 'Importo prova', 'Stipendio'));
+        'entalto', public.agent_add_movement(v_k, 'imp-entalto', 'income', 10000.01, 'Importo prova', 'Stipendio'));
     v_ok := public.agent_add_movement(v_k, 'imp-cinquecento', 'expense', 500, 'Importo prova', 'Altro');
+    v_ent := public.agent_add_movement(v_k, 'imp-diecimila', 'income', 10000, 'Importo prova', 'Stipendio');
     reset role;
     select count(*) into v_dopo from public.assistant_calls l
      where l.key_id = v_kid and l.action = 'agent_add_movement' and l.outcome = 'rifiutata' and l.error is not null;
 
-    perform pg_temp.reg('17a importi 0, negativo, 500.01, tre decimali, NaN, Infinity, null e un''entrata di 500.01: tutti rifiutati',
-        (select count(*) = 8 and bool_and((e.value ->> 'esito') = 'rifiutata' and (e.value ->> 'errore') is not null) from jsonb_each(v_rif) e),
+    perform pg_temp.reg('17a importi 0, negativo, 500.01, tre decimali, NaN, Infinity, null e un''entrata di 10000.01: tutti rifiutati, col massimo del tipo',
+        (select count(*) = 8 and bool_and((e.value ->> 'esito') = 'rifiutata' and (e.value ->> 'errore') is not null) from jsonb_each(v_rif) e)
+        and (v_rif #>> '{alto,errore}') like '%fra 0,01 e 500 euro%'
+        and (v_rif #>> '{entalto,errore}') like '%fra 0,01 e 10.000 euro%',
         v_rif::text);
-    perform pg_temp.reg('17b importo 500: accettato, ed e l''unica spesa nata dalle prove sugli importi',
-        (v_ok ->> 'esito') = 'creata'
-        and (select count(*) from public.expenses x where x.space_id = v_s1 and x.description = 'Importo prova') = 1
-        and (select x.amount from public.expenses x where x.id = (v_ok ->> 'id')::uuid) = 500,
-        v_ok::text);
+    perform pg_temp.reg('17b spesa di 500 ed entrata di 10000: accettate, e sono le uniche due righe nate dalle prove sugli importi',
+        (v_ok ->> 'esito') = 'creata' and (v_ent ->> 'esito') = 'creata'
+        and (select count(*) from public.expenses x where x.space_id = v_s1 and x.description = 'Importo prova') = 2
+        and exists (select 1 from public.expenses x where x.id = (v_ok ->> 'id')::uuid and x.amount = 500 and x.kind = 'expense')
+        and exists (select 1 from public.expenses x where x.id = (v_ent ->> 'id')::uuid and x.amount = 10000 and x.kind = 'income'),
+        v_ok::text || ' / ' || v_ent::text);
     perform pg_temp.reg('17c importi rifiutati: otto righe di registro, tutte con error',
         v_dopo - v_prima = 8
         and not exists (select 1 from public.assistant_calls l where l.key_id = v_kid and l.outcome = 'rifiutata' and l.error is null),
@@ -1348,7 +1356,7 @@ exception when others then
 end $$;
 
 -- 27. i tetti si consumano solo con le voci create (non con i rifiuti, i doppioni e le letture): per la chiave all
--- movimenti create = 12 (6 + 1 + 3 + 2), configurazione create = 6 (1 categoria, 1 carta, 2 budget, 2 ricorrenti).
+-- movimenti create = 13 (6 + 2 + 3 + 2), configurazione create = 6 (1 categoria, 1 carta, 2 budget, 2 ricorrenti).
 do $$
 declare
     v_kid uuid := (select c.id from chiavi c where c.nome = 'all');
@@ -1362,8 +1370,8 @@ begin
       from public.assistant_calls l where l.key_id = v_kid and l.outcome = 'creata';
     v_rm := public.agent_remaining_today(v_kid, 'movimenti');
     v_rc := public.agent_remaining_today(v_kid, 'configurazione');
-    perform pg_temp.reg('27 tetti residui della chiave all: 30 meno 12 movimenti creati e 40 meno 6 creazioni di configurazione',
-        v_mov = 12 and v_cfg = 6 and v_rm = 18 and v_rc = 34,
+    perform pg_temp.reg('27 tetti residui della chiave all: 30 meno 13 movimenti creati e 40 meno 6 creazioni di configurazione',
+        v_mov = 13 and v_cfg = 6 and v_rm = 17 and v_rc = 34,
         'create ' || v_mov || ' + ' || v_cfg || ', rimaste ' || coalesce(v_rm::text, 'null') || ' + ' || coalesce(v_rc::text, 'null'));
 exception when others then
     insert into esiti values ('27 tetti residui', 'KO: ' || sqlerrm);

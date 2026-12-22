@@ -80,7 +80,7 @@ Permesso `lettura`. Legge nomi e id di ciò che esiste, senza importi. Un salvad
 
 ### `agent_add_movement`
 
-Permesso `movimenti`. Registra una spesa (`expense`) o un'entrata (`income`), da 0,01 a 500 euro, al massimo 30 al giorno.
+Permesso `movimenti`. Registra una spesa (`expense`), da 0,01 a 500 euro, o un'entrata (`income`), da 0,01 a 10000 euro. In tutto al massimo 30 al giorno.
 
 ```json
 {

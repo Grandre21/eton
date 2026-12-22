@@ -7,20 +7,6 @@ namespace Eton.Tests;
 
 public class ChiaveAgenteTests
 {
-    private static string Leggi(params string[] percorso)
-    {
-        var partenza = AppContext.BaseDirectory;
-        string? file = null;
-        for (var dir = new DirectoryInfo(partenza); dir is not null && file is null; dir = dir.Parent)
-        {
-            var candidato = Path.Combine(new[] { dir.FullName }.Concat(percorso).ToArray());
-            if (File.Exists(candidato))
-                file = candidato;
-        }
-        Assert.True(file is not null, $"{string.Join('/', percorso)} non trovato risalendo da {partenza}");
-        return File.ReadAllText(file!);
-    }
-
     // PostgREST risponde con le date a microsecondi e offset +00:00, senza deserializzatore su misura.
     [Fact]
     public void Una_chiave_si_legge_dalla_risposta_del_database()
@@ -74,11 +60,11 @@ public class ChiaveAgenteTests
     [Fact]
     public void I_permessi_sono_quelli_della_migration()
     {
-        var vincolo = Regex.Match(Leggi("supabase", "migrations", "20261221900000_api_agente.sql"),
+        var vincoli = Regex.Matches(MigrationAgente.Tutte(),
             @"assistant_keys_scopes_valori\s+check\s*\(scopes\s*<@\s*array\[(?<valori>[^\]]*)\]", RegexOptions.IgnoreCase);
-        Assert.True(vincolo.Success, "Vincolo assistant_keys_scopes_valori non trovato nella migration");
+        Assert.True(vincoli.Count > 0, "Vincolo assistant_keys_scopes_valori non trovato nelle migration");
 
-        var attesi = Regex.Matches(vincolo.Groups["valori"].Value, "'([^']*)'").Select(v => v.Groups[1].Value);
+        var attesi = Regex.Matches(vincoli[^1].Groups["valori"].Value, "'([^']*)'").Select(v => v.Groups[1].Value);
 
         Assert.Equal(attesi, PermessoAgente.Tutti.Select(p => p.Codice));
     }
@@ -87,11 +73,19 @@ public class ChiaveAgenteTests
     [Fact]
     public void Il_limite_di_chiavi_attive_e_quello_della_migration()
     {
-        var limite = Regex.Match(Leggi("supabase", "migrations", "20261221900000_api_agente.sql"),
-            @"c_massimo_chiavi\s+constant\s+integer\s*:=\s*(?<n>\d+)", RegexOptions.IgnoreCase);
-        Assert.True(limite.Success, "Costante c_massimo_chiavi non trovata nella migration");
+        Assert.Equal(MigrationAgente.Costante("agent_create_key", "c_massimo_chiavi"), ChiaveAgente.MassimoAttive);
+    }
 
-        Assert.Equal(int.Parse(limite.Groups["n"].Value), ChiaveAgente.MassimoAttive);
+    // Le cifre che la persona legge prima di dare il permesso sono quelle che il database impone.
+    [Fact]
+    public void I_massimi_scritti_nel_permesso_movimenti_sono_quelli_della_funzione()
+    {
+        Assert.Equal(500, MigrationAgente.Costante("agent_add_movement", "c_spesa_max"));
+        Assert.Equal(10000, MigrationAgente.Costante("agent_add_movement", "c_entrata_max"));
+
+        var spiegazione = PermessoAgente.Tutti.Single(p => p.Codice == "movimenti").Spiegazione;
+        Assert.Contains("fino a 500 €", spiegazione);
+        Assert.Contains("fino a 10.000 €", spiegazione);
     }
 
     [Theory]
