@@ -345,6 +345,51 @@ public class MarkdownRendererTests
         Assert.DoesNotContain("checked=\"checked\"", caselle[1].Value);
     }
 
+    // Attiva e spenta devono occupare lo stesso spazio, se no la lista si sposta quando un conflitto
+    // spegne le caselle.
+    [Fact]
+    public void Una_casella_spenta_ha_la_stessa_struttura_di_una_attiva()
+    {
+        const string testo = "- [x] **fatto**\n- [ ] da fare";
+
+        var spente = _rendi.InHtml(testo);
+        var attive = _rendi.InHtml(testo, caselleAttive: true);
+
+        Assert.Equal(2, Regex.Matches(spente, "<span class=\"casella\"><input").Count);
+        Assert.DoesNotContain("<label", spente);
+
+        Assert.Equal(2, Regex.Matches(attive, "<label class=\"casella\"><input").Count);
+        Assert.DoesNotContain("<span class=\"casella\">", attive);
+    }
+
+    // Nella colonna di sinistra sta solo la casella che apre la voce: un'altra, spostata lì, finirebbe
+    // accanto alla parola sbagliata.
+    [Theory]
+    [InlineData("- sì [ ] no [ ]", new[] { "casella in-riga", "casella in-riga" })]
+    [InlineData("- [ ] uno [ ] due", new[] { "casella", "casella in-riga" })]
+    [InlineData("- uno\n\n  [ ] due", new[] { "casella in-riga" })]    // apre il secondo paragrafo, non la voce
+    [InlineData("- | cosa | preso |\n  |---|---|\n  | pane | [ ] |\n  | latte | [ ] |", new[] { "casella in-riga", "casella in-riga" })]    // apre la cella di una tabella, non la voce
+    [InlineData("- # [ ] titolo", new[] { "casella in-riga" })]    // apre un titolo dentro la voce, non la voce
+    public void Una_casella_a_meta_riga_resta_al_suo_posto(string markdown, string[] attese)
+    {
+        Assert.Equal(attese, ClassiDelleCaselle(markdown, caselleAttive: false));
+        Assert.Equal(attese, ClassiDelleCaselle(markdown, caselleAttive: true));
+    }
+
+    [Theory]
+    [InlineData("- [ ] uno\n\n- [ ] due", new[] { "casella", "casella" })]
+    [InlineData("- **[ ] fatto**", new[] { "casella" })]
+    [InlineData("- [ ] madre\n  - [ ] figlia", new[] { "casella", "casella" })]
+    public void La_casella_che_apre_la_voce_sta_in_colonna(string markdown, string[] attese)
+    {
+        Assert.Equal(attese, ClassiDelleCaselle(markdown, caselleAttive: false));
+        Assert.Equal(attese, ClassiDelleCaselle(markdown, caselleAttive: true));
+    }
+
+    private IEnumerable<string> ClassiDelleCaselle(string markdown, bool caselleAttive) =>
+        Regex.Matches(_rendi.InHtml(markdown, caselleAttive: caselleAttive), "<(?:label|span) class=\"(casella[^\"]*)\">")
+            .Select(m => m.Groups[1].Value);
+
     // Chi scrive la nota può mettere migliaia di caselle su una riga, annidate o no: nomi che si contengono
     // l'un l'altro bloccherebbero la scheda di chi la apre.
     [Theory]

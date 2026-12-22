@@ -1926,11 +1926,28 @@ li:last-child > .riga { border-bottom: none; }
 
 /* Le caselle delle checklist si spuntano in «Vedi la nota»; per chi non può modificare
    restano spente. */
-.markdown .task-list-item { list-style: none; margin-left: -1.3rem; }
-.markdown .task-list-item input { width: auto; min-height: 0; margin-right: var(--s2); }
-/* Area di tocco di 44px attorno alla casella attiva. */
-.markdown .casella { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: -12px; vertical-align: middle; cursor: pointer; }
-.markdown .casella input { width: 20px; height: 20px; margin: 0; }
+/* La casella che apre la voce sta in una colonna sua: dentro la riga ne allargava l'interlinea
+   e il testo andato a capo le ripartiva sotto. */
+.markdown .task-list-item {
+    --lato: 44px;
+    /* Centra la prima riga, alta 1.5em, sui 44px della casella. */
+    --sopra: calc((var(--lato) - 1.5em) / 2);
+    position: relative;
+    list-style: none;
+    margin-left: -1.3rem;
+    min-height: var(--lato);
+    padding: var(--sopra) 0 0 2rem;
+}
+/* La lista figlia scende quanto basta perché l'area della sua prima casella non copra quella della madre. */
+.markdown .task-list-item > ul,
+.markdown .task-list-item > ol { margin-top: var(--sopra); }
+
+/* Area di tocco di 44px attorno alla casella. */
+.markdown .casella { position: absolute; top: 0; left: 0; display: inline-flex; align-items: center; justify-content: center; width: var(--lato); height: var(--lato); margin-left: -12px; }
+/* Una casella a metà riga resta fra le parole; i margini negativi non le fanno alzare la riga. */
+.markdown .casella.in-riga { position: static; vertical-align: middle; margin-block: calc(-1 * var(--sopra)); }
+.markdown label.casella { cursor: pointer; }
+.markdown .casella input { width: 20px; height: 20px; min-height: 0; margin: 0; }
 .markdown .casella input[aria-busy="true"] { opacity: .5; }
 
 /* ------------------------------------- barra di ordinamento e filtri --- */

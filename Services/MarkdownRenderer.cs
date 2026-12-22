@@ -53,10 +53,12 @@ public sealed class MarkdownRenderer
                 var attributi = $"aria-label=\"{WebUtility.HtmlEncode(Nome(casella))}\""
                     + (casella.Checked ? " checked=\"checked\"" : "");
                 var posizione = casella.Span.Start;
+                var classe = ApreLaVoce(casella) ? "casella" : "casella in-riga";
 
+                // Attiva e spenta occupano lo stesso spazio: la lista non si sposta quando un conflitto le spegne.
                 casella.ReplaceBy(new HtmlInline(caselleAttive && CasellaNelTesto(markdown, posizione)
-                    ? $"<label class=\"casella\"><input type=\"checkbox\" data-casella=\"{posizione}\" {attributi} /></label>"
-                    : $"<input type=\"checkbox\" disabled=\"disabled\" {attributi} />"));
+                    ? $"<label class=\"{classe}\"><input type=\"checkbox\" data-casella=\"{posizione}\" {attributi} /></label>"
+                    : $"<span class=\"{classe}\"><input type=\"checkbox\" disabled=\"disabled\" {attributi} /></span>"));
             }
 
             return documento.ToHtml(Pipeline);
@@ -102,6 +104,19 @@ public sealed class MarkdownRenderer
     private static bool CasellaNelTesto(string testo, int posizione)
         => posizione >= 0 && posizione <= testo.Length - 3
             && testo.AsSpan(posizione, 3) is "[ ]" or "[x]" or "[X]";
+
+    // Vero se prima della casella non c'è niente nella sua voce, anche quando sta dentro un grassetto o un link.
+    // Solo nel primo paragrafo della voce: in una cella di tabella o in un titolo resta al suo posto.
+    private static bool ApreLaVoce(TaskList casella)
+    {
+        for (Inline nodo = casella; nodo.PreviousSibling is null; nodo = nodo.Parent!)
+        {
+            if (nodo is ContainerInline { ParentBlock: { } blocco })
+                return blocco is ParagraphBlock { Parent: ListItemBlock voce } && voce[0] == blocco;
+        }
+
+        return false;
+    }
 
     /// <summary>
     /// Neutralizza ogni URL che non si può mettere in un <c>href</c>.
