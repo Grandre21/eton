@@ -15,6 +15,21 @@ function riporta(pannello) {
     return c !== undefined;
 }
 
+// Se l'ultimo campo è una data, focus() da script va sempre sul giorno e Maiusc+Tab salterebbe mese e anno.
+// Si mette il fuoco su uno span in fondo al pannello e si lascia fare il Maiusc+Tab predefinito: il browser entra
+// nell'ultimo segmento. Lo span vive un istante, così Blazor non lo incontra.
+function rientraDalFondo(pannello) {
+    const span = document.createElement("span");
+    span.tabIndex = -1;
+    pannello.appendChild(span);
+    span.focus({ preventScroll: true });
+    setTimeout(() => {
+        // Il browser non ha spostato il fuoco: si riporta a mano.
+        if (document.activeElement === span) riporta(pannello);
+        span.remove();
+    });
+}
+
 // Il keydown e non solo focusin: un Tab verso la pagina dietro la farebbe scorrere prima del focusin.
 document.addEventListener("keydown", (e) => {
     if (e.key === "Tab") indietro = e.shiftKey;
@@ -32,6 +47,10 @@ document.addEventListener("keydown", (e) => {
     if (dentro && e.target.matches("input[type=date]")) return;
     const verso = indietro ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
     if (dentro && campi(pannello).some((c) => e.target.compareDocumentPosition(c) & verso)) return;
+    if (indietro && campi(pannello).at(-1)?.matches("input[type=date]")) {
+        rientraDalFondo(pannello);
+        return;
+    }
     e.preventDefault();
     riporta(pannello);
 });

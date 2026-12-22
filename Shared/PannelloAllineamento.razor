@@ -17,7 +17,7 @@
         </div>
         <button type="button" class="btn compatto" @onclick="ChiudiSeLibero" disabled="@occupato">Chiudi</button>
     </div>
-    <fieldset class="pannello-corpo" disabled="@occupato">
+    <div class="pannello-corpo"><fieldset disabled="@occupato">
         <div class="campi-spesa campi-ricorrente">
             <p class="spiega">Scrivi il saldo che vedi nella banca o nell'app per @(Voce?.Nome). Eton registra la differenza come un movimento da fuori o verso fuori: non conta nelle spese del mese.</p>
 
@@ -77,7 +77,7 @@
                 <input type="text" maxlength="200" @bind="nota" @bind:event="oninput" />
             </label>
         </div>
-    </fieldset>
+    </fieldset></div>
     <div class="pannello-piede">
         @if (errore is not null)
         {
