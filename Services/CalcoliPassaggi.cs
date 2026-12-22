@@ -67,13 +67,19 @@ public static class CalcoliPassaggi
     public static string? MotivoFermo(CardTransferRule r, IReadOnlyList<Card> carte)
     {
         var partenza = carte.FirstOrDefault(c => c.Id == r.FromCardId);
-        if (partenza is null || partenza.Archived) return "Fermo: la carta di partenza è archiviata o non c'è più.";
+        if (partenza is null || partenza.Archived) return Archiviata(partenza, "partenza");
         var arrivo = carte.FirstOrDefault(c => c.Id == r.ToCardId);
-        if (arrivo is null || arrivo.Archived) return "Fermo: la carta di arrivo è archiviata o non c'è più.";
+        if (arrivo is null || arrivo.Archived) return Archiviata(arrivo, "arrivo");
         if (arrivo.FundId is not null) return "Fermo: la carta di arrivo è alimentata da un fondo.";
         if (partenza.ParentId is not null && arrivo.Id != partenza.ParentId)
             return "Fermo: da una sezione i soldi tornano solo alla carta che la contiene.";
         return null;
+
+        // Una sezione archiviata (salvadanaio o investimento) si chiama col suo nome; una carta di pagamento o una assente, «carta».
+        static string Archiviata(Card? carta, string dove)
+            => carta is { Kind: not TipoCarta.Pagamento }
+                ? $"Fermo: {CalcoliCarte.ConArticolo(carta.Kind)} di {dove} è archiviato o non c'è più."
+                : $"Fermo: la carta di {dove} è archiviata o non c'è più.";
     }
 
     /// <summary>Le regole ferme che partono da <paramref name="cartaId"/> o ci arrivano, ciascuna col periodo dell'ultima data fino

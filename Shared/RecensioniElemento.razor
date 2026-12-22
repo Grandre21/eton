@@ -76,7 +76,7 @@
         <div class="scheda">
             <h3>La tua recensione</h3>
 
-            <VotoInput @bind-Voto="mioVoto" Massimo="VotoMassimo" Disabilitato="occupato" />
+            <VotoInput @bind-Voto="mioVoto" Massimo="VotoMassimo" Disabilitato="@(occupato || ElementoSparito)" />
 
             <label class="campo">
                 <span class="etichetta-piccola">Commento</span>
@@ -176,8 +176,8 @@
     // messaggio lo mostra la pagina, uno solo, e qui non se ne scrive un secondo in 'errore'.
     [Parameter] public EventCallback<string> OnElementoSparito { get; set; }
 
-    // L'elemento non c'è più, saputo dalla pagina: voto e commento restano leggibili perché la bozza
-    // si possa copiare, ma non si salva né si toglie niente, e nessun esito si mostra qui.
+    // L'elemento non c'è più, saputo dalla pagina: il commento resta leggibile e copiabile perché la bozza
+    // non si perda, il voto si vede ma è spento, non si salva né si toglie niente, e nessun esito si mostra qui.
     [Parameter] public bool ElementoSparito { get; set; }
 
     // Quante recensioni ha l'elemento, comunicato alla pagina a ogni cambio (v. Conteggio).
@@ -570,8 +570,8 @@
                     // sostituire, e chiedere di premere Salva — che in quel caso è spento —
                     // manderebbe l'utente a cercare un pulsante che non può premere.
                     avviso = Cambiata
-                        ? "Questa recensione risultava già salvata in una versione più recente di quella che avevi in mano: può averla salvata tu da un'altra scheda o da un altro dispositivo, oppure può essere un salvataggio di poco fa che qui non era stato registrato. Quello che hai appena scritto non è stato toccato: premi «Salva recensione» di nuovo per sostituirla."
-                        : "Questa recensione era già salvata identica a quella che hai in mano: può averla salvata tu da un'altra scheda o da un altro dispositivo, oppure può essere un salvataggio di poco fa che qui non era stato registrato. Non c'è altro da fare.";
+                        ? "Questa recensione risultava già salvata in una versione più recente di quella che avevi in mano: puoi averla salvata tu da un'altra scheda o da un altro dispositivo, oppure può essere un salvataggio di poco fa che qui non era stato registrato. Quello che hai appena scritto non è stato toccato: premi «Salva recensione» di nuovo per sostituirla."
+                        : "Questa recensione era già salvata identica a quella che hai in mano: puoi averla salvata tu da un'altra scheda o da un altro dispositivo, oppure può essere un salvataggio di poco fa che qui non era stato registrato. Non c'è altro da fare.";
                     break;
 
                 case EsitoSalvataggio.Rifiutata:

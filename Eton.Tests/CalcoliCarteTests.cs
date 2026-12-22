@@ -1056,25 +1056,25 @@ public class CalcoliCarteTests
         var autore = Guid.NewGuid();
         var esistente = CartaDi(autore, "Conto casa");
 
-        Assert.True(CalcoliCarte.NomeGiaUsato("Conto casa", autore, null, [esistente]));
-        Assert.True(CalcoliCarte.NomeGiaUsato("  conto   CASA ", autore, null, [esistente]));
-        Assert.False(CalcoliCarte.NomeGiaUsato("Conto cassa", autore, null, [esistente]));
+        Assert.NotNull(CalcoliCarte.CartaColNome("Conto casa", autore, null, [esistente]));
+        Assert.NotNull(CalcoliCarte.CartaColNome("  conto   CASA ", autore, null, [esistente]));
+        Assert.Null(CalcoliCarte.CartaColNome("Conto cassa", autore, null, [esistente]));
 
         var papa = CartaDi(autore, "Papà");
-        Assert.True(CalcoliCarte.NomeGiaUsato("papà", autore, null, [papa]));
-        Assert.False(CalcoliCarte.NomeGiaUsato("Papa", autore, null, [papa]));
+        Assert.NotNull(CalcoliCarte.CartaColNome("papà", autore, null, [papa]));
+        Assert.Null(CalcoliCarte.CartaColNome("Papa", autore, null, [papa]));
 
-        Assert.False(CalcoliCarte.NomeGiaUsato("Conto casa", autore, null, [CartaDi(autore, "Conto casa", archiviata: true)]));
-        Assert.False(CalcoliCarte.NomeGiaUsato("Conto casa", autore, null, [CartaDi(autore, "Conto casa", eliminata: true)]));
-        Assert.False(CalcoliCarte.NomeGiaUsato("Conto casa", autore, null, [CartaDi(Guid.NewGuid(), "Conto casa")]));
-        Assert.False(CalcoliCarte.NomeGiaUsato("Conto casa", autore, esistente.Id, [esistente]));
-        Assert.False(CalcoliCarte.NomeGiaUsato("Conto casa", null, null, [CartaDi(null, "Conto casa")]));
+        Assert.Null(CalcoliCarte.CartaColNome("Conto casa", autore, null, [CartaDi(autore, "Conto casa", archiviata: true)]));
+        Assert.Null(CalcoliCarte.CartaColNome("Conto casa", autore, null, [CartaDi(autore, "Conto casa", eliminata: true)]));
+        Assert.Null(CalcoliCarte.CartaColNome("Conto casa", autore, null, [CartaDi(Guid.NewGuid(), "Conto casa")]));
+        Assert.Null(CalcoliCarte.CartaColNome("Conto casa", autore, esistente.Id, [esistente]));
+        Assert.Null(CalcoliCarte.CartaColNome("Conto casa", null, null, [CartaDi(null, "Conto casa")]));
 
         var madre = Carta("Madre");
         var sezione = CartaDi(autore, "Vacanze");
         sezione.Kind = TipoCarta.Risparmio;
         sezione.ParentId = madre.Id;
-        Assert.True(CalcoliCarte.NomeGiaUsato("vacanze", autore, null, [madre, sezione]));
+        Assert.NotNull(CalcoliCarte.CartaColNome("vacanze", autore, null, [madre, sezione]));
     }
 
     private const string FraseNomeInUso = "C'è già una carta attiva con questo nome: cambiale nome qui sopra e premi «Salva», poi riattivala.";
@@ -1103,13 +1103,23 @@ public class CalcoliCarteTests
         var daRiattivare = CartaDi(autore, "Conto casa", archiviata: true);
         Assert.Null(CalcoliCarte.MotivoArchiviazioneBloccata(daRiattivare.Id, ElencoConArchiviate(daRiattivare, altroAutore)));
         Assert.Null(CalcoliCarte.MotivoArchiviazioneBloccata(daRiattivare.Id, ElencoConArchiviate(daRiattivare, altraArchiviata)));
+    }
 
-        var madreDelSalvadanaio = Carta("Madre");
-        var salvadanaio = CartaDi(autore, "Vacanze");
-        salvadanaio.Kind = TipoCarta.Risparmio;
-        salvadanaio.ParentId = madreDelSalvadanaio.Id;
+    [Theory]
+    [InlineData(TipoCarta.Risparmio, "salvadanaio")]
+    [InlineData(TipoCarta.Investimento, "investimento")]
+    public void Una_carta_archiviata_col_nome_di_un_salvadanaio_o_di_un_investimento_nomina_il_tipo(string tipo, string parola)
+    {
+        var autore = Guid.NewGuid();
+        var madre = Carta("Madre");
+        var sezione = CartaDi(autore, "Vacanze");
+        sezione.Kind = tipo;
+        sezione.ParentId = madre.Id;
         var cartaArchiviata = CartaDi(autore, "vacanze", archiviata: true);
-        Assert.Equal(FraseNomeInUso, CalcoliCarte.MotivoArchiviazioneBloccata(cartaArchiviata.Id, ElencoConArchiviate(madreDelSalvadanaio, salvadanaio, cartaArchiviata)));
+
+        Assert.Equal(
+            $"C'è già un {parola} attivo con questo nome: cambiale nome qui sopra e premi «Salva», poi riattivala.",
+            CalcoliCarte.MotivoArchiviazioneBloccata(cartaArchiviata.Id, ElencoConArchiviate(madre, sezione, cartaArchiviata)));
     }
 
     [Theory]

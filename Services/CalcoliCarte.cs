@@ -309,10 +309,10 @@ public static class CalcoliCarte
             return "La carta che lo contiene è archiviata: riattiva prima quella.";
 
         if (CartaColNome(carta.Name, carta.CreatedBy, carta.Id, tutte.Select(v => v.Carta).OfType<Card>().ToList()) is not { } altra) return null;
-        if (!voce.Sezione) return "C'è già una carta attiva con questo nome: cambiale nome qui sopra e premi «Salva», poi riattivala.";
 
-        // Il nome può essere di una carta vera, e allora si dice carta.
-        var quale = altra.Kind == TipoCarta.Pagamento ? "una carta attiva" : $"un {Parola(altra.Kind)} attivo";
+        // Si nomina il tipo di chi ha già il nome; gli accordi del resto («cambiale», «riattivala») sono della carta archiviata.
+        var quale = ConIndeterminativo(altra.Kind) + (altra.Kind == TipoCarta.Pagamento ? " attiva" : " attivo");
+        if (!voce.Sezione) return $"C'è già {quale} con questo nome: cambiale nome qui sopra e premi «Salva», poi riattivala.";
         return $"C'è già {quale} con questo nome: cambiagli nome qui sopra e premi «Salva», poi riattivalo.";
     }
 
@@ -398,10 +398,6 @@ public static class CalcoliCarte
             ? $"È una data più vecchia dell'ultimo valore segnato: se salvi, questo prende il posto di {Denaro.Testo(valore)} € al {Testi.DataSola(al)}."
             : null;
 
-    /// <summary>Vero se l'autore ha già un'altra carta con questo nome (vedi <see cref="CartaColNome"/>).</summary>
-    public static bool NomeGiaUsato(string nome, Guid? autore, Guid? esclusa, IReadOnlyList<Card> carte)
-        => CartaColNome(nome, autore, esclusa, carte) is not null;
-
     /// <summary>L'altra carta dell'autore che ha questo nome: attiva, non eliminata, e diversa da <paramref name="esclusa"/>; <c>null</c>
     /// se non c'è. Il nome si confronta senza spazi ai bordi, con quelli interni compattati e senza badare alle maiuscole; gli accenti
     /// contano («Papà» e «Papa» sono due nomi), quindi non <see cref="SchemaCampi.ChiaveConfronto"/>. Le sezioni contano: nelle tendine
@@ -429,6 +425,14 @@ public static class CalcoliCarte
         TipoCarta.Risparmio => "il salvadanaio",
         TipoCarta.Investimento => "l'investimento",
         _ => "la carta"
+    };
+
+    /// <summary>La parola per un tipo di carta con l'articolo indeterminativo: «un salvadanaio», «un investimento», altrimenti «una carta».</summary>
+    public static string ConIndeterminativo(string tipo) => tipo switch
+    {
+        TipoCarta.Risparmio => "un salvadanaio",
+        TipoCarta.Investimento => "un investimento",
+        _ => "una carta"
     };
 
     /// <summary>Il nome da salvare: le parole unite da uno spazio solo (tab e spazi unificatori compresi). Se quello scritto, senza

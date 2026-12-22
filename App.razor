@@ -5,7 +5,10 @@
     </Found>
     <NotFound>
         <LayoutView Layout="@typeof(MainLayout)">
-            <p role="alert">Pagina non trovata.</p>
+            <div class="vuoto">
+                <p role="alert">Pagina non trovata.</p>
+                <a class="btn" href="">Torna alla Home</a>
+            </div>
         </LayoutView>
     </NotFound>
 </Router>

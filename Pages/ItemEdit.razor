@@ -260,9 +260,9 @@ else
     // Serve alla conferma di eliminazione, che deve dire cosa sparisce insieme all'elemento.
     private int? quanteRecensioni;
 
-    private string? PerditaRecensioni => quanteRecensioni switch
+    private string PerditaRecensioni => quanteRecensioni switch
     {
-        0 => null,
+        0 => "Non si può annullare.",
         null => "Se qualcuno ha recensito l'elemento, spariscono anche le recensioni. Non si può annullare.",
         1 => "Eliminando l'elemento sparisce anche la sua recensione. Non si può annullare.",
         var n => $"Eliminando l'elemento spariscono anche le sue {n} recensioni. Non si può annullare.",

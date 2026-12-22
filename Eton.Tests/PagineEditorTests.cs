@@ -302,11 +302,11 @@ public class PagineEditorTests
     private const string FraseElementoSparito = "Questo elemento non c'è più: l'ha eliminato qualcuno.";
 
     [Theory]
-    [InlineData(0, null)]
+    [InlineData(0, "Non si può annullare.")]
     [InlineData(1, "Eliminando l'elemento sparisce anche la sua recensione. Non si può annullare.")]
     [InlineData(3, "Eliminando l'elemento spariscono anche le sue 3 recensioni. Non si può annullare.")]
     [InlineData(null, "Se qualcuno ha recensito l'elemento, spariscono anche le recensioni. Non si può annullare.")]
-    public void Eliminare_un_elemento_dice_che_spariscono_le_recensioni_solo_se_ci_sono(int? quante, string? attesa)
+    public void Eliminare_un_elemento_dice_che_spariscono_le_recensioni_solo_se_ci_sono(int? quante, string attesa)
     {
         var pagina = ElementoEsistente();
         Imposta(pagina, "quanteRecensioni", quante);

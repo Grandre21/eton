@@ -22,9 +22,9 @@
                 <span class="etichetta-campo">Nome</span>
                 <input type="text" maxlength="40" autocomplete="off" @bind="nome" @bind:event="oninput" @ref="campoNome" />
             </label>
-            @if (NomeDoppio)
+            @if (Omonima is { } omonima)
             {
-                var quale = IsSezione && Omonima is { } omonima && omonima.Kind != TipoCarta.Pagamento ? $"un {CalcoliCarte.Parola(omonima.Kind)}" : "una carta";
+                var quale = CalcoliCarte.ConIndeterminativo(omonima.Kind);
                 <p class="errore-campo">@(Autore == MioId ? $"Hai già {quale} con questo nome: scegline uno diverso." : $"C'è già {quale} con questo nome della stessa persona: scegline uno diverso.")</p>
             }
             @if (Carta is null)
@@ -178,7 +178,7 @@
     [Parameter] public EsitoEliminazione? Eliminazione { get; set; }
     [Parameter] public ElementReference? Invocante { get; set; }
 
-    /// <summary>Le carte dello spazio, per accorgersi di un nome già usato dallo stesso autore (v. <see cref="CalcoliCarte.NomeGiaUsato"/>).
+    /// <summary>Le carte dello spazio, per accorgersi di un nome già usato dallo stesso autore (v. <see cref="CalcoliCarte.CartaColNome"/>).
     /// Non si chiama <c>Carte</c>: è già il repository iniettato.</summary>
     [Parameter] public IReadOnlyList<Card> CarteDelloSpazio { get; set; } = [];
 
@@ -247,11 +247,18 @@
     private IReadOnlyList<VoceCarta> SezioniAttive => Sezioni.Where(s => !s.Archiviata).ToList();
 
     // Cosa si perde, nei due casi di CalcoliCarte.Eliminazione; il fondo collegato lo dice a parte perché non sparisce con la carta.
+    // Le sezioni le ha solo una carta vera: un salvadanaio o un investimento non le nomina.
     private string PerditaEliminazione
-        => (Eliminazione == EsitoEliminazione.Cancellata
-            ? "Non ha movimenti: sparisce del tutto, con le sue sezioni se ne ha. Non si può annullare."
-            : "Sparisce da ogni elenco, con le sue sezioni se ne ha. Le spese e i trasferimenti già segnati restano, e i saldi delle altre carte non cambiano. Non si può annullare.")
-            + (corrente?.FundId is not null ? " La spesa ricorrente collegata resta fra le ricorrenti, ma non è più un fondo." : "");
+    {
+        get
+        {
+            var sezioni = SalvataComeSezione ? "" : ", con le sue sezioni se ne ha";
+            return (Eliminazione == EsitoEliminazione.Cancellata
+                    ? $"Non ha movimenti: sparisce del tutto{sezioni}. Non si può annullare."
+                    : $"Sparisce da ogni elenco{sezioni}. Le spese e i trasferimenti già segnati restano, e i saldi delle altre carte non cambiano. Non si può annullare.")
+                + (corrente?.FundId is not null ? " La spesa ricorrente collegata resta fra le ricorrenti, ma non è più un fondo." : "");
+        }
+    }
 
     // Una carta nuova sceglie il tipo se c'è una madre possibile; una sezione sempre; una carta di pagamento solo se può diventarlo.
     private bool TipoModificabile => Carta is null ? Madri.Count > 0

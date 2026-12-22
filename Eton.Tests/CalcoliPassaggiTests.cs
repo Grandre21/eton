@@ -309,6 +309,39 @@ public class CalcoliPassaggiTests
         Assert.NotNull(CalcoliPassaggi.MotivoFermo(regola, [a]));
     }
 
+    [Theory]
+    [InlineData(TipoCarta.Risparmio, "il salvadanaio")]
+    [InlineData(TipoCarta.Investimento, "l'investimento")]
+    public void Un_passaggio_fermo_per_un_salvadanaio_o_un_investimento_archiviato_lo_chiama_col_suo_nome(string tipo, string conArticolo)
+    {
+        var madre = Carta("Madre");
+        var sezione = Carta("Vacanze", archiviata: true, tipo: tipo, madre: madre);
+
+        var versoLaSezione = Mensile(madre, sezione, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 9, 1));
+        Assert.Equal($"Fermo: {conArticolo} di arrivo è archiviato o non c'è più.", CalcoliPassaggi.MotivoFermo(versoLaSezione, [madre, sezione]));
+
+        var dallaSezione = Mensile(sezione, madre, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 9, 1));
+        Assert.Equal($"Fermo: {conArticolo} di partenza è archiviato o non c'è più.", CalcoliPassaggi.MotivoFermo(dallaSezione, [madre, sezione]));
+    }
+
+    [Fact]
+    public void Un_passaggio_fermo_per_una_carta_archiviata_dice_carta()
+    {
+        var attiva = Carta("Attiva");
+        var archiviata = Carta("Archiviata", archiviata: true);
+
+        var versoLArchiviata = Mensile(attiva, archiviata, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 9, 1));
+        Assert.Equal("Fermo: la carta di arrivo è archiviata o non c'è più.", CalcoliPassaggi.MotivoFermo(versoLArchiviata, [attiva, archiviata]));
+
+        var dallArchiviata = Mensile(archiviata, attiva, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 9, 1));
+        Assert.Equal("Fermo: la carta di partenza è archiviata o non c'è più.", CalcoliPassaggi.MotivoFermo(dallArchiviata, [attiva, archiviata]));
+
+        var altra = Carta("Altra");
+        var traDueAttive = Mensile(attiva, altra, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 9, 1));
+        Assert.Equal("Fermo: la carta di partenza è archiviata o non c'è più.", CalcoliPassaggi.MotivoFermo(traDueAttive, [altra]));
+        Assert.Equal("Fermo: la carta di arrivo è archiviata o non c'è più.", CalcoliPassaggi.MotivoFermo(traDueAttive, [attiva]));
+    }
+
     [Fact]
     public void Riattivata_la_carta_i_periodi_trascorsi_da_ferma_non_si_generano()
     {

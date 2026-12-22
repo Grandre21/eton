@@ -597,7 +597,7 @@ else
         </div>;
     }
 
-    private RenderFragment Pillole(VoceCarta v) => @<text>@if (v.Principale) { <span class="stato-pill">principale</span> } @if (v.Archiviata) { <span class="stato-pill">archiviata</span> }</text>;
+    private RenderFragment Pillole(VoceCarta v) => @<text>@if (v.Principale) { <span class="stato-pill">principale</span> } @if (v.Archiviata) { <span class="stato-pill">@(v.Sezione ? "archiviato" : "archiviata")</span> }</text>;
 
     // Il fondo com'era prima delle carte, con le azioni in cima: «Segna una spesa» a vista; se ha una carta collegata e non
     // è archiviata, in più «Trasferisci»; sotto «Altro» «Vedi tutte» e, finché la carta c'è, «Gestisci».

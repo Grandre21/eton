@@ -555,9 +555,9 @@
                 return false;
             }
 
-            if (CalcoliCarte.NomeGiaUsato(nomeCarta, autore, null, d.Carte))
+            if (CalcoliCarte.CartaColNome(nomeCarta, autore, null, d.Carte) is { } omonima)
             {
-                errore = "Hai già una carta con questo nome: scegline uno diverso.";
+                errore = $"Hai già {CalcoliCarte.ConIndeterminativo(omonima.Kind)} con questo nome: scegline uno diverso.";
                 return false;
             }
 
