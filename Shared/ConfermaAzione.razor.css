@@ -26,14 +26,3 @@
     flex-wrap: wrap;
     gap: var(--s2);
 }
-
-/* Nel riquadro (.conferma, app.css) i pulsanti vanno su una riga loro anche dopo un avviso in linea. */
-.conferma .conferma-coppia {
-    display: flex;
-}
-
-.conferma-perdita {
-    margin: 0;
-    color: var(--testo);
-    font-size: var(--t-md);
-}
