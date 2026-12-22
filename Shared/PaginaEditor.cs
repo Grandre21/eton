@@ -1,3 +1,4 @@
+using Eton.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.JSInterop;
@@ -82,6 +83,44 @@ public abstract class PaginaEditor : ComponentBase, IDisposable
 
         var esci = await JS.InvokeAsync<bool>("confirm", "Hai modifiche non salvate: se esci adesso le perdi. Vuoi uscire lo stesso?");
         if (!esci) ctx.PreventNavigation();
+    }
+
+    // Il posto unico dell'esito di un'azione, per le pagine che lo usano (note, collezioni, elementi):
+    // un contenitore sempre presente nel modulo, subito sopra i pulsanti, con dentro nell'ordine la
+    // scheda «persa», il conflitto, gli errori di validazione, l'errore e l'avviso. Dopo un'azione
+    // dell'utente — mai mentre digita — la pagina chiama PortaAllEsito: il fuoco sul contenitore
+    // porta con sé lo scorrimento, e sul telefono chi ha premuto Salva in fondo non cerca l'esito
+    // in cima. Facoltativo: le altre pagine non lo chiamano e non cambiano.
+    protected ElementReference riquadroEsito;
+
+    private bool portaAllEsito;
+
+    // La conferma di una creazione riuscita: la pagina cambia rotta e ricarica azzerando 'avviso',
+    // quindi la frase passa da qui e il caricamento la riprende.
+    protected string? confermaCreazione;
+
+    // Con una conferma in attesa la pagina sta per ricaricarsi, e l'esito lo mostra il caricamento.
+    protected void PortaAllEsito()
+    {
+        if (confermaCreazione is null) portaAllEsito = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!portaAllEsito) return;
+        portaAllEsito = false;
+
+        try
+        {
+            await riquadroEsito.FocusAsync();
+        }
+        catch (Exception ex)
+        {
+            // Il fuoco è un aiuto, non una funzione: se il contenitore non c'è più o il browser lo
+            // rifiuta, l'esito resta comunque a schermo. Exception e non la sola JSException usata
+            // altrove: un riferimento mai reso lancia InvalidOperationException.
+            Diagnostica.ErroreGestito($"[Editor] Fuoco sull'esito non riuscito: {ex.Message}");
+        }
     }
 
     public virtual void Dispose() => smontata = true;

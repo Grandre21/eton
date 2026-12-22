@@ -2,6 +2,8 @@
 @using Eton.Models
 @inject ReviewRepository Repository
 @inject SpaceRepository SpaziRepository
+@inject CollectionItemRepository Elementi
+@inject SpaceStateService Spazi
 @inject AuthStateService AuthState
 
 <section class="blocco-recensioni">
@@ -424,7 +426,10 @@
             var esistente = elencate?.FirstOrDefault(r => r.UserId == io);
             if (esistente is null)
             {
-                errore = "Non è stato possibile salvare: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
+                var sparito = await FraseSeElementoSparito();
+                if (miaGenerazione != generazione) return;
+
+                errore = sparito ?? "Non è stato possibile salvare: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
                 return;
             }
 
@@ -504,6 +509,16 @@
                     break;
 
                 case EsitoSalvataggio.Sparita:
+                    // Se è sparito l'elemento (o lo spazio) il modulo resta: chi scriveva può copiare.
+                    var sparito = await FraseSeElementoSparito();
+                    if (miaGenerazione != generazione) return;
+
+                    if (sparito is not null)
+                    {
+                        errore = sparito;
+                        break;
+                    }
+
                     mia = null;
                     mioVoto = null;
                     mioCommento = "";
@@ -517,6 +532,26 @@
 
             Diagnostica.ErroreGestito($"[RecensioniElemento] Salvataggio della recensione non riuscito: {ex.Message}");
             errore = "Non è stato possibile salvare: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
+        }
+    }
+
+    // La RLS risponde allo stesso modo a «eliminato» e a «non sei più membro»: la frase lo distingue
+    // con l'elenco degli spazi, come ItemEdit. Null se l'elemento c'è o se non si può sapere: restano
+    // i messaggi di sempre. Lo spazio si legge prima dell'await: l'istanza può ricevere altri parametri.
+    private async Task<string?> FraseSeElementoSparito()
+    {
+        var spazioId = SpazioId;
+        try
+        {
+            if (await Elementi.LeggiAsync(ElementoId) is not null) return null;
+
+            var ancoraMembro = await Spazi.AncoraMembroAsync(spazioId);
+            return Permessi.NonPiuDisponibile(Permessi.Oggetto.Elemento, ancoraMembro);
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[RecensioniElemento] Verifica dell'elemento dopo un salvataggio fallito non riuscita: {ex.Message}");
+            return null;
         }
     }
 

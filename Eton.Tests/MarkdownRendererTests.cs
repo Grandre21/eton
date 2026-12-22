@@ -113,7 +113,43 @@ public class MarkdownRendererTests
     public void Un_autolink_fra_parentesi_angolari_con_schema_pericoloso_viene_neutralizzato()
     {
         var html = _rendi.InHtml("<javascript:alert(document.cookie)>");
-        Assert.DoesNotContain("javascript", html);
+
+        // Il testo resta leggibile: ciò che si vieta è il collegamento, non la scritta.
+        Assert.DoesNotContain("<a", html);
+        Assert.DoesNotContain("href", html);
+        Assert.Contains("javascript:alert(document.cookie)", html);
+    }
+
+    [Theory]
+    [InlineData("[premi **qui**](javascript:alert(1))")]
+    [InlineData("[premi **qui**](#sezione)")]
+    [InlineData("[premi **qui**]( #sezione )")]
+    public void Un_link_neutralizzato_diventa_testo_semplice(string markdown)
+    {
+        var html = _rendi.InHtml(markdown);
+
+        Assert.DoesNotContain("<a", html);
+        Assert.DoesNotContain("href", html);
+        Assert.Contains("premi <strong>qui</strong>", html);
+    }
+
+    [Fact]
+    public void Un_immagine_neutralizzata_lascia_solo_il_testo_alternativo()
+    {
+        var html = _rendi.InHtml("![foto](javascript:alert(1))");
+
+        Assert.DoesNotContain("<img", html);
+        Assert.Contains("foto", html);
+    }
+
+    [Fact]
+    public void Un_immagine_neutralizzata_dentro_un_link_valido_non_rompe_il_link()
+    {
+        var html = _rendi.InHtml("[![foto](javascript:alert(1))](https://esempio.it)");
+
+        Assert.DoesNotContain("<img", html);
+        Assert.Contains("href=\"https://esempio.it\"", html);
+        Assert.Contains("foto", html);
     }
 
     [Fact]
