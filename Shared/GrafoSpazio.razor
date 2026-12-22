@@ -14,10 +14,10 @@
 <canvas @ref="tela" class="grafo-spazio" aria-hidden="true"></canvas>
 
 @code {
-    /// <summary>I nomi di chi sta nello spazio: diventano i nodi blu, quelli che agiscono.</summary>
+    /// <summary>I nomi di chi sta nello spazio: diventano i nodi di quelli che agiscono.</summary>
     [Parameter] public IReadOnlyList<string> Persone { get; set; } = [];
 
-    /// <summary>Le cose votate, col loro voto: i nodi verdi, quelli che si constatano.</summary>
+    /// <summary>Le cose votate, col loro voto: i nodi di ciò che si constata.</summary>
     [Parameter] public IReadOnlyList<Cosa> Elementi { get; set; } = [];
 
     /// <summary>Una cosa votata. Record e non tupla: le tuple si serializzano in JSON come

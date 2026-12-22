@@ -52,39 +52,11 @@ footer.piede {
     margin-inline: auto;
 }
 
-/* L'occhiello che apre ogni sezione: dice di cosa si sta per parlare prima del
-   titolo. Non ha il colore che si preme, perché un occhiello non si preme: resta
-   tenue, col trattino sfumato davanti. */
-.occhiello {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--s2);
-    margin-bottom: var(--s3);
-    color: var(--testo-fioco);
-}
-
-.occhiello::before {
-    content: "";
-    width: 16px;
-    height: 2px;
-    border-radius: 2px;
-    background: linear-gradient(90deg, var(--accento), var(--secondario));
-}
-
-/* Nelle sezioni a testo centrato l'occhiello va centrato a sua volta, e 'text-align'
-   del contenitore qui non basta: essendo figlio diretto della griglia, l'occhiello si
-   stira per tutta la colonna e il suo contenuto si appoggia a sinistra. Nella sezione
-   degli spazi, dove il testo è allineato a sinistra, resta invece dov'è. */
-.schede .occhiello,
-.alla-cieca-vetrina .occhiello {
-    justify-self: center;
-}
-
 /* ---------- Hero ---------- */
 
 .hero {
     position: relative;
-    padding-top: var(--s8);
+    padding-top: var(--s7);
     /* Meno del padding superiore: sotto c'è già lo stacco di 3rem dell'anteprima, e
        sommandoli si apriva un buco di otto rem che faceva sembrare la pagina finita
        prima di cominciare. */
@@ -119,7 +91,7 @@ footer.piede {
 .hero .sottotitolo {
     margin: 0 auto var(--s6);
     max-width: 38rem;
-    font-size: var(--t-base);
+    font-size: var(--t-md);
     line-height: 1.55;
     color: var(--testo-tenue);
 }
@@ -127,7 +99,7 @@ footer.piede {
 .nota-hero {
     margin: var(--s3) 0 0;
     font-size: var(--t-xs);
-    color: var(--testo-fioco);
+    color: var(--testo-tenue);
 }
 
 /* ---------- Assaggio dell'interfaccia ---------- */
@@ -141,12 +113,11 @@ footer.piede {
     width: 100%;
     max-width: 24rem;
     margin: var(--s6) auto 0;
+    padding: var(--sch-pad);
     text-align: left;
-    background: var(--superficie);
-    border: 1px solid var(--bordo);
+    background: var(--scheda);
     border-radius: var(--raggio);
     box-shadow: var(--ombra);
-    overflow: hidden;
     animation: anteprima-entra 900ms cubic-bezier(.2, .7, .3, 1) both;
 }
 
@@ -159,9 +130,7 @@ footer.piede {
     display: flex;
     align-items: center;
     gap: var(--s3);
-    padding: var(--s3) var(--s4);
-    border-bottom: 1px solid var(--bordo);
-    background: var(--superficie-alta);
+    padding-bottom: var(--s3);
 }
 
 /* ::deep perché <Icona> è un componente figlio: il CSS isolato marca solo gli
@@ -169,7 +138,7 @@ footer.piede {
    selettore cercherebbe un elemento con un attributo di scope che non ha. */
 .anteprima-icona {
     display: flex;
-    color: var(--accento);
+    color: var(--premi-testo);
 }
 
 .anteprima-icona ::deep .icona-svg {
@@ -181,12 +150,9 @@ footer.piede {
 
 .anteprima-conteggio {
     margin-left: auto;
-    font-family: var(--mono);
     font-size: var(--t-xs);
     font-weight: 600;
-    letter-spacing: .12em;
-    text-transform: uppercase;
-    color: var(--testo-fioco);
+    color: var(--testo-tenue);
 }
 
 .anteprima-righe {
@@ -200,8 +166,6 @@ footer.piede {
     align-items: center;
     gap: var(--s3);
     min-height: var(--tocco);
-    padding: 0 var(--s4);
-    border-bottom: 1px solid var(--bordo);
     font-size: var(--t-md);
     /* Le righe si posano una dopo l'altra, come nel registro vero
        (v. riga-entra in app.css): è la stessa animazione, e riconoscerla è il punto. */
@@ -217,8 +181,6 @@ footer.piede {
     to   { opacity: 1; transform: none; }
 }
 
-.anteprima-righe li:last-child { border-bottom: none; }
-
 .anteprima-nome { flex: 1; min-width: 0; }
 
 .anteprima-voto {
@@ -228,9 +190,8 @@ footer.piede {
        altrimenti "9" e "8,5" non si incolonnano. */
     width: 3rem;
     text-align: right;
-    font-family: var(--mono);
     font-weight: 600;
-    color: var(--secondario);
+    color: var(--bene);
     font-variant-numeric: tabular-nums;
 }
 
@@ -246,7 +207,7 @@ footer.piede {
     position: absolute;
     right: 0;
     top: 0;
-    color: var(--testo-fioco);
+    color: var(--testo-tenue);
     animation: copre 7s ease-in-out 1.6s infinite;
 }
 
@@ -273,7 +234,8 @@ footer.piede {
     align-items: center;
     justify-content: center;
     min-height: var(--tocco);
-    height: 52px;
+    height: 54px;
+    width: 100%;
     padding: 0 var(--s6);
     border: none;
     border-radius: var(--raggio-pieno);
@@ -282,8 +244,13 @@ footer.piede {
     /* Toglie il ritardo di 300ms che i browser mobili si tengono per capire se
        il tocco fosse un doppio tocco per ingrandire. */
     touch-action: manipulation;
-    transition: background-color var(--transizione), transform var(--transizione),
-                box-shadow var(--transizione), opacity var(--transizione);
+    transition: background-color var(--breve) var(--moto), color var(--breve) var(--moto),
+                transform var(--breve) var(--moto);
+}
+
+/* Figlio diretto della griglia della sezione: senza, da 480px si stirerebbe su tutta la colonna. */
+.chiusura .azione {
+    justify-self: center;
 }
 
 /* Su un telefono il rimpicciolimento è l'unico segnale che il dito ha preso:
@@ -304,8 +271,10 @@ footer.piede {
 
 /* Nessun :focus-visible qui: la regola globale di app.css lo dà già identico a tutto ciò che si
    mette a fuoco, e ripeterlo significherebbe doverlo cambiare in due posti. */
-.azione:disabled {
-    opacity: .6;
+.azione:disabled,
+.azione:disabled:hover {
+    background: var(--spento);
+    color: var(--testo-tenue);
     cursor: default;
 }
 
@@ -336,21 +305,21 @@ footer.piede {
 
 .carta {
     position: relative;
-    padding: var(--s5);
-    background: var(--superficie);
-    border: 1px solid var(--bordo);
+    padding: var(--sch-pad);
     border-radius: var(--raggio);
     box-shadow: var(--ombra);
-    transition: border-color var(--transizione), transform var(--transizione),
-                box-shadow var(--transizione);
+    transition: transform var(--breve) var(--moto);
 }
 
-/* La carta si solleva appena e il bordo si accende: sul telefono non si vede mai,
+.carta:nth-child(1) { background: var(--tinta-note); }
+.carta:nth-child(2) { background: var(--tinta-coll); }
+.carta:nth-child(3) { background: var(--tinta-parte); }
+
+/* La carta si solleva appena: sul telefono non si vede mai,
    ed è giusto così — è un premio per chi sta esplorando col mouse, non
    un'informazione che manchi a chi non ce l'ha. */
 .carta:hover {
     transform: translateY(-3px);
-    border-color: var(--accento-scuro);
 }
 
 /* Le icone erano 📝📋⭐: emoji, cioè disegni del sistema operativo, diversi su
@@ -363,9 +332,9 @@ footer.piede {
     width: 2.75rem;
     height: 2.75rem;
     margin-bottom: var(--s4);
-    border-radius: var(--raggio-s);
-    background: var(--accento-tenue);
-    color: var(--accento);
+    border-radius: var(--raggio-pieno);
+    background: var(--scheda);
+    color: var(--premi-testo);
 }
 
 .icona-carta ::deep .icona-svg {
@@ -375,7 +344,7 @@ footer.piede {
 
 .carta h3 {
     margin: 0 0 var(--s2);
-    font-size: var(--t-base);
+    font-size: var(--t-md);
     letter-spacing: -.015em;
     font-weight: 600;
     color: var(--testo);
@@ -408,7 +377,7 @@ footer.piede {
 .apertura {
     margin: 0 0 var(--s6);
     max-width: 46rem;
-    font-size: var(--t-base);
+    font-size: var(--t-md);
     line-height: 1.6;
     color: var(--testo-tenue);
 }
@@ -422,43 +391,24 @@ footer.piede {
     counter-reset: passo;
 }
 
-.passi li {
-    position: relative;
-    padding-top: var(--s5);
-}
-
-/* Il filo sopra ogni passo li fa leggere come tre colonne di una tabella invece
-   che come tre paragrafi affiancati. È uno pseudo-elemento e non un border-top:
-   un bordo non si anima, e più sotto (dentro @supports) questo stesso filo si
-   disegna da sinistra a destra mentre il passo entra nello schermo — qui fuori
-   resta semplicemente tracciato per intero, identico al border-top che sostituisce. */
-.passi li::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 1px;
-    background: var(--bordo);
-    transform-origin: left;
-}
-
 .passi li::before {
     counter-increment: passo;
-    content: "0" counter(passo);
-    position: absolute;
-    top: var(--s3);
-    left: 0;
-    font-family: var(--mono);
-    font-size: var(--t-xs);
-    font-weight: 600;
-    letter-spacing: .12em;
-    color: var(--accento);
+    content: counter(passo);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--raggio-pieno);
+    background: var(--premi-tenue);
+    font-size: var(--t-sm);
+    font-weight: 700;
+    color: var(--premi-testo);
 }
 
 .passi h3 {
-    margin: var(--s4) 0 var(--s1);
-    font-size: var(--t-base);
+    margin: var(--s3) 0 var(--s1);
+    font-size: var(--t-md);
     letter-spacing: -.015em;
     font-weight: 600;
     color: var(--testo);
@@ -485,15 +435,13 @@ footer.piede {
     color: var(--testo);
 }
 
-/* La scena del grafo: alta tre schermate, con occhiello, titolo e canvas incollati dentro
+/* La scena del grafo: alta tre schermate, con titolo e canvas incollati dentro
    mentre la si attraversa. È lì che il grafo si compone, un pezzo per volta.
 
-   GRIGLIA e non flex sul pinnato, ed è la stessa meccanica della regola 'section' più in alto:
+   GRIGLIA sul pinnato, ed è la stessa meccanica della regola 'section' più in alto:
    colonna singola, figli larghi la colonna, e il centraggio orizzontale continua a venire da
-   'text-align: center' qui sopra. Con 'display: flex; flex-direction: column' l'occhiello — che
-   è inline-flex — verrebbe blockificato come flex item, e il suo contenuto smetterebbe di stare
-   al centro. 'align-content: center' centra verticalmente il gruppo di righe quando c'è altezza
-   in eccesso, e non fa nulla quando non ce n'è.
+   'text-align: center' qui sopra. 'align-content: center' centra verticalmente il gruppo di
+   righe quando c'è altezza in eccesso, e non fa nulla quando non ce n'è.
 
    Nessun overflow, transform, filter o contain qui né sugli antenati: ognuna di quelle proprietà
    disattiva o riancora il 'position: sticky' del pinnato. */
@@ -529,7 +477,7 @@ footer.piede {
 
 .suggerimento {
     margin: var(--s3) 0 0;
-    color: var(--testo-fioco);
+    color: var(--testo-tenue);
 }
 
 /* ---------- Voto al buio ---------- */
@@ -543,21 +491,12 @@ footer.piede {
 }
 
 /* width: 100% per la stessa ragione di .hero-contenuto: sono figli di una griglia, e
-   con i soli margini automatici si stringerebbero al contenuto.
-
-   Il selettore è per classe e non più per tag: '.alla-cieca-vetrina > p' prendeva
-   anche l'occhiello e la nota tenue, che sono paragrafi ma non sono QUESTO
-   paragrafo — e con l'attributo di scope che Blazor aggiunge a un selettore per
-   tag la sua specificità arrivava a battere perfino '.etichetta-piccola', lasciando
-   l'occhiello col corpo e il colore della prosa invece che delle micro-etichette.
-   Scartato ':not(.occhiello)': sarebbe salito abbastanza da battere anche
-   '.alla-cieca-vetrina .testo-tenue' e avrebbe spostato quel paragrafo
-   sull'intervallo sbagliato — si scambiava un difetto con un altro. */
+   con i soli margini automatici si stringerebbero al contenuto. */
 .alla-cieca-vetrina .spiegazione {
     width: 100%;
     max-width: 42rem;
     margin: 0 auto var(--s4);
-    font-size: var(--t-base);
+    font-size: var(--t-md);
     line-height: 1.6;
     color: var(--testo-tenue);
 }
@@ -566,7 +505,7 @@ footer.piede {
     width: 100%;
     max-width: 42rem;
     margin: 0 auto;
-    color: var(--testo-fioco);
+    color: var(--testo-tenue);
 }
 
 /* ---------- Riservatezza ---------- */
@@ -595,8 +534,8 @@ footer.piede {
     gap: var(--s3);
 }
 
-/* Il segno ✓ è un valore constatato, non un'azione da premere: verde acido,
-   non blu. */
+/* Il segno ✓ è un valore constatato, non un'azione da premere: --bene,
+   non il colore che si preme. */
 .voci-riservatezza span {
     display: inline-flex;
     align-items: center;
@@ -605,8 +544,8 @@ footer.piede {
     width: var(--s5);
     height: var(--s5);
     border-radius: var(--raggio-pieno);
-    background: var(--secondario-tenue);
-    color: var(--secondario);
+    background: var(--bene-tenue);
+    color: var(--bene);
     font-weight: 700;
     font-size: var(--t-xs);
 }
@@ -621,7 +560,7 @@ footer.piede {
 
 .chiusura p {
     margin: 0 0 var(--s6);
-    font-size: var(--t-base);
+    font-size: var(--t-md);
     color: var(--testo-tenue);
 }
 
@@ -631,17 +570,17 @@ footer.piede {
     padding-top: var(--s5);
     padding-bottom: var(--s5);
     text-align: center;
-    border-top: 1px solid var(--bordo);
 }
 
 .piede p {
     margin: 0;
     font-size: var(--t-xs);
-    color: var(--testo-fioco);
+    color: var(--testo-tenue);
 }
 
 /* L'informativa è un collegamento da trovare e da premere, non una nota a margine: come ogni
-   collegamento della guida (docs/direzione-visiva.md) è blu, sottolineato a 3px e alto un bersaglio. */
+   collegamento della guida (docs/direzione-visiva.md) ha il colore che si preme, è sottolineato
+   a 3px e alto un bersaglio. */
 .piede a {
     display: inline-flex;
     align-items: center;
@@ -649,12 +588,18 @@ footer.piede {
     padding: 0 var(--s3);
     font-size: var(--t-md);
     font-weight: 500;
-    color: var(--accento);
+    color: var(--premi-testo);
     text-decoration: underline;
     text-underline-offset: 3px;
 }
 
 /* ---------- Viewport più larghi ---------- */
+
+@media (min-width: 480px) {
+    .azione {
+        width: auto;
+    }
+}
 
 @media (min-width: 40rem) {
     .elenco-carte {
@@ -665,7 +610,7 @@ footer.piede {
 @media (min-width: 64rem) {
     section,
     footer.piede {
-        padding: var(--s8) 2rem;
+        padding: var(--s7) 2rem;
     }
 
     .elenco-carte {
@@ -718,11 +663,11 @@ footer.piede {
    ========================================================================= */
 @supports (animation-timeline: view()) {
 
-    /* ---------- Occhielli e titoli di sezione ---------- */
+    /* ---------- Titoli di sezione ---------- */
 
-    /* Un nome dichiarato su più sezioni fratelle non collide: ogni .occhiello e
-       ogni h2 risolve la timeline sull'antenato .schede/.spazi/... più vicino,
-       quindi ogni sezione ha la propria corsa pur condividendo lo stesso nome. */
+    /* Un nome dichiarato su più sezioni fratelle non collide: ogni h2 risolve la
+       timeline sull'antenato .schede/.spazi/... più vicino, quindi ogni sezione
+       ha la propria corsa pur condividendo lo stesso nome. */
     .schede,
     .spazi,
     .grafo-sezione,
@@ -731,13 +676,10 @@ footer.piede {
         view-timeline-name: --sezione;
     }
 
-    /* L'occhiello e il titolo sono le due righe che aprono ogni sezione tranne
-       l'hero: comporle nell'ordine in cui si leggono è la forma più semplice
-       della regola generale usata più sotto per le carte e per i passi.
-       .apertura si aggiunge allo stesso trattamento invece di restare ferma: un
-       paragrafo immobile incastrato fra un titolo e degli elenchi che si muovono
-       si legge come un difetto, non come una pausa. */
-    .occhiello,
+    /* Il titolo apre ogni sezione tranne l'hero. .apertura si aggiunge allo stesso
+       trattamento invece di restare ferma: un paragrafo immobile incastrato fra un
+       titolo e degli elenchi che si muovono si legge come un difetto, non come una
+       pausa. */
     h2,
     .apertura {
         opacity: 0;
@@ -747,7 +689,6 @@ footer.piede {
         animation-fill-mode: both;
     }
 
-    .occhiello { animation-range: entry 0% entry 22%; }
     h2 { animation-range: entry 10% entry 32%; }
     /* Dopo l'h2, che chiude a entry 32%: l'apertura del discorso viene dopo il
        titolo che lo apre. */
@@ -811,24 +752,8 @@ footer.piede {
         view-timeline-name: --passo;
     }
 
-    /* Il filo si disegna da sinistra a destra mentre il passo entra nello
-       schermo: qui transform va bene, perché questo pseudo-elemento non ne ha
-       nessun altro proprio da preservare. */
-    .passi li::after {
-        transform: scaleX(0);
-        animation-name: linea-passo;
-        animation-timeline: --passo;
-        animation-range: entry 0% entry 20%;
-        animation-fill-mode: both;
-    }
-
-    @keyframes linea-passo {
-        from { transform: scaleX(0); }
-        to   { transform: scaleX(1); }
-    }
-
-    /* Il numero, il titolo e il testo si scoprono dopo il filo, scaglionati
-       sulla stessa corsa. */
+    /* Il numero, il titolo e il testo si scoprono scaglionati sulla stessa
+       corsa. */
     .passi li::before,
     .passi h3,
     .passi p {
@@ -859,9 +784,8 @@ footer.piede {
     /* ---------- Voto al buio ---------- */
 
     /* Il voto al buio è già mostrato per intero nell'anteprima dell'hero: qui
-       basta un'apparizione piatta, senza movimento, per i suoi quattro elementi
+       basta un'apparizione piatta, senza movimento, per i suoi tre elementi
        di testo — rifare la scena sarebbe dirla una seconda volta. */
-    .alla-cieca-vetrina .occhiello,
     .alla-cieca-vetrina h2 {
         translate: none;
         animation-name: si-mostra;
