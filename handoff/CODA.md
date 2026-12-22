@@ -6,17 +6,16 @@ Si rilegge a ogni resoconto e dopo una compaction. Di giorno le unità sono side
 
 Modello delle unità: Opus 5.6, chiesto dall'utente in chat il 2026-12-21.
 
-Unite, provate nel browser e pubblicate: dalla 30 alla 55. Pubblicata anche la 56 (fd63ae0), script
-lanciato dall'utente il 2026-12-22; la sua frase nuova non è stata vista nel browser. In corso: prova nel browser di 57 e 58.
+Unite, provate nel browser e pubblicate: dalla 30 alla 55, 57 e 58 (e7a207f, 2026-12-22). Pubblicata anche la 56 (fd63ae0), script
+lanciato dall'utente il 2026-12-22; la sua frase nuova non è stata vista nel browser.
 
 Giro 1 di utilizzo per la grafica concluso; proposta approvata dall'utente il 2026-12-22 («Procedi con entrambi»).
-57 (25f2c33) e 58 (1e4b638) chiuse, non spinte. In corso: la prova nel browser delle due (per la
-57 i passi A-E del suo resoconto) e il push. Nuova grafica approvata dall'utente il 2026-12-22 con tutti e tre gli aspetti
-(`docs/direzione-visiva.md` e `.html`). In fila dopo la 58, una alla volta: 59, 60, 61 (si pubblicano insieme), 62 (script in
+Nessuna unità in corso; la 59 è la voce successiva, proposta all'utente. Nuova grafica approvata dall'utente il 2026-12-22 con tutti e tre gli aspetti
+(`docs/direzione-visiva.md` e `.html`). In fila, una alla volta: 59, 60, 61 (si pubblicano insieme), 62 (script in
 produzione), 63, 64 (script in produzione), 65, 66. Mandato della 59 pronto (`handoff/59-tre-aspetti/mandato.md`), dalla 60 in poi da scrivere.
 
 Quota: 2026-12-21 utente (chat): «non preoccuparti della quota, procedi pure».
 
-Docker: spento il 2026-12-22 a fine giro 1. Si accende solo con `Start-ScheduledTask -TaskName 'Avvia Docker (Eton)'`, mai con
+Docker: spento il 2026-12-22 dopo la prova di 57 e 58. Si accende solo con `Start-ScheduledTask -TaskName 'Avvia Docker (Eton)'`, mai con
 `docker desktop start`: avviato dall'app di Claude lascia file che bloccano l'avvio dopo. Si spegne con `docker desktop stop`. All'utente non si chiedono più comandi.
 Mai `docs/sql/2026-12-14_chiave-assistente…`.

@@ -36,7 +36,11 @@ FATTI DI PARTENZA (da uno `scout`, letti prima della 58: le righe possono essers
 - `wwwroot/js/sfondo-neurale.js` legge i colori una volta sola (`colori()` a 174, chiamata a 328), vignetta nera a 156-158;
 - `wwwroot/js/grafo-spazio.js:289` usa luce additiva, che su fondo chiaro sparisce: è solo in Benvenuto, che tocca alla 61 e poi alla 65;
 - `Services/UltimaCarta.cs` è il precedente di una preferenza tenuta sul dispositivo, ma si cancella all'uscita dall'account: l'aspetto no;
-- `visualViewport` oggi non è usato. `wwwroot/js/pannelli.js` e `Pages/Benvenuto.razor` non sono stati letti.
+- `wwwroot/js/pannelli.js` dal 2026-12-22 (d2bc1d5) fa scorrere il pannello perché l'esito resti in vista e guarda `visualViewport`: è
+  l'unico posto che lo fa, lo stato «tastiera aperta» del punto 7 ne tiene conto e non lo rompe. `Pages/Benvenuto.razor` non è stato letto;
+- il contorno del fuoco sui radio `.scelta` (d2bc1d5) resta visibile nei tre aspetti; l'alone del fuoco dei campi oggi è al 14%, quasi
+  invisibile: vale la guida;
+- `Services/MarkdownRenderer.cs` è codice di sicurezza e non si tocca: chi scrive una nota non sceglie classi né attributi (b2dacba).
 
 PERIMETRO: `wwwroot/css/`, `wwwroot/js/`, `wwwroot/index.html`, `wwwroot/manifest.webmanifest`, `Shared/`, `Layout/`, `Services/` (solo il servizio
 dell'aspetto e la sua registrazione, più `Program.cs`), `Pages/Profile.razor` e `.css`, `Pages/Privacy.razor`, `Eton.Tests/`,
@@ -50,7 +54,7 @@ CONTRATTI: i nomi delle variabili sono quelli del §3 e del §2 della guida, e l
 pagina di riferimento usa altri valori, valgono quelli della pagina. Tutto il resto lo decidi tu, compreso come far convivere i
 nomi vecchi delle variabili con quelli nuovi finché la 60 e la 61 non hanno finito.
 GUIDA: `docs/direzione-visiva.md`, da leggere per intero, e `docs/direzione-visiva.html`, la pagina approvata. Le guide in `storico/` non valgono più.
-STATO: parte dopo la 58 chiusa, provata nel browser dal capo e pubblicata insieme alla 57. Lavori nella cartella principale, su `main`:
+STATO: 57 e 58 chiuse, provate nel browser e pubblicate il 2026-12-22 (e7a207f). Lavori nella cartella principale, su `main`:
 committi lì, solo i tuoi file. **Nessun push**: spingere su main pubblica l'app, e 59, 60 e 61 si pubblicano insieme.
 
 PROVA NEL BROWSER: la fa il capo con l'app di prova. Non avviare Docker né l'app. In `SCOSTAMENTI` scrivi che il §7 è da
