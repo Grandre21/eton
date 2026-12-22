@@ -29,8 +29,8 @@
     @if (domanda is { } chiesta)
     {
         <div class="pannello-corpo">
-            <p>Metti <span class="dato">@Denaro.Testo(chiesta.Importo)&#160;€</span> di spiccioli in @chiesta.Sezione.Name?</p>
-            <p class="spiega">La spesa è segnata. Gli spiccioli arrotondano la spesa all'euro e passano dalla carta a @chiesta.Sezione.Name con un trasferimento, che non conta nel mese.</p>
+            <p id="spiccioli-domanda">Metti <span class="dato">@Denaro.Testo(chiesta.Importo)&#160;€</span> di spiccioli in @chiesta.Sezione.Name?</p>
+            <p id="spiccioli-spiega" class="spiega">La spesa è segnata. Gli spiccioli arrotondano la spesa all'euro e passano dalla carta a @chiesta.Sezione.Name con un trasferimento, che non conta nel mese.</p>
         </div>
     }
     else
@@ -217,6 +217,7 @@
         @if (domanda is not null)
         {
             <button type="button" class="btn primario pieno @(occupato ? "occupato" : null)" aria-busy="@(occupato ? "true" : null)"
+                    aria-describedby="spiccioli-domanda spiccioli-spiega"
                     @onclick="MettiSpiccioli" disabled="@occupato" @ref="pulsanteSi">
                 <span class="ruota" aria-hidden="true"></span>@(occupato ? "Metto…" : "Sì, mettili")
             </button>
@@ -293,6 +294,9 @@
     // Il pannello era aperto al render precedente: distingue l'apertura e la chiusura dallo stato fermo.
     private bool eraAperto;
 
+    // L'apertura precedente aveva un budget, una carta o un fondo.
+    private bool conContesto;
+
     // Il fuoco si mette dopo il render e non in SuCambiato: a quel punto il pannello è ancora inerte e
     // nascosto, e FocusAsync non farebbe nulla.
     private bool mettiFuoco;
@@ -366,10 +370,26 @@
     }
 
     // Solo al passaggio da chiuso ad aperto. Il resto del modulo resta com'era: chiudere per
-    // sbaglio non deve far perdere quello che si è scritto.
+    // sbaglio non deve far perdere quello che si è scritto. Tranne dopo un'apertura con contesto
+    // (budget, carta, fondo) seguita da una senza: il «+» generico riparte come a pagina ricaricata.
     private void AllApertura()
     {
         if (!Stato.Aperto || eraAperto) return;
+
+        var contesto = Stato.Categoria is not null || Stato.Fondo is not null || Stato.Carta is not null;
+        if (conContesto && !contesto)
+        {
+            nuovoImporto = "";
+            nuovaDescrizione = "";
+            nuovaCategoria = CategorieSpesa.Elenco[0];
+            nuovoTipo = TipoMovimento.Spesa;
+            forma = FormaSpesa.UnaVolta;
+            numeroRate = 3;
+            ogniMesi = 1;
+            nuovaData = DateTime.Today;
+            sceltaPagataCon = null;
+        }
+        conContesto = contesto;
 
         errore = null;
         // La carta o il fondo di un'apertura annullata non passano all'apertura dopo.
@@ -442,17 +462,18 @@
     private void ChiudiSeLibero()
     {
         if (occupato) return;
-        if (domanda is { } d) ChiudiDomanda(d.Spesa);
+        if (domanda is { } d) Concludi(d.Spesa);
         else Stato.Chiudi();
     }
 
-    // Il pannello si chiude e l'annuncio della spesa (o degli spiccioli) parte adesso: con la domanda aperta aspettava la risposta.
-    private void ChiudiDomanda(EsitoSegna annuncio)
+    // Il pannello si chiude e l'avviso e l'annuncio della spesa (o degli spiccioli) partono adesso: senza domanda subito dopo il salvataggio, con la domanda aperta dopo la risposta.
+    private void Concludi(EsitoSegna esito)
     {
         domanda = null;
         errore = null;
+        MostraAvviso(esito);
         Stato.Chiudi();
-        Stato.Annuncia(annuncio);
+        Stato.Annuncia(esito);
     }
 
     private async Task MettiSpiccioli()
@@ -463,9 +484,7 @@
         try
         {
             await Carte.TrasferisciAsync(d.Spesa.SpazioId, d.Autore, d.CartaId, d.Sezione.Id, d.Importo, d.Data, "Spiccioli");
-            var spiccioli = EsitoSegna.Spiccioli(d.Spesa, d.Importo, d.Sezione.Name);
-            MostraAvviso(spiccioli);
-            ChiudiDomanda(spiccioli);
+            Concludi(EsitoSegna.Spiccioli(d.Spesa, d.Importo, d.Sezione.Name));
         }
         catch (PostgrestException ex) when (CalcoliCarte.RifiutoDelleRegole(ex.Content))
         {
@@ -726,13 +745,10 @@
             if (forma != FormaSpesa.UnaVolta) nuovaData = DateTime.Today;
             forma = FormaSpesa.UnaVolta;
             ogniMesi = 1;
-            MostraAvviso(esito);
-            // Con la domanda il pannello resta aperto e l'annuncio aspetta la risposta: la pagina che lo riceve può navigare e chiuderlo.
-            if (domanda is null)
-            {
-                Stato.Chiudi();
-                Stato.Annuncia(esito);
-            }
+            // Con la domanda il pannello resta aperto, e l'avviso e l'annuncio aspettano la risposta (Concludi): l'avviso coprirebbe la domanda,
+            // e la pagina che riceve l'annuncio può navigare e chiudere il pannello.
+            if (domanda is null) Concludi(esito);
+            else avviso = null;
         }
         catch (Exception ex)
         {

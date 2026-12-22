@@ -87,7 +87,8 @@ else
                         Il fondo · dal <span class="dato">@Testi.DataSola(stato.Dal)</span>
                         @if (stato.Al is { } al)
                         {
-                            <text>al <span class="dato">@Testi.DataSola(al)</span></text>
+                            @* Razor toglie lo spazio al bordo del blocco: senza @(" al ") il testo si leggerebbe «01/12/2026al 31/12/2026». *@
+                            <text>@(" al ")<span class="dato">@Testi.DataSola(al)</span></text>
                         }
                     </span>
                 </div>

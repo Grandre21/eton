@@ -193,6 +193,9 @@ public static class CalcoliRicorrenti
     {
         if (CartaUsabile(carta))
             return null;
+        // Una carta eliminata ha anche Archived: il suo caso va prima.
+        if (carta.EliminataIl is not null)
+            return $"«{carta.Name}» è stata eliminata: le spese nascono senza carta";
         if (carta.Archived)
             return $"«{carta.Name}» è archiviata: le spese nascono senza carta";
         if (carta.FundId is not null)

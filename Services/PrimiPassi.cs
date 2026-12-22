@@ -23,7 +23,7 @@ public static class PrimiPassi
 
     /// <summary>Si offre solo a uno spazio senza niente: le tre letture devono esserci (null = non letta) ed essere vuote.
     /// Una carta archiviata o eliminata conta, lo spazio non è nuovo. Le categorie usate vengono dalle sole uscite: chi ha segnato solo
-    /// entrate, o solo un tetto, può ancora vedere l'invito nei mesi vuoti.</summary>
+    /// entrate, o solo un budget, può ancora vedere l'invito nei mesi vuoti.</summary>
     public static bool SiOffre(IReadOnlyList<Card>? carte, IReadOnlyList<RecurringExpense>? regole, IReadOnlyList<string>? categorieUsate)
         => carte is { Count: 0 } && regole is { Count: 0 } && categorieUsate is { Count: 0 };
 
@@ -70,7 +70,7 @@ public static class PrimiPassi
         {
             // Solo la libera può non avere il nome: le pronte lo hanno sempre.
             var nome = riga.Nome.Trim();
-            if (nome.Length == 0) return "Un'altra: scrivi il nome.";
+            if (nome.Length == 0) return "Un'altra spesa o entrata: scrivi il nome.";
             var esito = Denaro.Verifica(riga.Importo, out _);
             if (esito != EsitoImporto.Valido) return $"{nome}. {Testi.MessaggioImporto(esito)}";
             if (riga.Giorno is < 1 or > 31) return $"{nome}: scegli il giorno del mese.";
@@ -112,7 +112,7 @@ public static class PrimiPassi
         [
             ("Carta", Principale(dati.Carte)?.Name ?? PerOraNiente),
             ("Ogni mese", Elenco(OgniMese(dati.Regole, oggi).Select(r => r.Description))),
-            ("Tetti", Elenco(dati.Budget.Where(b => b.EndsOn is null).Select(b => b.Category))),
+            ("Budget", Elenco(dati.Budget.Where(b => b.EndsOn is null).Select(b => b.Category))),
         ];
     }
 }
