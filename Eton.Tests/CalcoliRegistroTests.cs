@@ -152,6 +152,25 @@ public class CalcoliRegistroTests
     }
 
     [Fact]
+    public void Il_riepilogo_delle_occorrenze_in_arrivo_separa_entrate_e_uscite()
+    {
+        RecurringExpense Regola(decimal importo, string tipo) => new()
+        {
+            Id = Guid.NewGuid(), SpaceId = Guid.NewGuid(), PaidBy = Guid.NewGuid(), Amount = importo, Description = "Regola", Category = "Casa",
+            Kind = tipo, EveryMonths = 1, DayOfMonth = 27, StartsOn = new DateTime(2026, 1, 27)
+        };
+        var periodo = new PeriodoDovuto("2026-12", new DateTime(2026, 12, 27));
+        var occorrenze = new[] { Regola(1500, TipoMovimento.Entrata), Regola(650, TipoMovimento.Spesa) }
+            .Select(r => CalcoliRicorrenti.Occorrenza(r, periodo)).ToList();
+
+        var riepilogo = CalcoliRegistro.Riepilogo(occorrenze);
+
+        Assert.Equal(1500m, riepilogo.Entrate);
+        Assert.Equal(650m, riepilogo.Uscite);
+        Assert.Equal(850m, riepilogo.Saldo);
+    }
+
+    [Fact]
     public void TestaGiorno_oggi_e_ieri()
     {
         Assert.Equal("Oggi, 17 dicembre", CalcoliRegistro.TestaGiorno(Oggi, Oggi));

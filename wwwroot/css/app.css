@@ -397,6 +397,9 @@ body { background: transparent; }
    Non toglie niente al telefono: la proprietà non ha alcun effetto con le overlay
    scrollbar, che sono il default di sistema su iOS, iPadOS e macOS. */
 html { scrollbar-gutter: stable; }
+/* Un elemento raggiunto col Tab non resta sotto la barra fissa in basso (e sotto il tasto «segna», quando c'è). */
+html { scroll-padding-bottom: calc(var(--s8) + var(--s4) + env(safe-area-inset-bottom)); }
+html:has(.tasto-segna) { scroll-padding-bottom: calc(76px + 56px + var(--s4) + env(safe-area-inset-bottom)); }
 
 /* Il contenuto lo scrivono gli utenti: un URL nudo o una parola lunghissima
    non deve poter allargare la pagina e farla scorrere in orizzontale. */
@@ -2790,9 +2793,12 @@ button.pastiglia {
     animation: pagina-entra 200ms var(--curva) backwards;
 }
 
+/* overflow-x: clip nei fotogrammi e non sulla classe: vale solo per i 200 ms in cui il transform fa da blocco
+   contenitore ai fixed, quando un .pannello-spesa chiuso (fuori a destra) allargherebbe il documento; la tabella
+   larga scorre con la pagina. clip e non hidden: hidden farebbe un contenitore di scorrimento e toccherebbe gli sticky. */
 @keyframes pagina-entra {
-    from { opacity: 0; transform: translateY(6px); }
-    to   { opacity: 1; transform: none; }
+    from { opacity: 0; transform: translateY(6px); overflow-x: clip; }
+    to   { opacity: 1; transform: none; overflow-x: clip; }
 }
 
 /* Una cifra che si sostituisce con un movimento invece che a freddo — il totale
@@ -3066,6 +3072,9 @@ button.pastiglia {
     .pannello-spesa .maniglia { display: none; }
     .pannello-piede { padding-bottom: var(--s6); }
     .tasto-segna { display: none; }
+    /* Da qui la barra sta a sinistra: in basso resta solo il tasto largo, se c'è. */
+    html, html:has(.tasto-segna) { scroll-padding-bottom: auto; }
+    html:has(.tasto-segna.anche-largo) { scroll-padding-bottom: calc(56px + var(--s5) + var(--s4)); }
     .app-layout.con-tasto-segna { padding-bottom: var(--s7); }
     .avviso-scomparsa { bottom: var(--s5); left: calc(50% + var(--barra) / 2); }
     .segna-largo { display: inline-flex; }

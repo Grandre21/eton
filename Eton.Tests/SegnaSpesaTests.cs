@@ -206,6 +206,25 @@ public class PagataConTests
     private static RecurringExpense Fondo()
         => new() { Id = Guid.NewGuid(), Description = "Satispay", IsFund = true };
 
+    private static VoceCarta Revolut(DateTime? eliminataIl = null)
+        => new(new Card { Id = Guid.NewGuid(), Name = "Revolut", Archived = true, EliminataIl = eliminataIl }, null, 0);
+
+    [Fact]
+    public void Etichetta_di_una_carta_eliminata_dice_eliminata_e_non_archiviata()
+        => Assert.Equal("Revolut (eliminata)", PagataCon.Etichetta(Revolut(new DateTime(2026, 9, 10))));
+
+    [Fact]
+    public void Spiega_di_una_carta_eliminata_non_nomina_il_saldo()
+        => Assert.Equal("Conta nel mese come sempre. «Revolut» è stata eliminata, e il suo saldo non si vede più.",
+            PagataCon.Spiega(Revolut(new DateTime(2026, 9, 10))));
+
+    [Fact]
+    public void Etichetta_e_Spiega_di_una_carta_archiviata_restano_come_prima()
+    {
+        Assert.Equal("Revolut (archiviata)", PagataCon.Etichetta(Revolut()));
+        Assert.Equal("Conta nel mese come sempre, e scala il saldo di «Revolut».", PagataCon.Spiega(Revolut()));
+    }
+
     [Fact]
     public void La_scelta_a_mano_vince_su_tutto()
     {

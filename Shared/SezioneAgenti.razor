@@ -9,10 +9,10 @@
 @if (visibile)
 {
     <section class="scheda agenti" aria-labelledby="titolo-agenti">
-        <h2 id="titolo-agenti">Agenti</h2>
+        <h2 id="titolo-agenti" tabindex="-1" @ref="titolo">Agenti</h2>
         <p class="testo-tenue">Un agente IA, come l'assistente con cui chatti, può segnare le spese al posto tuo. Gli serve una chiave: la crei qui, gliela incolli in chat e la revochi quando vuoi. Vale solo per il tuo spazio Personale e scade dopo 90 giorni.</p>
 
-        <NuovaChiaveAgente OnCreata="Leggi" />
+        <NuovaChiaveAgente @ref="nuovaChiave" OnCreata="Leggi" />
 
         @if (erroreRevoca is not null)
         {
@@ -80,7 +80,9 @@
     private IReadOnlyList<ChiaveAgente>? chiavi;
     private bool visibile, rileggendo;
     private string? erroreLettura, erroreRevoca;
-    private bool revocando;
+    private bool revocando, spostaFuoco;
+    private ElementReference titolo;
+    private NuovaChiaveAgente? nuovaChiave;
 
     protected override Task OnInitializedAsync() => Leggi();
 
@@ -115,7 +117,12 @@
         if (revocando) return;
         revocando = true;
         erroreRevoca = null;
-        try { await Chiavi.RevocaAsync(chiave.Id); }
+        try
+        {
+            await Chiavi.RevocaAsync(chiave.Id);
+            // Con una chiave in meno il messaggio sul limite di chiavi attive può essere falso.
+            nuovaChiave?.TogliErroreCreazione();
+        }
         catch (Exception ex)
         {
             Diagnostica.ErroreGestito($"[Agenti] Revoca non riuscita: {ex.Message}");
@@ -124,5 +131,17 @@
         }
         finally { revocando = false; }
         await Leggi();
+        // La riga revocata sparisce e il fuoco cadrebbe su body: va sul titolo, che c'è sempre (anche se la revoca è fallita).
+        spostaFuoco = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!spostaFuoco) return;
+        spostaFuoco = false;
+        try { await titolo.FocusAsync(); }
+        catch (JSException)
+        {
+        }
     }
 }

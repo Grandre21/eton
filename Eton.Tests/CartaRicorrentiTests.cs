@@ -81,6 +81,17 @@ public class CartaRicorrentiTests
     }
 
     [Fact]
+    public void AvvisoCarta_con_la_carta_eliminata_dice_eliminata_e_non_archiviata()
+    {
+        var eliminata = Carta("Revolut", archiviata: true);
+        eliminata.EliminataIl = new DateTime(2026, 9, 10);
+
+        var avviso = CalcoliRicorrenti.AvvisoCarta(eliminata);
+
+        Assert.Equal("«Revolut» è stata eliminata: le spese nascono senza carta", avviso);
+    }
+
+    [Fact]
     public void AvvisoCarta_con_la_carta_alimentata_da_un_fondo_lo_dice()
     {
         var alimentata = Carta("Satispay", fondo: Guid.NewGuid());

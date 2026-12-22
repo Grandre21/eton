@@ -64,7 +64,8 @@ else
     [Parameter, EditorRequired] public object? Chiave { get; set; }
     [Parameter] public RenderFragment? Avvertenza { get; set; }
 
-    private bool confermando;
+    private bool confermando, spostaFuoco;
+    private ElementReference pulsanteIniziale, pulsanteAnnulla;
     private object? chiavePrecedente;
     private readonly string idTitolo = "zona-" + Guid.NewGuid().ToString("N")[..8];
 
@@ -78,11 +79,11 @@ else
             }
             @Avvertenza
             <button class="btn rosso azione-distruttiva" @onclick="Conferma" disabled="@Occupato">@EtichettaConferma</button>
-            <button class="btn" @onclick="() => confermando = false" disabled="@Occupato">Annulla</button>
+            <button class="btn" @ref="pulsanteAnnulla" @onclick="Annulla" disabled="@Occupato">Annulla</button>
         }
         else
         {
-            <button class="btn rosso azione-distruttiva" @onclick="() => confermando = true" disabled="@Occupato">@Etichetta</button>
+            <button class="btn rosso azione-distruttiva" @ref="pulsanteIniziale" @onclick="Arma" disabled="@Occupato">@Etichetta</button>
         }
     </text>;
 
@@ -91,8 +92,38 @@ else
         if (!Equals(Chiave, chiavePrecedente))
         {
             confermando = false;
+            spostaFuoco = false;
             chiavePrecedente = Chiave;
         }
+    }
+
+    // Il pulsante premuto sparisce dal DOM e il fuoco cadrebbe su body: dopo Arma e Annulla lo si rimette a mano.
+    // Dopo Arma va su «Annulla», non su «Sì»: un Invio tenuto premuto o battuto due volte su «Elimina» confermerebbe
+    // da solo un'azione che non si annulla. Dopo Conferma non si tocca: lo decide il chiamante, che può aver chiuso
+    // il pannello o cambiato pagina.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!spostaFuoco) return;
+        spostaFuoco = false;
+        try
+        {
+            await (confermando ? pulsanteAnnulla : pulsanteIniziale).FocusAsync();
+        }
+        catch (JSException)
+        {
+        }
+    }
+
+    private void Arma()
+    {
+        confermando = true;
+        spostaFuoco = true;
+    }
+
+    private void Annulla()
+    {
+        confermando = false;
+        spostaFuoco = true;
     }
 
     private async Task Conferma()

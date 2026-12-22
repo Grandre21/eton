@@ -6,7 +6,7 @@
 @inject ExpenseCategoryRepository Categorie
 @inject AuthStateService AuthState
 
-@* «Primi passi»: la procedura guidata per uno spazio vuoto, quattro passi (la carta, le ricorrenti, un tetto, la prima spesa).
+@* «Primi passi»: la procedura guidata per uno spazio vuoto, quattro passi (la carta, le ricorrenti, un budget, la prima spesa).
    Stessa struttura di Shared/PannelloAllineaTutto.razor (sempre nel DOM, chiuso con la classe e con inert), stili globali di app.css.
    Non riceve dati: li legge da sé, perché lo ospitano più pagine. Ogni conferma scrive subito e ciò che è confermato resta anche
    uscendo a metà; per questo prima di scrivere rilegge, e dopo una scrittura, riuscita o no, rilegge ancora: una nuova conferma crea solo ciò che manca. *@
@@ -77,7 +77,7 @@
             {
                 var oggi = DateTime.Today;
                 var attive = PrimiPassi.OgniMese(dati.Regole, oggi);
-                <p class="spiega">Compila solo quello che ti serve: da lì in poi Eton lo segna da solo, ogni mese. Se una cifra cambia, scrivine una vicina: la correggi quando vuoi.</p>
+                <p class="spiega">Compila solo quello che ti serve: da lì in poi Eton lo segna da solo, ogni mese. Va bene anche una cifra approssimativa: la correggi quando vuoi.</p>
                 @if (attive.Count > 0)
                 {
                     <dl class="allineamento">
@@ -93,10 +93,10 @@
                 @foreach (var riga in righe)
                 {
                     if (!riga.Libera && PrimiPassi.GiaSegnata(riga, dati.Regole, oggi)) continue;
-                    <div class="gruppo-mensile" role="group" aria-label="@(riga.Libera ? "Un'altra" : riga.Nome)">
+                    <div class="gruppo-mensile" role="group" aria-label="@(riga.Libera ? "Un'altra spesa o entrata" : riga.Nome)">
                         @if (riga.Libera)
                         {
-                            <span class="etichetta-campo">Un'altra</span>
+                            <span class="etichetta-campo">Un'altra spesa o entrata</span>
                             <label class="campo">
                                 <span class="etichetta-campo">Nome</span>
                                 <input type="text" maxlength="200" @bind="riga.Nome" @bind:event="oninput" />
@@ -134,7 +134,7 @@
                 <p class="spiega">31 = ultimo giorno del mese. Se scegli il giorno di oggi, la prima si segna subito.</p>
                 @if (PrincipaleSceglibile is { } principale)
                 {
-                    <p class="spiega">Le uscite tolgono i soldi da «@principale.Name»; le entrate, come lo stipendio, non cambiano il saldo della carta: lo rimetti a posto quando allinei.</p>
+                    <p class="spiega">Le uscite tolgono i soldi da «@principale.Name». Le entrate, come lo stipendio, non cambiano il suo saldo: lo correggi tu, e nell'ultimo passo trovi come.</p>
                 }
             }
             else if (indice == 2)
@@ -257,7 +257,7 @@
     [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
 
     private static readonly string[] Domande =
-        ["Dove tieni i soldi?", "Cosa esce o entra da solo ogni mese?", "Vuoi un tetto per qualcosa?", "Segna la prima spesa"];
+        ["Dove tieni i soldi?", "Cosa esce o entra da solo ogni mese?", "Vuoi un budget per qualcosa?", "Segna la prima spesa"];
 
     private readonly string idTitolo = "pannello-primi-passi-" + Guid.NewGuid().ToString("N")[..8];
 
@@ -293,7 +293,7 @@
     private CasoCarta Caso(DatiPrimiPassi d)
         => PrimiPassi.Principale(d.Carte) is not null ? CasoCarta.GiaScelta : PrimiPassi.SiCreaLaCarta(SpazioId, d.Carte) ? CasoCarta.DaCreare : CasoCarta.DaScegliere;
 
-    // Niente da scrivere: la carta principale c'è già, o ogni categoria ha già il suo tetto.
+    // Niente da scrivere: la carta principale c'è già, o ogni categoria ha già il suo budget.
     private bool NienteDaScrivere => dati is not null
         && (indice == 0 ? Caso(dati) == CasoCarta.GiaScelta : indice == 2 && CalcoliBudget.CategorieDisponibili(dati.Budget, personali).Count == 0);
 
@@ -318,7 +318,7 @@
             personali = await Categorie.NomiOVuotoAsync(SpazioId, "PrimiPassi");
             dati = new DatiPrimiPassi(carte, regole, budget);
 
-            // La select parte da una carta che c'è davvero: la prima, e la scelta del tetto solo se è ancora sceglibile.
+            // La select parte da una carta che c'è davvero: la prima, e la scelta del budget solo se è ancora sceglibile.
             var sceglibili = Sceglibili;
             if (!sceglibili.Any(c => c.Id.ToString() == cartaScelta)) cartaScelta = sceglibili.FirstOrDefault()?.Id.ToString() ?? "";
             if (!sceglibili.Any(c => c.Id.ToString() == cartaTetto)) cartaTetto = "";
@@ -422,7 +422,7 @@
     private Task Avanti()
     {
         if (occupato) return Task.CompletedTask;
-        // Entrando nel passo dei tetti la carta parte dalla principale, se è una carta che si può scegliere.
+        // Entrando nel passo dei budget la carta parte dalla principale, se è una carta che si può scegliere.
         if (indice == 1) cartaTetto = PrincipaleSceglibile?.Id.ToString() ?? "";
         VaiA(Math.Min(indice + 1, Domande.Length - 1));
         return Task.CompletedTask;
@@ -523,7 +523,7 @@
 
         if (indice == 2 && !CalcoliBudget.CategorieDisponibili(d.Budget, personali).Contains(categoria, StringComparer.Ordinal))
         {
-            errore = $"C'è già un tetto per {categoria}.";
+            errore = $"C'è già un budget per {categoria}.";
             categoria = "";
             return null;
         }

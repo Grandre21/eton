@@ -122,6 +122,7 @@ public static class PagataCon
     /// <summary>Il testo dell'opzione di «Pagata con».</summary>
     public static string Etichetta(VoceCarta v) => v.Fondo is { IsFund: true } ? v.Nome + " (fondo)"
         : v.Fondo is not null ? v.Nome + " (non più un fondo)"
+        : v.Carta is { EliminataIl: not null } ? v.Nome + " (eliminata)"
         : v.Carta is { Archived: true } ? v.Nome + " (archiviata)"
         : v.Nome;
 
@@ -134,6 +135,7 @@ public static class PagataCon
     /// <summary>La frase sotto il campo, che dice cosa cambia scegliendo questa voce.</summary>
     public static string Spiega(VoceCarta v) => v.Fondo is not null
         ? $"Scala quello che resta di «{v.Nome}» e non si somma di nuovo al mese né ai budget: quei soldi sono già usciti con la ricarica."
+        : v.Carta is { EliminataIl: not null } ? $"Conta nel mese come sempre. «{v.Nome}» è stata eliminata, e il suo saldo non si vede più."
         : $"Conta nel mese come sempre, e scala il saldo di «{v.Nome}».";
 }
 

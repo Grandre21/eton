@@ -211,25 +211,7 @@ else
                                 <b>@CalcoliRegistro.TestaGiorno(g.Giorno, oggi)</b>
                                 <small>@Testi.Conteggio(g.Movimenti.Count, "movimento", "movimenti")@if (g.DalFondo > 0) { <text> · dal fondo <Cifra Valore="g.DalFondo" /> € a parte</text> }</small>
                             </span>
-                            <span class="tot">
-                                <span class="solo-lettori">Totale del giorno: </span>
-                                @if (g.Entrate > 0)
-                                {
-                                    <span class="verde">+<Cifra Valore="g.Entrate" /></span>
-                                }
-                                @if (g.Entrate > 0 && g.Uscite > 0)
-                                {
-                                    <text> </text>
-                                }
-                                @if (g.Uscite > 0)
-                                {
-                                    <text>−<Cifra Valore="g.Uscite" /></text>
-                                }
-                                @if (g.Entrate == 0 && g.Uscite == 0)
-                                {
-                                    <span class="fioco">0,00</span>
-                                }
-                            </span>
+                            @Totale("Totale del giorno: ", g.Entrate, g.Uscite)
                         </Testa>
                         <ChildContent>
                             <ul class="righe-s">
@@ -244,18 +226,20 @@ else
 
                 @if (inArrivoFiltrato.Count > 0)
                 {
+                    var totaleInArrivo = CalcoliRegistro.Riepilogo(inArrivoFiltrato);
                     <Richiudibile Forma="FormaRichiudibile.Scheda" ApertaAllInizio="true" Classe="in-arrivo">
                         <Testa>
                             <span class="t">
                                 <b>In arrivo a @CalcoliSpese.NomeMese(mese)</b>
                                 <small>@Testi.Conteggio(inArrivoFiltrato.Count, "ricorrente o rata", "fra ricorrenti e rate")</small>
                             </span>
-                            <span class="tot"><span class="solo-lettori">Totale: </span>−<Cifra Valore="inArrivoFiltrato.Sum(s => s.Amount)" /></span>
+                            @Totale("Totale: ", totaleInArrivo.Entrate, totaleInArrivo.Uscite)
                         </Testa>
                         <ChildContent>
                             <ul class="righe-s">
                                 @foreach (var s in inArrivoFiltrato.OrderBy(s => s.SpentOn))
                                 {
+                                    var entrata = s.Kind == TipoMovimento.Entrata;
                                     <li>
                                         <div class="riga-s con-icona prevista">
                                             <span class="ico-cat" aria-hidden="true">@CategorieSpesa.Iniziale(s.Category)</span>
@@ -263,7 +247,7 @@ else
                                                 <span class="n">@s.Description</span>
                                                 <span class="sotto"><span class="stato-pill">in arrivo</span><span>il @Testi.DataSola(s.SpentOn)</span><span>· @s.Category</span></span>
                                             </span>
-                                            <span class="importo num">−<Cifra Valore="s.Amount" />&#160;€</span>
+                                            <span class="importo num @(entrata ? "verde" : null)">@(entrata ? "+" : "−")<Cifra Valore="s.Amount" />&#160;€</span>
                                         </div>
                                     </li>
                                 }
@@ -714,6 +698,30 @@ else
                 <button type="button" class="riga-s con-icona @(scelta ? "scelta" : null) @(s.Id == ultimaSpesaCreataId ? "riga-nuova" : null)" aria-current="@(scelta ? "true" : null)" @ref="righe[s.Id]" @onclick="() => ApriDettaglio(s)">@contenuto</button>
             }
         </li>;
+    }
+
+    // Il totale nella testa di un giorno o di «In arrivo»: entrate verdi, uscite, o 0,00 fioco se non c'è nulla.
+    private RenderFragment Totale(string etichetta, decimal entrate, decimal uscite)
+    {
+        return @<span class="tot">
+            <span class="solo-lettori">@etichetta</span>
+            @if (entrate > 0)
+            {
+                <span class="verde">+<Cifra Valore="entrate" /></span>
+            }
+            @if (entrate > 0 && uscite > 0)
+            {
+                @(" ")
+            }
+            @if (uscite > 0)
+            {
+                <text>−<Cifra Valore="uscite" /></text>
+            }
+            @if (entrate == 0 && uscite == 0)
+            {
+                <span class="fioco">0,00</span>
+            }
+        </span>;
     }
 
     // Le opzioni di un popover: un gruppo di scelta singola, con la scelta fatta segnata.

@@ -34,7 +34,7 @@ else if (stato == Stato.Modulo)
             <p class="errore-campo" id="@IdErroreNome" role="alert">@erroreNome</p>
         }
 
-        <fieldset class="scelta-forma" aria-describedby="@(errorePermessi is not null ? IdErrorePermessi : null)">
+        <fieldset class="scelta-forma" tabindex="-1" @ref="gruppoPermessi" aria-describedby="@(errorePermessi is not null ? IdErrorePermessi : null)">
             <legend class="etichetta-campo">Che cosa può fare</legend>
             @foreach (var p in PermessoAgente.Tutti)
             {
@@ -54,7 +54,7 @@ else if (stato == Stato.Modulo)
         }
 
         <label class="scelta">
-            <input type="checkbox" @bind="accetto" disabled="@inCorso"
+            <input type="checkbox" @ref="campoAccetto" @bind="accetto" disabled="@inCorso"
                    aria-invalid="@(erroreAccetto is not null ? "true" : null)"
                    aria-describedby="@(erroreAccetto is not null ? IdErroreAccetto : null)" />
             <span class="testi">
@@ -107,12 +107,13 @@ else
     private bool accetto, inCorso, copiate;
     private string? erroreNome, errorePermessi, erroreAccetto, erroreCreazione, erroreCopia;
     private string? testo;
-    private ElementReference pulsanteNuova, campoNome, titoloCreata;
+    private ElementReference pulsanteNuova, campoNome, gruppoPermessi, campoAccetto, titoloCreata;
     private bool spostaFuoco;
 
     protected override void OnInitialized() => Azzera();
 
-    // Il fuoco segue l'interfaccia: il campo del nome quando si apre il modulo, il titolo della chiave appena creata,
+    // Il fuoco segue l'interfaccia: all'apertura il campo del nome; a un invio incompleto il primo campo sbagliato,
+    // nell'ordine della pagina (nome, permessi, «Ne rispondo io»); il titolo della chiave appena creata;
     // «Nuova chiave» quando si chiude.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -123,13 +124,23 @@ else
             await (stato switch
             {
                 Stato.Chiuso => pulsanteNuova,
-                Stato.Modulo => campoNome,
+                Stato.Modulo => erroreNome is not null ? campoNome
+                    : errorePermessi is not null ? gruppoPermessi
+                    : erroreAccetto is not null ? campoAccetto
+                    : campoNome,
                 _ => titoloCreata
             }).FocusAsync();
         }
         catch (JSException)
         {
         }
+    }
+
+    // La sezione la chiama dopo una revoca riuscita: il messaggio sul limite di chiavi attive può essere diventato falso.
+    public void TogliErroreCreazione()
+    {
+        erroreCreazione = null;
+        StateHasChanged();
     }
 
     private void Apri()
@@ -162,7 +173,11 @@ else
         errorePermessi = scelti.Count == 0 ? "Scegli almeno una cosa che l'agente può fare." : null;
         erroreAccetto = accetto ? null : "Per creare la chiave serve questa conferma.";
         erroreCreazione = null;
-        if (erroreNome is not null || errorePermessi is not null || erroreAccetto is not null) return;
+        if (erroreNome is not null || errorePermessi is not null || erroreAccetto is not null)
+        {
+            spostaFuoco = true;
+            return;
+        }
 
         inCorso = true;
         string? modello = null;

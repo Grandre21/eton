@@ -162,6 +162,10 @@ public class PrimiPassiTests
     }
 
     [Fact]
+    public void Una_riga_libera_senza_nome_dice_quale_riga()
+        => Assert.Equal("Un'altra spesa o entrata: scrivi il nome.", PrimiPassi.Errore(Righe((4, "10", 2)), [], Oggi));
+
+    [Fact]
     public void Un_nome_gia_usato_con_un_altra_cifra_si_dice()
     {
         var regole = new[] { Regola("Palestra", 30, 10) };
@@ -183,7 +187,7 @@ public class PrimiPassiTests
     {
         var vuoto = PrimiPassi.Riepilogo(new DatiPrimiPassi([], [], []), Oggi);
 
-        Assert.Equal(new[] { "Carta", "Ogni mese", "Tetti" }, vuoto.Select(v => v.Nome));
+        Assert.Equal(new[] { "Carta", "Ogni mese", "Budget" }, vuoto.Select(v => v.Nome));
         Assert.All(vuoto, v => Assert.Equal("per ora niente", v.Testo));
 
         var pieno = PrimiPassi.Riepilogo(new DatiPrimiPassi(
