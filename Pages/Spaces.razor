@@ -1,4 +1,5 @@
 @page "/spaces"
+@implements IDisposable
 @using Eton.Models
 @using Supabase.Postgrest.Exceptions
 @inject SpaceRepository Repository
@@ -8,9 +9,10 @@
 
 <PageTitle>Spazi — Eton</PageTitle>
 
-<TestataPagina Titolo="I tuoi spazi">
+<TestataPagina Titolo="I tuoi spazi"
+               Frase="Uno spazio è un gruppo di conti, note e spese: uno è solo tuo, gli altri li condividi. Ne vedi uno alla volta, in tutte le pagine.">
     <Aiuto>
-        <p>Per far entrare qualcuno in uno spazio tuo tocca «Invita una persona»: gli arriva un messaggio con il codice. Se il codice l'hai ricevuto tu, scrivilo in «Ho ricevuto un codice». Lo spazio personale non si condivide.</p>
+        <p>Per far entrare qualcuno in uno spazio tuo tocca «Invita una persona»: gli arriva un messaggio con il codice. Se il codice l'hai ricevuto tu, scrivilo in «Entra con un codice». Lo spazio personale non si condivide.</p>
         <p>Da uno spazio condiviso si può uscire dalla sua pagina: smetti di vederne il contenuto, e per rientrare serve un codice nuovo da chi lo possiede.</p>
     </Aiuto>
 </TestataPagina>
@@ -26,52 +28,67 @@ else
         <div class="errore" role="alert">@errore</div>
     }
 
-    <div class="testa-registro">
-        <span>@Testi.Conteggio(Spazi.Elenco.Count, "spazio", "spazi")</span>
-    </div>
-    <ul class="registro elenco-spazi">
-        @foreach (var s in Spazi.Elenco)
-        {
-            var invitabile = !s.IsPersonal && s.OwnerId == mioId;
-            <li class="@(invitabile ? "con-invito" : null)">
-                <a class="riga riga-spazio" href="spaces/@s.Id">
-                    <span class="nome">@s.Name</span>
-                    @if (s.IsPersonal)
+    <div class="colonne">
+        <div>
+            <section class="scheda" aria-labelledby="titolo-dove">
+                <h2 id="titolo-dove">Dove sei</h2>
+                <p class="testo-tenue">@Testi.Conteggio(Spazi.Elenco.Count, "spazio", "spazi")</p>
+                <ul class="spazi">
+                    @foreach (var s in Spazi.Elenco)
                     {
-                        <span class="pastiglia">personale</span>
+                        <li class="spazio-voce" @key="s.Id">
+                            <a class="apri" href="spaces/@s.Id">
+                                <span class="nome">@s.Name</span>
+                                <span class="meta">@(s.IsPersonal ? "personale, solo tu" : s.OwnerId == mioId ? "condiviso, l'hai creato tu" : "condiviso")</span>
+                            </a>
+                            @if (s.Id == Spazi.Attivo?.Id)
+                            {
+                                <span class="segno-attivo">lo vedi ora</span>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn compatto" aria-label="@($"Passa a questo: {s.Name}")"
+                                        @onclick="() => Spazi.Imposta(s.Id)" disabled="@occupato">Passa a questo</button>
+                            }
+                            @if (!s.IsPersonal && s.OwnerId == mioId)
+                            {
+                                <a class="btn compatto" href="spaces/@s.Id?invita=1" aria-label="@($"Invita una persona in {s.Name}")">Invita una persona</a>
+                            }
+                        </li>
                     }
-                    @if (s.Id == Spazi.Attivo?.Id)
-                    {
-                        <span class="pastiglia accesa">attivo</span>
-                    }
-                </a>
-                @if (invitabile)
-                {
-                    <a class="btn compatto" href="spaces/@s.Id?invita=1" aria-label="@($"Invita una persona in {s.Name}")">Invita una persona</a>
-                }
-            </li>
-        }
-    </ul>
-
-    <div class="scheda">
-        <h2>Crea uno spazio</h2>
-        <p class="testo-tenue">Ne diventi il proprietario, e poi inviti chi vuoi con «Invita una persona».</p>
-        <div class="campo">
-            <input type="text" placeholder="Nome dello spazio" maxlength="60"
-                   @bind="nuovoNome" @bind:event="oninput" disabled="@occupato" />
-            <button class="btn primario" @onclick="Crea"
-                    disabled="@(occupato || string.IsNullOrWhiteSpace(nuovoNome))">Crea</button>
+                </ul>
+            </section>
         </div>
-    </div>
 
-    <div class="scheda">
-        <h2>Ho ricevuto un codice</h2>
-        <p class="testo-tenue">Scrivi il codice che ti ha mandato chi ti ha invitato.</p>
-        <div class="campo">
-            <input type="text" placeholder="Codice invito" maxlength="8" class="codice-invito"
-                   @bind="codice" @bind:event="oninput" disabled="@occupato" />
-            <button class="btn primario" @onclick="Entra"
-                    disabled="@(occupato || string.IsNullOrWhiteSpace(codice))">Entra</button>
+        <div>
+            <section class="scheda">
+                <h2>Crea uno spazio</h2>
+                <p class="testo-tenue">Ne diventi il proprietario, e poi inviti chi vuoi con «Invita una persona».</p>
+                <label class="campo">
+                    <span class="etichetta-campo">Nome dello spazio</span>
+                    <input type="text" maxlength="60" enterkeyhint="done"
+                           @bind="nuovoNome" @bind:event="oninput" disabled="@occupato" />
+                </label>
+                <div class="azioni">
+                    <button type="button" class="btn" @onclick="Crea"
+                            disabled="@(occupato || string.IsNullOrWhiteSpace(nuovoNome))">@(creando ? "Creo…" : "Crea")</button>
+                </div>
+            </section>
+
+            <section class="scheda">
+                <h2>Entra con un codice</h2>
+                <p class="testo-tenue">Scrivi il codice che ti ha mandato chi ti ha invitato.</p>
+                <label class="campo">
+                    <span class="etichetta-campo">Codice invito</span>
+                    <input type="text" maxlength="8" class="codice-invito" enterkeyhint="done"
+                           autocapitalize="characters" autocomplete="off"
+                           @bind="codice" @bind:event="oninput" disabled="@occupato" />
+                </label>
+                <div class="azioni">
+                    <button type="button" class="btn" @onclick="Entra"
+                            disabled="@(occupato || string.IsNullOrWhiteSpace(codice))">@(entrando ? "Entro…" : "Entra")</button>
+                </div>
+            </section>
         </div>
     </div>
 }
@@ -79,13 +96,20 @@ else
 @code {
     private bool caricato;
     private bool occupato;
+    private bool creando, entrando;
     private string? errore;
     private string nuovoNome = "";
     private string codice = "";
     private Guid? mioId;
 
+    // Lo spazio si cambia anche dal selettore del layout: senza, «lo vedi ora» resterebbe sulla riga di prima.
+    private void Ridisegna() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Spazi.Cambiato -= Ridisegna;
+
     protected override async Task OnInitializedAsync()
     {
+        Spazi.Cambiato += Ridisegna;
         try
         {
             await Spazi.AssicuraCaricatoAsync();
@@ -109,7 +133,7 @@ else
 
     private async Task Crea()
     {
-        occupato = true;
+        occupato = creando = true;
         errore = null;
         try
         {
@@ -150,13 +174,13 @@ else
         }
         finally
         {
-            occupato = false;
+            occupato = creando = false;
         }
     }
 
     private async Task Entra()
     {
-        occupato = true;
+        occupato = entrando = true;
         errore = null;
         try
         {
@@ -193,7 +217,7 @@ else
         }
         finally
         {
-            occupato = false;
+            occupato = entrando = false;
         }
     }
 }

@@ -1,5 +1,43 @@
+.elenco-membri {
+    margin: 0;
+}
+
+.membro {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    min-height: 60px;
+}
+
+.membro .avatar {
+    width: 44px;
+    height: 44px;
+}
+
+.chi {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s1) var(--s2);
+    overflow-wrap: anywhere;
+}
+
+/* La pastiglia «proprietario» sta accanto al nome, non in fondo alla riga. */
+.chi .nome { flex: 0 1 auto; }
+
 /* Il riquadro di conferma di «Rimuovi» va a capo a tutta riga, sotto il nome del membro. */
-.membro { flex-wrap: wrap; }
+.membro ::deep .conferma {
+    grid-column: 1 / -1;
+    margin-bottom: var(--s3);
+}
 
 /* Codice e tre pulsanti non stanno su una riga a 360px. */
 .scheda-invito .campo { flex-wrap: wrap; }
+
+.codice-grande {
+    font-size: var(--t-xl);
+    letter-spacing: .06em;
+}
+
+label.campo input {
+    min-height: 52px;
+}
