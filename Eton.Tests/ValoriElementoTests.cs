@@ -37,6 +37,38 @@ public class ValoriElementoTests
     public void Un_numero_si_legge_anche_col_simbolo_accanto(string input, double atteso)
         => Assert.Equal(atteso, ValoriElemento.DaTesto(input, "number"));
 
+    [Theory]
+    [InlineData("1.500,5", 1500.5d)]
+    [InlineData("1.234,56", 1234.56d)]
+    [InlineData("1.234.567,8", 1234567.8d)]
+    [InlineData("-1.500,5", -1500.5d)]
+    [InlineData("1.500,00 €", 1500d)]
+    public void Un_numero_con_le_migliaia_e_la_virgola_si_legge(string input, double atteso)
+        => Assert.Equal(atteso, ValoriElemento.DaTesto(input, "number"));
+
+    [Theory]
+    [InlineData("1.500")]
+    [InlineData("12.345")]
+    [InlineData("+1.500")]
+    [InlineData("1.500 €")]
+    [InlineData("1.500.000")]
+    public void Un_punto_seguito_da_tre_cifre_e_ambiguo_e_si_ferma(string input)
+    {
+        // Può essere 1500 (migliaia all'italiana) o 1,5 (decimale all'inglese): indovinare
+        // salverebbe in silenzio un valore mille volte sbagliato, quindi si chiede all'utente.
+        Assert.Null(ValoriElemento.DaTesto(input, "number"));
+        Assert.Contains("migliaia", ValoriElemento.Errore(input, "number"));
+    }
+
+    [Theory]
+    [InlineData("1.5", 1.5d)]
+    [InlineData("0.500", 0.5d)]
+    [InlineData("1.50", 1.5d)]
+    [InlineData("1234.567", 1234.567d)]
+    [InlineData("1500", 1500d)]
+    public void Un_punto_che_non_puo_separare_le_migliaia_resta_decimale(string input, double atteso)
+        => Assert.Equal(atteso, ValoriElemento.DaTesto(input, "number"));
+
     [Fact]
     public void Un_numero_non_riconoscibile_non_produce_un_valore()
         => Assert.Null(ValoriElemento.DaTesto("abc", "number"));
@@ -286,6 +318,20 @@ public class ValoriElementoTests
         Assert.Equal((object)12.345d, dati["prezzo"]);
         Assert.Equal("pagina-vecchia", dati["sito"]);
         Assert.Equal("x", dati["tolto"]);
+    }
+
+    [Fact]
+    public void Un_numero_ambiguo_gia_salvato_e_non_toccato_resta_com_era()
+    {
+        // Scritto quando il campo era di testo: ora che il campo è numerico quel "1.500" non si
+        // sa più leggere, ma finché l'utente non lo tocca non va né convertito né perso.
+        var salvati = new Dictionary<string, object> { ["prezzo"] = "1.500" };
+        var valori = new Dictionary<string, string> { ["prezzo"] = "1.500" };
+        var iniziali = new Dictionary<string, string> { ["prezzo"] = "1.500" };
+
+        var dati = ValoriElemento.DatiDaSalvare(salvati, Campi(("prezzo", "number")), valori, iniziali);
+
+        Assert.Equal("1.500", dati["prezzo"]);
     }
 
     [Fact]

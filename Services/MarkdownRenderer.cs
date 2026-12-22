@@ -64,13 +64,18 @@ public sealed class MarkdownRenderer
     /// </summary>
     private static void Bonifica(MarkdownDocument documento)
     {
-        foreach (var link in documento.Descendants<LinkInline>())
+        // Si scorre una copia: nel ciclo si modifica l'albero.
+        foreach (var link in documento.Descendants<LinkInline>().ToList())
         {
-            if (!UrlAmmessa(link.Url))
+            // Il '#' si toglie come un indirizzo vietato: i titoli delle note non hanno id (la
+            // pipeline non usa AutoIdentifiers), quindi una sezione dove andare non c'è, e con
+            // <base href="/"> un href "#..." porterebbe alla Home.
+            if (!UrlAmmessa(link.Url) || link.Url!.TrimStart().StartsWith('#'))
             {
-                // Il testo del link resta leggibile — chi legge deve poter capire che c'era un
-                // collegamento — ma non porta più da nessuna parte.
-                link.Url = "#";
+                // Al posto del collegamento resta il suo testo, con la formattazione: chi legge
+                // capisce che c'era un link, ma non c'è più un href che porti da qualche parte.
+                link.MoveChildrenAfter(link);
+                link.Remove();
             }
         }
 
@@ -80,13 +85,13 @@ public sealed class MarkdownRenderer
         // la genera Markdig, non l'autore della nota) e il risultato finisce in un MarkupString.
         // Era una XSS vera: in uno spazio condiviso bastava una nota per leggere la sessione
         // Supabase di chiunque cliccasse.
-        foreach (var autolink in documento.Descendants<AutolinkInline>())
+        foreach (var autolink in documento.Descendants<AutolinkInline>().ToList())
         {
             if (!UrlAmmessa(autolink.Url))
             {
-                // Qui il testo mostrato È l'URL, quindi azzerandolo si perde anche quello. È il
-                // compromesso giusto: un <javascript:...> scritto in buona fede non esiste.
-                autolink.Url = "#";
+                // Qui il testo mostrato È l'URL: resta come testo semplice, che il renderer
+                // codifica da sé, senza un'ancora che lo renda cliccabile.
+                autolink.ReplaceBy(new LiteralInline(autolink.Url));
             }
         }
     }

@@ -51,39 +51,6 @@ else
 {
     <NavigationLock ConfirmExternalNavigation="@Cambiata" OnBeforeInternalNavigation="GuardaUscita" />
 
-    @if (conflitto is not null)
-    {
-        @* !PuoIntervenire in più: anche Sovrascrivi scrive nel database, e la RLS la
-           rifiuterebbe agli stessi soggetti a cui Salva è vietato — v. il commento su
-           PuoIntervenire più sotto. *@
-        <SchedaConflitto Premessa="Mentre scrivevi, questa nota è cambiata." Occupato="@occupato" SovrascriviAbilitato="@PuoIntervenire"
-                         OnRicarica="Ricarica" OnSovrascrivi="Sovrascrivi" />
-    }
-
-    @if (persa is not null)
-    {
-        var destinazione = Destinazione;
-        <div class="scheda pericolo">
-            <p role="alert">@persa</p>
-            <p>Quello che hai scritto è ancora qui.</p>
-            <div class="azioni">
-                @if (destinazione is not null)
-                {
-                    @* La destinazione è quella scritta qui sotto, catturata al render: ricalcolata al clic
-                       potrebbe essere un altro spazio, se nel frattempo è cambiato quello attivo. *@
-                    <button class="btn primario" @onclick="() => Scrivi(destinazione)" disabled="@occupato">
-                        @(occupato ? "Salvo…" : "Salva come nota nuova")
-                    </button>
-                }
-                <button class="btn" @onclick="CopiaTesto" disabled="@occupato">@(testoCopiato == TestoDaCopiare ? "Copiato" : "Copia il testo")</button>
-            </div>
-            @if (destinazione is not null)
-            {
-                <p class="testo-tenue">Finirà nello spazio «@destinazione.Name».</p>
-            }
-        </div>
-    }
-
     @* PuoIntervenire (v. @code) decide se questi campi si possono toccare. Sotto la spiegazione e
        non sopra: chi legge dall'alto trova prima i dati della nota, poi capisce perché non può
        cambiarli. *@
@@ -123,14 +90,54 @@ else
                   placeholder="Scrivi qui la nota. Per una lista da spuntare usa «Casella da spuntare»: con Invio ne aggiungi un'altra."></textarea>
     }
 
-    @if (errore is not null)
-    {
-        <div class="errore" role="alert">@errore</div>
-    }
-    @if (avviso is not null)
-    {
-        <div class="avviso" role="status">@avviso</div>
-    }
+    @* L'esito di ogni azione sta qui, attaccato ai pulsanti, e dopo l'azione prende il fuoco (v.
+       PaginaEditor.PortaAllEsito): sul telefono chi preme Salva in fondo non lo cerca in cima. *@
+    <div @ref="riquadroEsito" tabindex="-1">
+        @if (persa is not null)
+        {
+            var destinazione = Destinazione;
+            <div class="scheda pericolo">
+                <p role="alert">@persa</p>
+                <p>Quello che hai scritto è ancora qui.</p>
+                <div class="azioni">
+                    @if (destinazione is not null)
+                    {
+                        @* La destinazione è quella scritta qui sotto, catturata al render: ricalcolata al clic
+                           potrebbe essere un altro spazio, se nel frattempo è cambiato quello attivo. *@
+                        <button class="btn primario" @onclick="() => Scrivi(destinazione)" disabled="@occupato">
+                            @(occupato ? "Salvo…" : "Salva come nota nuova")
+                        </button>
+                    }
+                    <button class="btn" @onclick="CopiaTesto" disabled="@occupato">@(testoCopiato == TestoDaCopiare ? "Copiato" : "Copia il testo")</button>
+                </div>
+                @if (destinazione is not null)
+                {
+                    <p class="testo-tenue">Finirà nello spazio «@destinazione.Name».</p>
+                }
+            </div>
+        }
+
+        @if (conflitto is not null)
+        {
+            @* !PuoIntervenire in più: anche Sovrascrivi scrive nel database, e la RLS la
+               rifiuterebbe agli stessi soggetti a cui Salva è vietato — v. il commento su
+               PuoIntervenire più sotto. *@
+            <SchedaConflitto Premessa="Mentre scrivevi, questa nota è cambiata." Occupato="@occupato" SovrascriviAbilitato="@PuoIntervenire"
+                             OnRicarica="Ricarica" OnSovrascrivi="Sovrascrivi" />
+        }
+
+        @if (errore is not null)
+        {
+            <div class="errore" role="alert">@errore</div>
+        }
+        @* Non con modifiche in corso, salvo con la nota persa: «Salvata.» seguita da altro testo
+           direbbe una cosa non più vera, mentre «Copia non riuscita…» serve proprio con il testo
+           non salvato. *@
+        @if (avviso is not null && (!Cambiata || persa is not null))
+        {
+            <div class="avviso" role="status">@avviso</div>
+        }
+    </div>
 
     @* Perché il pulsante è spento, e solo quando non è già scritto altrove: 'occupato' lo dice il
        pulsante stesso, che intanto legge «Salvo…»; '!PuoIntervenire' lo dice la riga .spiega in
@@ -138,8 +145,10 @@ else
        oggi non lascia niente da leggere e si scopre per tentativi.
        'testo-tenue' e non 'errore-campo': è un'istruzione, non un rimprovero — su /notes/new il
        modulo nasce vuoto per costruzione, e accoglierlo con una riga rossa darebbe la colpa di un
-       errore a chi non ha ancora fatto niente. Stessa forma di Pages/CollectionEdit.razor. *@
-    @if (!occupato && PuoIntervenire && conflitto is null && !Cambiata && persa is null)
+       errore a chi non ha ancora fatto niente. Stessa forma di Pages/CollectionEdit.razor. Non
+       compare con un 'avviso' a schermo: due frasi in fila su ciò che è appena successo si
+       contraddirebbero. *@
+    @if (!occupato && PuoIntervenire && conflitto is null && avviso is null && !Cambiata && persa is null)
     {
         <p class="testo-tenue">
             @(Nuova
@@ -154,7 +163,7 @@ else
            con la versione vecchia — stesso conflitto, altro giro a vuoto — e scavalcherebbe in
            silenzio la scelta fra Ricarica e Sovrascrivi, che è l'unico modo di uscirne. *@
         @* Con la nota persa Salva sparisce: scriverebbe su una nota che non c'è più. Al suo posto
-           c'è «Salva come nota nuova» nella scheda in cima. *@
+           c'è «Salva come nota nuova» nella scheda dell'esito, sopra i pulsanti. *@
         @if (persa is null)
         {
             <button class="btn primario" @onclick="Salva" disabled="@(occupato || !Cambiata || conflitto is not null || !PuoIntervenire)">
@@ -257,7 +266,11 @@ else
         var mia = ++generazione;
 
         caricato = false;
-        errore = avviso = null;
+        // 'avviso' qui e non dopo il caricamento: è la conferma di una creazione appena riuscita
+        // (v. Crea), che questo giro altrimenti azzererebbe prima che qualcuno la veda.
+        errore = null;
+        avviso = confermaCreazione;
+        confermaCreazione = null;
         conflitto = null;
         sparita = anteprima = false;
         testoCopiato = null;
@@ -299,6 +312,7 @@ else
             {
                 titolo = nota.Title;
                 corpo = nota.Body;
+                if (avviso is not null) PortaAllEsito();
             }
         }
         catch (Exception ex)
@@ -332,6 +346,9 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // Il fuoco sull'esito, se una pagina l'ha chiesto (v. PaginaEditor).
+        await base.OnAfterRenderAsync(firstRender);
+
         if (!firstRender) return;
 
         try
@@ -420,6 +437,7 @@ else
         finally
         {
             occupato = false;
+            if (mia == generazione) PortaAllEsito();
         }
     }
 
@@ -464,6 +482,8 @@ else
         // Il cambio di rotta rilancia OnParametersSetAsync su questa stessa istanza, che rilegge
         // la nota: solo da quel momento c'è una versione con cui fare concorrenza ottimistica.
         // Esci e non NavigateTo: qui la guardia va disarmata, il salvataggio è riuscito (v. PaginaEditor.Esci).
+        // La conferma passa da confermaCreazione perché il caricamento azzera 'avviso'.
+        confermaCreazione = "Salvata.";
         Esci($"notes/{creata.Id}", replace: true);
     }
 
@@ -535,6 +555,8 @@ else
         corpo = conflitto.Body;
         conflitto = null;
         avviso = "Caricata la versione più recente.";
+        // Il pulsante premuto sparisce con la scheda del conflitto: il fuoco passa all'esito.
+        PortaAllEsito();
     }
 
     private async Task Sovrascrivi()
@@ -563,6 +585,7 @@ else
         finally
         {
             occupato = false;
+            if (mia == generazione) PortaAllEsito();
         }
     }
 

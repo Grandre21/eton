@@ -50,23 +50,6 @@ else
 {
     <NavigationLock ConfirmExternalNavigation="@Cambiata" OnBeforeInternalNavigation="GuardaUscita" />
 
-    @if (conflitto is not null)
-    {
-        @* !PuoIntervenire in più: anche Sovrascrivi scrive nel database, e la RLS la
-           rifiuterebbe agli stessi soggetti a cui Salva è vietato — v. il commento su
-           PuoIntervenire più sotto. *@
-        <SchedaConflitto Premessa="Mentre modificavi, questa collezione è cambiata." Occupato="@occupato" SovrascriviAbilitato="@PuoIntervenire"
-                         OnRicarica="Ricarica" OnSovrascrivi="Sovrascrivi" />
-    }
-
-    @if (persa is not null)
-    {
-        <div class="scheda pericolo">
-            <p role="alert">@persa</p>
-            <p>Quello che hai scritto è ancora qui: copialo prima di chiudere.</p>
-        </div>
-    }
-
     @if (!PuoIntervenire)
     {
         <p class="spiega">@Permessi.Spiegazione(Permessi.Oggetto.Collezione)</p>
@@ -226,40 +209,63 @@ else
         <button class="btn" @onclick="AggiungiCampo" disabled="@(occupato || !PuoIntervenire || campi.Count >= SchemaCampi.MassimoCampi)">Aggiungi campo</button>
     </div>
 
-    @* Gli errori di validazione stavano dentro la scheda «Campi», in cima a essa: dopo lo stesso
-       clic su «Salva» l'esito si trovava in due punti diversi a seconda del motivo del fallimento,
-       e il vincolo SQL ammette fino a 40 campi — con la scheda alta più schermate, l'errore di
-       validazione finiva fuori vista proprio quando serviva. Ora tutto ciò che «Salva» produce sta
-       qui, attaccato al pulsante che lo produce. I messaggi di SchemaCampi.Valida nominano il campo
-       per nome o per posizione, quindi restano localizzabili anche lontani dalla scheda.
+    @* L'esito di ogni azione sta qui, attaccato ai pulsanti, e dopo l'azione prende il fuoco (v.
+       PaginaEditor.PortaAllEsito): sul telefono chi preme Salva in fondo non lo cerca in cima. *@
+    <div @ref="riquadroEsito" tabindex="-1">
+        @if (persa is not null)
+        {
+            <div class="scheda pericolo">
+                <p role="alert">@persa</p>
+                <p>Quello che hai scritto è ancora qui: copialo prima di chiudere.</p>
+            </div>
+        }
 
-       'Cambiata &&' non è prudenza: questo riquadro dice PERCHÉ l'ultimo salvataggio è stato
-       rifiutato, e quel perché vale finché c'è ancora qualcosa da salvare. Aggiungendo un campo
-       senza nome, premendo Salva e poi togliendo quel campo si torna esattamente alla
-       collezione salvata: il motivo del rifiuto non esiste più, ma il riquadro resterebbe acceso
-       accanto alla riga qui sotto che dice «non hai ancora cambiato niente» — due frasi che si
-       contraddicono davanti allo stesso pulsante. Azzerare il campo a ogni mutazione avrebbe
-       richiesto di intercettare sette punti più tutti i @bind; la condizione lo dice in un posto
-       solo, ed è vera. *@
-    @if (Cambiata && erroriValidazione.Count > 0)
-    {
-        <div class="errore" role="alert">
-            <ul>
-                @foreach (var e in erroriValidazione)
-                {
-                    <li>@e</li>
-                }
-            </ul>
-        </div>
-    }
-    @if (errore is not null)
-    {
-        <div class="errore" role="alert">@errore</div>
-    }
-    @if (avviso is not null)
-    {
-        <div class="avviso" role="status">@avviso</div>
-    }
+        @if (conflitto is not null)
+        {
+            @* !PuoIntervenire in più: anche Sovrascrivi scrive nel database, e la RLS la
+               rifiuterebbe agli stessi soggetti a cui Salva è vietato — v. il commento su
+               PuoIntervenire più sotto. *@
+            <SchedaConflitto Premessa="Mentre modificavi, questa collezione è cambiata." Occupato="@occupato" SovrascriviAbilitato="@PuoIntervenire"
+                             OnRicarica="Ricarica" OnSovrascrivi="Sovrascrivi" />
+        }
+
+        @* Gli errori di validazione stavano dentro la scheda «Campi», in cima a essa: dopo lo stesso
+           clic su «Salva» l'esito si trovava in due punti diversi a seconda del motivo del fallimento,
+           e il vincolo SQL ammette fino a 40 campi — con la scheda alta più schermate, l'errore di
+           validazione finiva fuori vista proprio quando serviva. Ora tutto ciò che «Salva» produce sta
+           qui, attaccato al pulsante che lo produce. I messaggi di SchemaCampi.Valida nominano il campo
+           per nome o per posizione, quindi restano localizzabili anche lontani dalla scheda.
+
+           'Cambiata &&' non è prudenza: questo riquadro dice PERCHÉ l'ultimo salvataggio è stato
+           rifiutato, e quel perché vale finché c'è ancora qualcosa da salvare. Aggiungendo un campo
+           senza nome, premendo Salva e poi togliendo quel campo si torna esattamente alla
+           collezione salvata: il motivo del rifiuto non esiste più, ma il riquadro resterebbe acceso
+           accanto alla riga qui sotto che dice «non hai ancora cambiato niente» — due frasi che si
+           contraddicono davanti allo stesso pulsante. Azzerare il campo a ogni mutazione avrebbe
+           richiesto di intercettare sette punti più tutti i @bind; la condizione lo dice in un posto
+           solo, ed è vera. *@
+        @if (Cambiata && erroriValidazione.Count > 0)
+        {
+            <div class="errore" role="alert">
+                <ul>
+                    @foreach (var e in erroriValidazione)
+                    {
+                        <li>@e</li>
+                    }
+                </ul>
+            </div>
+        }
+        @if (errore is not null)
+        {
+            <div class="errore" role="alert">@errore</div>
+        }
+        @* Non con modifiche in corso: «Salvata.» dopo un salvataggio e poi un'altra modifica
+           direbbe una cosa non più vera. *@
+        @if (avviso is not null && !Cambiata)
+        {
+            <div class="avviso" role="status">@avviso</div>
+        }
+    </div>
 
     @* Perché il pulsante è spento, e solo quando non è già scritto altrove: 'occupato' lo dice il
        pulsante stesso, che intanto legge «Salvo…»; '!PuoIntervenire' lo dice la riga .spiega in
@@ -267,8 +273,9 @@ else
        oggi non lascia niente da leggere e si scopre per tentativi.
        'testo-tenue' e non 'errore-campo': è un'istruzione, non un rimprovero — su /collections/new
        il modulo nasce vuoto per costruzione, e accoglierlo con una riga rossa darebbe la colpa di
-       un errore a chi non ha ancora fatto niente. *@
-    @if (!occupato && PuoIntervenire && conflitto is null && !Cambiata && persa is null)
+       un errore a chi non ha ancora fatto niente. Non compare con un 'avviso' a schermo: due frasi
+       in fila su ciò che è appena successo si contraddirebbero. *@
+    @if (!occupato && PuoIntervenire && conflitto is null && avviso is null && !Cambiata && persa is null)
     {
         <p class="testo-tenue">
             @(Nuova
@@ -395,7 +402,11 @@ else
         var mia = ++generazione;
 
         caricato = false;
-        errore = avviso = null;
+        // 'avviso' qui e non dopo il caricamento: è la conferma di una creazione appena riuscita
+        // (v. Crea), che questo giro altrimenti azzererebbe prima che qualcuno la veda.
+        errore = null;
+        avviso = confermaCreazione;
+        confermaCreazione = null;
         conflitto = null;
         sparita = false;
         persa = null;
@@ -445,6 +456,7 @@ else
             else
             {
                 CaricaDaCollezione(collezione);
+                if (avviso is not null) PortaAllEsito();
             }
         }
         catch (Exception ex)
@@ -738,6 +750,7 @@ else
         finally
         {
             occupato = false;
+            if (mia == generazione) PortaAllEsito();
         }
     }
 
@@ -784,6 +797,8 @@ else
         // OnParametersSetAsync su questa stessa istanza, che rilegge la collezione: solo da quel
         // momento c'è una versione con cui fare concorrenza ottimistica.
         // Esci e non NavigateTo: qui la guardia va disarmata, il salvataggio è riuscito (v. PaginaEditor.Esci).
+        // La conferma passa da confermaCreazione perché il caricamento azzera 'avviso'.
+        confermaCreazione = "Salvata.";
         Esci($"collections/{creata.Id}/edit", replace: true);
     }
 
@@ -840,6 +855,8 @@ else
         campoDaRimuovere = null;
         erroriValidazione = [];
         avviso = "Caricata la versione più recente.";
+        // Il pulsante premuto sparisce con la scheda del conflitto: il fuoco passa all'esito.
+        PortaAllEsito();
     }
 
     private async Task Sovrascrivi()
@@ -882,6 +899,7 @@ else
         finally
         {
             occupato = false;
+            if (mia == generazione) PortaAllEsito();
         }
     }
 

@@ -48,25 +48,6 @@ else
 {
     <NavigationLock ConfirmExternalNavigation="@Cambiata" OnBeforeInternalNavigation="GuardaUscita" />
 
-    @* Il modulo resta a schermo: chi ha appena perso l'elemento ha ancora in mano quello che ha
-       scritto, e toglierglielo sarebbe l'unico modo di farglielo perdere davvero. *@
-    @if (persa is not null)
-    {
-        <div class="scheda pericolo">
-            <p role="alert">@persa</p>
-            <p>Quello che hai scritto è ancora qui: copialo prima di chiudere.</p>
-        </div>
-    }
-
-    @if (conflitto is not null)
-    {
-        @* !PuoIntervenire in più: anche Sovrascrivi scrive nel database, e la RLS la
-           rifiuterebbe agli stessi soggetti a cui Salva è vietato — v. il commento su
-           PuoIntervenire più sotto. Stesso trattamento di SpesaEdit.razor. *@
-        <SchedaConflitto Premessa="Mentre modificavi, questo elemento è cambiato." Occupato="@occupato" SovrascriviAbilitato="@PuoIntervenire"
-                         OnRicarica="Ricarica" OnSovrascrivi="Sovrascrivi" />
-    }
-
     @* PuoIntervenire (v. @code) decide se questi campi si possono toccare. Sotto la spiegazione e
        non sopra: chi legge dall'alto trova prima i dati dell'elemento, poi capisce perché non può
        cambiarli. *@
@@ -80,7 +61,7 @@ else
     @if (!SolaLettura)
     {
         <input class="titolo-grande" type="text" placeholder="Nome dell'elemento" maxlength="200"
-               @bind="nome" @bind:event="oninput" disabled="@Disabilitati" />
+               @bind="nome" @bind:event="oninput" @onkeydown="TastoInvio" disabled="@Disabilitati" />
     }
 
     @* Calcolata dal valore corrente e non scritta in 'errore' da Salva: un messaggio salvato come
@@ -101,7 +82,7 @@ else
     {
         <label class="campo">
             <span class="etichetta-piccola">Immagine (indirizzo)</span>
-            <input type="url" maxlength="2000" @bind="immagine" @bind:event="oninput" disabled="@Disabilitati" />
+            <input type="url" maxlength="2000" @bind="immagine" @bind:event="oninput" @onkeydown="TastoInvio" disabled="@Disabilitati" />
         </label>
     }
 
@@ -134,24 +115,49 @@ else
             <CampoInput @key="campo" Campo="campo" IdControllo="@($"campo-{indice}")"
                         Valore="@valori.GetValueOrDefault(campo.Key, "")"
                         ValoreChanged="@(v => { valori[campo.Key] = v; dateAMeta.Remove(indice); })"
-                        Uscita="@(() => ControllaDataAsync(indice))"
+                        Uscita="@(() => ControllaDataAsync(indice))" Invio="InvioSalva"
                         Disabilitato="@Disabilitati" SolaLettura="@SolaLettura"
                         Errore="@(tentato ? ErroreCampo(indice) : null)" />
         }
     }
 
-    @if (tentato && CampiDaCorreggere() is { } daCorreggere)
-    {
-        <div class="errore" role="alert">Non ho salvato: controlla @daCorreggere. Quello che hai scritto è ancora qui.</div>
-    }
-    @if (errore is not null)
-    {
-        <div class="errore" role="alert">@errore</div>
-    }
-    @if (avviso is not null)
-    {
-        <div class="avviso" role="status">@avviso</div>
-    }
+    @* L'esito di ogni azione sta qui, attaccato ai pulsanti, e dopo l'azione prende il fuoco (v.
+       PaginaEditor.PortaAllEsito): sul telefono chi preme Salva in fondo non lo cerca in cima. Il
+       modulo resta a schermo anche con 'persa': chi ha appena perso l'elemento ha ancora in mano
+       quello che ha scritto, e toglierglielo sarebbe l'unico modo di farglielo perdere davvero. *@
+    <div @ref="riquadroEsito" tabindex="-1">
+        @if (persa is not null)
+        {
+            <div class="scheda pericolo">
+                <p role="alert">@persa</p>
+                <p>Quello che hai scritto è ancora qui: copialo prima di chiudere.</p>
+            </div>
+        }
+
+        @if (conflitto is not null)
+        {
+            @* !PuoIntervenire in più: anche Sovrascrivi scrive nel database, e la RLS la
+               rifiuterebbe agli stessi soggetti a cui Salva è vietato — v. il commento su
+               PuoIntervenire più sotto. Stesso trattamento di SpesaEdit.razor. *@
+            <SchedaConflitto Premessa="Mentre modificavi, questo elemento è cambiato." Occupato="@occupato" SovrascriviAbilitato="@PuoIntervenire"
+                             OnRicarica="Ricarica" OnSovrascrivi="Sovrascrivi" />
+        }
+
+        @if (tentato && CampiDaCorreggere() is { } daCorreggere)
+        {
+            <div class="errore" role="alert">Non ho salvato: controlla @daCorreggere. Quello che hai scritto è ancora qui.</div>
+        }
+        @if (errore is not null)
+        {
+            <div class="errore" role="alert">@errore</div>
+        }
+        @* Non con modifiche in corso: «Salvato.» dopo un salvataggio e poi un'altra digitazione
+           direbbe una cosa non più vera. *@
+        @if (avviso is not null && !Cambiata)
+        {
+            <div class="avviso" role="status">@avviso</div>
+        }
+    </div>
 
     @* Perché il pulsante è spento, e solo quando non è già scritto altrove: 'occupato' lo dice il
        pulsante stesso, che intanto legge «Salvo…»; '!PuoIntervenire' lo dice la riga .spiega in
@@ -160,8 +166,10 @@ else
        oggi non lascia niente da leggere e si scopre per tentativi.
        'testo-tenue' e non 'errore-campo': è un'istruzione, non un rimprovero — su .../items/new il
        modulo nasce vuoto per costruzione, e accoglierlo con una riga rossa darebbe la colpa di un
-       errore a chi non ha ancora fatto niente. Stessa forma di Pages/CollectionEdit.razor. *@
-    @if (!occupato && PuoIntervenire && persa is null && conflitto is null && !Cambiata)
+       errore a chi non ha ancora fatto niente. Stessa forma di Pages/CollectionEdit.razor. Non
+       compare con un 'avviso' a schermo: due frasi in fila su ciò che è appena successo si
+       contraddirebbero. *@
+    @if (!occupato && PuoIntervenire && persa is null && conflitto is null && avviso is null && !Cambiata)
     {
         <p class="testo-tenue">
             @(Nuovo
@@ -180,7 +188,7 @@ else
            chiederebbe un perché che qui è già scritto. *@
         @if (!SolaLettura && persa is null)
         {
-            <button class="btn primario" @onclick="Salva" disabled="@(occupato || !Cambiata || !NomeValido || conflitto is not null || !PuoIntervenire)">
+            <button class="btn primario" @onclick="Salva" disabled="@(!PuoSalvare)">
                 @(occupato ? "Salvo…" : "Salva")
             </button>
         }
@@ -233,8 +241,9 @@ else
     // campi sono calcolati dal valore corrente, e prima non si mostra niente.
     private bool tentato;
 
-    // Posizioni dei campi data scritti a metà. Il browser in quel caso rende "" e non manda nessun
-    // evento di modifica, quindi lo si chiede al DOM quando si esce dal campo e al momento di
+    // Posizioni dei campi data scritti a metà. Il browser in quel caso rende "": una data nuova a
+    // cui manca un pezzo non manda nessun evento di modifica, e una già salvata a cui se ne toglie
+    // uno lo manda, con "". Per questo lo si chiede al DOM quando si esce dal campo e al momento di
     // salvare (v. ControllaDataAsync): una data a metà conta come modifica (v. Cambiata).
     private readonly HashSet<int> dateAMeta = [];
 
@@ -253,6 +262,18 @@ else
     private bool SolaLettura => !PuoIntervenire && !Cambiata;
 
     private bool Disabilitati => occupato || !PuoIntervenire;
+
+    // La condizione del pulsante Salva, usata anche da Invio: salvare da tastiera non deve poter
+    // ciò che il pulsante, acceso o spento, non permette. Con 'conflitto' il pulsante resterebbe
+    // acceso e risalverebbe con la versione vecchia (v. il commento sul pulsante nel markup).
+    private bool PuoSalvare => PuoIntervenire && Cambiata && NomeValido && !occupato && persa is null
+        && conflitto is null;
+
+    // Niente <form> attorno al modulo: i pulsanti senza type (ConfermaAzione, recensioni)
+    // diventerebbero di invio. Invio si ascolta quindi sui singoli campi.
+    private Task InvioSalva() => PuoSalvare ? Salva() : Task.CompletedTask;
+
+    private Task TastoInvio(KeyboardEventArgs e) => CampoInput.EInvio(e) ? InvioSalva() : Task.CompletedTask;
 
     private string TitoloSchermata => string.IsNullOrWhiteSpace(nome) ? "Elemento" : nome;
 
@@ -295,7 +316,11 @@ else
         var mia = ++generazione;
 
         caricato = false;
-        errore = avviso = null;
+        // 'avviso' qui e non dopo il caricamento: è la conferma di una creazione appena riuscita
+        // (v. Crea), che questo giro altrimenti azzererebbe prima che qualcuno la veda.
+        errore = null;
+        avviso = confermaCreazione;
+        confermaCreazione = null;
         conflitto = null;
         sparito = false;
         persa = null;
@@ -350,6 +375,8 @@ else
                 immagine = elemento.ImageUrl ?? "";
                 CaricaValori(elemento);
             }
+
+            if (avviso is not null) PortaAllEsito();
         }
         catch (Exception ex)
         {
@@ -465,6 +492,7 @@ else
 
         tentato = true;
         errore = avviso = null;
+        PortaAllEsito();
         return false;
     }
 
@@ -512,6 +540,7 @@ else
         finally
         {
             occupato = false;
+            if (mia == generazione) PortaAllEsito();
         }
     }
 
@@ -552,6 +581,8 @@ else
         // Il cambio di rotta rilancia OnParametersSetAsync su questa stessa istanza, che rilegge
         // l'elemento: solo da quel momento c'è una versione con cui fare concorrenza ottimistica.
         // Esci e non NavigateTo: qui la guardia va disarmata, il salvataggio è riuscito (v. PaginaEditor.Esci).
+        // La conferma passa da confermaCreazione perché il caricamento azzera 'avviso'.
+        confermaCreazione = "Salvato.";
         Esci($"collections/{Id}/items/{creato.Id}", replace: true);
     }
 
@@ -613,6 +644,8 @@ else
         CaricaValori(conflitto);
         conflitto = null;
         avviso = "Caricata la versione più recente.";
+        // Il pulsante premuto sparisce con la scheda del conflitto: il fuoco passa all'esito.
+        PortaAllEsito();
     }
 
     private async Task Sovrascrivi()
@@ -674,6 +707,7 @@ else
         finally
         {
             occupato = false;
+            if (mia == generazione) PortaAllEsito();
         }
     }
 

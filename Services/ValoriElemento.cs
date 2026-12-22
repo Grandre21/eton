@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Eton.Models;
 
 namespace Eton.Services;
@@ -17,6 +18,12 @@ namespace Eton.Services;
 public static class ValoriElemento
 {
     private static readonly string[] FormatiData = ["yyyy-MM-dd", "dd/MM/yyyy"];
+
+    // Stessa forma di Denaro.Migliaia, ma i decimali dopo la virgola sono liberi: un numero non ha
+    // la scala fissa di una colonna numeric(12,2). [0-9] e non \d (che in .NET prende anche le
+    // cifre di altre scritture), \z e non $ (che accetta un a-capo finale).
+    private static readonly Regex Migliaia =
+        new(@"^[+-]?[1-9][0-9]{0,2}(\.[0-9]{3})+(,[0-9]+)?\z");
 
     /// <summary>
     /// Il valore reso leggibile a schermo.
@@ -78,7 +85,9 @@ public static class ValoriElemento
     /// "non scrivere questa chiave".
     /// <para>
     /// <c>number</c>: accetta sia il punto sia la virgola come separatore decimale, e un solo
-    /// simbolo <c>%</c> o <c>€</c> in testa o in coda. <c>date</c>:
+    /// simbolo <c>%</c> o <c>€</c> in testa o in coda. I punti delle migliaia si leggono solo con la
+    /// virgola decimale («1.500,5»): senza («1.500») il punto può essere un decimale, e il valore
+    /// ambiguo dà null. <c>date</c>:
     /// accetta <c>yyyy-MM-dd</c> o <c>dd/MM/yyyy</c> in ingresso e restituisce sempre una
     /// <see cref="string"/> in formato <c>yyyy-MM-dd</c>, mai un <see cref="DateTime"/> — una
     /// stringa ISO senza orario resta stringa al ritorno dal database, mentre una con orario
@@ -150,7 +159,9 @@ public static class ValoriElemento
 
         return tipo switch
         {
-            "number" => "Qui serve un numero, per esempio 6,5.",
+            "number" => PuntoAmbiguo(SenzaSimbolo(input))
+                ? "Non si capisce se il punto separa le migliaia: scrivi il numero senza punti, come 1500, oppure con la virgola, come 1,5."
+                : "Qui serve un numero, per esempio 6,5.",
             "url" => "Qui serve un indirizzo web, per esempio https://www.esempio.it.",
             "date" => DataIncompleta,
             _ => "Questo valore non si può salvare: scrivilo in un altro modo.",
@@ -192,11 +203,12 @@ public static class ValoriElemento
 
     private static object? DaTestoNumero(string testo)
     {
-        // Un simbolo di troppo ("6,5%", "3 €") è quello che scrive chi pensa a una percentuale o a
-        // un prezzo: lo si toglie, uno solo, e il numero resta. "%" da solo diventa vuoto e quindi null.
-        if (testo[0] is '%' or '€') testo = testo[1..];
-        else if (testo[^1] is '%' or '€') testo = testo[..^1];
-        testo = testo.Trim();
+        testo = SenzaSimbolo(testo);
+
+        // Gruppi di tre cifre col punto: con la virgola decimale ("1.500,5") le migliaia sono
+        // inequivocabili e si tolgono; senza ("1.500") possono essere un decimale, e non si indovina.
+        if (PuntoAmbiguo(testo)) return null;
+        if (Migliaia.IsMatch(testo)) testo = testo.Replace(".", "");
 
         // Accettare la virgola non è una gentilezza: è quello che digita chi scrive in italiano.
         // Rifiutarla renderebbe inutilizzabile un campo come "prezzo".
@@ -210,6 +222,23 @@ public static class ValoriElemento
         // tipo JSON da numero a stringa dentro collection_items.data.
         return double.IsFinite(numero) ? numero : null;
     }
+
+    // Un simbolo di troppo ("6,5%", "3 €") è quello che scrive chi pensa a una percentuale o a
+    // un prezzo: lo si toglie, uno solo, e il numero resta. "%" da solo diventa vuoto e quindi null.
+    private static string SenzaSimbolo(string testo)
+    {
+        testo = testo.Trim();
+        if (testo.Length == 0) return testo;
+
+        if (testo[0] is '%' or '€') testo = testo[1..];
+        else if (testo[^1] is '%' or '€') testo = testo[..^1];
+        return testo.Trim();
+    }
+
+    // Solo punti a gruppi di tre cifre e nessuna virgola ("1.500", "1.500.000"): può essere un
+    // migliaio all'italiana o un decimale all'inglese, e salvare l'uno per l'altro sbaglierebbe di mille volte.
+    private static bool PuntoAmbiguo(string testo)
+        => Migliaia.IsMatch(testo) && !testo.Contains(',');
 
     private static object? DaTestoData(string testo)
         // Si salva sempre una data secca come stringa, mai un DateTime: una stringa ISO senza
