@@ -6,7 +6,7 @@ Modello delle unità: 5.6, chiesto dall'utente in chat il 2026-12-21. Nel lancio
 virgolette (senza, la guardia lo rifiuta) e prima di `--permission-mode`; l'alias `opus` porta ancora a 5.5. Dopo ogni
 lancio: tornare col `cd` nella radice e controllare il modello nel transcript.
 
-Unite: dalla 30 alla 48 (SQL e HTTP provati sul Supabase locale il 2026-12-22). In corso: prova finale nel browser di 46, 47 e 48.
+Unite: dalla 30 alla 48 (SQL e HTTP provati sul Supabase locale il 2026-12-22). In corso: 49-conferme-salvataggio; prova finale nel browser della 46.
 
 In fila: nessuna unità; si aprono solo se la prova finale trova errori, anche e dei casi rimasti in fondo a `prove-app-2026-12-22.md`.
 
