@@ -136,8 +136,16 @@ public class ReviewRepository
             Comment = string.IsNullOrWhiteSpace(commento) ? null : commento
         });
 
-        return risposta.Models.FirstOrDefault()
-               ?? throw new InvalidOperationException("Il database non ha restituito la recensione appena creata.");
+        var creata = risposta.Models.FirstOrDefault()
+                     ?? throw new InvalidOperationException("Il database non ha restituito la recensione appena creata.");
+
+        // 'version' è ignoreOnInsert e la libreria non la rilegge dalla risposta dell'INSERT: la riga
+        // tornerebbe con 0 e la prima modifica risulterebbe sempre in conflitto. 1 è il default della
+        // colonna e solo il trigger di UPDATE la alza (supabase/migrations/20260812200000_recensioni.sql).
+        // Non si rilegge dal database: prenderebbe per propria una versione scritta nel frattempo da un'altra
+        // scheda, nascondendo un conflitto vero, e potrebbe fallire dopo una creazione riuscita.
+        creata.Version = 1;
+        return creata;
     }
 
     /// <summary>

@@ -82,21 +82,41 @@ public class PagineEditorTests
     }
 
     // Gli attributi di un elemento seguono il suo frame, prima di ogni altro frame.
-    private static List<RenderTreeFrame> AttributiDelPulsantePrimario(List<RenderTreeFrame> frames)
+    private static List<List<RenderTreeFrame>> AttributiDegliElementi(List<RenderTreeFrame> frames, string nome)
     {
+        var risultato = new List<List<RenderTreeFrame>>();
         for (var i = 0; i < frames.Count; i++)
         {
-            if (frames[i].FrameType != RenderTreeFrameType.Element || frames[i].ElementName != "button") continue;
+            if (frames[i].FrameType != RenderTreeFrameType.Element || frames[i].ElementName != nome) continue;
 
             var attributi = new List<RenderTreeFrame>();
             for (var j = i + 1; j < frames.Count && frames[j].FrameType == RenderTreeFrameType.Attribute; j++)
                 attributi.Add(frames[j]);
-
-            if (attributi.Any(a => a.AttributeName == "class" && Equals(a.AttributeValue, "btn primario")))
-                return attributi;
+            risultato.Add(attributi);
         }
-        Assert.Fail("la pagina deve rendere il pulsante «btn primario»");
-        return [];
+        return risultato;
+    }
+
+    private static bool HaClasse(List<RenderTreeFrame> attributi, string classe)
+        => attributi.Any(a => a.AttributeName == "class" && Equals(a.AttributeValue, classe));
+
+    private static bool FermaIlMousedown(List<RenderTreeFrame> attributi)
+        => attributi.Any(a => a.AttributeName == "__internal_preventDefault_onmousedown" && Equals(a.AttributeValue, true));
+
+    private static List<RenderTreeFrame> AttributiDelPulsantePrimario(List<RenderTreeFrame> frames)
+    {
+        var trovato = AttributiDegliElementi(frames, "button").FirstOrDefault(a => HaClasse(a, "btn primario"));
+        Assert.True(trovato is not null, "la pagina deve rendere il pulsante «btn primario»");
+        return trovato!;
+    }
+
+    private static ItemEdit ItemEditCaricato()
+    {
+        var pagina = new ItemEdit();
+        Imposta(pagina, "caricato", true);
+        Imposta(pagina, "collezione", new Collection());
+        Imposta(pagina, "campi", new List<CampoDefinizione> { new() { Key = "autore", Label = "Autore", Type = "text" } });
+        return pagina;
     }
 
     private static bool Disabilitato(List<RenderTreeFrame> attributi)
@@ -150,19 +170,70 @@ public class PagineEditorTests
     [InlineData(typeof(CollectionEdit))]
     public void Premere_Salva_non_toglie_il_fuoco_dal_campo(Type tipo)
     {
-        var pagina = (PaginaEditor)Activator.CreateInstance(tipo)!;
+        var pagina = tipo == typeof(ItemEdit) ? ItemEditCaricato() : (PaginaEditor)Activator.CreateInstance(tipo)!;
         Imposta(pagina, "caricato", true);
-        if (tipo == typeof(ItemEdit))
-        {
-            Imposta(pagina, "collezione", new Collection());
-            Imposta(pagina, "campi", new List<CampoDefinizione> { new() { Key = "autore", Label = "Autore", Type = "text" } });
-        }
 
-        var attributi = AttributiDelPulsantePrimario(Rendi(pagina));
+        Assert.True(FermaIlMousedown(AttributiDelPulsantePrimario(Rendi(pagina))), "il pulsante «Salva» deve fermare il mousedown");
+    }
 
-        var fermaFuoco = attributi.FirstOrDefault(a => a.AttributeName == "__internal_preventDefault_onmousedown");
-        Assert.True(fermaFuoco.AttributeName is not null, "il pulsante «Salva» deve fermare il mousedown");
-        Assert.Equal(true, fermaFuoco.AttributeValue);
+    // Stesso motivo di «Salva»: «Chiudi» è l'altro pulsante che si preme col mouse, e il mousedown che
+    // toglie il fuoco al campo fa scattare i controlli di uscita prima del clic.
+    [Fact]
+    public void Premere_Chiudi_nell_elemento_non_toglie_il_fuoco_dal_campo()
+    {
+        var frames = Rendi(ItemEditCaricato());
+
+        var chiudi = AttributiDegliElementi(frames, "a").FirstOrDefault(a => HaClasse(a, "btn"));
+
+        Assert.NotNull(chiudi);
+        Assert.True(FermaIlMousedown(chiudi), "il link «Chiudi» deve fermare il mousedown");
+    }
+
+    [Fact]
+    public void Premere_Salva_recensione_non_toglie_il_fuoco_dal_campo()
+    {
+        var recensioni = new RecensioniElemento();
+        Imposta(recensioni, "caricato", true);
+
+        var frames = Rendi(recensioni);
+
+        // Il primo pulsante emesso è «Salva recensione»: VotoInput è un componente figlio e qui non emette frame.
+        var salva = AttributiDegliElementi(frames, "button").FirstOrDefault(a => HaClasse(a, "btn") && a.Any(x => x.AttributeName == "onclick"));
+
+        Assert.NotNull(salva);
+        Assert.True(FermaIlMousedown(salva), "il pulsante «Salva recensione» deve fermare il mousedown");
+    }
+
+    // Il fuoco si tiene solo dove i pulsanti della scheda stanno sotto un campo che lo ha: lo decide
+    // chi la usa, perciò senza il parametro nessun pulsante ferma il mousedown.
+    [Fact]
+    public void La_scheda_di_conflitto_tiene_il_fuoco_solo_dove_serve()
+    {
+        var scheda = new SchedaConflitto();
+        Imposta(scheda, "Premessa", "Mentre modificavi, qualcosa è cambiato.");
+        Imposta(scheda, "SovrascriviAbilitato", true);
+
+        var senza = AttributiDegliElementi(Rendi(scheda), "button");
+        Assert.Equal(2, senza.Count);
+        Assert.All(senza, a => Assert.False(FermaIlMousedown(a), "senza TieniFuoco il mousedown non si ferma"));
+
+        Imposta(scheda, "TieniFuoco", true);
+
+        var con = AttributiDegliElementi(Rendi(scheda), "button");
+        Assert.Equal(2, con.Count);
+        Assert.All(con, a => Assert.True(FermaIlMousedown(a), "con TieniFuoco il mousedown si ferma"));
+    }
+
+    [Fact]
+    public void L_elemento_in_conflitto_chiede_di_tenere_il_fuoco()
+    {
+        var pagina = ItemEditCaricato();
+        Imposta(pagina, "conflitto", new CollectionItem());
+
+        var frames = Rendi(pagina);
+
+        Assert.Contains(frames, f => f.FrameType == RenderTreeFrameType.Attribute
+            && f.AttributeName == "TieniFuoco" && Equals(f.AttributeValue, true));
     }
 
     private static NoteEdit NotaEsistente(string titolo, string corpo)

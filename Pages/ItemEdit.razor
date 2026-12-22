@@ -115,7 +115,7 @@ else
             <CampoInput @key="campo" Campo="campo" IdControllo="@($"campo-{indice}")"
                         Valore="@valori.GetValueOrDefault(campo.Key, "")"
                         ValoreChanged="@(v => { valori[campo.Key] = v; dateAMeta.Remove(indice); })"
-                        Uscita="@(() => ControllaDataAsync(indice))" Invio="InvioSalva"
+                        ControllaData="@(() => ControllaDataAsync(indice))" Invio="InvioSalva"
                         Disabilitato="@Disabilitati" SolaLettura="@SolaLettura"
                         Errore="@(tentato ? ErroreCampo(indice) : null)" />
         }
@@ -139,7 +139,7 @@ else
             @* !PuoIntervenire in più: anche Sovrascrivi scrive nel database, e la RLS la
                rifiuterebbe agli stessi soggetti a cui Salva è vietato — v. il commento su
                PuoIntervenire più sotto. Stesso trattamento di SpesaEdit.razor. *@
-            <SchedaConflitto Premessa="Mentre modificavi, questo elemento è cambiato." Occupato="@occupato" SovrascriviAbilitato="@PuoIntervenire"
+            <SchedaConflitto Premessa="Mentre modificavi, questo elemento è cambiato." Occupato="@occupato" SovrascriviAbilitato="@PuoIntervenire" TieniFuoco="true"
                              OnRicarica="Ricarica" OnSovrascrivi="Sovrascrivi" />
         }
 
@@ -188,17 +188,18 @@ else
            chiederebbe un perché che qui è già scritto. *@
         @* @onmousedown:preventDefault, da solo e senza gestore: in Blazor registra comunque il
            listener che ferma il mousedown. Senza, premendo il mouse su Salva il campo data perde il
-           fuoco, Uscita → ControllaDataAsync ricalcola e il riquadro dell'errore sparisce fra
+           fuoco, ControllaData → ControllaDataAsync ricalcola e il riquadro dell'errore sparisce fra
            mousedown e mouseup: il pulsante si sposta e il clic non nasce, quindi serve un secondo
            clic. Con il fuoco che resta sul campo niente si muove prima del clic; le date le
-           rilegge comunque Salva (ValoriSalvabiliAsync). Non su «Salva come nota nuova». *@
+           rilegge comunque Salva (ValoriSalvabiliAsync). Vale anche per «Chiudi» e per la scheda
+           del conflitto (TieniFuoco). Non su «Salva come nota nuova». *@
         @if (!SolaLettura && persa is null)
         {
             <button class="btn primario" @onclick="Salva" @onmousedown:preventDefault="true" disabled="@(!PuoSalvare)">
                 @(occupato ? "Salvo…" : "Salva")
             </button>
         }
-        <a class="btn" href="@(occupato ? null : $"collections/{Id}")">Chiudi</a>
+        <a class="btn" href="@(occupato ? null : $"collections/{Id}")" @onmousedown:preventDefault="true">Chiudi</a>
 
         @* Elimina non compare affatto quando PuoIntervenire è falso, non solo disabilitato: v. il
            commento su PuoIntervenire più sotto per il perché — un pulsante grigio inviterebbe
@@ -250,8 +251,8 @@ else
 
     // Posizioni dei campi data scritti a metà. Il browser in quel caso rende "": una data nuova a
     // cui manca un pezzo non manda nessun evento di modifica, e una già salvata a cui se ne toglie
-    // uno lo manda, con "". Per questo lo si chiede al DOM quando si esce dal campo e al momento di
-    // salvare (v. ControllaDataAsync): una data a metà conta come modifica (v. Cambiata).
+    // uno lo manda, con "". Per questo lo si chiede al DOM a ogni tasto rilasciato, quando si esce dal
+    // campo e al momento di salvare (v. ControllaDataAsync): una data a metà conta come modifica (v. Cambiata).
     private readonly HashSet<int> dateAMeta = [];
 
     // Come mioId in SpesaEdit.razor: GetUserIdAsync() più Guid.TryParse, popolato dentro Carica()

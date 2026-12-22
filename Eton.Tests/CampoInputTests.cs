@@ -5,6 +5,7 @@
 using System.Reflection;
 using Eton.Models;
 using Eton.Shared;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.RenderTree;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
@@ -13,12 +14,8 @@ namespace Eton.Tests;
 
 public class CampoInputTests
 {
-    // Il campo data usa il binding di Blazor (@bind:get/set) e non value + @onchange: l'attributo
-    // onchange porta con sé il nome dell'attributo che aggiorna, e Blazor riallinea il proprio albero
-    // a ciò che il campo contiene invece di riscriverlo (che con una data a metà cancellerebbe anche
-    // mese e anno). Il test fissa il meccanismo: se qualcuno torna a value + @onchange, fallisce.
-    [Fact]
-    public void Il_campo_data_non_viene_riscritto_da_blazor()
+    // Gli attributi dell'<input> che il campo data emette, nell'ordine in cui li emette.
+    private static List<RenderTreeFrame> AttributiDelCampoData()
     {
 #pragma warning disable BL0005 // fuori dal rendering un parametro si imposta direttamente: qui non c'è un renderer
         var campo = new CampoInput
@@ -26,6 +23,8 @@ public class CampoInputTests
             Campo = new CampoDefinizione { Key = "scadenza", Label = "Scadenza", Type = "date" },
             Valore = "2027-05-01",
             IdControllo = "campo-0",
+            // Blazor non emette l'attributo di un EventCallback senza delegato: ne serve uno vero.
+            ControllaData = new EventCallback(null, (Action)(() => { })),
         };
 #pragma warning restore BL0005
 
@@ -49,6 +48,17 @@ public class CampoInputTests
         var attributi = new List<RenderTreeFrame>();
         for (var i = inizio + 1; i < frames.Count && frames.Array[i].FrameType == RenderTreeFrameType.Attribute; i++)
             attributi.Add(frames.Array[i]);
+        return attributi;
+    }
+
+    // Il campo data usa il binding di Blazor (@bind:get/set) e non value + @onchange: l'attributo
+    // onchange porta con sé il nome dell'attributo che aggiorna, e Blazor riallinea il proprio albero
+    // a ciò che il campo contiene invece di riscriverlo (che con una data a metà cancellerebbe anche
+    // mese e anno). Il test fissa il meccanismo: se qualcuno torna a value + @onchange, fallisce.
+    [Fact]
+    public void Il_campo_data_non_viene_riscritto_da_blazor()
+    {
+        var attributi = AttributiDelCampoData();
 
         var tipo = attributi.FindIndex(a => a.AttributeName == "type");
         var valore = attributi.FindIndex(a => a.AttributeName == "value");
@@ -59,6 +69,17 @@ public class CampoInputTests
         Assert.Equal("2027-05-01", attributi[valore].AttributeValue);
         Assert.True(tipo < valore, "type deve venire prima di value, o il browser scarta il valore");
         Assert.Equal("value", attributi[cambio].AttributeEventUpdatesAttributeName);
+    }
+
+    // Una data nuova scritta a metà non manda nessun change, e senza questo controllo «Salva» resta
+    // spento finché non si esce dal campo.
+    [Fact]
+    public void Il_campo_data_si_controlla_a_ogni_tasto_rilasciato()
+    {
+        var attributi = AttributiDelCampoData();
+
+        Assert.Contains(attributi, a => a.AttributeName == "onkeyup");
+        Assert.Contains(attributi, a => a.AttributeName == "onblur");
     }
 
     [Theory]

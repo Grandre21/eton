@@ -22,14 +22,19 @@
         dell'altra persona; ricaricando si perde il tuo.
     </p>
     <div class="azioni">
-        <button class="btn" @onclick="OnRicarica" disabled="@Occupato">Ricarica la sua</button>
-        <button class="btn rosso @(Occupato ? "occupato" : "")" @onclick="OnSovrascrivi" disabled="@(Occupato || !SovrascriviAbilitato)">Sovrascrivi con la mia</button>
+        <button class="btn" @onclick="OnRicarica" @onmousedown:preventDefault="@TieniFuoco" disabled="@Occupato">Ricarica la sua</button>
+        <button class="btn rosso @(Occupato ? "occupato" : "")" @onclick="OnSovrascrivi" @onmousedown:preventDefault="@TieniFuoco" disabled="@(Occupato || !SovrascriviAbilitato)">Sovrascrivi con la mia</button>
     </div>
 </div>
 
 @code {
     [Parameter, EditorRequired] public string Premessa { get; set; } = "";
     [Parameter] public bool Occupato { get; set; }
+
+    // Serve dove uscire da un campo ridisegna la pagina (il campo data di ItemEdit) e il pulsante si
+    // sposterebbe prima del clic. Spento per default: nella tabella delle spese (Shared/Griglia.razor)
+    // è proprio l'uscita dalla cella a salvarla.
+    [Parameter] public bool TieniFuoco { get; set; }
     [Parameter, EditorRequired] public bool SovrascriviAbilitato { get; set; }
     [Parameter] public EventCallback OnRicarica { get; set; }
     [Parameter] public EventCallback OnSovrascrivi { get; set; }
