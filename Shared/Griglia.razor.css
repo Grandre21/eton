@@ -1,47 +1,92 @@
-/* Resa minima e PROVVISORIA: la rifà la 2.1-bis. Solo i token di :root, nessun valore nuovo tranne
-   la densità. La cella attiva è l'unica cosa accesa della tabella: nessun'altra luce.
+/* La tabella sta in un riquadro: righe alterne, nessun filetto, e la cella attiva è l'unico contorno acceso.
    Le regole su .dato, .errore-campo e .solo-lettori sono globali e qui non si ridefiniscono. */
+
+/* Nessun overflow: farebbe del riquadro un contenitore di scorrimento e la testata non resterebbe più
+   attaccata in alto. Una tabella più larga dello spazio allarga il riquadro con sé. */
+.tabella-box {
+    width: fit-content;
+    min-width: 100%;
+    padding: 10px;
+    background: var(--scheda);
+    border-radius: var(--raggio);
+    box-shadow: var(--ombra);
+}
 
 .griglia {
     width: 100%;
     border-collapse: collapse;
-    background: var(--sfondo);
-    font-family: var(--prosa);
-    font-size: var(--t-md);
+    font-size: var(--t-sm);
 }
 
+/* Il respiro verticale è minimo perché il campo in modifica (--tocco) stia nella riga senza allungarla. */
 .griglia th,
 .griglia td {
-    padding: var(--s2) var(--s3);
+    padding: 2px 10px;
     text-align: left;
     vertical-align: middle;
 }
 
-.griglia tbody tr {
-    transition: background-color var(--breve) var(--moto);
+.griglia thead th,
+.griglia tbody td {
+    height: 52px;
 }
 
 .griglia thead th {
     position: sticky;
     top: 0;
-    background: var(--sfondo);
+    background: var(--scheda);
     color: var(--testo-tenue);
-    font-size: var(--t-sm);
     font-weight: 600;
+}
+
+.griglia tbody td {
+    line-height: 1.4;
+    transition: background-color var(--breve) var(--moto);
+}
+
+.griglia tbody tr > :first-child { border-radius: var(--raggio-s) 0 0 var(--raggio-s); }
+.griglia tbody tr > :last-child { border-radius: 0 var(--raggio-s) var(--raggio-s) 0; }
+
+.griglia tbody tr:nth-child(even) > * {
+    background: var(--scheda-2);
+}
+
+.griglia tbody tr:not(.griglia-avviso):hover > td,
+.griglia tbody tr.griglia-selezionata > td {
+    background: var(--premi-tenue);
 }
 
 .griglia .griglia-numero {
     text-align: right;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 .griglia .griglia-casella {
-    padding-inline: var(--s2);
+    width: 56px;
+    padding: 0;
     text-align: center;
+}
+
+.griglia-sel {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: var(--tocco);
+    margin-inline: auto;
+    cursor: pointer;
+}
+
+.griglia-sel input {
+    width: 22px;
+    height: 22px;
+    margin: 0;
 }
 
 .griglia thead button,
 .griglia .griglia-gruppo button {
+    min-width: var(--tocco);
+    min-height: var(--tocco);
     font: inherit;
     color: inherit;
     background: none;
@@ -52,9 +97,8 @@
 }
 
 .griglia-gruppo th {
-    background: var(--scheda-2);
     color: var(--testo);
-    font-weight: 600;
+    font-weight: 700;
 }
 
 .griglia-gruppo-conteggio,
@@ -70,10 +114,6 @@
     outline-offset: -3px;
 }
 
-.griglia tr.griglia-selezionata {
-    background: var(--premi-tenue);
-}
-
 .griglia tr.griglia-sola-lettura {
     color: var(--testo-tenue);
 }
@@ -85,12 +125,15 @@
 .griglia-stato {
     margin-inline-start: var(--s2);
     color: var(--testo-tenue);
-    font-size: var(--t-sm);
 }
 
 .griglia-avviso td,
 p.griglia-avviso {
     color: var(--testo-tenue);
+}
+
+p.griglia-avviso {
+    margin: var(--s2) 10px;
     font-size: var(--t-sm);
 }
 
@@ -98,47 +141,23 @@ p.griglia-avviso {
 .griglia td input:not([type="checkbox"]),
 .griglia td select {
     width: 100%;
+    min-height: var(--tocco);
+    padding: 0 var(--s2);
     box-sizing: border-box;
-}
-
-.griglia td input:focus,
-.griglia td select:focus {
-    box-shadow: none;
 }
 
 .griglia tfoot td,
 .griglia tfoot th {
-    background: var(--sfondo);
+    padding-block: var(--s2);
     font-weight: 400;
 }
 
 .griglia tfoot tr:first-child td {
+    padding-top: var(--s4);
     color: var(--testo-tenue);
-    font-size: var(--t-sm);
 }
 
 .griglia-nota {
     margin-inline-start: var(--s2);
     color: var(--testo-tenue);
-    font-size: var(--t-sm);
-}
-
-/* Densità (spec §3): il valore esatto è della 2.1-bis. */
-@media (pointer: fine) {
-    .griglia tbody td,
-    .griglia thead th {
-        height: 38px;
-    }
-
-    .griglia tbody td {
-        line-height: 1.4;
-    }
-}
-
-@media (pointer: coarse) {
-    .griglia tbody td,
-    .griglia thead th {
-        height: var(--tocco);
-        min-height: var(--tocco);
-    }
 }

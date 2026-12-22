@@ -9,10 +9,11 @@
 @inject SpaceStateService Spazi
 @inject AuthStateService AuthState
 
-<PageTitle>@(Nuova ? "Nuovo budget" : "Budget") — Eton</PageTitle>
-<TestataPagina Titolo="@(Nuova ? "Nuovo budget" : "Budget")">
+<PageTitle>@(Nuova ? "Nuovo limite" : "Limite") — Eton</PageTitle>
+<TestataPagina Titolo="@(Nuova ? "Nuovo limite" : "Limite")">
     <Aiuto>
-        <p>Il budget riparte pieno ogni mese: il residuo non si riporta.</p>
+        <p>Il limite riparte pieno ogni mese: il residuo non si riporta.</p>
+        <p>Ogni spesa della sua categoria consuma il limite, da qualunque pagina la segni. Puoi indicare la carta con cui paghi di solito: la trovi già scelta quando segni, e il suo saldo scende. Le entrate non lo toccano.</p>
         <p>Se qualcun altro lo cambia mentre lo modifichi, puoi ricaricare la versione più recente o sovrascrivere con la tua.</p>
         <p>Uscendo con modifiche non salvate arriva una domanda: il lavoro in corso non si perde per sbaglio.</p>
     </Aiuto>
@@ -25,15 +26,15 @@
 else if (sparita)
 {
     <div class="vuoto">
-        <p>Questo budget non c'è più: l'ha cancellato qualcuno, oppure non fai più parte dello spazio.</p>
-        <a class="btn" href="expenses/budgets">Torna ai budget</a>
+        <p>Questo limite non c'è più: l'ha cancellato qualcuno, oppure non fai più parte dello spazio.</p>
+        <a class="btn" href="expenses">Torna a Movimenti</a>
     </div>
 }
 else if (aperturaFallita || (budget is null && !Nuova))
 {
     <div class="vuoto">
         <div class="errore" role="alert">@errore</div>
-        <a class="btn" href="expenses/budgets">Torna ai budget</a>
+        <a class="btn" href="expenses">Torna a Movimenti</a>
     </div>
 }
 else
@@ -42,18 +43,18 @@ else
     @if (conflitto is not null)
     {
         @* Sovrascrivi riscrive l'importo, non ripete la chiusura. *@
-        <SchedaConflitto Premessa="@(conflittoDaChiusura ? "Mentre lo chiudevi, questo budget è cambiato: ricarica la versione più recente e poi chiudilo di nuovo." : "Mentre lo modificavi, questo budget è cambiato.")" Occupato="@occupato"
+        <SchedaConflitto Premessa="@(conflittoDaChiusura ? "Mentre lo chiudevi, questo limite è cambiato: ricarica la versione più recente e poi chiudilo di nuovo." : "Mentre lo modificavi, questo limite è cambiato.")" Occupato="@occupato"
                          SovrascriviAbilitato="@(Valido && PuoIntervenire && !conflittoDaChiusura)" OnRicarica="Ricarica" OnSovrascrivi="Sovrascrivi" />
     }
     @* Stessa regola di Services/Permessi.cs (la RLS di category_budgets è autore o proprietario), senza un Oggetto dedicato lì: quando se ne aggiunge uno, la frase va spostata in Permessi.Spiegazione. *@
     @if (!PuoIntervenire)
     {
-        <p class="spiega">Questo budget l'ha creato qualcun altro: può cambiarlo, chiuderlo o eliminarlo solo chi l'ha creato, o chi possiede lo spazio.</p>
+        <p class="spiega">Questo limite l'ha creato qualcun altro: può cambiarlo, chiuderlo o eliminarlo solo chi l'ha creato, o chi possiede lo spazio.</p>
     }
     @if (Nuova)
     {
         <fieldset class="scelta-categoria">
-            <legend class="etichetta-campo">Categoria</legend>
+            <legend class="etichetta-campo">Per quale categoria</legend>
             @foreach (var c in disponibili)
             {
                 <button type="button" class="pastiglia @(c == categoria ? "accesa" : "")" aria-pressed="@(c == categoria ? "true" : "false")"
@@ -61,45 +62,46 @@ else
             }
         </fieldset>
         <p class="spiega"><a href="expenses/categories">Aggiungi una categoria tua</a></p>
-        // Le categorie non disponibili, con la regola di CalcoliBudget.CategorieDisponibili: un budget aperto la toglie dall'elenco.
+        // Le categorie non disponibili, con la regola di CalcoliBudget.CategorieDisponibili: un limite aperto la toglie dall'elenco.
         var aperti = budgetDelloSpazio.Where(b => b.EndsOn is null && !disponibili.Contains(b.Category)).ToList();
         @if (aperti.Count > 0)
         {
-            <p class="spiega">Le categorie che hanno già un budget non sono nell'elenco: puoi cambiarne l'importo.</p>
+            <p class="spiega">Le categorie che hanno già un limite non sono nell'elenco: puoi cambiarne l'importo.</p>
             <p class="spiega">
                 @for (var i = 0; i < aperti.Count; i++)
                 {
                     if (i > 0) { <text> · </text> }
-                    <a href="expenses/budgets/@aperti[i].Id">Modifica il budget di @aperti[i].Category</a>
+                    <a href="expenses/budgets/@aperti[i].Id">Modifica il limite di @aperti[i].Category</a>
                 }
             </p>
         }
         @if (disponibili.Count == 0)
         {
-            <p class="spiega">Ogni categoria ha già un budget: puoi modificarne uno qui sopra.</p>
+            <p class="spiega">Ogni categoria ha già un limite: puoi modificarne uno qui sopra.</p>
         }
         else
         {
             <p class="spiega">Vale @CalcoliBudget.TestoPeriodo(Inizio, UltimoMese). Lo stesso importo vale ogni mese, e quello che resta non si riporta.</p>
             @if (Inizio >CalcoliBudget.PrimoDelMese(DateTime.Today))
             {
-                <p class="spiega">Il budget precedente di @categoria vale ancora questo mese.</p>
+                <p class="spiega">Il limite precedente di @categoria vale ancora questo mese.</p>
             }
         }
     }
     else
     {
-        <div class="campo campo-lettura"><span class="etichetta-campo">Categoria</span><p>@budget!.Category</p></div>
-        <p class="spiega">Vale @CalcoliBudget.TestoPeriodo(budget!.StartsOn, budget.EndsOn).</p>
+        <div class="campo campo-lettura"><span class="etichetta-campo">Per quale categoria</span><p>@budget!.Category</p></div>
+        <div class="campo campo-lettura"><span class="etichetta-campo">Parte da</span><p>@CalcoliSpese.NomeMese(budget!.StartsOn.Month) @budget.StartsOn.Year</p></div>
+        <div class="campo campo-lettura"><span class="etichetta-campo">Quanto dura</span><p>@(budget.EndsOn is { } fine ? $"fino a {CalcoliSpese.NomeMese(fine.Month)} {fine.Year}" : "senza fine")</p></div>
     }
     @if (!string.IsNullOrEmpty(categoria))
     {
-        <p class="spiega">Anche le spese ricorrenti di @categoria consumano questo budget, dal giorno in cui scadono.</p>
+        <p class="spiega">Anche le spese di ogni mese di @categoria contano in questo limite, dal giorno in cui scadono.</p>
     }
     @if (PuoIntervenire)
     {
         <label class="campo">
-            <span class="etichetta-campo">Importo</span>
+            <span class="etichetta-campo">Quanto al mese, al massimo</span>
             <input class="importo-spesa dato" type="text" inputmode="decimal" placeholder="0,00"
                    @bind="importoTesto" @bind:event="oninput" disabled="@occupato" />
         </label>
@@ -107,7 +109,7 @@ else
     else
     {
         <div class="campo campo-lettura">
-            <span class="etichetta-campo">Importo</span>
+            <span class="etichetta-campo">Quanto al mese, al massimo</span>
             <p class="importo-spesa dato">@Denaro.Testo(budget!.Amount)&#160;€</p>
         </div>
     }
@@ -131,7 +133,7 @@ else
     @* La frase sta fuori dal select: con le carte non lette va detta lo stesso. *@
     @if (carteNonLette)
     {
-        <p class="spiega">Non sono riuscito a leggere le carte dello spazio: @(Nuova ? "potrai sceglierla più tardi." : "la carta del budget resta com'è.")</p>
+        <p class="spiega">Non sono riuscito a leggere le carte dello spazio: @(Nuova ? "potrai sceglierla più tardi." : "la carta del limite resta com'è.")</p>
     }
     else if (CampoCartaVisibile)
     {
@@ -167,14 +169,15 @@ else
             }
             else
             {
-                <p class="spiega">«@scelta.Name» non è più disponibile: le spese di questo budget partono senza carta. Scegline un'altra, o «Nessuna».</p>
+                <p class="spiega">«@scelta.Name» non è più disponibile: le spese di questo limite partono senza carta. Scegline un'altra, o «Nessuna».</p>
             }
         }
     }
     @if (Nuova)
     {
+        <div class="campo campo-lettura"><span class="etichetta-campo">Parte da</span><p>@CalcoliSpese.NomeMese(Inizio.Month) @Inizio.Year</p></div>
         <label class="campo campo-dinamico">
-            <span class="etichetta-campo">Durata</span>
+            <span class="etichetta-campo">Quanto dura</span>
             <select @bind="mesi" disabled="@occupato">
                 <option value="0">ogni mese, finché non lo chiudo</option>
                 @for (var n = 1; n <= CalcoliBudget.MesiMassimi; n++)
@@ -209,7 +212,7 @@ else
         {
             <button class="btn primario" @onclick="Salva" disabled="@(occupato || !Cambiata || conflitto is not null || !Valido)">@(occupato ? "Salvo…" : "Salva")</button>
         }
-        <a class="btn" href="@(occupato ? null : "expenses/budgets")">Torna ai budget</a>
+        <a class="btn" href="@(occupato ? null : "expenses")">Torna a Movimenti</a>
     </div>
     @if (!Nuova && PuoIntervenire)
     {
@@ -218,7 +221,7 @@ else
             {
                 <p class="testo-tenue">Chiudendolo vale fino alla fine di questo mese, poi non più.</p>
                 <div class="azioni">
-                    <ConfermaAzione Chiave="@Id" Etichetta="Chiudi" EtichettaConferma="Sì, chiudi" Occupato="@(occupato || conflitto is not null)" OnConferma="Chiudi" />
+                    <ConfermaAzione Chiave="@Id" Etichetta="Chiudi a fine mese" EtichettaConferma="Sì, chiudi" Occupato="@(occupato || conflitto is not null)" OnConferma="Chiudi" />
                 </div>
             }
             <p class="testo-tenue">Eliminandolo sparisce anche dai mesi passati.</p>
@@ -243,7 +246,7 @@ else
     private int generazione;
     private Guid? mioId;
     private Guid? esistenteId;
-    // Le carte dello spazio, per «Pagato di solito con»; carteNonLette dice che la lettura è fallita e la carta del budget resta com'è.
+    // Le carte dello spazio, per «Pagato di solito con»; carteNonLette dice che la lettura è fallita e la carta del limite resta com'è.
     private IReadOnlyList<Card> carte = [];
     private bool carteNonLette;
     private Guid? carta;
@@ -297,7 +300,7 @@ else
                 if (attivo is null)
                 {
                     aperturaFallita = true;
-                    errore = "Serve uno spazio attivo per creare un budget.";
+                    errore = "Serve uno spazio attivo per creare un limite.";
                 }
                 else
                 {
@@ -339,7 +342,7 @@ else
             aperturaFallita = true;
             // Il dettaglio tecnico resta in console, come negli altri editor.
             Diagnostica.ErroreGestito($"[Budget] Apertura non riuscita: {ex.Message}");
-            errore = "Non è stato possibile aprire questo budget: può essere la connessione, oppure il tuo accesso a questo spazio che è cambiato. Riprova fra un momento.";
+            errore = "Non è stato possibile aprire questo limite: può essere la connessione, oppure il tuo accesso a questo spazio che è cambiato. Riprova fra un momento.";
         }
         caricato = true;
     }
@@ -355,12 +358,12 @@ else
             if (Nuova)
             {
                 var attivo = await Spazi.AssicuraCaricatoAsync();
-                if (attivo is null) { errore = "Serve uno spazio attivo per creare un budget."; return; }
+                if (attivo is null) { errore = "Serve uno spazio attivo per creare un limite."; return; }
                 if (!Guid.TryParse(await AuthState.GetUserIdAsync(), out var autore))
                 { errore = "La sessione non è più valida: esci e rientra."; return; }
                 await Repository.CreaAsync(attivo.Id, autore, categoria, importo, descrizione, Inizio, UltimoMese, CartaDaSalvare);
                 // Disarma la guardia e non lascia /new nella cronologia, come RicorrenteEdit.
-                Esci("expenses/budgets", replace: true);
+                Esci("expenses", replace: true);
                 return;
             }
             await SalvaCon(budget!.Version, importo, CartaDaSalvare);
@@ -370,8 +373,8 @@ else
             Diagnostica.ErroreGestito($"[Budget] Rifiutato per sovrapposizione: {ex.Message}");
             esistenteId = await CercaEsistenteAsync();
             errore = esistenteId is null
-                ? "C'è già un budget per questa categoria in quei mesi: forse l'ha appena creato qualcun altro. Torna ai budget per vedere com'è adesso."
-                : $"C'è già un budget per {categoria} in quei mesi: forse l'ha appena creato qualcun altro.";
+                ? "C'è già un limite per questa categoria in quei mesi: forse l'ha appena creato qualcun altro. Torna a Movimenti per vedere com'è adesso."
+                : $"C'è già un limite per {categoria} in quei mesi: forse l'ha appena creato qualcun altro.";
         }
         catch (PostgrestException ex) when (CalcoliCarte.RifiutoDelleRegole(ex.Content))
         {
@@ -439,7 +442,7 @@ else
                 conflitto = esito.Aggiornata;
                 break;
             case EsitoSalvataggio.Rifiutata:
-                errore = "Non hai più il permesso di modificare questo budget: può essere cambiato qualcosa nello spazio. Ricarica la pagina.";
+                errore = "Non hai più il permesso di modificare questo limite: può essere cambiato qualcosa nello spazio. Ricarica la pagina.";
                 break;
             case EsitoSalvataggio.Sparita:
                 sparita = true;
@@ -508,7 +511,7 @@ else
                     conflittoDaChiusura = true;
                     break;
                 case EsitoSalvataggio.Rifiutata:
-                    errore = "Non hai più il permesso di chiudere questo budget: può essere cambiato qualcosa nello spazio. Ricarica la pagina.";
+                    errore = "Non hai più il permesso di chiudere questo limite: può essere cambiato qualcosa nello spazio. Ricarica la pagina.";
                     break;
                 case EsitoSalvataggio.Sparita:
                     sparita = true;
@@ -518,7 +521,7 @@ else
         catch (Exception ex)
         {
             Diagnostica.ErroreGestito($"[Budget] Chiusura non riuscita: {ex.Message}");
-            errore = "Non è stato possibile chiudere il budget: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Ricarica la pagina per vedere com'è adesso.";
+            errore = "Non è stato possibile chiudere il limite: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Ricarica la pagina per vedere com'è adesso.";
         }
         finally { occupato = false; }
     }
@@ -529,13 +532,13 @@ else
         occupato = true; errore = null;
         try
         {
-            if (await Repository.EliminaAsync(Id!.Value)) { Esci("expenses/budgets"); return; }
-            errore = "Non è stato possibile eliminare il budget: può eliminarlo solo chi l'ha creato, o chi possiede lo spazio. Può anche darsi che qualcun altro l'abbia già eliminato: ricarica la pagina per vedere com'è adesso.";
+            if (await Repository.EliminaAsync(Id!.Value)) { Esci("expenses"); return; }
+            errore = "Non è stato possibile eliminare il limite: può eliminarlo solo chi l'ha creato, o chi possiede lo spazio. Può anche darsi che qualcun altro l'abbia già eliminato: ricarica la pagina per vedere com'è adesso.";
         }
         catch (Exception ex)
         {
             Diagnostica.ErroreGestito($"[Budget] Eliminazione non riuscita: {ex.Message}");
-            errore = "Non è stato possibile eliminare il budget: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Ricarica la pagina per vedere com'è adesso.";
+            errore = "Non è stato possibile eliminare il limite: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Ricarica la pagina per vedere com'è adesso.";
         }
         finally { occupato = false; }
     }

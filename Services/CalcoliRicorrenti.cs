@@ -197,10 +197,10 @@ public static class CalcoliRicorrenti
         if (carta.EliminataIl is not null)
             return $"«{carta.Name}» è stata eliminata: le spese nascono senza carta";
         if (carta.Archived)
-            return $"«{carta.Name}» è archiviata: le spese nascono senza carta";
+            return $"«{carta.Name}» è nascosta: le spese nascono senza carta";
         if (carta.FundId is not null)
             return $"«{carta.Name}» è alimentata da un fondo: le spese nascono senza carta";
-        return $"«{carta.Name}» è una sezione: le spese nascono senza carta";
+        return $"«{carta.Name}» sta a parte in un'altra carta: le spese nascono senza carta";
     }
 
     /// <summary>L'importo di ogni rata, arrotondato per difetto a due decimali.</summary>

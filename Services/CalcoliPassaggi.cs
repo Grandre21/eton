@@ -72,14 +72,14 @@ public static class CalcoliPassaggi
         if (arrivo is null || arrivo.Archived) return Archiviata(arrivo, "arrivo");
         if (arrivo.FundId is not null) return "Fermo: la carta di arrivo è alimentata da un fondo.";
         if (partenza.ParentId is not null && arrivo.Id != partenza.ParentId)
-            return "Fermo: da una sezione i soldi tornano solo alla carta che la contiene.";
+            return "Fermo: da un salvadanaio o da un investimento i soldi tornano solo alla carta che lo contiene.";
         return null;
 
         // Una sezione archiviata (salvadanaio o investimento) si chiama col suo nome; una carta di pagamento o una assente, «carta».
         static string Archiviata(Card? carta, string dove)
             => carta is { Kind: not TipoCarta.Pagamento }
-                ? $"Fermo: {CalcoliCarte.ConArticolo(carta.Kind)} di {dove} è archiviato o non c'è più."
-                : $"Fermo: la carta di {dove} è archiviata o non c'è più.";
+                ? $"Fermo: {CalcoliCarte.ConArticolo(carta.Kind)} di {dove} è nascosto o non c'è più."
+                : $"Fermo: la carta di {dove} è nascosta o non c'è più.";
     }
 
     /// <summary>Le regole ferme che partono da <paramref name="cartaId"/> o ci arrivano, ciascuna col periodo dell'ultima data fino
@@ -179,7 +179,7 @@ public static class CalcoliPassaggi
         var regole = dati.Passaggi.Where(r => (r.FromCardId == cartaId || r.ToCardId == cartaId) && MotivoFermo(r, carte) is null).ToList();
 
         if (carta.Archived)
-            return regole.Count > 0 ? ["I passaggi automatici riprendono dalla prossima data: quelli saltati non si recuperano."] : [];
+            return regole.Count > 0 ? ["Gli spostamenti automatici riprendono dalla prossima data: quelli saltati non si recuperano."] : [];
 
         var avvisi = new List<string>();
 
@@ -194,13 +194,13 @@ public static class CalcoliPassaggi
         }
 
         var sezione = carta.Kind != TipoCarta.Pagamento;
-        var seArchivi = sezione ? "Se lo archivi" : "Se la archivi";
+        var seArchivi = sezione ? "Se lo nascondi" : "Se la nascondi";
         foreach (var gruppo in regole.GroupBy(Descrizione))
         {
             var quanti = gruppo.Count();
             avvisi.Add(quanti == 1
-                ? $"{seArchivi}, si ferma il passaggio automatico {gruppo.Key}."
-                : $"{seArchivi}, si fermano {quanti} passaggi automatici {gruppo.Key}.");
+                ? $"{seArchivi}, si ferma lo spostamento automatico {gruppo.Key}."
+                : $"{seArchivi}, si fermano {quanti} spostamenti automatici {gruppo.Key}.");
         }
 
         var primo = CalcoliBudget.PrimoDelMese(oggi);
@@ -208,8 +208,8 @@ public static class CalcoliPassaggi
         foreach (var categoria in budget.Where(b => b.CardId == cartaId && (b.EndsOn is null || b.EndsOn.Value.Date >= primo))
                      .Select(b => b.Category).Distinct())
             avvisi.Add(sezione
-                ? $"Se lo archivi, il budget «{categoria}» resterà collegato a questo {CalcoliCarte.Parola(carta.Kind)}: potrai scegliere un'altra carta nel budget."
-                : $"Se la archivi, il budget «{categoria}» resterà collegato a questa carta: potrai sceglierne un'altra nel budget.");
+                ? $"Se lo nascondi, il limite «{categoria}» resterà collegato a questo {CalcoliCarte.Parola(carta.Kind)}: potrai scegliere un'altra carta nel limite."
+                : $"Se la nascondi, il limite «{categoria}» resterà collegato a questa carta: potrai sceglierne un'altra nel limite.");
         return avvisi;
     }
 
@@ -226,8 +226,8 @@ public static class CalcoliPassaggi
         return quanti switch
         {
             0 => null,
-            1 => "Sparisce anche il passaggio automatico collegato.",
-            _ => $"Spariscono anche i {quanti} passaggi automatici collegati."
+            1 => "Sparisce anche lo spostamento automatico collegato.",
+            _ => $"Spariscono anche {quanti} spostamenti automatici collegati."
         };
     }
 }

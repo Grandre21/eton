@@ -3,7 +3,7 @@
 @inject CarteRepository Carte
 @inject AuthStateService AuthState
 
-@* «Trasferisci»: stessa struttura di Shared/PannelloSpesa.razor (sempre nel DOM, chiuso con la classe e con inert),
+@* «Sposta soldi»: stessa struttura di Shared/PannelloSpesa.razor (sempre nel DOM, chiuso con la classe e con inert),
    stili globali di app.css. Un trasferimento non si modifica: si annulla dalla scheda della carta. *@
 <div class="velo-pannello @(Aperto ? "aperto" : null)" @onclick="ChiudiSeLibero"></div>
 <aside class="pannello-spesa @(Aperto ? "aperto" : null)" role="dialog" aria-modal="true"
@@ -11,16 +11,28 @@
     <div class="maniglia" aria-hidden="true"></div>
     <div class="pannello-testa">
         <div>
-            <p class="pannello-etichetta">In @NomeSpazio</p>
-            <h2 id="@idTitolo">Trasferisci</h2>
+            <h2 id="@idTitolo">Sposta soldi</h2>
+            <p class="pannello-etichetta">Qui lo segni soltanto: in banca li sposti tu. Non conta come spesa. In @NomeSpazio.</p>
         </div>
-        <button type="button" class="btn compatto" @onclick="ChiudiSeLibero" disabled="@occupato">Chiudi</button>
+        <button type="button" class="btn chiudi-x" aria-label="Chiudi" @onclick="ChiudiSeLibero" disabled="@occupato"><span aria-hidden="true">×</span></button>
     </div>
     <div class="pannello-corpo"><fieldset disabled="@occupato">
         <div class="campi-spesa campi-ricorrente">
             <label class="campo">
-                <span class="etichetta-campo">Da</span>
-                <select @bind="da" @ref="campoDa">
+                <span class="etichetta-campo">Quanto</span>
+                <span class="quanto">
+                    <input class="importo-spesa dato" type="text" inputmode="decimal" placeholder="0,00" @bind="importo" @bind:event="oninput" @ref="campoImporto" />
+                    <span class="euro" aria-hidden="true">€</span>
+                </span>
+            </label>
+            @if (Testi.MessaggioImporto(Denaro.Verifica(importo, out _)) is string erroreImporto)
+            {
+                <p class="errore-campo">@erroreImporto</p>
+            }
+
+            <label class="campo">
+                <span class="etichetta-campo">Prendili da</span>
+                <select @bind="da">
                     <option value="">Da fuori (stipendio, contanti…)</option>
                     @foreach (var v in Voci)
                     {
@@ -29,37 +41,25 @@
                 </select>
             </label>
 
-            <label class="campo">
-                <span class="etichetta-campo">Verso</span>
-                <select @bind="verso">
-                    @foreach (var v in Voci)
-                    {
-                        <option value="@v.Chiave">@PagataCon.Etichetta(v)</option>
-                    }
-                </select>
-            </label>
+            <fieldset class="scelta-categoria tessere due">
+                <legend class="etichetta-campo">Mettili in</legend>
+                @foreach (var v in Voci)
+                {
+                    var chiave = v.Chiave.ToString();
+                    <label class="tessera" @key="chiave">
+                        <input type="radio" name="@($"{idTitolo}-verso")" checked="@(verso == chiave)" @onchange="() => verso = chiave" />
+                        <span>@PagataCon.Etichetta(v)</span>
+                    </label>
+                }
+            </fieldset>
             @if (da != "" && da == verso)
             {
                 <p class="errore-campo">Scegli due carte diverse.</p>
             }
 
-            <label class="campo">
-                <span class="etichetta-campo">Importo</span>
-                <input class="importo-spesa dato" type="text" inputmode="decimal" placeholder="0,00" @bind="importo" @bind:event="oninput" />
-            </label>
-            @if (Testi.MessaggioImporto(Denaro.Verifica(importo, out _)) is string erroreImporto)
-            {
-                <p class="errore-campo">@erroreImporto</p>
-            }
-
-            <label class="campo">
-                <span class="etichetta-campo">Data</span>
-                @* Come in Shared/PannelloSpesa.razor: min e max sono solo un aiuto del browser, la guardia vera è DataRagionevole. *@
-                <input class="dato" type="date" min="2000-01-01" max="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")" @bind="data" />
-            </label>
             @if (data is null)
             {
-                <p class="errore-campo">Manca la data del trasferimento.</p>
+                <p class="errore-campo">Manca la data dello spostamento.</p>
             }
             else if (!DataRagionevole)
             {
@@ -70,10 +70,20 @@
                 <p class="avvertenza" role="status"><Icona Nome="avviso" /><span>@avviso</span></p>
             }
 
-            <label class="campo">
-                <span class="etichetta-campo">Nota</span>
-                <input type="text" maxlength="200" placeholder="Facoltativa" @bind="nota" @bind:event="oninput" />
-            </label>
+            <details class="piu-dettagli">
+                <summary>Aggiungi dettagli <small>facoltativo</small></summary>
+                <div>
+                    <label class="campo">
+                        <span class="etichetta-campo">Data</span>
+                        @* Come in Shared/PannelloSpesa.razor: min e max sono solo un aiuto del browser, la guardia vera è DataRagionevole. *@
+                        <input class="dato" type="date" min="2000-01-01" max="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")" @bind="data" />
+                    </label>
+                    <label class="campo">
+                        <span class="etichetta-campo">Nota <small>facoltativo</small></span>
+                        <input type="text" maxlength="200" @bind="nota" @bind:event="oninput" />
+                    </label>
+                </div>
+            </details>
         </div>
     </fieldset></div>
     <div class="pannello-piede">
@@ -83,7 +93,7 @@
         }
         <button type="button" class="btn primario pieno @(occupato ? "occupato" : null)" aria-busy="@(occupato ? "true" : null)"
                 @onclick="Salva" disabled="@(occupato || !ModuloValido)">
-            @(occupato ? "Salvo…" : "Salva")
+            @(occupato ? "Salvo…" : Denaro.Prova(importo, out var cifra) ? $"Sposta {Denaro.Testo(cifra)}\u00a0€" : "Sposta")
         </button>
     </div>
 </aside>
@@ -107,7 +117,7 @@
 
     private readonly string idTitolo = "pannello-trasferimento-" + Guid.NewGuid().ToString("N")[..8];
 
-    // Una stringa e non un Guid?: il select lega testo, "" in «Da» è «Da fuori». Si converte in Salva.
+    // Una stringa e non un Guid?: il select lega testo, "" in «Prendili da» è «Da fuori». Si converte in Salva.
     private string da = "";
     private string verso = "";
     private string importo = "";
@@ -121,7 +131,7 @@
     // Il pannello era aperto al render precedente: distingue l'apertura e la chiusura dallo stato fermo.
     private bool eraAperto;
     private bool mettiFuoco;
-    private ElementReference campoDa;
+    private ElementReference campoImporto;
 
     // Le due voci si trovano per chiave come testo: lo stesso valore dei select.
     private string? AvvisoInizio => data is { } quando
@@ -150,7 +160,7 @@
         if (mettiFuoco && Aperto)
         {
             mettiFuoco = false;
-            await campoDa.FocusAsync();
+            await campoImporto.FocusAsync();
         }
 
         if (eraAperto && !Aperto && Invocante is { } invocante)

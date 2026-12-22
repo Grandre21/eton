@@ -318,10 +318,10 @@ public class CalcoliPassaggiTests
         var sezione = Carta("Vacanze", archiviata: true, tipo: tipo, madre: madre);
 
         var versoLaSezione = Mensile(madre, sezione, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 9, 1));
-        Assert.Equal($"Fermo: {conArticolo} di arrivo è archiviato o non c'è più.", CalcoliPassaggi.MotivoFermo(versoLaSezione, [madre, sezione]));
+        Assert.Equal($"Fermo: {conArticolo} di arrivo è nascosto o non c'è più.", CalcoliPassaggi.MotivoFermo(versoLaSezione, [madre, sezione]));
 
         var dallaSezione = Mensile(sezione, madre, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 9, 1));
-        Assert.Equal($"Fermo: {conArticolo} di partenza è archiviato o non c'è più.", CalcoliPassaggi.MotivoFermo(dallaSezione, [madre, sezione]));
+        Assert.Equal($"Fermo: {conArticolo} di partenza è nascosto o non c'è più.", CalcoliPassaggi.MotivoFermo(dallaSezione, [madre, sezione]));
     }
 
     [Fact]
@@ -331,15 +331,15 @@ public class CalcoliPassaggiTests
         var archiviata = Carta("Archiviata", archiviata: true);
 
         var versoLArchiviata = Mensile(attiva, archiviata, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 9, 1));
-        Assert.Equal("Fermo: la carta di arrivo è archiviata o non c'è più.", CalcoliPassaggi.MotivoFermo(versoLArchiviata, [attiva, archiviata]));
+        Assert.Equal("Fermo: la carta di arrivo è nascosta o non c'è più.", CalcoliPassaggi.MotivoFermo(versoLArchiviata, [attiva, archiviata]));
 
         var dallArchiviata = Mensile(archiviata, attiva, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 9, 1));
-        Assert.Equal("Fermo: la carta di partenza è archiviata o non c'è più.", CalcoliPassaggi.MotivoFermo(dallArchiviata, [attiva, archiviata]));
+        Assert.Equal("Fermo: la carta di partenza è nascosta o non c'è più.", CalcoliPassaggi.MotivoFermo(dallArchiviata, [attiva, archiviata]));
 
         var altra = Carta("Altra");
         var traDueAttive = Mensile(attiva, altra, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 9, 1));
-        Assert.Equal("Fermo: la carta di partenza è archiviata o non c'è più.", CalcoliPassaggi.MotivoFermo(traDueAttive, [altra]));
-        Assert.Equal("Fermo: la carta di arrivo è archiviata o non c'è più.", CalcoliPassaggi.MotivoFermo(traDueAttive, [attiva]));
+        Assert.Equal("Fermo: la carta di partenza è nascosta o non c'è più.", CalcoliPassaggi.MotivoFermo(traDueAttive, [altra]));
+        Assert.Equal("Fermo: la carta di arrivo è nascosta o non c'è più.", CalcoliPassaggi.MotivoFermo(traDueAttive, [attiva]));
     }
 
     [Fact]
@@ -489,8 +489,8 @@ public class CalcoliPassaggiTests
         var avvisi = CalcoliPassaggi.AvvisiArchiviazione(conto.Id, dati, [], new DateTime(2026, 12, 5));
 
         Assert.Equal(2, avvisi.Count);
-        Assert.Contains("Se la archivi, si ferma il passaggio automatico di 40,00 € verso «Casa» (ogni mese, il 13).", avvisi);
-        Assert.Contains("Se la archivi, si ferma il passaggio automatico di 10,00 € da «Mutuo» (ogni lunedì).", avvisi);
+        Assert.Contains("Se la nascondi, si ferma lo spostamento automatico di 40,00 € verso «Casa» (ogni mese, il 13).", avvisi);
+        Assert.Contains("Se la nascondi, si ferma lo spostamento automatico di 10,00 € da «Mutuo» (ogni lunedì).", avvisi);
     }
 
     [Fact]
@@ -504,8 +504,8 @@ public class CalcoliPassaggiTests
         var avvisi = CalcoliPassaggi.AvvisiArchiviazione(conto.Id, dati, [], new DateTime(2026, 12, 5));
 
         Assert.Equal(2, avvisi.Count);
-        Assert.Contains("Se la archivi, si ferma il passaggio automatico di 40,00 € verso «Casa» (ogni mese, il 13).", avvisi);
-        Assert.Contains("Se la archivi, si ferma il passaggio automatico fino a 200,00 € verso «Casa» (ogni mese, il 13).", avvisi);
+        Assert.Contains("Se la nascondi, si ferma lo spostamento automatico di 40,00 € verso «Casa» (ogni mese, il 13).", avvisi);
+        Assert.Contains("Se la nascondi, si ferma lo spostamento automatico fino a 200,00 € verso «Casa» (ogni mese, il 13).", avvisi);
     }
 
     [Fact]
@@ -519,7 +519,7 @@ public class CalcoliPassaggiTests
         var avvisi = CalcoliPassaggi.AvvisiArchiviazione(conto.Id, dati, [], new DateTime(2026, 12, 5));
 
         var frase = Assert.Single(avvisi);
-        Assert.Equal("Se la archivi, si fermano 2 passaggi automatici di 40,00 € verso «Casa» (ogni mese, il 13).", frase);
+        Assert.Equal("Se la nascondi, si fermano 2 spostamenti automatici di 40,00 € verso «Casa» (ogni mese, il 13).", frase);
     }
 
     [Fact]
@@ -547,8 +547,8 @@ public class CalcoliPassaggiTests
         var avvisi = CalcoliPassaggi.AvvisiArchiviazione(conto.Id, Dati([conto, altra], []), budget, oggi);
 
         Assert.Equal(2, avvisi.Count);
-        Assert.Contains("Se la archivi, il budget «Spesa» resterà collegato a questa carta: potrai sceglierne un'altra nel budget.", avvisi);
-        Assert.Contains("Se la archivi, il budget «Svago» resterà collegato a questa carta: potrai sceglierne un'altra nel budget.", avvisi);
+        Assert.Contains("Se la nascondi, il limite «Spesa» resterà collegato a questa carta: potrai sceglierne un'altra nel limite.", avvisi);
+        Assert.Contains("Se la nascondi, il limite «Svago» resterà collegato a questa carta: potrai sceglierne un'altra nel limite.", avvisi);
     }
 
     [Fact]
@@ -559,7 +559,7 @@ public class CalcoliPassaggiTests
 
         var avvisi = CalcoliPassaggi.AvvisiArchiviazione(conto.Id, Dati([conto], []), budget, new DateTime(2026, 12, 5));
 
-        Assert.Equal(["Se la archivi, il budget «Spesa» resterà collegato a questa carta: potrai sceglierne un'altra nel budget."], avvisi);
+        Assert.Equal(["Se la nascondi, il limite «Spesa» resterà collegato a questa carta: potrai sceglierne un'altra nel limite."], avvisi);
     }
 
     [Theory]
@@ -578,9 +578,9 @@ public class CalcoliPassaggiTests
 
         Assert.Equal(
         [
-            "Se lo archivi, si ferma il passaggio automatico di 40,00 € da «Conto» (ogni mese, il 13).",
-            "Se lo archivi, si fermano 2 passaggi automatici di 10,00 € verso «Conto» (ogni mese, il 5).",
-            $"Se lo archivi, il budget «Spesa» resterà collegato a questo {parola}: potrai scegliere un'altra carta nel budget."
+            "Se lo nascondi, si ferma lo spostamento automatico di 40,00 € da «Conto» (ogni mese, il 13).",
+            "Se lo nascondi, si fermano 2 spostamenti automatici di 10,00 € verso «Conto» (ogni mese, il 5).",
+            $"Se lo nascondi, il limite «Spesa» resterà collegato a questo {parola}: potrai scegliere un'altra carta nel limite."
         ], avvisi);
     }
 
@@ -594,7 +594,7 @@ public class CalcoliPassaggiTests
         var avvisi = CalcoliPassaggi.AvvisiArchiviazione(conto.Id, Dati([conto, casa, mutuo], [inPartenza, inArrivo]), [],
             new DateTime(2026, 12, 5));
 
-        Assert.Equal(["I passaggi automatici riprendono dalla prossima data: quelli saltati non si recuperano."], avvisi);
+        Assert.Equal(["Gli spostamenti automatici riprendono dalla prossima data: quelli saltati non si recuperano."], avvisi);
     }
 
     [Fact]
@@ -624,9 +624,9 @@ public class CalcoliPassaggiTests
         var inArrivo = Mensile(madre, salvadanaio, ModoPassaggio.Fisso, 40, 13, inizio);
         var inPartenza = Mensile(salvadanaio, madre, ModoPassaggio.Fisso, 10, 5, inizio);
 
-        Assert.Equal("Sparisce anche il passaggio automatico collegato.",
+        Assert.Equal("Sparisce anche lo spostamento automatico collegato.",
             CalcoliPassaggi.AvvisoEliminazione(salvadanaio.Id, Dati([madre, salvadanaio], [inArrivo])));
-        Assert.Equal("Spariscono anche i 2 passaggi automatici collegati.",
+        Assert.Equal("Spariscono anche 2 spostamenti automatici collegati.",
             CalcoliPassaggi.AvvisoEliminazione(salvadanaio.Id, Dati([madre, salvadanaio], [inArrivo, inPartenza])));
 
         // Si elimina tutta la famiglia: i passaggi delle sezioni archiviate spariscono con la carta.
@@ -634,12 +634,12 @@ public class CalcoliPassaggiTests
         var sezione = Carta("Accantonati", archiviata: true, tipo: TipoCarta.Risparmio, madre: carta);
         var altra = Carta("Altra");
         var daAltra = Mensile(altra, sezione, ModoPassaggio.Fisso, 20, 1, inizio);
-        Assert.Equal("Sparisce anche il passaggio automatico collegato.",
+        Assert.Equal("Sparisce anche lo spostamento automatico collegato.",
             CalcoliPassaggi.AvvisoEliminazione(carta.Id, Dati([carta, sezione, altra], [daAltra])));
 
         // Un passaggio fra la carta e la sua sezione è uno solo, non due.
         var frale = Mensile(carta, sezione, ModoPassaggio.Fisso, 20, 1, inizio);
-        Assert.Equal("Sparisce anche il passaggio automatico collegato.",
+        Assert.Equal("Sparisce anche lo spostamento automatico collegato.",
             CalcoliPassaggi.AvvisoEliminazione(carta.Id, Dati([carta, sezione], [frale])));
 
         var terza = Carta("Terza");

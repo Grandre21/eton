@@ -1,4 +1,4 @@
-/* Flex: il contenitore è alto quanto il chip (non un box di riga), così da 600px il popover a top: calc(100% + 8px) sta a 8px dal bordo del chip. */
+/* Flex: il contenitore è alto quanto il chip (non un box di riga), così il popover a top: calc(100% + 8px) sta a 8px dal bordo del chip. */
 .chip-box { position: relative; display: flex; min-width: 0; }
 
 .chip {
@@ -6,32 +6,33 @@
     align-items: center;
     gap: 6px;
     max-width: 100%;
-    height: var(--tocco);
-    padding: 0 10px 0 12px;
-    border: 1.5px solid var(--bordo-campo);
+    min-height: var(--tocco);
+    padding: 0 var(--s4);
+    border: 0;
     border-radius: var(--raggio-pieno);
     background: var(--scheda);
+    box-shadow: inset 0 0 0 1.5px var(--bordo-campo);
     color: var(--premi-testo);
     font: 600 var(--t-sm)/1 var(--prosa);
     white-space: nowrap;
     cursor: pointer;
-    transition: border-color var(--breve) var(--moto), background-color var(--breve) var(--moto), color var(--breve) var(--moto);
+    transition: background-color var(--breve) var(--moto), box-shadow var(--breve) var(--moto);
 }
 
 .chip:hover { background: var(--premi-tenue); }
 
-.chip[aria-expanded="true"] { border-color: var(--premi); }
+.chip[aria-expanded="true"] { box-shadow: inset 0 0 0 1.5px var(--premi); }
 
-.chip.con-valore { background: var(--premi-tenue); border-color: var(--premi); }
+.chip.con-valore { background: var(--premi-tenue); box-shadow: inset 0 0 0 2px var(--premi); }
 
 .chip b { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; max-width: 11rem; }
 
-.chip svg { flex: none; width: 14px; height: 14px; transition: transform var(--breve) var(--moto); }
+.chip svg { flex: none; width: 16px; height: 16px; transition: transform var(--breve) var(--moto); }
 
 .chip[aria-expanded="true"] svg { transform: rotate(180deg); }
 
 /* Un clic fuori dal popover lo chiude: il velo è trasparente e sta sotto di lui.
-   Velo 22 e popover 23 stanno sopra la barra di navigazione (20) e il tasto «Segna spesa» (21),
+   Velo 22 e popover 23 stanno sopra la barra di navigazione (20) e il tasto «Segna» (21),
    sotto il banner (30) e il pannello (40/41): un clic sulla barra chiude il popover, e il tasto
    non copre il popover in basso. */
 .fuori { position: fixed; inset: 0; z-index: 22; }
@@ -41,11 +42,13 @@
     z-index: 23;
     top: calc(100% + 8px);
     left: 0;
+    width: max-content;
     min-width: 240px;
-    max-width: min(320px, calc(100vw - 32px));
-    /* 8 voci intere da 48px più il margine interno: una lista lunga (Periodo) resta dentro la finestra invece di uscirne e allungare la pagina. */
-    max-height: min(60vh, 400px);
+    max-width: min(340px, calc(100vw - 32px));
+    /* Una lista lunga (Periodo) resta dentro la finestra invece di uscirne e allungare la pagina. */
+    max-height: min(460px, 64vh);
     overflow: auto;
+    overscroll-behavior: contain;
     padding: var(--s2);
     background: var(--scheda);
     border-radius: var(--raggio);
@@ -53,31 +56,29 @@
     animation: pop-entra var(--breve) var(--moto);
 }
 
+.popover.filtri { width: min(340px, calc(100vw - 32px)); padding: 20px; }
+
 .popover:focus { outline: none; }
 
 @keyframes pop-entra {
     from { opacity: 0; transform: translateY(-4px); }
 }
 
-/* Sotto 600px il popover non galleggia più: prima era assoluto e, aperto su un chip, copriva i chip della riga sotto.
-   Ora entra nel flusso di .chip-riga (Pages/Spese.razor.css, flex con wrap): .chip-box sparisce dal layout
-   (display: contents) e chip, velo e popover diventano figli flex della riga. La larghezza esterna del popover vale il
-   100% della riga (320px al più di larghezza, il resto è margine destro: le percentuali dei margini di un figlio flex
-   si risolvono sulla larghezza del contenitore), perciò va a capo su una riga sua subito dopo il chip che l'ha aperto,
-   a 8px da lui grazie al gap della riga; i chip che lo seguono, anche sulla stessa riga, scendono sotto di lui.
-   Non si usa flex-basis: 100% con max-width: il max-width riduce la dimensione ipotetica e il popover resterebbe
-   sulla riga del chip. */
-@media (max-width: 599px) {
-    .chip-box { display: contents; }
-
-    .popover {
-        position: relative;
-        top: auto; left: auto; right: auto; bottom: auto;
-        flex: none;
-        width: min(320px, 100%);
+/* Sotto 900px i filtri sono un foglio dal basso. --tastiera e --alto-visibile ci sono solo a tastiera aperta
+   (wwwroot/js/tastiera.js): il foglio le sta sopra, e «Cerca» e «Chiudi» restano raggiungibili scorrendo. */
+@media (max-width: 899.98px) {
+    .popover.filtri {
+        position: fixed;
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: var(--tastiera, 0px);
+        width: auto;
         min-width: 0;
         max-width: none;
-        margin: 0 calc(100% - min(320px, 100%)) 0 0;
+        max-height: min(76dvh, calc(var(--alto-visibile, 100dvh) - 12px));
+        padding-bottom: calc(20px + env(safe-area-inset-bottom));
+        border-radius: var(--raggio-pannello) var(--raggio-pannello) 0 0;
     }
 }
 
@@ -88,7 +89,7 @@
     gap: var(--s3);
     width: 100%;
     min-height: var(--tocco);
-    padding: 0 var(--s3);
+    padding: 0 var(--s4);
     border: 0;
     border-radius: var(--raggio-s);
     background: transparent;
@@ -96,6 +97,7 @@
     text-align: left;
     font: inherit;
     font-size: var(--t-md);
+    font-weight: 500;
     cursor: pointer;
     transition: background-color var(--breve) var(--moto);
 }
@@ -108,23 +110,8 @@
 
 .popover ::deep .opz:disabled { opacity: .5; cursor: default; }
 
-.popover ::deep input[type=search] {
-    width: 100%;
-    min-height: var(--tocco);
-    margin-bottom: var(--s2);
-    padding: var(--s2) var(--s3);
-    background: var(--scheda-2);
-    color: var(--testo);
-    border: 1.5px solid var(--bordo-campo);
-    border-radius: var(--raggio-m);
-    font: inherit;
-    font-size: var(--t-md);
-}
+.popover ::deep .campo { margin-bottom: var(--s4); }
 
-.popover ::deep input[type=search]:focus {
-    outline: 3px solid var(--fuoco);
-    outline-offset: 1px;
-    box-shadow: none;
-}
+.popover ::deep .spiega { margin: 0; }
 
-.popover ::deep .spiega { padding: 0 var(--s1) var(--s1); margin: 0; }
+.popover ::deep .azioni-f { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); margin-top: var(--s3); }

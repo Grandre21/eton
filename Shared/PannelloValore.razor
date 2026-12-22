@@ -10,33 +10,37 @@
     <div class="maniglia" aria-hidden="true"></div>
     <div class="pannello-testa">
         <div>
-            <p class="pannello-etichetta">In @NomeSpazio</p>
-            <h2 id="@idTitolo">Aggiorna il valore</h2>
+            <h2 id="@idTitolo">Quanto vale adesso @(Voce?.Nome)?</h2>
+            <p class="pannello-etichetta">Aggiorna il valore · In @NomeSpazio</p>
         </div>
-        <button type="button" class="btn compatto" @onclick="ChiudiSeLibero" disabled="@occupato">Chiudi</button>
+        <button type="button" class="btn chiudi-x" aria-label="Chiudi" @onclick="ChiudiSeLibero" disabled="@occupato"><span aria-hidden="true">×</span></button>
     </div>
     <div class="pannello-corpo"><fieldset disabled="@occupato">
         <div class="campi-spesa campi-ricorrente">
-            <p class="spiega">Scrivi quanto vale oggi @(Voce?.Nome), come lo vedi nell'app della banca o del broker. Non è un movimento: il versato resta quello.</p>
-            @if (Voce?.Carta is { Valore: { } ultimo, ValoreAl: { } ultimoAl })
-            {
-                <p class="spiega">Ultimo valore segnato: @Denaro.Testo(ultimo) € al @Testi.DataSola(ultimoAl).</p>
-            }
-
             <label class="campo">
-                <span class="etichetta-campo">Valore di oggi</span>
-                <input class="importo-spesa dato" type="text" inputmode="decimal" placeholder="0,00" @bind="valoreTesto" @bind:event="oninput" @ref="campoValore" />
+                <span class="etichetta-campo">Quanto vale adesso</span>
+                <span class="quanto">
+                    <input class="importo-spesa dato" type="text" inputmode="decimal" placeholder="0,00" @bind="valoreTesto" @bind:event="oninput" @ref="campoValore" />
+                    <span class="euro" aria-hidden="true">€</span>
+                </span>
             </label>
             @if (valoreTesto.Length > 0 && Valore is null)
             {
                 <p class="errore-campo">Scrivi un importo, zero o più, per esempio 1234,56.</p>
             }
+            @if (Voce is { } attuale)
+            {
+                <p class="spiega">Ne hai messi dentro <Cifra Valore="attuale.Saldo" />&#160;€. Scrivi il valore che vedi nell'app della banca o del broker: non è un movimento.</p>
+            }
+            @if (Voce?.ValoreOggi is { } adesso)
+            {
+                <p class="in-eton">In Eton adesso vale <b><Cifra Valore="adesso" />&#160;€</b></p>
+            }
+            @if (Voce?.Carta is { Valore: { } ultimo, ValoreAl: { } ultimoAl })
+            {
+                <p class="spiega">Ultimo valore segnato: @Denaro.Testo(ultimo) € al @Testi.DataSola(ultimoAl).</p>
+            }
 
-            <label class="campo">
-                <span class="etichetta-campo">Data</span>
-                @* Come in Shared/PannelloSpesa.razor: min e max sono solo un aiuto del browser, la guardia vera è DataRagionevole. *@
-                <input class="dato" type="date" min="2000-01-01" max="@DateTime.Today.ToString("yyyy-MM-dd")" @bind="data" />
-            </label>
             @if (data is null)
             {
                 <p class="errore-campo">Manca la data del valore.</p>
@@ -56,16 +60,23 @@
                     var (euro, percentuale) = CalcoliCarte.Guadagno(voce.Saldo, valore);
                     <dl class="allineamento">
                         <div>
-                            <dt>Versato</dt>
-                            <dd class="num"><Cifra Valore="voce.Saldo" />&#160;€</dd>
-                        </div>
-                        <div>
                             <dt>Guadagno</dt>
                             <dd><Guadagno Euro="euro" Percentuale="percentuale" /></dd>
                         </div>
                     </dl>
                 }
             </div>
+
+            <details class="piu-dettagli">
+                <summary>Aggiungi dettagli <small>facoltativo</small></summary>
+                <div>
+                    <label class="campo">
+                        <span class="etichetta-campo">Data</span>
+                        @* Come in Shared/PannelloSpesa.razor: min e max sono solo un aiuto del browser, la guardia vera è DataRagionevole. *@
+                        <input class="dato" type="date" min="2000-01-01" max="@DateTime.Today.ToString("yyyy-MM-dd")" @bind="data" />
+                    </label>
+                </div>
+            </details>
         </div>
     </fieldset></div>
     <div class="pannello-piede">
@@ -75,7 +86,7 @@
         }
         <button type="button" class="btn primario pieno @(occupato ? "occupato" : null)" aria-busy="@(occupato ? "true" : null)"
                 @onclick="Salva" disabled="@(occupato || !ModuloValido)">
-            @(occupato ? "Salvo…" : "Salva")
+            @(occupato ? "Salvo…" : "Aggiorna il valore")
         </button>
     </div>
 </aside>

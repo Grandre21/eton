@@ -1,6 +1,6 @@
 @using Eton.Models
 
-@* Il dettaglio di una spesa (guida dell'area spese, 2026-12-17): scheda laterale da 900px, pannello dal basso
+@* Il dettaglio di una spesa: scheda laterale da 900px, pannello dal basso
    sotto. Sta sempre nel DOM, chiuso con la classe e con inert, e non viene montato all'apertura: senza un
    elemento già presente l'uscita non avrebbe niente da animare (stessa scelta di Shared/PannelloSpesa.razor).
 
@@ -14,10 +14,12 @@
         var entrata = s.Kind == TipoMovimento.Entrata;
         <div class="dtt-testa">
             <div>
-                <p class="pannello-etichetta">@(entrata ? "Entrata" : s.FundId is not null ? "Spesa dal fondo" : "Spesa")</p>
                 <h2 id="dtt-titolo">@s.Description</h2>
+                <p class="sotto-titolo">@(entrata ? "Entrata" : s.FundId is not null ? "Spesa dal fondo" : "Spesa")</p>
             </div>
-            <button type="button" class="btn compatto" aria-label="Chiudi il dettaglio" @ref="chiudi" @onclick="OnChiudi">Chiudi</button>
+            <button type="button" class="btn chiudi-dtt" aria-label="Chiudi il dettaglio" @ref="chiudi" @onclick="OnChiudi">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
         </div>
         <div class="dtt-corpo">
             <p class="dtt-importo @(entrata ? "entrata" : null)">@(entrata ? "+" : "−")<Cifra Valore="s.Amount" /><small> €</small></p>
@@ -55,7 +57,7 @@
                 }
                 @if (s.RecurringId is not null)
                 {
-                    <div><dt>Si ripete</dt><dd>Ricorrente: torna da sola</dd></div>
+                    <div><dt>Si ripete</dt><dd>Sì, la segna Eton ogni volta</dd></div>
                 }
             </dl>
             <div class="azioni-dtt">

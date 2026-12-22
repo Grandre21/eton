@@ -111,6 +111,12 @@ document.addEventListener("input", (e) => {
     requestAnimationFrame(() => mostraEsito(e.target));
 });
 
+// Col puntatore il focusin non scorre: l'esito si porta in vista al click, cioè a dito già alzato. Il campo è quello del click e non
+// document.activeElement, che in Safari non segue i radio.
+document.addEventListener("click", (e) => {
+    if (e.target.matches("input, select, textarea")) requestAnimationFrame(() => mostraEsito(e.target));
+});
+
 // Invio salva dal campo, poi il fuoco passa a un pulsante («Sì, mettili» o quello che ha aperto il pannello): un Invio ancora
 // premuto, che si ripete, lo farebbe scattare da solo. Solo la ripetizione si ferma: un Invio nuovo su un pulsante vale come sempre.
 document.addEventListener("keydown", (e) => {

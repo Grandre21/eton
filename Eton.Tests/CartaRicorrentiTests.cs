@@ -77,7 +77,7 @@ public class CartaRicorrentiTests
 
         var avviso = CalcoliRicorrenti.AvvisoCarta(archiviata);
 
-        Assert.Equal("«Revolut» è archiviata: le spese nascono senza carta", avviso);
+        Assert.Equal("«Revolut» è nascosta: le spese nascono senza carta", avviso);
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public class CartaRicorrentiTests
 
         var avviso = CalcoliRicorrenti.AvvisoCarta(sezione);
 
-        Assert.Equal("«Salvadanaio» è una sezione: le spese nascono senza carta", avviso);
+        Assert.Equal("«Salvadanaio» sta a parte in un'altra carta: le spese nascono senza carta", avviso);
     }
 
     [Fact]

@@ -1,15 +1,18 @@
-@* Le tre schede piccole del registro (guida dell'area spese, 2026-12-17): uscite, entrate, saldo del periodo.
+@* Il riepilogo del periodo, un blocco solo: quanto è uscito e, se c'è un'entrata, quanto è entrato e il saldo.
    L'etichetta delle uscite cambia quando il registro è filtrato su un fondo («Spese dal fondo»): lo decide chi lo usa. *@
 <dl class="riepilogo3">
-    <div><dt>@EtichettaUscite</dt><dd class="num"><Cifra Valore="-Uscite" /> <small>€</small></dd></div>
-    <div><dt>Entrate</dt><dd class="num verde">@(Entrate > 0 ? "+" : null)<Cifra Valore="Entrate" /> <small>€</small></dd></div>
-    <div><dt>Saldo</dt><dd class="num @(Saldo > 0 ? "verde" : null)">@(Saldo > 0 ? "+" : null)<Cifra Valore="Saldo" /> <small>€</small></dd></div>
+    <div><dt>@EtichettaUscite</dt><dd class="num"><Cifra Valore="Uscite" />&#160;€</dd></div>
+    @if (Entrate > 0)
+    {
+        <div><dt>Entrato</dt><dd class="num"><Cifra Valore="Entrate" />&#160;€</dd></div>
+        <div class="saldo"><dt>Saldo</dt><dd class="num">@(Saldo > 0 ? "+" : null)<Cifra Valore="Saldo" />&#160;€</dd></div>
+    }
 </dl>
 
 @code {
     [Parameter] public decimal Uscite { get; set; }
     [Parameter] public decimal Entrate { get; set; }
-    [Parameter] public string EtichettaUscite { get; set; } = "Uscite";
+    [Parameter] public string EtichettaUscite { get; set; } = "Speso";
 
     private decimal Saldo => Entrate - Uscite;
 }

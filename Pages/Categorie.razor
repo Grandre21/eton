@@ -10,12 +10,14 @@
 <TestataPagina Titolo="Categorie">
     <Aiuto>
         <p>Le categorie che aggiungi qui valgono per tutto lo spazio, e le vede chi ne fa parte.</p>
-        <p>Rinominarne una cambia il nome anche alle spese, alle ricorrenti e ai budget già segnati.</p>
+        <p>Rinominarne una cambia il nome anche alle spese, alle voci di ogni mese e ai limiti già segnati.</p>
         <p>Toglierla la toglie solo dall'elenco delle scelte: le spese già segnate la tengono.</p>
     </Aiuto>
 </TestataPagina>
 
-<NavigazioneSpese Attiva="expenses/categories" />
+<div class="azioni">
+    <a class="btn compatto" href="expenses/settings"><Icona Nome="indietro" /> Impostazioni delle spese</a>
+</div>
 
 @if (!caricato)
 {
@@ -78,7 +80,7 @@ else
         {
             <div class="vuoto">
                 <p>Ancora nessuna categoria tua qui.</p>
-                <p class="spiega">Per esempio «Pranzo di lavoro»: un budget su quella categoria scala solo le spese segnate lì.</p>
+                <p class="spiega">Per esempio «Pranzo di lavoro»: un limite su quella categoria scala solo le spese segnate lì.</p>
             </div>
         }
         else
@@ -106,7 +108,7 @@ else
                                             <p class="errore-campo" role="alert">@erroreRinomina</p>
                                         }
                                         <div class="azioni">
-                                            <button type="submit" class="btn primario compatto" disabled="@occupato">Salva</button>
+                                            <button type="submit" class="btn primario compatto" disabled="@occupato">@(occupato ? "Salvo…" : "Salva")</button>
                                             <button type="button" class="btn compatto" @onclick="AnnullaRinomina" disabled="@occupato">Annulla</button>
                                         </div>
                                     </form>
@@ -118,7 +120,7 @@ else
                                     {
                                         <button type="button" class="btn compatto" aria-label="Rinomina @c.Name" @onclick="() => ApriRinomina(c)" disabled="@occupato">Rinomina</button>
                                         <ConfermaAzione Chiave="@c.Id" Etichetta="Togli" EtichettaConferma="Sì, togli" NomeAccessibile="@($"Togli {c.Name}")" NomeAccessibileConferma="@($"Sì, togli {c.Name}")" Occupato="@occupato"
-                                                        Perdita="Le spese, le ricorrenti e i budget già segnati con questa categoria restano come sono; non potrai più sceglierla per quelli nuovi."
+                                                        Perdita="Le spese, le voci di ogni mese e i limiti già segnati con questa categoria restano come sono; non potrai più sceglierla per quelli nuovi."
                                                         OnConferma="() => Togli(c)" />
                                     }
                                 }

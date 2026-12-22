@@ -1,107 +1,115 @@
 @using Eton.Models
 @inject CarteRepository Carte
 
-@* Il corpo della scheda di una carta normale: le azioni in cima, perché chi la apre trova subito il comando, poi gli ultimi
-   movimenti (tutti, se la scheda è estesa), chi ha speso quanto e il trasferimento armato per l'annullamento. Lo stato
-   della scheda sta qui; la pagina apre i pannelli e rilegge. *@
+@* Ciò che si fa con una carta: «Segna una spesa» a vista e il resto sotto «Altro». Una sezione (salvadanaio, investimento)
+   si apre già dalla sua riga, quindi mostra tutto subito. Aperto, ci sono le azioni, gli ultimi movimenti (tutti, se la
+   scheda è estesa), chi ha speso quanto, gli spostamenti automatici e quello armato per l'annullamento. Lo stato della
+   scheda sta qui; la pagina apre i pannelli e rilegge. *@
 @{
     var mostrati = estesa ? tutti : tutti.Take(3).ToList();
     var armato = movimentoArmato is { } idArmato ? Dati.Trasferimenti.FirstOrDefault(t => t.Id == idArmato) : null;
 }
-<div class="bf-azioni">
-    @if (!Voce.Archiviata)
-    {
-        @if (!Voce.Sezione)
+@if (!Voce.Sezione)
+{
+    <div class="azioni-c">
+        @if (!Voce.Archiviata)
         {
             <button type="button" class="btn compatto primario" @ref="pulsanteSegna" @onclick="() => OnSegna.InvokeAsync(pulsanteSegna)" disabled="@Fermo">Segna una spesa</button>
         }
-        <button type="button" class="btn compatto @(Voce.Sezione ? "primario" : null)" @ref="pulsanteTrasferisci" @onclick="() => OnTrasferisci.InvokeAsync(pulsanteTrasferisci)" disabled="@Fermo">Trasferisci</button>
-        @if (Voce.Carta is { Kind: TipoCarta.Investimento })
-        {
-            <button type="button" class="btn compatto" @ref="pulsanteValore" @onclick="() => OnAggiornaValore.InvokeAsync(pulsanteValore)" disabled="@Fermo">Aggiorna il valore</button>
-        }
-        @if (Voce.Fondo is null)
-        {
-            <button type="button" class="btn compatto" @ref="pulsanteAllinea" @onclick="() => OnAllinea.InvokeAsync(pulsanteAllinea)" disabled="@Fermo">Allinea saldo</button>
-        }
-        <button type="button" class="btn compatto" aria-expanded="@(altro ? "true" : "false")" @onclick="() => altro = !altro">Altro</button>
-        @if (altro)
-        {
-            <button type="button" class="btn compatto" @ref="pulsantePassaggio" @onclick="() => OnPassaggio.InvokeAsync((null, pulsantePassaggio))" disabled="@Fermo">Passaggio automatico</button>
-            @if (tutti.Count > 3)
-            {
-                <button type="button" class="btn compatto" @onclick="() => estesa = !estesa">@(estesa ? "Mostra solo gli ultimi" : "Vedi tutti i movimenti")</button>
-            }
-        }
-    }
-    @if (Voce.Archiviata || altro)
-    {
-        <button type="button" class="btn compatto" @ref="pulsanteGestisci" @onclick="() => OnGestisci.InvokeAsync(pulsanteGestisci)" disabled="@Fermo">Gestisci</button>
-    }
-</div>
-@if (mostrati.Count == 0)
-{
-    <p class="bf-vuoto">Nessun movimento ancora.</p>
+        <button type="button" class="btn compatto" aria-expanded="@(altro ? "true" : "false")" aria-label="@($"Altro su {Voce.Nome}")" @onclick="() => altro = !altro">Altro</button>
+    </div>
 }
-else
+@if (Voce.Sezione || altro)
 {
-    <ul class="righe-s">
-        @foreach (var mov in mostrati)
-        {
-            var chi = NomeDi(mov.Chi);
-            <li>
-                @if (mov.Tipo is TipoMovimentoCarta.TrasferimentoEntrata or TipoMovimentoCarta.TrasferimentoUscita)
-                {
-                    <button type="button" class="riga-s" aria-expanded="@(armato is not null && movimentoArmato == mov.Id ? "true" : "false")" @onclick="() => Arma(mov.Id)">
-                        @RigaMovimento(mov, chi)
-                    </button>
-                }
-                else
-                {
-                    <a class="riga-s" href="expenses/@mov.Id">@RigaMovimento(mov, chi)</a>
-                }
-            </li>
-        }
-    </ul>
-    @if (Condiviso)
+    @if (Voce is { ValoreOggi: { } oggi, Carta: { Valore: { } segnato, ValoreAl: { } al } })
     {
-        <ul class="carta-persone">
-            @foreach (var p in CalcoliCarte.PerPersona(tutti))
+        var (euro, percentuale) = CalcoliCarte.Guadagno(Voce.Saldo, oggi);
+        <p class="bf-vuoto">Oggi vale <Cifra Valore="oggi" />&#160;€: versato <Cifra Valore="Voce.Saldo" />&#160;€, guadagno <Guadagno Euro="euro" Percentuale="percentuale" />. Valore al @Testi.DataSola(al): <Cifra Valore="segnato" />&#160;€.</p>
+    }
+    <div class="bf-azioni">
+        @if (!Voce.Archiviata)
+        {
+            <button type="button" class="btn compatto @(Voce.Sezione ? "primario" : null)" @ref="pulsanteTrasferisci" @onclick="() => OnTrasferisci.InvokeAsync(pulsanteTrasferisci)" disabled="@Fermo">Sposta soldi</button>
+            @if (Voce.Carta is { Kind: TipoCarta.Investimento })
             {
-                <li><span>@(NomeDi(p.Chi) ?? "altri")</span><span class="num"><Cifra Valore="-p.Uscite" /> · @(p.Entrate > 0 ? "+" : null)<Cifra Valore="p.Entrate" />&#160;€</span></li>
+                <button type="button" class="btn compatto" @ref="pulsanteValore" @onclick="() => OnAggiornaValore.InvokeAsync(pulsanteValore)" disabled="@Fermo">Aggiorna il valore</button>
+            }
+            @if (Voce.Fondo is null)
+            {
+                <button type="button" class="btn compatto" @ref="pulsanteAllinea" @onclick="() => OnAllinea.InvokeAsync(pulsanteAllinea)" disabled="@Fermo">Controlla il saldo</button>
+            }
+            <button type="button" class="btn compatto" @ref="pulsantePassaggio" @onclick="() => OnPassaggio.InvokeAsync((null, pulsantePassaggio))" disabled="@Fermo">Spostamento automatico</button>
+        }
+        <button type="button" class="btn compatto" @ref="pulsanteGestisci" @onclick="() => OnGestisci.InvokeAsync(pulsanteGestisci)" disabled="@Fermo">Modifica</button>
+    </div>
+    @if (mostrati.Count == 0)
+    {
+        <p class="bf-vuoto">Nessun movimento ancora.</p>
+    }
+    else
+    {
+        <ul class="righe-s">
+            @foreach (var mov in mostrati)
+            {
+                var chi = NomeDi(mov.Chi);
+                <li>
+                    @if (mov.Tipo is TipoMovimentoCarta.TrasferimentoEntrata or TipoMovimentoCarta.TrasferimentoUscita)
+                    {
+                        <button type="button" class="riga-s" aria-expanded="@(armato is not null && movimentoArmato == mov.Id ? "true" : "false")" @onclick="() => Arma(mov.Id)">
+                            @RigaMovimento(mov, chi)
+                        </button>
+                    }
+                    else
+                    {
+                        <a class="riga-s" href="expenses/@mov.Id">@RigaMovimento(mov, chi)</a>
+                    }
+                </li>
+            }
+        </ul>
+        @if (tutti.Count > 3)
+        {
+            <button type="button" class="btn compatto" @onclick="() => estesa = !estesa">@(estesa ? "Mostra solo gli ultimi" : "Vedi tutti i movimenti")</button>
+        }
+        @if (Condiviso)
+        {
+            <ul class="carta-persone">
+                @foreach (var p in CalcoliCarte.PerPersona(tutti))
+                {
+                    <li><span>@(NomeDi(p.Chi) ?? "altri")</span><span class="num"><Cifra Valore="-p.Uscite" /> · @(p.Entrate > 0 ? "+" : null)<Cifra Valore="p.Entrate" />&#160;€</span></li>
+                }
+            </ul>
+        }
+    }
+    @if (passaggi.Count > 0)
+    {
+        <div class="bf-riporto"><span>Spostamenti automatici</span></div>
+        <ul class="righe-s">
+            @foreach (var regola in passaggi)
+            {
+                var esce = regola.FromCardId == Voce.Carta!.Id;
+                var altra = esce ? regola.ToCardId : regola.FromCardId;
+                var fermo = CalcoliPassaggi.MotivoFermo(regola, Dati.Carte);
+                @* La chiave: il @ref si scrive solo quando l'elemento nasce, e un pulsante riusato per un'altra regola lascerebbe il dizionario sbagliato. *@
+                <li @key="regola.Id">
+                    <button type="button" class="riga-s" @ref="riferimenti[regola.Id]" @onclick="() => OnPassaggio.InvokeAsync((regola, riferimenti[regola.Id]))" disabled="@Fermo">
+                        <span class="voce">
+                            <span class="n">@(esce ? "Verso " : "Da ")@NomeCarta(altra)</span>
+                            <span class="sotto"><span>@CalcoliPassaggi.Cadenza(regola)@(fermo is null ? null : " · " + fermo)</span></span>
+                        </span>
+                        <span class="importo num @(esce ? null : "verde")">@(esce ? "−" : "+")@(regola.Mode == ModoPassaggio.Rabbocco ? "fino a " : null)<Cifra Valore="regola.Amount" />&#160;€</span>
+                    </button>
+                </li>
             }
         </ul>
     }
-}
-@if (passaggi.Count > 0)
-{
-    <div class="bf-riporto"><span>Passaggi automatici</span></div>
-    <ul class="righe-s">
-        @foreach (var regola in passaggi)
-        {
-            var esce = regola.FromCardId == Voce.Carta!.Id;
-            var altra = esce ? regola.ToCardId : regola.FromCardId;
-            var fermo = CalcoliPassaggi.MotivoFermo(regola, Dati.Carte);
-            @* La chiave: il @ref si scrive solo quando l'elemento nasce, e un pulsante riusato per un'altra regola lascerebbe il dizionario sbagliato. *@
-            <li @key="regola.Id">
-                <button type="button" class="riga-s" @ref="riferimenti[regola.Id]" @onclick="() => OnPassaggio.InvokeAsync((regola, riferimenti[regola.Id]))" disabled="@Fermo">
-                    <span class="voce">
-                        <span class="n">@(esce ? "Verso " : "Da ")@NomeCarta(altra)</span>
-                        <span class="sotto"><span>@CalcoliPassaggi.Cadenza(regola)@(fermo is null ? null : " · " + fermo)</span></span>
-                    </span>
-                    <span class="importo num @(esce ? null : "verde")">@(esce ? "−" : "+")@(regola.Mode == ModoPassaggio.Rabbocco ? "fino a " : null)<Cifra Valore="regola.Amount" />&#160;€</span>
-                </button>
-            </li>
-        }
-    </ul>
-}
-@if (armato is not null)
-{
-    <div class="bf-riporto"><span>Trasferimento di <Cifra Valore="armato.Amount" />&#160;€ del @Testi.DataSola(armato.TransferredOn)</span></div>
-    <div class="bf-azioni">
-        <ConfermaAzione Etichetta="Annulla il trasferimento" EtichettaConferma="Sì, annullalo" EtichettaAnnulla="No, lascialo" Occupato="@occupato"
-                        OnConferma="() => Annulla(armato.Id)" Chiave="@armato.Id" />
-    </div>
+    @if (armato is not null)
+    {
+        <div class="bf-riporto"><span>Spostamento di <Cifra Valore="armato.Amount" />&#160;€ del @Testi.DataSola(armato.TransferredOn)</span></div>
+        <div class="bf-azioni">
+            <ConfermaAzione Etichetta="Annulla lo spostamento" EtichettaConferma="Sì, annullalo" EtichettaAnnulla="No, lascialo" Occupato="@occupato"
+                            OnConferma="() => Annulla(armato.Id)" Chiave="@armato.Id" />
+        </div>
+    }
 }
 @if (messaggio is not null)
 {
@@ -180,7 +188,7 @@ else
         catch (Exception ex)
         {
             Diagnostica.ErroreGestito($"[Carte] Trasferimento non annullato: {ex.Message}");
-            messaggio = "Non è stato possibile annullare il trasferimento: riprova fra un momento.";
+            messaggio = "Non è stato possibile annullare lo spostamento: riprova fra un momento.";
         }
         finally
         {

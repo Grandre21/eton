@@ -4,37 +4,40 @@
 @inject AuthStateService AuthState
 
 @* «Allinea saldo»: stessa struttura di Shared/PannelloTrasferimento.razor (sempre nel DOM, chiuso con la classe e con inert),
-   stili globali di app.css e, per il riepilogo, di PannelloAllineamento.razor.css. Registra la differenza come un
-   trasferimento da fuori o verso fuori: non conta nelle spese del mese né nei budget. *@
+   stili globali di app.css. Registra la differenza come un trasferimento da fuori o verso fuori: non conta nelle spese del mese
+   né nei budget. Se il saldo di oggi è già giusto segna solo che è stato controllato. *@
 <div class="velo-pannello @(Aperto ? "aperto" : null)" @onclick="ChiudiSeLibero"></div>
 <aside class="pannello-spesa @(Aperto ? "aperto" : null)" role="dialog" aria-modal="true"
        aria-labelledby="@idTitolo" inert="@(!Aperto)" @onkeydown="Tasto">
     <div class="maniglia" aria-hidden="true"></div>
     <div class="pannello-testa">
         <div>
-            <p class="pannello-etichetta">In @NomeSpazio</p>
-            <h2 id="@idTitolo">Allinea saldo</h2>
+            <h2 id="@idTitolo">Quanto c'è adesso su @(Voce?.Nome)?</h2>
+            <p class="pannello-etichetta">Il saldo non è giusto? · In @NomeSpazio</p>
         </div>
-        <button type="button" class="btn compatto" @onclick="ChiudiSeLibero" disabled="@occupato">Chiudi</button>
+        <button type="button" class="btn chiudi-x" aria-label="Chiudi" @onclick="ChiudiSeLibero" disabled="@occupato"><span aria-hidden="true">×</span></button>
     </div>
     <div class="pannello-corpo"><fieldset disabled="@occupato">
         <div class="campi-spesa campi-ricorrente">
-            <p class="spiega">Scrivi il saldo che vedi nella banca o nell'app per @(Voce?.Nome)@(HaSezioni ? $", poi di' se comprende anche {CalcoliCarte.SoldiDaParte(NelleSezioni(DateTime.Today))}" : null). Eton registra la differenza come un movimento da fuori o verso fuori: non conta nelle spese del mese.</p>
-
             <label class="campo">
-                <span class="etichetta-campo">Saldo vero</span>
-                <input class="importo-spesa dato" type="text" inputmode="decimal" placeholder="0,00" @bind="saldo" @bind:event="oninput" @ref="campoSaldo" />
+                <span class="etichetta-campo">Quanto c'è adesso</span>
+                <span class="quanto">
+                    <input class="importo-spesa dato" type="text" inputmode="decimal" placeholder="0,00" @bind="saldo" @bind:event="oninput" @ref="campoSaldo" />
+                    <span class="euro" aria-hidden="true">€</span>
+                </span>
             </label>
             @if (saldo.Length > 0 && !SaldoValido)
             {
                 <p class="errore-campo">Scrivi un importo, per esempio 1234,56 o −20.</p>
             }
+            @* Con dei salvadanai o degli investimenti la cifra di Eton sta nel riepilogo di BancaComprende. *@
+            @if (!HaSezioni && Voce?.Carta is { } conto && Dati is not null && data is { } quando && DataRagionevole)
+            {
+                var risulta = CalcoliCarte.SaldoAFineDi(conto.Id, Dati, quando);
+                <p class="in-eton">In Eton risultano <b>@(risulta < 0 ? "−" : null)<Cifra Valore="Math.Abs(risulta)" />&#160;€</b></p>
+            }
+            <p class="spiega">Saldo vero: la cifra che leggi in banca o nella sua app.</p>
 
-            <label class="campo">
-                <span class="etichetta-campo">Data</span>
-                @* Come in Shared/PannelloSpesa.razor: min e max sono solo un aiuto del browser, la guardia vera è DataRagionevole. *@
-                <input class="dato" type="date" min="2000-01-01" max="@DateTime.Today.ToString("yyyy-MM-dd")" @bind="data" />
-            </label>
             @if (data is null)
             {
                 <p class="errore-campo">Manca la data dell'allineamento.</p>
@@ -62,14 +65,14 @@
             <div aria-live="polite">
                 @if (ChiedeScelta && comprende is null && SaldoValido)
                 {
-                    <p class="spiega">Manca solo la scelta: la cifra della banca comprende anche @CalcoliCarte.SoldiDaParte(NelleSezioni(DateTime.Today))?</p>
+                    <p class="spiega">Manca solo la scelta: dove stanno @CalcoliCarte.SoldiDaParte(NelleSezioni(DateTime.Today))?</p>
                 }
                 else if (Riepilogo() is { } r)
                 {
                     var (inEton, differenza) = r;
                     if (differenza == 0)
                     {
-                        <p class="spiega">Il saldo è già giusto: non c'è niente da allineare.</p>
+                        <p class="spiega">Il saldo è già giusto: non c'è niente da correggere.</p>
                     }
                     else
                     {
@@ -83,14 +86,25 @@
                                 <dd><span class="num @(differenza > 0 ? "verde" : null)">@(differenza > 0 ? "+" : "−")<Cifra Valore="Math.Abs(differenza)" />&#160;€</span> · @(differenza > 0 ? "entra da fuori" : "esce verso fuori")</dd>
                             </div>
                         </dl>
+                        <p class="spiega">Segno la differenza come un movimento da fuori o verso fuori: non conta nelle spese del mese.</p>
                     }
                 }
             </div>
 
-            <label class="campo">
-                <span class="etichetta-campo">Nota</span>
-                <input type="text" maxlength="200" @bind="nota" @bind:event="oninput" />
-            </label>
+            <details class="piu-dettagli">
+                <summary>Aggiungi dettagli <small>facoltativo</small></summary>
+                <div>
+                    <label class="campo">
+                        <span class="etichetta-campo">Data</span>
+                        @* Come in Shared/PannelloSpesa.razor: min e max sono solo un aiuto del browser, la guardia vera è DataRagionevole. *@
+                        <input class="dato" type="date" min="2000-01-01" max="@DateTime.Today.ToString("yyyy-MM-dd")" @bind="data" />
+                    </label>
+                    <label class="campo">
+                        <span class="etichetta-campo">Nota</span>
+                        <input type="text" maxlength="200" @bind="nota" @bind:event="oninput" />
+                    </label>
+                </div>
+            </details>
         </div>
     </fieldset></div>
     <div class="pannello-piede">
@@ -100,7 +114,7 @@
         }
         <button type="button" class="btn primario pieno @(occupato ? "occupato" : null)" aria-busy="@(occupato ? "true" : null)"
                 @onclick="Salva" disabled="@(occupato || !ModuloValido)">
-            @(occupato ? "Salvo…" : "Salva")
+            @(occupato ? "Salvo…" : Riepilogo() is { Differenza: 0 } && data == DateTime.Today ? "Torna: è giusto così" : "Correggi il saldo")
         </button>
     </div>
 </aside>
@@ -168,7 +182,8 @@
         return (vero - differenza, differenza);
     }
 
-    private bool ModuloValido => Riepilogo() is { Differenza: not 0 };
+    // Senza differenza si salva solo il controllo, che porta la data di oggi.
+    private bool ModuloValido => Riepilogo() is { } r && (r.Differenza != 0 || data == DateTime.Today);
 
     // I campi si ricaricano solo al passaggio da chiuso ad aperto.
     protected override void OnParametersSet()
@@ -221,7 +236,7 @@
     // Il database non è mai mostrato grezzo: il testo dell'eccezione va in console, all'utente una frase.
     private async Task Salva()
     {
-        if (occupato || Voce?.Carta is not { } carta || Riepilogo() is not { Differenza: not 0 } riepilogo) return;
+        if (occupato || Voce?.Carta is not { } carta || !ModuloValido || Riepilogo() is not { } riepilogo) return;
         var differenza = riepilogo.Differenza;
         occupato = true;
         errore = null;
@@ -234,7 +249,16 @@
                 return;
             }
 
-            await Carte.AllineaAsync(SpazioId, autore, carta.Id, differenza, data!.Value, nota);
+            if (differenza != 0)
+            {
+                await Carte.AllineaAsync(SpazioId, autore, carta.Id, differenza, data!.Value, nota);
+            }
+            else if (!await Carte.SegnaAllineataAsync(carta.Id))
+            {
+                errore = "Questa carta non c'è più o non puoi modificarla: chiudi e ricarica la pagina.";
+                return;
+            }
+
             await OnSalvato.InvokeAsync();
             chiuso = true;
             await OnChiudi.InvokeAsync();

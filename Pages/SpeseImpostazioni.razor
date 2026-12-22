@@ -1,0 +1,173 @@
+@page "/expenses/settings"
+@page "/expenses/settings/limits"
+@using Eton.Models
+@inherits PaginaRegistro
+@inject BudgetRepository Repository
+@inject NavigationManager Navigazione
+
+<PageTitle>@Intestazione — Eton</PageTitle>
+
+<TestataPagina Titolo="@Intestazione">
+    <Aiuto>
+        @if (Limiti)
+        {
+            <p>Un limite è il massimo che vuoi spendere in un mese per una categoria. Tocca una riga per cambiarlo.</p>
+            <p>Quanto ne hai già usato si legge in Movimenti.</p>
+        }
+        else
+        {
+            <p>Qui stanno le cose che si preparano una volta e si toccano di rado.</p>
+        }
+    </Aiuto>
+</TestataPagina>
+
+@if (!Limiti)
+{
+    <div class="azioni">
+        <a class="btn compatto" href="expenses"><Icona Nome="indietro" /> Movimenti</a>
+    </div>
+
+    <ul class="elenco-imp">
+        @Riga("expenses/budgets", "spese", "Carte", "Conti, carte, salvadanai e investimenti")
+        @Riga("expenses/settings/limits", "budget", "Limiti", "Il massimo al mese per una cosa, come il bar")
+        @Riga("expenses/budgets", "scambio", "Spostamenti automatici", "Soldi che sposti sempre uguali. Si trovano in Carte: «Altro» sulla carta da cui partono.")
+        @Riga("expenses/budgets", "salvadanaio", "Arrotonda e metti da parte", "Gli spiccioli vanno in un salvadanaio. Si scelgono in Carte: «Altro» sulla carta, poi «Modifica»; serve prima un salvadanaio dentro la carta.")
+        @Riga("expenses/categories", "collezioni", "Categorie", "Aggiungi le tue, rinominale o toglile")
+    </ul>
+}
+else
+{
+    <div class="azioni">
+        <a class="btn compatto" href="expenses/settings"><Icona Nome="indietro" /> Impostazioni delle spese</a>
+    </div>
+
+    @if (!caricato)
+    {
+        <Scheletro Righe="4" />
+    }
+    else if (Spazi.Attivo is null && errore is not null)
+    {
+        <ErroreRiprova Messaggio="@errore" OnRiprova="Riprova" />
+    }
+    else if (Spazi.Attivo is null)
+    {
+        <div class="vuoto">
+            <p>Serve uno spazio prima di poter mettere un limite.</p>
+            <a class="btn primario" href="spaces">Vai agli spazi</a>
+        </div>
+    }
+    else
+    {
+        @if (errore is not null)
+        {
+            <div class="errore" role="alert">@errore</div>
+        }
+
+        <p class="sottotitolo">In <strong>@Spazi.Attivo.Name</strong></p>
+
+        @if (datiNonLetti)
+        {
+            <div class="vuoto">
+                <p>Non sono riuscito a leggere i limiti di questo spazio.</p>
+                <button class="btn" @onclick="Riprova">Riprova</button>
+            </div>
+        }
+        else
+        {
+            <a class="btn primario pieno nuovo" href="expenses/budgets/new"><span aria-hidden="true">+</span> Nuovo limite</a>
+
+            @if (limiti.Count == 0)
+            {
+                <div class="vuoto">
+                    <p>Ancora nessun limite.</p>
+                </div>
+            }
+            else
+            {
+                var primo = CalcoliBudget.PrimoDelMese(DateTime.Today);
+                <ul class="elenco-imp">
+                    @foreach (var l in limiti)
+                    {
+                        <li @key="l.Id">
+                            <a class="riga-imp" href="expenses/budgets/@l.Id">
+                                <span class="ico-cat" aria-hidden="true">@CategorieSpesa.Iniziale(l.Category)</span>
+                                <span class="t">
+                                    <b>@l.Category</b>
+                                    <small>
+                                        @if (!string.IsNullOrWhiteSpace(l.Description))
+                                        {
+                                            <span>@l.Description</span>
+                                        }
+                                        @if (l.EndsOn < primo)
+                                        {
+                                            <span>finito</span>
+                                        }
+                                        else if (l.StartsOn > primo)
+                                        {
+                                            <span>da @CalcoliSpese.NomeMese(l.StartsOn.Month) @l.StartsOn.Year</span>
+                                        }
+                                    </small>
+                                </span>
+                                <span class="dx">
+                                    <span class="imp"><Cifra Valore="l.Amount" />&#160;€</span>
+                                    <Icona Nome="avanti" />
+                                </span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            }
+        }
+    }
+}
+
+@code {
+    private IReadOnlyList<CategoryBudget> limiti = [];
+
+    protected override string NomePlurale => "i limiti";
+
+    // Le due rotte sono la stessa pagina: passando dall'una all'altra il componente resta montato.
+    private bool Limiti => Navigazione.ToBaseRelativePath(Navigazione.Uri).Split('?', '#')[0].TrimEnd('/').EndsWith("/limits", StringComparison.OrdinalIgnoreCase);
+
+    private string Intestazione => Limiti ? "Limiti" : "Impostazioni delle spese";
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Senza parametri Blazor non ridisegna da sé un componente che resta montato fra due rotte.
+        Navigazione.LocationChanged += SuNavigazione;
+        await base.OnInitializedAsync();
+    }
+
+    public override void Dispose()
+    {
+        Navigazione.LocationChanged -= SuNavigazione;
+        base.Dispose();
+    }
+
+    private void SuNavigazione(object? sender, LocationChangedEventArgs e) => StateHasChanged();
+
+    private RenderFragment Riga(string href, string icona, string titolo, string spiegazione) => @<li>
+        <a class="riga-imp" href="@href">
+            <span class="ico-cat" aria-hidden="true"><Icona Nome="@icona" /></span>
+            <span class="t">
+                <b>@titolo</b>
+                <small>@spiegazione</small>
+            </span>
+            <Icona Nome="avanti" />
+        </a>
+    </li>;
+
+    protected override async Task Leggi(Space attivo)
+    {
+        limiti = [];
+
+        try
+        {
+            limiti = await Repository.ElencaAsync(attivo.Id);
+        }
+        catch (Exception ex)
+        {
+            SegnalaNonLetti(ex);
+        }
+    }
+}
