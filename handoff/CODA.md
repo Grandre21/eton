@@ -9,9 +9,9 @@ Modello delle unità: Opus 5.6, chiesto dall'utente in chat il 2026-12-21.
 Unite, provate nel browser e pubblicate: dalla 30 alla 55. Pubblicata anche la 56 (fd63ae0), script
 lanciato dall'utente il 2026-12-22; la sua frase nuova non è stata vista nel browser. In corso: niente.
 
-Giro 1 di utilizzo per la grafica: prove concluse il 2026-12-22, proposta da mostrare all'utente; passi in
-`PROSSIMA AZIONE` di `PIANO.md`. In attesa del suo sì: unità 57 (soldi), poi 58 (aspetto), e il giro 2
-(`handoff/direzione-visiva/proposta-giro-2.md`). Scheda unica delle ratifiche ancora da portare.
+Giro 1 di utilizzo per la grafica concluso; proposta approvata dall'utente il 2026-12-22 («Procedi con entrambi»).
+In corso: 57 (`handoff/57-soldi-giusti/mandato.md`). Dopo: 58 (`handoff/58-caselle-e-riquadri/mandato.md`), poi la prova nel browser
+delle due e il push. Insieme, fatto dal coordinatore: prototipo del giro 2 (`handoff/direzione-visiva/proposta-giro-2.md`).
 
 Quota: 2026-12-21 utente (chat): «non preoccuparti della quota, procedi pure».
 

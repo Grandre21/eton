@@ -45,6 +45,8 @@ centro di controllo di gestione»
 
 ## DECISIONI
 
+- 2026-12-22 utente (chat), alla proposta dopo il giro 1 (correzioni all'app e prototipo del giro 2, con la scheda delle scelte da
+  confermare): «Procedi con entrambi». Ratificate con la stessa risposta le sette scelte del 18 e 21/12 segnate sotto.
 - 2026-12-22 utente (chat), sui tre script del 21/12 da lanciare in produzione: «li ho lanciati tutti».
 - 2026-12-22 utente (chat), sul tetto per voce delle sole entrate registrate dall'agente, da 500 a 10.000 €: «Alza il
   tetto». Le spese restano a 500 €.
@@ -75,19 +77,19 @@ centro di controllo di gestione»
   un'analisi con proposta, non si implementa senza il suo sì.
 - 2026-12-21 utente (chat): «assicurati di star girando con opus 5.6» — coordinatore e unità girano con quel modello; i
   subagent tengono il modello dei loro file.
-- 2026-12-21 da ratificare (coordinatore, dopo il parere di tech-advisor): l'agente IA legge nomi di carte, categorie,
+- 2026-12-21 ratificata 2026-12-22 (coordinatore, dopo il parere di tech-advisor): l'agente IA legge nomi di carte, categorie,
   budget e ricorrenti ma non i saldi né l'elenco delle spese; chiavi solo per lo spazio Personale, 90 giorni, 30 voci
   al giorno e 500 € per voce; niente modifiche né cancellazioni. «non mi interessa che legga quanti soldi ho» si può
   leggere in due modi: se vuole che legga i saldi è un'unità in più. Raccomandazione: confermare. Si annulla prima dello
   script di produzione, cambiando la migration dell'unità 35.
-- 2026-12-21 da ratificare (coordinatore, dopo il controllo di copertura): «fare tutte le configurazioni» letto come
+- 2026-12-21 ratificata 2026-12-22 (coordinatore, dopo il controllo di copertura): «fare tutte le configurazioni» letto come
   compresi salvadanai e passaggi automatici, che la 35 escludeva; una spesa dell'agente senza carta prende la carta del
   budget, poi la principale, come il pannello (unità 38). Fuori restano investimenti, spiccioli e trasferimenti
   singoli. Raccomandazione: confermare. Si annulla prima dello script di produzione, togliendo le due funzioni.
 - 2026-12-21 utente (chat), verbatim: «quando te lo dico io puoi accenderti docker, pero vorrei comunque che migliorassi
   la /direzione-grafica  a tua scelta su come farla, pero io metterei come /goal quello di semplificare l'utilizzo lato
   user». Docker: non si accende finché l'utente non lo dice in chat.
-- 2026-12-21 da ratificare (coordinatore): «a tua scelta su come farla» letto come scelta dei riferimenti lasciata al
+- 2026-12-21 ratificata 2026-12-22 (coordinatore): «a tua scelta su come farla» letto come scelta dei riferimenti lasciata al
   coordinatore e sì alla rete verso le loro pagine pubbliche soltanto (come il 2026-12-06 e il 2026-12-17): Wise
   (importo per primo), Duolingo (primi passi, una domanda per volta), GOV.UK Design System (moduli per inesperti).
   Ambito: mestiere e struttura; colori e caratteri restano della guida D. Una candidata sola in
@@ -112,18 +114,18 @@ centro di controllo di gestione»
   muove singolarmente, la 1 come da raccomandazione» e «procedi in modo /autonomo fino a completamento di tutto il
   lavoro, hai tempo fino alle 3 di notte». Decisione 1: fondo e carta sono lo stesso concetto (il fondo diventa una
   carta che la ricorrente ricarica). Decisione 3: la carta può stare nello spazio Personale o in uno spazio condiviso.
-- 2026-12-18 da ratificare (coordinatore, dopo il parere di tech-advisor): decisione 2 non risposta, e la domanda
+- 2026-12-18 ratificata 2026-12-22 (coordinatore, dopo il parere di tech-advisor): decisione 2 non risposta, e la domanda
   all'utente conteneva un errore mio («è come funziona già il fondo»: oggi il fondo conta la ricarica,
   `Services/CalcoliSpese.cs:36-37`, test `Eton.Tests/CalcoliSpeseTests.cs:82-94`). Stanotte nessun totale esistente
   cambia: `ContaNelMese` resta com'è, la ricarica del fondo resta una spesa, le spese con la carta nuova contano come
   ogni spesa, i trasferimenti fra carte non contano mai. Al rientro la domanda corretta: il mese mostra quanto metti
   nella carta-fondo (oggi) o in cosa lo spendi (regola unica «contano le uscite verso l'esterno», solo client,
   annullabile con un commit).
-- 2026-12-18 da ratificare (coordinatore): «se creata da uno spazio ogni persona la muove singolarmente» letto così: la
+- 2026-12-18 ratificata 2026-12-22 (coordinatore): «se creata da uno spazio ogni persona la muove singolarmente» letto così: la
   carta dello spazio condiviso la vedono tutti i membri, ogni trasferimento e ogni spesa registra chi l'ha fatto, e la
   scheda mostra il saldo totale con i movimenti per persona. Lettura alternativa: un saldo separato per ciascuna persona.
   Annullabile perché il movimento porta già chi l'ha fatto: il saldo per persona è un filtro in più.
-- 2026-12-18 da ratificare (coordinatore): stanotte solo ciò che non aspetta altre risposte — U1 carte, U2 schermo
+- 2026-12-18 ratificata 2026-12-22 (coordinatore): stanotte solo ciò che non aspetta altre risposte — U1 carte, U2 schermo
   a schede col saldo di ogni carta, i due ritocchi rimasti dall'unità 18. Fermi: import da file (manca il file
   d'esempio), chiavi per l'agente (informativa e decisioni 5-7), UC1 (colore del bordo, scelta dell'utente).
 - 2026-12-18 utente (chat), provando le carte in produzione: «il nome della carta principale è Mediolanum mentre l'altra
@@ -165,7 +167,7 @@ centro di controllo di gestione»
   prezzo pagato (versato dei fondi sconosciuto).
 - 2026-12-18 utente (chat): «tutti gli script al db in produzione li lanciamo quando hai finito tutto». Quindi: nessun
   push né pubblicazione finché l'utente non ha lanciato gli script; a lavoro finito gli si consegna l'elenco in ordine.
-- 2026-12-18 da ratificare (coordinatore, risposta all'unità 20): la striscia di 15px a destra a 1280px resta; secondo
+- 2026-12-18 ratificata 2026-12-22 (coordinatore, risposta all'unità 20): la striscia di 15px a destra a 1280px resta; secondo
   tech-advisor, a memoria e non verificato, nessun ritocco CSS la copre e serve spostare lo scorrimento su un
   contenitore interno (unità sua). Da provare nel browser al rientro: un elemento fisso con `right: -16px` su una
   pagina corta.
@@ -349,6 +351,9 @@ centro di controllo di gestione»
 | **54-ultime-parole** (notte 22/12) | ultime parole sbagliate del giro finale (M21-M24 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/54-ultime-parole` | 53 | FATTO — 0e43274, unita su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 1055 passed, 0 skipped — 13.1s — root: G:/Sviluppo/Eton (nessuna migration; un file fuori perimetro accettato, `PannelloPrimiPassi`; provata nel browser, minuzie alla 55; 1 scelta da ratificare) |
 | **55-archivia-con-soldi** (22/12) | archiviare avvisa dei soldi che escono dal totale; ultime parole (M25-M27 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/55-archivia-con-soldi` | 54 | FATTO — a267dd6, unita su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 1058 passed, 0 skipped — 17.4s — root: G:/Sviluppo/Eton (nessuna migration, perimetro rispettato; provata nel browser, nessun difetto; 1 scelta da ratificare) |
 | **56-tetto-entrate** (22/12) | l'agente registra entrate fino a 10.000 €, le spese restano a 500 € | side session, cartella principale | 55 e script in produzione | FATTO — fd63ae0, su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 1063 passed, 0 skipped — 15.1s — root: G:/Sviluppo/Eton (verifica SQL sul Supabase locale nel resoconto, 142 ok e 0 KO due volte; script `docs/sql/2026-12-22_tetto-entrate-agente_in_produzione-supabase.sql` consegnato all'utente; frase nuova non vista nel browser; 1 scelta da ratificare) |
+| **57-soldi-giusti** (22/12) | ricorrenti con la carta, saldi allineati senza contare due volte i salvadanai, carta nella conferma e ricordata | side session, cartella principale | sì dell'utente 2026-12-22 | IN CORSO |
+| **58-caselle-e-riquadri** (22/12) | caselle delle note spuntabili, riquadri di Spese interi a 390 px, due difetti lievi | side session, cartella principale | 57 | PIANIFICATA — mandato pronto |
+| **prototipo del giro 2** (22/12) | candidata nuova da `proposta-giro-2.md`, provata da Rosa e Dario, poi mostrata all'utente | coordinatore, solo documenti | sì dell'utente 2026-12-22 | IN CORSO |
 | **analisi semplicità** (notte 21/12) | analisi dell'area spese, carte nel profilo: proposta, non implementazione | coordinatore, tech-advisor | — | PARZIALE — `handoff/analisi-2026-12-21/semplicita.md`: parere sul codice, non provato con persone; quattro scelte aspettano l'utente |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
@@ -373,8 +378,10 @@ Nessuna unità aperta.
 è il punto di partenza ed è superato da queste righe). Rosa e Dario (agenti che recitano) hanno usato l'app vera, due corse
 ciascuno: esito in `handoff/direzione-visiva/prova-utenti/giro-1-2026-12-22.md`, dati finti riusabili in
 `handoff/direzione-visiva/dati-di-prova/`. Ambiente spento: app, Supabase locale, Docker, `.unita/prova-locale` tolta.
-Proposta, già rivista col parere di `tech-advisor`: `handoff/direzione-visiva/proposta-giro-2.md`. ASPETTA L'UTENTE: il suo sì, chiesto in
-chat. Al sì, e non prima: side per la 57 (soldi), poi per la 58 (aspetto), in fila; intanto il prototipo del giro 2.
+Proposta, già rivista col parere di `tech-advisor`: `handoff/direzione-visiva/proposta-giro-2.md`. Approvata: 2026-12-22 utente (chat):
+«Procedi con entrambi». In corso: side della 57, poi la 58 (mandati pronti, nessun push delle due); intanto il prototipo del giro 2 in
+`handoff/direzione-visiva/candidata-2026-12-22.html`. Dopo la 58: prova nel browser di tutte e due, che richiede Docker (i file rimasti ci
+sono di nuovo: i due comandi li lancia l'utente), poi push. Il prototipo si mostra all'utente prima di portarlo nel codice.
 controllo contesto 2026-12-22 10:46: nulla
 **Da qui si riparte dopo lo svuotamento della chat**: 2026-12-22 utente (chat), alla domanda «Partiamo con i giri di utilizzo per
 la grafica?»: «Sì, partiamo», poi «no aspetta, prima voglio fare un clear, poi continuiamo». Nessun giro è ancora cominciato.
