@@ -397,8 +397,14 @@ public static class CalcoliCarte
         var cercato = Normalizzato(nome);
         return carte.Any(c => c.CreatedBy == autore && c.Id != esclusa && !c.Archived && c.EliminataIl is null && Normalizzato(c.Name) == cercato);
 
-        static string Normalizzato(string testo) => string.Join(' ', testo.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant();
+        static string Normalizzato(string testo) => NomeDaSalvare(testo).ToUpperInvariant();
     }
+
+    /// <summary>Il nome da salvare: le parole unite da uno spazio solo (tab e spazi unificatori compresi). Se quello scritto, senza
+    /// spazi ai bordi, è già il nome <paramref name="salvato"/> torna quello com'è: non lo si è modificato, e un nome salvato in passato
+    /// con spazi doppi non cambia da sé.</summary>
+    public static string NomeDaSalvare(string scritto, string? salvato = null)
+        => scritto.Trim() == salvato ? salvato! : string.Join(' ', scritto.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     // 23503 è il codice dei rifiuti dei trigger delle carte (check_card_section, check_expense_card) e delle chiavi esterne:
     // il testo del database non va mai all'utente.

@@ -2,6 +2,7 @@
 // dietro il pannello aperto. Il pannello della spesa sta nel layout e rende inerte il resto; gli altri
 // stanno dentro la pagina, quindi non si può rendere inerte il contenitore: il fuoco lo tiene questo file.
 // In più, completa lo scorrimento del fuoco dentro il corpo dei pannelli (v. in fondo).
+// Impedisce che un Invio tenuto premuto scatti da solo il pulsante su cui passa il fuoco dopo un salvataggio (v. in fondo).
 // Nessuno stato per pannello: gli ascoltatori sono unici su document, non c'è niente da smontare.
 
 const aperto = () => document.querySelector(".pannello-spesa.aperto");
@@ -84,4 +85,10 @@ document.addEventListener("focusin", (e) => {
         const alto = corpo && blocco.offsetHeight > corpo.clientHeight;
         (alto ? e.target : blocco).scrollIntoView({ block: "nearest" });
     });
+});
+
+// Invio salva dal campo, poi il fuoco passa a un pulsante («Sì, mettili» o quello che ha aperto il pannello): un Invio ancora
+// premuto, che si ripete, lo farebbe scattare da solo. Solo la ripetizione si ferma: un Invio nuovo su un pulsante vale come sempre.
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.repeat && e.target.closest("button")) e.preventDefault();
 });

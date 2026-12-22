@@ -561,7 +561,7 @@
                 return false;
             }
 
-            carta = (await Carte.CreaAsync(SpazioId, autore, nomeCarta.Trim(), iniziale, DateTime.Today)).Id;
+            carta = (await Carte.CreaAsync(SpazioId, autore, CalcoliCarte.NomeDaSalvare(nomeCarta), iniziale, DateTime.Today)).Id;
         }
         else if (!Guid.TryParse(cartaScelta, out carta))
         {

@@ -140,8 +140,9 @@ else
                             else
                             {
                                 var prossima = CalcoliRicorrenti.Prossima(fondo, DateTime.Today);
-                                @* Una carta-fondo archiviata può finire qui: senza «Gestisci» non si potrebbe eliminare. *@
-                                <div>
+                                @* Una carta-fondo archiviata può finire qui: senza «Gestisci» non si potrebbe eliminare.
+                                   La chiave è diversa da voce.Chiave (la usano già i due rami sopra): il @ref di «Gestisci» si scrive solo quando l'elemento nasce. *@
+                                <div @key='("attesa", voce.Chiave)'>
                                     <p class="bf-vuoto">«@fondo.Description» @Pillole(voce): @(fondiNonLetti ? "non sono riuscito a leggerne lo stato." : prossima is { } p ? "la prima ricarica arriva il " + Testi.DataSola(p) + "." : "non ha ricariche in corso.")</p>
                                     @if (voce.Carta is not null)
                                     {

@@ -52,7 +52,7 @@
                     <span class="etichetta-campo">@(forma == FormaSpesa.ARate ? "Totale" : "Importo")</span>
                     @* Niente autofocus: il fuoco lo mette il codice all'apertura (OnAfterRenderAsync), perché il pannello è sempre nel DOM e autofocus scatterebbe una volta sola, al caricamento della pagina. *@
                     <input class="importo-spesa dato" type="text" inputmode="decimal"
-                           placeholder="0,00" @bind="nuovoImporto" @bind:event="oninput" @ref="campoImporto" />
+                           placeholder="0,00" @bind="nuovoImporto" @bind:event="oninput" @ref="campoImporto" @onkeydown="TastoInvio" />
                 </label>
                 @if (Testi.MessaggioImporto(Denaro.Verifica(nuovoImporto, out _)) is string erroreImporto)
                 {
@@ -62,7 +62,7 @@
                 <label class="campo">
                     <span class="etichetta-campo">Descrizione</span>
                     <input class="descrizione-spesa" type="text" maxlength="@(forma == FormaSpesa.ARate ? CalcoliRicorrenti.DescrizioneMassimaPiano : 200)" placeholder="Facoltativa"
-                           @bind="nuovaDescrizione" @bind:event="oninput" />
+                           @bind="nuovaDescrizione" @bind:event="oninput" @onkeydown="TastoInvio" />
                 </label>
                 @if (forma == FormaSpesa.ARate && nuovaDescrizione.Trim().Length > CalcoliRicorrenti.DescrizioneMassimaPiano)
                 {
@@ -322,6 +322,10 @@
     // Il pannello era aperto al render precedente: distingue l'apertura e la chiusura dallo stato fermo.
     private bool eraAperto;
 
+    // La pagina (senza query: un filtro nell'indirizzo non è un cambio di pagina) su cui il pannello si è aperto.
+    private string paginaDiApertura = "";
+    private string PaginaAttuale => new Uri(Navigation.Uri).AbsolutePath;
+
     // L'apertura precedente aveva un budget, una carta o un fondo.
     private bool conContesto;
 
@@ -419,6 +423,7 @@
     {
         if (!Stato.Aperto || eraAperto) return;
 
+        paginaDiApertura = PaginaAttuale;
         var contesto = Stato.Categoria is not null || Stato.Fondo is not null || Stato.Carta is not null;
         if (conContesto && !contesto)
         {
@@ -473,7 +478,8 @@
     // riapertura: resta aperto e si chiude da sé se il salvataggio riesce.
     private void SuNavigazione(object? mittente, LocationChangedEventArgs e)
     {
-        // Sulla pagina nuova il fuoco lo mette FocusOnNavigate: un fuoco in attesa della vecchia non va reso.
+        // Sulla pagina nuova il fuoco lo mette FocusOnNavigate, ma mentre il pannello è ancora aperto la pagina è inert e lo perde:
+        // lo rende allora RendiFuocoAsync, sull'h1 della pagina nuova. Un fuoco in attesa della vecchia non va reso.
         // Con la domanda degli spiccioli aperta o un salvataggio in corso, Concludi rialza la richiesta dopo: in quel caso
         // è il controllo in RendiFuocoAsync a non togliere il fuoco alla pagina nuova.
         Stato.ScordaFuoco();
@@ -504,7 +510,8 @@
     // allora il fuoco va al pulsante «Segna spesa» visibile, che c'è in Home e nell'area spese (succede ad esempio dopo «Primi passi»,
     // il cui invito sparisce). Se l'invocante c'è ma è disabilitato non si ripiega: ci pensa FuocoDaRendere a rilettura finita.
     // Uno solo dei due pulsanti è visibile alla volta (app.css), e focus() su uno nascosto non fa nulla.
-    // Se il fuoco è già fuori dal pannello (la pagina nuova dopo una navigazione, un altro pannello, un campo) non si tocca niente.
+    // Se il fuoco è già fuori dal pannello (un altro pannello, un campo) non si tocca niente.
+    // Se la pagina è cambiata da quando il pannello si è aperto, il fuoco va all'h1 della pagina nuova (FuocoAlTitoloAsync).
     private async Task RendiFuocoAsync()
     {
         try
@@ -517,6 +524,8 @@
         {
             // Un browser senza :has() rifiuta il selettore: si procede come se il fuoco non fosse altrove.
         }
+
+        if (PaginaAttuale != paginaDiApertura && await FuocoAlTitoloAsync()) return;
 
         if (Stato.Invocante is { } invocante)
         {
@@ -544,10 +553,32 @@
         }
     }
 
+    // Dopo Indietro del browser l'invocante non c'è più, e il fuoco che FocusOnNavigate ha dato all'h1 è andato perso (la pagina
+    // era inert per il pannello aperto): lo si rende all'h1 della pagina nuova. False se l'h1 manca: si prosegue come oggi.
+    private async Task<bool> FuocoAlTitoloAsync()
+    {
+        try
+        {
+            await using var titolo = await JS.InvokeAsync<IJSObjectReference?>("document.querySelector", "h1");
+            if (titolo is null) return false;
+            // Un h1 non prende il fuoco senza tabindex: lo stesso fa FocusOnNavigate.
+            await titolo.InvokeVoidAsync("setAttribute", "tabindex", "-1");
+            await titolo.InvokeVoidAsync("focus", new { preventScroll = true });
+            return true;
+        }
+        catch (JSException)
+        {
+            return false;
+        }
+    }
+
     private void Tasto(KeyboardEventArgs e)
     {
         if (e.Key == "Escape") ChiudiSeLibero();
     }
+
+    // Niente <form> attorno ai campi: Invio si ascolta su Importo e Descrizione. Salva() si ferma da sé se è occupato o il modulo non è valido.
+    private Task TastoInvio(KeyboardEventArgs e) => CampoInput.EInvio(e) ? Salva() : Task.CompletedTask;
 
     // Durante il salvataggio il pannello non si chiude: chiuderlo lascerebbe la persona senza sapere come è andata.
     // Con la domanda aperta chiudere vale «No»: la spesa è segnata, gli spiccioli no.

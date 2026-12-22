@@ -159,7 +159,8 @@ public static class CalcoliPassaggi
         => string.IsNullOrWhiteSpace(r.Note) ? "Automatico" : "Automatico · " + r.Note.Trim();
 
     /// <summary>Le frasi da mostrare accanto a «Archivia» o «Riattiva», valutate come se la carta fosse attiva. Carta attiva: una
-    /// per ogni regola che oggi genera (si ferma) e una per ogni categoria di un budget ancora collegato alla carta, non finito prima
+    /// per ogni gruppo di regole che oggi generano (si fermano) con la stessa descrizione (importo, carta e cadenza: se sono più
+    /// di una la frase le conta) e una per ogni categoria di un budget ancora collegato alla carta, non finito prima
     /// del mese di <paramref name="oggi"/>. Carta archiviata: una sola se almeno una regola riprenderebbe. Vuoto se la carta non c'è.</summary>
     public static IReadOnlyList<string> AvvisiArchiviazione(Guid cartaId, DatiCarte dati, IReadOnlyList<CategoryBudget> budget, DateTime oggi)
     {
@@ -175,12 +176,23 @@ public static class CalcoliPassaggi
             return regole.Count > 0 ? ["I passaggi automatici riprendono dalla prossima data: quelli saltati non si recuperano."] : [];
 
         var avvisi = new List<string>();
-        foreach (var r in regole)
+
+        // Es. «di 40,00 € verso «Casa» (ogni mese, il 13)»: le regole con la stessa descrizione danno una frase sola.
+        string Descrizione(CardTransferRule r)
         {
+            var importo = (r.Mode == ModoPassaggio.Rabbocco ? "fino a " : "di ") + Denaro.Testo(r.Amount) + " €";
             var verso = r.FromCardId == cartaId
                 ? "verso «" + dati.Carte.FirstOrDefault(c => c.Id == r.ToCardId)?.Name + "»"
                 : "da «" + dati.Carte.FirstOrDefault(c => c.Id == r.FromCardId)?.Name + "»";
-            avvisi.Add($"Se la archivi, si ferma il passaggio automatico {verso} ({Cadenza(r)}).");
+            return $"{importo} {verso} ({Cadenza(r)})";
+        }
+
+        foreach (var gruppo in regole.GroupBy(Descrizione))
+        {
+            var quanti = gruppo.Count();
+            avvisi.Add(quanti == 1
+                ? $"Se la archivi, si ferma il passaggio automatico {gruppo.Key}."
+                : $"Se la archivi, si fermano {quanti} passaggi automatici {gruppo.Key}.");
         }
 
         var primo = CalcoliBudget.PrimoDelMese(oggi);

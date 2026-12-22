@@ -456,8 +456,37 @@ public class CalcoliPassaggiTests
         var avvisi = CalcoliPassaggi.AvvisiArchiviazione(conto.Id, dati, [], new DateTime(2026, 12, 5));
 
         Assert.Equal(2, avvisi.Count);
-        Assert.Contains("Se la archivi, si ferma il passaggio automatico verso «Casa» (ogni mese, il 13).", avvisi);
-        Assert.Contains("Se la archivi, si ferma il passaggio automatico da «Mutuo» (ogni lunedì).", avvisi);
+        Assert.Contains("Se la archivi, si ferma il passaggio automatico di 40,00 € verso «Casa» (ogni mese, il 13).", avvisi);
+        Assert.Contains("Se la archivi, si ferma il passaggio automatico di 10,00 € da «Mutuo» (ogni lunedì).", avvisi);
+    }
+
+    [Fact]
+    public void Archiviando_gli_avvisi_distinguono_due_passaggi_verso_la_stessa_carta()
+    {
+        var conto = Carta("Conto"); var casa = Carta("Casa");
+        var fisso = Mensile(conto, casa, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 8, 1));
+        var rabbocco = Mensile(conto, casa, ModoPassaggio.Rabbocco, 200, 13, new DateTime(2026, 8, 1));
+        var dati = Dati([conto, casa], [fisso, rabbocco]);
+
+        var avvisi = CalcoliPassaggi.AvvisiArchiviazione(conto.Id, dati, [], new DateTime(2026, 12, 5));
+
+        Assert.Equal(2, avvisi.Count);
+        Assert.Contains("Se la archivi, si ferma il passaggio automatico di 40,00 € verso «Casa» (ogni mese, il 13).", avvisi);
+        Assert.Contains("Se la archivi, si ferma il passaggio automatico fino a 200,00 € verso «Casa» (ogni mese, il 13).", avvisi);
+    }
+
+    [Fact]
+    public void Due_passaggi_uguali_danno_una_frase_sola_che_li_conta()
+    {
+        var conto = Carta("Conto"); var casa = Carta("Casa");
+        var primo = Mensile(conto, casa, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 8, 1));
+        var secondo = Mensile(conto, casa, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 8, 1));
+        var dati = Dati([conto, casa], [primo, secondo]);
+
+        var avvisi = CalcoliPassaggi.AvvisiArchiviazione(conto.Id, dati, [], new DateTime(2026, 12, 5));
+
+        var frase = Assert.Single(avvisi);
+        Assert.Equal("Se la archivi, si fermano 2 passaggi automatici di 40,00 € verso «Casa» (ogni mese, il 13).", frase);
     }
 
     [Fact]
