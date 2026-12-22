@@ -217,7 +217,7 @@ else
                             <ul class="righe-s">
                                 @foreach (var s in g.Movimenti)
                                 {
-                                    @Riga(s)
+                                    <li @key="s.Id">@Riga(s)</li>
                                 }
                             </ul>
                         </ChildContent>
@@ -704,7 +704,7 @@ else
             </span>
             <span class="importo num @(entrata ? "verde" : dalFondo ? "dal-fondo" : null)">@(entrata ? "+" : "−")<Cifra Valore="s.Amount" />&#160;€</span>
         </text>;
-        return @<li>
+        return @<text>
             @* Una prevista non esiste ancora nel database, quindi non c'è niente da aprire:
                diventa una spesa vera quando chi la paga apre Eton. *@
             @if (prevista)
@@ -720,7 +720,7 @@ else
                    da sola dopo Segna(). *@
                 <button type="button" class="riga-s con-icona @(scelta ? "scelta" : null) @(s.Id == ultimaSpesaCreataId ? "riga-nuova" : null)" aria-current="@(scelta ? "true" : null)" @ref="righe[s.Id]" @onclick="() => ApriDettaglio(s)">@contenuto</button>
             }
-        </li>;
+        </text>;
     }
 
     // Il totale nella testa di un giorno o di «In arrivo»: entrate verdi, uscite, o 0,00 fioco se non c'è nulla.

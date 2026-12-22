@@ -1044,4 +1044,21 @@ public class CalcoliCarteTests
         sezione.ParentId = madre.Id;
         Assert.True(CalcoliCarte.NomeGiaUsato("vacanze", autore, null, [madre, sezione]));
     }
+
+    [Fact]
+    public void Nome_da_salvare_ha_uno_spazio_solo_fra_le_parole_e_non_tocca_quello_gia_salvato()
+    {
+        Assert.Equal("Conto di casa", CalcoliCarte.NomeDaSalvare("  Conto   di  casa "));
+        Assert.Equal("Conto di casa", CalcoliCarte.NomeDaSalvare("Conto\tdi casa"));
+        Assert.Equal("Conto di casa", CalcoliCarte.NomeDaSalvare("Conto\u00A0di casa"));
+        Assert.Equal("Papà Èva", CalcoliCarte.NomeDaSalvare(" Papà   Èva "));
+
+        // Il nome già salvato, se non lo si modifica, resta com'è (anche con gli spazi doppi).
+        Assert.Equal("Conto  casa", CalcoliCarte.NomeDaSalvare("Conto  casa", "Conto  casa"));
+        Assert.Equal("Conto  casa", CalcoliCarte.NomeDaSalvare(" Conto  casa ", "Conto  casa"));
+
+        // Se lo si modifica davvero, si salva ripulito.
+        Assert.Equal("Conto casa blu", CalcoliCarte.NomeDaSalvare("Conto  casa blu", "Conto  casa"));
+        Assert.Equal("Conto casa", CalcoliCarte.NomeDaSalvare("Conto casa", "Conto  casa"));
+    }
 }

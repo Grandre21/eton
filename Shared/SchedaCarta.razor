@@ -82,7 +82,8 @@ else
             var esce = regola.FromCardId == Voce.Carta!.Id;
             var altra = esce ? regola.ToCardId : regola.FromCardId;
             var fermo = CalcoliPassaggi.MotivoFermo(regola, Dati.Carte);
-            <li>
+            @* La chiave: il @ref si scrive solo quando l'elemento nasce, e un pulsante riusato per un'altra regola lascerebbe il dizionario sbagliato. *@
+            <li @key="regola.Id">
                 <button type="button" class="riga-s" @ref="riferimenti[regola.Id]" @onclick="() => OnPassaggio.InvokeAsync((regola, riferimenti[regola.Id]))" disabled="@Fermo">
                     <span class="voce">
                         <span class="n">@(esce ? "Verso " : "Da ")@NomeCarta(altra)</span>

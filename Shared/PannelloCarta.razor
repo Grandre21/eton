@@ -233,7 +233,7 @@
     // La carta appena scritta (creata) non deve bloccare il secondo tentativo sulla principale. In modifica, un nome già uguale
     // a quello della carta non è un errore: le carte che già si chiamano uguali si cambiano in tutto il resto.
     private bool NomeDoppio
-        => nome.Trim() != corrente?.Name
+        => CalcoliCarte.NomeDaSalvare(nome, corrente?.Name) != corrente?.Name
             && CalcoliCarte.NomeGiaUsato(nome, Autore, (corrente ?? creata)?.Id, CarteDelloSpazio);
 
     private IReadOnlyList<VoceCarta> SezioniAttive => Sezioni.Where(s => !s.Archiviata).ToList();
@@ -362,7 +362,7 @@
 
         if (creata is null)
         {
-            creata = await Carte.CreaAsync(SpazioId, autore, nome.Trim(), importo, dataSaldo!.Value, tipo: tipo, madre: MadreScelta);
+            creata = await Carte.CreaAsync(SpazioId, autore, CalcoliCarte.NomeDaSalvare(nome), importo, dataSaldo!.Value, tipo: tipo, madre: MadreScelta);
             await OnSalvata.InvokeAsync();
         }
 
@@ -373,7 +373,7 @@
     {
         if (corrente is null) return false;
 
-        var nomeNuovo = nome.Trim();
+        var nomeNuovo = CalcoliCarte.NomeDaSalvare(nome, corrente.Name);
         (string Tipo, Guid? Madre)? cambioTipo = tipo != corrente.Kind || MadreScelta != corrente.ParentId ? (tipo, MadreScelta) : null;
         var spiccioliToccato = spiccioli != spiccioliCaricato;
         Guid? spiccioliScelti = IsSezione ? null : spiccioliToccato ? (Guid.TryParse(spiccioli, out var g) ? g : null) : corrente.SpiccioliVerso;
