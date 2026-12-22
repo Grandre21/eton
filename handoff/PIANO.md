@@ -327,7 +327,7 @@ centro di controllo di gestione»
 | **36-schermo-agenti** (notte 21/12) | «Agenti» nel Profilo: chiave, istruzioni da copiare, revoca | `--bg` in `.unita/36-schermo-agenti` | 35; insieme alla 34 | FATTO — 9241436, unita su main 2026-12-21; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 822 passed, 0 skipped — 14.2s — root: G:/Sviluppo/Eton (nessuna migration, perimetro rispettato; la sezione resta nascosta finché lo script della 35 non è in produzione; §7 in 9 punti nel resoconto, compresa una chiamata HTTP vera; 8 scelte da ratificare) |
 | **37-difetti-segna** (notte 21/12) | descrizione vuota nella vista tabella; cambio di spazio durante un salvataggio | `--bg` in `.unita/37-difetti-segna` | 34; insieme alla 36 | FATTO — a18b9ce, unita su main 2026-12-21; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 824 passed, 0 skipped — 24.0s — root: G:/Sviluppo/Eton (nessuna migration, perimetro rispettato; il cambio di spazio non ha un test automatico, solo lettura e revisori; §7 in 5 punti nel resoconto; 1 scelta da ratificare) |
 | **38-agente-completo** (notte 21/12) | l'agente crea salvadanai e passaggi automatici e rispetta la carta del budget; stessa migration e stesso script della 35 | `--bg` in `.unita/38-agente-completo` | 37 | FATTO — d7c0439, unita su main 2026-12-22; verifica: X "$P/handoff/35-api-agente/verifica-api-agente.sql" v35 → v35 exit=0 ok=142 KO=0 errori=0 (Supabase locale; via HTTP creati carta, salvadanaio, ricorrente, budget e passaggio automatico); perimetro rispettato; 7 scelte da ratificare; FUORI SCOPE: controlli ripetuti nelle `agent_create_*`, regola «quale carta» doppia in C# e SQL senza un test che le confronti |
-| **39-riattiva-carta** (notte 22/12) | riattivare una carta non fa partire insieme i trasferimenti saltati; prima di archiviarla si dice che cosa si ferma | `--bg` in `.unita/39-riattiva-carta` | 38 | IN CORSO |
+| **39-riattiva-carta** (notte 22/12) | riattivare una carta non fa partire insieme i trasferimenti saltati; prima di archiviarla si dice che cosa si ferma | `--bg` in `.unita/39-riattiva-carta` | 38 | FATTO — 8195384, unita su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 847 passed, 0 skipped — 15.5s — root: G:/Sviluppo/Eton (nessuna migration; una nota di memoria ritirata fuori perimetro; §7 in 6 punti nel resoconto; 3 scelte da ratificare) |
 | **analisi semplicità** (notte 21/12) | analisi dell'area spese, carte nel profilo: proposta, non implementazione | coordinatore, tech-advisor | — | PARZIALE — `handoff/analisi-2026-12-21/semplicita.md`: parere sul codice, non provato con persone; quattro scelte aspettano l'utente |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
@@ -342,11 +342,12 @@ dice se la lista di oggi cambia quell'ordine.
 
 ## PROSSIMA AZIONE
 
-2026-12-22 notte autonoma fino alle 09:00: dalla 30 alla 38 unite, 39 in corso. Docker acceso col sì
+2026-12-22 notte autonoma fino alle 09:00: dalla 30 alla 39 unite. Docker acceso col sì
 dell'utente (2026-12-22, chat: «se ti serve il docker accendilo pure»): prove SQL e HTTP fatte; app vera in prova nel
 browser da `.unita/prova-locale` (porta 5077, Supabase locale, utenti `prova-app-*`), da smontare alla fine: server,
-worktree, utenti finti, Docker. Nessun push, nessuno script in produzione.
-controllo contesto 2026-12-22 00:10: nulla
+worktree, utenti finti, Docker. Dopo le due prove in corso, la copia si aggiorna a main e si prova la 39 (6 punti), poi
+si correggono i difetti emersi. Nessun push, nessuno script in produzione.
+controllo contesto 2026-12-22 01:18: nulla
 2026-12-22 direzione grafica con l'obiettivo «semplificare l'utilizzo» (DECISIONI 2026-12-21): candidata scritta
 (`handoff/direzione-visiva/candidata-2026-12-21.*`), provata con Rosa e Dario (`prova-utenti/esito-*-2026-12-21.md`), quattro
 giri di correzioni; restano due ritocchi di stile fermi (APERTO), poi si mostra all'utente. Al suo sì diventa la guida e se ne fanno le unità. Docker solo quando lo dice lui.

@@ -6,7 +6,7 @@ Modello delle unità: 5.6, chiesto dall'utente in chat il 2026-12-21. Nel lancio
 virgolette (senza, la guardia lo rifiuta) e prima di `--permission-mode`; l'alias `opus` porta ancora a 5.5. Dopo ogni
 lancio: tornare col `cd` nella radice e controllare il modello nel transcript.
 
-Unite: dalla 30 alla 38 (SQL e HTTP provati sul Supabase locale il 2026-12-22). In corso: 39-riattiva-carta.
+Unite: dalla 30 alla 39 (SQL e HTTP provati sul Supabase locale il 2026-12-22). In corso: due prove dell'app nel browser.
 
 In fila, mandati pronti: nessuno.
 
@@ -19,5 +19,4 @@ pubblicazione, §7, scheda unica delle ratifiche. Mai `docs/sql/2026-12-14_chiav
 Insieme alle unità, nel coordinatore: direzione grafica «semplificare l'utilizzo» (misure, candidata, prova con agenti
 inesperti); non dà lavoro alle unità prima del sì dell'utente.
 
-Docker: 2026-12-21 utente (chat): «quando te lo dico io puoi accenderti docker»: non si accende prima. Serve il `wsl rm` di `engine.sock` dall'utente; la cartella `run` è già rinominata `run.vecchia-2026-12-21`.
-Se resta spento, le prove SQL locali delle unità 31, 32 e 35 si fanno prima di consegnare gli script.
+Docker: acceso il 2026-12-22 col sì dell'utente; si spegne finite le prove (`docker desktop stop`).
