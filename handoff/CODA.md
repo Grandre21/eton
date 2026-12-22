@@ -14,7 +14,7 @@ Nuova grafica approvata dall'utente il 2026-12-22 con tutti e tre gli aspetti (`
 
 Fila approvata: 2026-12-22 utente (chat): «puoi avviare tutte le sessioni mancanti, ho bisogno di finire in fretta». A onde, al più due che
 scrivono insieme, a file disgiunti, ognuna nel suo worktree (la 59 nella cartella principale):
-1. in corso: 59 (tre aspetti) e 62 (dati e calcoli per entrate sulla carta e obiettivi);
+1. in corso: 59 (tre aspetti); 62 chiusa sul suo ramo `SYS/62-dati-entrate-obiettivi-7662eb`, da unire quando la 59 ha committato, script consegnati all'utente;
 2. alla chiusura della 59: 60 (area spese) e 61 (altre pagine), mandati pronti in `handoff/`;
 3. unione, prova nel browser, script della 62 lanciati dall'utente, poi la prima pubblicazione;
 4. 63 (Home, spesa in due gesti, «Arriva su» per le entrate) e 64 (obiettivi, schermate);

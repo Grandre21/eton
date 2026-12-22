@@ -10,7 +10,8 @@ COSA DEVE ESSERE VERO:
 2. Dove si vede quel salvadanaio si legge a che punto è, quanto manca e, se c'è una data non passata, quanto servirebbe al mese. Raggiunto, o
    con la data passata, lo dice con calma, senza rimproveri. Senza obiettivo resta com'è.
 3. «Sposta soldi» offre «Qualcosa di nuovo», che crea al volo ciò per cui si mette da parte. La frase dice che in banca il gesto lo fa la persona.
-4. I calcoli sono quelli della 62, non una seconda copia.
+4. I calcoli e la scrittura sono quelli della 62, non una seconda copia. La scrittura di un obiettivo, e soprattutto il toglierlo, non è mai stata
+   provata su un database: mettila fra i passi per il browser.
 
 PERIMETRO: `Pages/Budget*`, `Shared/PannelloCarta.razor`, `PannelloPassaggio.razor`, `PannelloTrasferimento.razor`, `SchedaCarta*`, componenti nuovi in file
 propri, `Services/` delle carte, `Eton.Tests/`, `handoff/64-obiettivi-da-parte/`. Non `Pages/Home*`, `PannelloSpesa`, `SegnaSpesa`, `SpesaEdit`,

@@ -16,9 +16,10 @@ COSA DEVE ESSERE VERO:
 5. Un'entrata chiede dove arriva: «Arriva su X · Cambia», con la principale già scelta e «nessuna carta» possibile. Anche in modifica e nelle
    ricorrenti la carta di un'entrata si vede, si cambia e non si perde. Per le entrate niente domanda sugli spiccioli, niente carta presa da
    un limite, e la carta scelta non diventa l'«ultima usata» delle spese. Spariscono i testi che dicono che un'entrata non cambia il saldo.
-   I punti esatti da cambiare sono nel resoconto della 62.
+   I punti esatti da cambiare sono nel resoconto della 62. Anche `wwwroot/agente/istruzioni.md` (due punti) dice che un'entrata non si collega a
+   una carta: ora l'agente può indicarla. La sottrazione dice che i soldi con data futura non sono contati, quando ce ne sono.
 
-PERIMETRO: `Pages/Home*`, `Pages/SpesaEdit.razor`, `Pages/RicorrenteEdit.razor`, `Shared/PannelloSpesa.razor`, `Shared/SegnaSpesa.cs`, `Shared/DettaglioSpesa*`,
+PERIMETRO: `wwwroot/agente/istruzioni.md`, `Pages/Home*`, `Pages/SpesaEdit.razor`, `Pages/RicorrenteEdit.razor`, `Shared/PannelloSpesa.razor`, `Shared/SegnaSpesa.cs`, `Shared/DettaglioSpesa*`,
 componenti nuovi in file propri, `Services/` di spese e ricorrenti, `Eton.Tests/`, `handoff/63-puoi-ancora-spendere/`. Non i pannelli delle carte,
 di passaggi e trasferimenti, né `Pages/Budget*`: sono della 64, che lavora adesso in un altro worktree.
 CONTRATTI: firme dei calcoli e campi in `handoff/62-dati-entrate-obiettivi/resoconto.md`.
