@@ -9,9 +9,8 @@ Modello delle unità: Opus 5.6, chiesto dall'utente in chat il 2026-12-21.
 Unite, provate nel browser e pubblicate: dalla 30 alla 55. Pubblicata anche la 56 (fd63ae0), script
 lanciato dall'utente il 2026-12-22; la sua frase nuova non è stata vista nel browser. In corso: niente.
 
-In fila: niente.
-
-Quando lo dice l'utente: grafica più audace, a giri di utilizzo. Scheda unica delle ratifiche ancora da portare.
+In fila: i giri di utilizzo per la grafica, col sì dell'utente del 2026-12-22; non ancora cominciati, i passi sono in
+`PROSSIMA AZIONE` di `PIANO.md`. Li fa il coordinatore con lui, non sono una side. Scheda unica delle ratifiche ancora da portare.
 
 Quota: 2026-12-21 utente (chat): «non preoccuparti della quota, procedi pure».
 

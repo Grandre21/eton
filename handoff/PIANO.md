@@ -367,9 +367,20 @@ Dalla 30 alla 55 unite, provate nel browser (`handoff/controllo-totale-2026-12-2
 script del 21/12 (elimina-carte, budget-con-carta, api-agente) sono in produzione: lanciati dall'utente, colonne nuove
 controllate dal solo schema, file in `storico/docs/sql/`. Le righe 31, 32, 35 e 36 che li danno «da lanciare» sono superate da
 questa. Anche lo script della 56 (tetto delle entrate dell'agente) è stato lanciato: 2026-12-22 utente (chat): «Lanciato»; è in
-`storico/docs/sql/` e la 56 si pubblica con lo stesso push. Lo script api-agente del 21/12 non va più rilanciato. Nessuna unità
-aperta. Poi la grafica più audace, a giri di utilizzo, quando lo dice l'utente.
-controllo contesto 2026-12-22 09:30: nulla
+`storico/docs/sql/` e la 56 è pubblicata (1338a4e, deploy riuscito). Lo script api-agente del 21/12 non va più rilanciato.
+Nessuna unità aperta.
+**Da qui si riparte dopo lo svuotamento della chat**: 2026-12-22 utente (chat), alla domanda «Partiamo con i giri di utilizzo per
+la grafica?»: «Sì, partiamo», poi «no aspetta, prima voglio fare un clear, poi continuiamo». Nessun giro è ancora cominciato.
+Primo giro: (1) `protocollo.md` e `regole/direzione-visiva.md` da leggere per intero; (2) Docker è spento coi file rimasti: l'utente lancia
+in PowerShell `Rename-Item "$env:LOCALAPPDATA\Docker\run" "run.vecchia-2026-12-22c"` e
+`wsl -d docker-desktop -e rm -f '/mnt/host/c/Users/Andre!/AppData/Local/docker-secrets-engine/engine.sock'`, poi lo accende il
+coordinatore; (3) app di prova sul Supabase locale con dati finti, da una copia in `.unita/prova-locale` (mai l'app normale, che
+punta alla produzione); (4) uso dell'app come persone inesperte, a ogni giro si raccoglie che cosa complica e si propone come
+semplificare, osando di più, partendo dalla candidata del 21/12; (5) si mostra all'utente prima di toccare il codice.
+Tre domande fatte all'utente e senza risposta, non bloccanti: il budget con una carta conta solo le spese di quella carta? gli
+spiccioli di una spesa eliminata tornano sulla carta? la gestione delle carte va in «Impostazioni delle spese» nel Profilo
+(raccomandato: sì, da provare nei giri)? Resta da guardare nel browser la frase nuova del permesso «movimenti» in Profilo → Agenti.
+controllo contesto 2026-12-22 10:27: nulla
 2026-12-22 direzione grafica con l'obiettivo «semplificare l'utilizzo» (DECISIONI 2026-12-21): candidata scritta
 (`handoff/direzione-visiva/candidata-2026-12-21.*`), provata con Rosa e Dario (`prova-utenti/esito-*-2026-12-21.md`), quattro
 giri di correzioni; restano due ritocchi di stile fermi (APERTO), poi si mostra all'utente. Al suo sì diventa la guida e se ne fanno le unità. Docker solo quando lo dice lui.
