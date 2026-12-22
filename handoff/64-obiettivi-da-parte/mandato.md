@@ -1,0 +1,34 @@
+UNITÀ: 64 — Quanto serve ed entro quando
+CAPO: local_60dd27d5-940a-47dc-9bd1-5ab5e7cc403c (coordinatore di Eton)
+
+OBIETTIVO: chi mette da parte dei soldi dice, se vuole, quanto gli serve ed entro quando, e vede a che punto è. Parole dell'utente
+(2026-12-22, chat): «metterei delle procedure guidate»; «ho bisogno di finire in fretta».
+
+COSA DEVE ESSERE VERO:
+1. Creando o modificando ciò che si mette da parte si possono dire quanto serve ed entro quando. Sono facoltativi, si tolgono, e un valore
+   sbagliato si spiega accanto al campo senza perdere il resto.
+2. Dove si vede quel salvadanaio si legge a che punto è, quanto manca e, se c'è una data non passata, quanto servirebbe al mese. Raggiunto, o
+   con la data passata, lo dice con calma, senza rimproveri. Senza obiettivo resta com'è.
+3. «Sposta soldi» offre «Qualcosa di nuovo», che crea al volo ciò per cui si mette da parte. La frase dice che in banca il gesto lo fa la persona.
+4. I calcoli sono quelli della 62, non una seconda copia.
+
+PERIMETRO: `Pages/Budget*`, `Shared/PannelloCarta.razor`, `PannelloPassaggio.razor`, `PannelloTrasferimento.razor`, `SchedaCarta*`, componenti nuovi in file
+propri, `Services/` delle carte, `Eton.Tests/`, `handoff/64-obiettivi-da-parte/`. Non `Pages/Home*`, `PannelloSpesa`, `SegnaSpesa`, `SpesaEdit`,
+`RicorrenteEdit`, `DettaglioSpesa`: sono della 63, che lavora adesso in un altro worktree.
+CONTRATTI: firme dei calcoli e campi in `handoff/62-dati-entrate-obiettivi/resoconto.md`.
+NON TOCCARE: `supabase/`, `docs/`, `storico/`, `handoff/PIANO.md`, `handoff/CODA.md`, `Services/MarkdownRenderer.cs`. Nessuna migration, nessuna dipendenza.
+Un file fuori elenco che serve davvero va dichiarato in `SCOSTAMENTI`.
+GUIDA: `docs/direzione-visiva.md`, da leggere per intero, e `docs/direzione-visiva.html`, la pagina approvata: se differiscono valgono i valori
+della pagina. Tono dei testi §7, divieti §8, tastiera §6. Tutto si legge in Luce, Sera e Colori.
+STATO: da aggiornare al lancio. Lavori in un worktree tuo, sul tuo branch; committi lì, solo i tuoi file. **Nessun push, nessuna unione in
+main**: le fa il capo.
+
+PROVA NEL BROWSER: la fa il capo con l'app di prova. Non avviare Docker né l'app. In `SCOSTAMENTI` l'elenco esatto dei passi col
+risultato atteso, a 390 e 1280 px, nei tre aspetti.
+GATE: `mcp__synapse__test` verde sul tuo worktree. La build la lancia solo la tua sessione, non gli implementer.
+BUDGET: 0,6 M tok_eq
+RESOCONTO IN: `handoff/64-obiettivi-da-parte/resoconto.md` nel tuo worktree, committato; il testo di chiusura anche con SendMessage al CAPO.
+PARTI COMUNI: prima di cominciare, e di nuovo dopo ogni compaction, leggi per intero con Read
+C:\Users\Andre!\.claude\architettura-sessioni\cartella-unita.md. La sua sezione «Le parti comuni del
+mandato» — la domanda al capo, il lavoro nuovo, la forma del resoconto — vale come scritta in
+questo mandato, e non è facoltativa.
