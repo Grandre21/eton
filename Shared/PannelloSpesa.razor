@@ -9,6 +9,7 @@
 @inject ExpenseCategoryRepository Categorie
 @inject AuthStateService AuthState
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 @* Il pannello sta sempre nel DOM, chiuso con la classe e con inert, e non viene montato all'apertura:
    senza un elemento già presente, l'uscita non avrebbe niente da animare, e il modulo perderebbe
@@ -135,6 +136,15 @@
                         }
                     }
                 }
+                @* Fuori dal campo: senza carte usabili il campo non c'è, ma la frase serve lo stesso. Sparisce da sé quando la persona sceglie a mano. *@
+                @if (FondoLasciatoARate is { } fraseRate)
+                {
+                    <p class="spiega" role="status">@fraseRate</p>
+                }
+                @if (VoceEntrata is { } chiApreEntrata)
+                {
+                    <p class="spiega" role="status">@PagataCon.SpiegaEntrata(chiApreEntrata)</p>
+                }
             </div>
 
             @* open legato a «forma != UnaVolta» e non a uno stato proprio: Blazor riscrive l'attributo solo
@@ -202,7 +212,7 @@
                         }
                         else
                         {
-                            <p class="spiega">@numeroRate rate da @Denaro.Testo(CalcoliRicorrenti.ImportoRata(totale, numeroRate))&#160;€</p>
+                            <p class="spiega">@CalcoliRicorrenti.TestoRate(totale, numeroRate)</p>
                         }
                     }
                 }
@@ -282,10 +292,22 @@
 
     private string PagataConCorrente
     {
-        get => PagataCon.Corrente(sceltaPagataCon, daChiApre, VociSceglibili,
-            CalcoliBudget.CartaDelBudget(budgetLetti, carteLette, nuovaCategoria, nuovaData ?? DateTime.Today));
+        get => Proposta(VociSceglibili);
         set => sceltaPagataCon = value;
     }
+
+    // Il valore che il select avrebbe se le voci sceglibili fossero queste.
+    private string Proposta(IReadOnlyList<VoceCarta> fra)
+        => PagataCon.Corrente(sceltaPagataCon, daChiApre, fra,
+            CalcoliBudget.CartaDelBudget(budgetLetti, carteLette, nuovaCategoria, nuovaData ?? DateTime.Today));
+
+    // A rate un fondo non si sceglie: se per una spesa di una volta sola sarebbe stato proposto un fondo, lo si dice (v. PagataCon.FondoLasciato).
+    private string? FondoLasciatoARate => forma == FormaSpesa.ARate && ConPagataCon
+        ? PagataCon.FondoLasciato(PagataCon.Voce(Proposta(voci), voci), PagataCon.Voce(PagataConCorrente, VociSceglibili))
+        : null;
+
+    // Un'entrata aperta da una carta non scala il suo saldo: la carta resta quella di chi ha aperto, e tornando a Spesa è di nuovo la scelta.
+    private VoceCarta? VoceEntrata => nuovoTipo == TipoMovimento.Entrata ? PagataCon.Voce(daChiApre, voci) : null;
     private string nuovoTipo = TipoMovimento.Spesa;
     private FormaSpesa forma = FormaSpesa.UnaVolta;
     private int numeroRate = 3;
@@ -359,6 +381,7 @@
     protected override void OnInitialized()
     {
         Stato.Cambiato += SuCambiato;
+        Stato.FuocoDaRendere += SuFuocoDaRendere;
         Navigation.LocationChanged += SuNavigazione;
         // Se il pannello è già aperto quando questo componente nasce, è un'apertura come le altre.
         AllApertura();
@@ -408,6 +431,9 @@
             nuovaData = DateTime.Today;
             sceltaPagataCon = null;
         }
+        // Una data passata resta per chi segna più scontrini di seguito; una futura solo finché la voce è una bozza non ancora segnata.
+        nuovaData = SegnaVeloce.DataAllApertura(nuovaData, DateTime.Today,
+            bozza: !string.IsNullOrWhiteSpace(nuovoImporto) || !string.IsNullOrWhiteSpace(nuovaDescrizione));
         conContesto = contesto;
 
         errore = null;
@@ -445,30 +471,77 @@
     // resterebbe sopra la pagina nuova.
     // Chiuso durante il salvataggio, un errore finirebbe in un pannello chiuso e verrebbe azzerato alla
     // riapertura: resta aperto e si chiude da sé se il salvataggio riesce.
-    private void SuNavigazione(object? mittente, LocationChangedEventArgs e) => _ = InvokeAsync(ChiudiSeLibero);
+    private void SuNavigazione(object? mittente, LocationChangedEventArgs e)
+    {
+        // Sulla pagina nuova il fuoco lo mette FocusOnNavigate: un fuoco in attesa della vecchia non va reso.
+        // Con la domanda degli spiccioli aperta o un salvataggio in corso, Concludi rialza la richiesta dopo: in quel caso
+        // è il controllo in RendiFuocoAsync a non togliere il fuoco alla pagina nuova.
+        Stato.ScordaFuoco();
+        _ = InvokeAsync(ChiudiSeLibero);
+    }
+
+    // La pagina ha finito di rileggere dopo una spesa: i pulsanti disabilitati durante la lettura sono di nuovo accesi, e l'invocante
+    // può ricevere il fuoco che alla chiusura non ha potuto avere. Se il fuoco è già fuori dal pannello non si tocca niente
+    // (lo controlla RendiFuocoAsync).
+    private void SuFuocoDaRendere() => _ = InvokeAsync(() => Stato.Aperto ? Task.CompletedTask : RendiFuocoAsync());
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // Letto e riassegnato prima degli await: un secondo render nel mezzo non deve ripetere il fuoco della chiusura.
+        var eraApertoPrima = eraAperto;
+        eraAperto = Stato.Aperto;
+
         if (mettiFuoco && Stato.Aperto)
         {
             mettiFuoco = false;
             await (domanda is null ? campoImporto : pulsanteSi).FocusAsync();
         }
 
-        if (eraAperto && !Stato.Aperto && Stato.Invocante is { } invocante)
+        if (eraApertoPrima && !Stato.Aperto) await RendiFuocoAsync();
+    }
+
+    // L'invocante può non esserci più (la pagina è cambiata), non essere configurato o essere nascosto a questa larghezza:
+    // allora il fuoco va al pulsante «Segna spesa» visibile, che c'è in Home e nell'area spese (succede ad esempio dopo «Primi passi»,
+    // il cui invito sparisce). Se l'invocante c'è ma è disabilitato non si ripiega: ci pensa FuocoDaRendere a rilettura finita.
+    // Uno solo dei due pulsanti è visibile alla volta (app.css), e focus() su uno nascosto non fa nulla.
+    // Se il fuoco è già fuori dal pannello (la pagina nuova dopo una navigazione, un altro pannello, un campo) non si tocca niente.
+    private async Task RendiFuocoAsync()
+    {
+        try
         {
-            // L'invocante può non esserci più (la pagina è cambiata) o essere nascosto a questa
-            // larghezza: in entrambi i casi il fuoco resta dov'è, e non è un errore da mostrare.
+            // L'<aside> di questo pannello è l'unico con questo aria-labelledby (la classe pannello-spesa la usano anche gli altri pannelli).
+            // Alla chiusura il fuoco può essere ancora dentro il pannello: quello non conta come «altrove».
+            if (await JS.InvokeAsync<bool>("document.body.matches", ":has(:focus:not([aria-labelledby='pannello-spesa-titolo'] *))")) return;
+        }
+        catch (JSException)
+        {
+            // Un browser senza :has() rifiuta il selettore: si procede come se il fuoco non fosse altrove.
+        }
+
+        if (Stato.Invocante is { } invocante)
+        {
             try
             {
                 await invocante.FocusAsync();
+                return;
             }
-            catch (JSException)
+            catch (Exception ex) when (ex is JSException or InvalidOperationException)
             {
             }
         }
 
-        eraAperto = Stato.Aperto;
+        foreach (var selettore in new[] { ".tasto-segna", ".segna-largo" })
+        {
+            try
+            {
+                await using var pulsante = await JS.InvokeAsync<IJSObjectReference?>("document.querySelector", selettore);
+                if (pulsante is not null) await pulsante.InvokeVoidAsync("focus");
+            }
+            catch (JSException)
+            {
+                // Il pulsante può non esserci in questa pagina.
+            }
+        }
     }
 
     private void Tasto(KeyboardEventArgs e)
@@ -531,11 +604,6 @@
         nuovoTipo = tipo;
         // Un'entrata può ripetersi, ma non si paga a rate.
         if (tipo == TipoMovimento.Entrata && forma == FormaSpesa.ARate) forma = FormaSpesa.UnaVolta;
-        if (tipo == TipoMovimento.Entrata)
-        {
-            sceltaPagataCon = null;
-            daChiApre = null;
-        }
         // Tornando a Spesa da un budget si riprende la sua categoria.
         if (tipo == TipoMovimento.Spesa && categoriaDaBudget is not null)
             nuovaCategoria = categoriaDaBudget;
@@ -780,6 +848,7 @@
             // supermercato le segna nello stesso giorno e spesso nella stessa categoria, e
             // riazzerarle costringerebbe a rimetterle ogni volta; tranne la data dopo una regola:
             // era quella della prima occorrenza, non di una spesa, e la spesa successiva è quasi sempre di oggi.
+            // Una data futura non sopravvive alla prossima apertura, ora che la voce non è più una bozza (SegnaVeloce.DataAllApertura).
             // Il tipo non resta: la prossima apertura riparte da una spesa (AllApertura).
             nuovoImporto = "";
             nuovaDescrizione = "";
@@ -827,6 +896,7 @@
     public void Dispose()
     {
         Stato.Cambiato -= SuCambiato;
+        Stato.FuocoDaRendere -= SuFuocoDaRendere;
         Navigation.LocationChanged -= SuNavigazione;
     }
 }

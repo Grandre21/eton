@@ -25,6 +25,11 @@ public static class SegnaVeloce
     public static string Descrizione(string? scritta, string categoria)
         => string.IsNullOrWhiteSpace(scritta) ? categoria : scritta.Trim();
 
+    /// <summary>La data con cui riparte il pannello: una passata ricordata resta (chi segna più scontrini di seguito), una futura
+    /// resta solo finché la voce è una bozza non ancora segnata; poi torna a oggi.</summary>
+    public static DateTime? DataAllApertura(DateTime? ricordata, DateTime oggi, bool bozza)
+        => ricordata > oggi && !bozza ? oggi : ricordata;
+
     /// <summary>Divide <paramref name="elenco"/> in testa e altre. <paramref name="usate"/> ha una voce per spesa; le categorie
     /// che non stanno nell'elenco non contano. A parità di spese vale l'ordine dell'elenco (<c>OrderByDescending</c> è stabile).</summary>
     public static CategorieInVista Categorie(IReadOnlyList<string> elenco, IReadOnlyList<string> usate)

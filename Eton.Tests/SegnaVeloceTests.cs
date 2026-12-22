@@ -80,4 +80,32 @@ public class SegnaVeloceTests
         Assert.Equal(vista.Testa, vista.Mostrate("Svago", false));
         Assert.Equal(vista.Testa.Concat(vista.Altre), vista.Mostrate("Svago", true));
     }
+
+    private static readonly DateTime Oggi = new(2026, 12, 22);
+
+    [Fact]
+    public void Una_data_futura_ricordata_torna_a_oggi()
+        => Assert.Equal(Oggi, SegnaVeloce.DataAllApertura(Oggi.AddDays(40), Oggi, false));
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(0)]
+    public void Una_data_passata_ricordata_resta(int giorni)
+    {
+        var ricordata = Oggi.AddDays(giorni);
+
+        Assert.Equal(ricordata, SegnaVeloce.DataAllApertura(ricordata, Oggi, false));
+    }
+
+    [Fact]
+    public void Una_data_futura_resta_finche_la_voce_e_una_bozza()
+    {
+        var ricordata = Oggi.AddDays(40);
+
+        Assert.Equal(ricordata, SegnaVeloce.DataAllApertura(ricordata, Oggi, true));
+    }
+
+    [Fact]
+    public void Una_data_vuota_resta_vuota()
+        => Assert.Null(SegnaVeloce.DataAllApertura(null, Oggi, false));
 }

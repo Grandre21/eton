@@ -206,6 +206,16 @@ public static class CalcoliRicorrenti
     /// <summary>L'importo di ogni rata, arrotondato per difetto a due decimali.</summary>
     public static decimal ImportoRata(decimal totale, int rate) => Math.Floor(totale * 100 / rate) / 100;
 
+    /// <summary>Quante rate e di quanto, per dirlo a chi le sta creando; l'ultima si nomina solo se prende i centesimi avanzati.</summary>
+    public static string TestoRate(decimal totale, int rate)
+    {
+        // Lo spazio prima di «€» è unificatore: il simbolo non va a capo da solo.
+        var rata = ImportoRata(totale, rate);
+        var ultima = totale - rata * (rate - 1);
+        var testo = $"{rate} rate da {Denaro.Testo(rata)} €";
+        return ultima == rata ? testo : $"{testo}, l'ultima da {Denaro.Testo(ultima)} €";
+    }
+
     /// <summary>La descrizione più lunga di un piano: 200 (check di expenses.description) meno il suffisso più lungo, « · rata 60/60».</summary>
     public const int DescrizioneMassimaPiano = 187;
 

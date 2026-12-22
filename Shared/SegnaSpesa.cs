@@ -41,9 +41,16 @@ public sealed class SegnaSpesa
     /// <summary>Ascoltato dalle pagine che mostrano spese, saldi o fondi, che alla notizia rileggono ciò che mostrano.</summary>
     public event Action<EsitoSegna>? Segnata;
 
+    /// <summary>Dopo una spesa segnata il fuoco aspetta che la pagina abbia finito di rileggere: vero finché non gliel'ha detto.</summary>
+    private bool fuocoInSospeso;
+
+    /// <summary>La pagina ha finito di rileggere dopo una spesa e i suoi pulsanti sono di nuovo accesi: il pannello rende il fuoco.</summary>
+    public event Action? FuocoDaRendere;
+
     public void Apri(ElementReference? invocante, string? categoria = null, Guid? fondo = null, Guid? carta = null)
     {
         if (Aperto) return;
+        fuocoInSospeso = false;
         Invocante = invocante;
         Categoria = categoria;
         Fondo = fondo;
@@ -59,7 +66,22 @@ public sealed class SegnaSpesa
         Cambiato?.Invoke();
     }
 
-    public void Annuncia(EsitoSegna esito) => Segnata?.Invoke(esito);
+    public void Annuncia(EsitoSegna esito)
+    {
+        fuocoInSospeso = true;
+        Segnata?.Invoke(esito);
+    }
+
+    /// <summary>Si lascia la pagina: sulla nuova il fuoco lo mette FocusOnNavigate.</summary>
+    public void ScordaFuoco() => fuocoInSospeso = false;
+
+    /// <summary>La pagina ha finito di rileggere: se è appena stata segnata una spesa chiede di rendere il fuoco, una volta sola.</summary>
+    public void PaginaPronta()
+    {
+        if (!fuocoInSospeso) return;
+        fuocoInSospeso = false;
+        FuocoDaRendere?.Invoke();
+    }
 }
 
 /// <summary>Codifica in un testo la scelta di «Pagata con» (fondo, carta o nessuna), perché un select lega solo stringhe.</summary>
@@ -113,10 +135,13 @@ public static class PagataCon
 
     // Il valore di questa scelta come lo scrive il select, se la voce c'è; una carta collegata a un fondo si sceglie come il suo fondo.
     private static string? TraLeVoci(string? scelta, IReadOnlyList<VoceCarta> voci)
+        => Voce(scelta, voci) is { } voce ? Valore(voce) : null;
+
+    /// <summary>La voce che questa scelta indica, se sta fra le <paramref name="voci"/>; null altrimenti.</summary>
+    internal static VoceCarta? Voce(string? scelta, IReadOnlyList<VoceCarta> voci)
     {
         var (fondo, carta) = Leggi(scelta);
-        var voce = voci.FirstOrDefault(v => fondo is { } f ? v.Fondo?.Id == f : carta is { } c && v.Carta?.Id == c);
-        return voce is null ? null : Valore(voce);
+        return voci.FirstOrDefault(v => fondo is { } f ? v.Fondo?.Id == f : carta is { } c && v.Carta?.Id == c);
     }
 
     /// <summary>Il testo dell'opzione di «Pagata con».</summary>
@@ -151,6 +176,18 @@ public static class PagataCon
             ? $"Ogni rata conta nel suo mese. Le rate con la data prima del {Testi.DataSola(carta.OpeningBalanceOn)}, il giorno da cui la carta tiene il conto, non toccano il saldo di «{v.Nome}»; le altre lo scalano."
             : $"Ogni rata conta nel suo mese e scala il saldo di «{v.Nome}».";
 
+    /// <summary>Passando a rate un fondo non si può più usare: dice quale era scelto (<paramref name="prima"/>) e cosa c'è al suo posto
+    /// (<paramref name="ora"/>, null per «Contanti o altro»). Null se prima non c'era un fondo.</summary>
+    public static string? FondoLasciato(VoceCarta? prima, VoceCarta? ora)
+    {
+        if (prima?.Fondo is null) return null;
+        var alPosto = ora is null ? $"ora è scelto «{TestoNessuna}»" : $"ora è scelta «{ora.Nome}»";
+        return $"A rate si paga solo con una carta, non con un fondo: al posto di «{prima.Nome}» {alPosto}.";
+    }
+
+    /// <summary>La frase sotto «Pagata con» per un'entrata: non ha un saldo da scalare.</summary>
+    public static string SpiegaEntrata(VoceCarta v) => $"L'entrata conta nel mese, ma non cambia il saldo di «{v.Nome}».";
+
     /// <summary>L'avviso (non un divieto) di una spesa da un fondo che supera quello che resta, o <c>null</c>.</summary>
     public static string? SuperaFondo(VoceCarta v, decimal importo)
     {
@@ -180,7 +217,7 @@ public sealed record EsitoSegna(Guid SpazioId, Expense? Creata, string Tipo, str
         => spesa with { Dettaglio = $"{spesa.Dettaglio} e {Denaro.Testo(importo)} € di spiccioli in {sezione}" };
 
     public static EsitoSegna Piano(Guid spazioId, decimal totale, int rate)
-        => new(spazioId, null, TipoMovimento.Spesa, "Piano a rate creato", $"{rate} rate da {Denaro.Testo(CalcoliRicorrenti.ImportoRata(totale, rate))} €");
+        => new(spazioId, null, TipoMovimento.Spesa, "Piano a rate creato", CalcoliRicorrenti.TestoRate(totale, rate));
 
     public static EsitoSegna Ricorrente(Guid spazioId, string tipo, DatiRegola dati)
         => new(spazioId, null, tipo, "Ricorrente creata", $"{dati.Descrizione.Trim()}, {CalcoliRicorrenti.Cadenza(dati.OgniMesi, dati.Giorno, dati.Inizio)}");
