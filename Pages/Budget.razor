@@ -292,6 +292,7 @@ else
                        Madri="@CalcoliCarte.Madri(voci, cartaInGestione?.Id)" PuoDiventareSezione="@PuoDiventareSezione"
                        MotivoArchiviazioneBloccata="@MotivoArchiviazioneBloccata" Avvisi="@AvvisiArchiviazione" Eliminazione="@EliminazioneCarta"
                        Sezioni="@(voci.FirstOrDefault(v => v.Chiave == cartaInGestione?.Id)?.Sezioni ?? [])"
+                       CarteDelloSpazio="@(datiCarte?.Carte ?? [])" MioId="@mioId"
                        OnChiudi="ChiudiPannelloCarta" OnSalvata="SuSalvato" OnInvocantePerso="FuocoDopoLaCarta" />
         <PannelloTrasferimento Aperto="@pannelloTrasferimentoAperto" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name" Voci="@vociTrasferibili"
                                Verso="@trasferimentoVerso" Da="@trasferimentoDa" Invocante="@invocante"

@@ -98,7 +98,7 @@ else
 {
     <div class="bf-riporto"><span>Trasferimento di <Cifra Valore="armato.Amount" />&#160;€ del @Testi.DataSola(armato.TransferredOn)</span></div>
     <div class="bf-azioni">
-        <ConfermaAzione Etichetta="Annulla il trasferimento" EtichettaConferma="Sì, annullalo" Occupato="@occupato"
+        <ConfermaAzione Etichetta="Annulla il trasferimento" EtichettaConferma="Sì, annullalo" EtichettaAnnulla="No, lascialo" Occupato="@occupato"
                         OnConferma="() => Annulla(armato.Id)" Chiave="@armato.Id" />
     </div>
 }
@@ -191,7 +191,7 @@ else
 
     // Una riga di movimento: la voce (testo e data, e chi) e l'importo con segno.
     private RenderFragment RigaMovimento(MovimentoCarta mov, string? chi) => @<text>
-        <span class="voce"><span class="n">@TestoMovimento(mov)</span><span class="sotto"><span>@Testi.DataSola(mov.Data)</span>@if (chi is not null) { <span>· @chi</span> }</span></span>
+        <span class="voce"><span class="n">@TestoMovimento(mov)</span><span class="sotto"><span>@Testi.DataSola(mov.Data)@(mov.FuoriSaldo ? " · prima dell'inizio, non cambia il saldo" : null)</span>@if (chi is not null) { <span>· @chi</span> }</span></span>
         <span class="importo num @(mov.Importo > 0 ? "verde" : null)">@(mov.Importo > 0 ? "+" : "−")<Cifra Valore="Math.Abs(mov.Importo)" />&#160;€</span>
     </text>;
 

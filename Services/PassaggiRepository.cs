@@ -57,34 +57,53 @@ public class PassaggiRepository
             ?? throw new InvalidOperationException("Il database non ha restituito il passaggio appena creato.");
     }
 
-    /// <summary>Salva, ma solo se nessuno ha scritto dopo di te: <paramref name="versioneLetta"/> entra come FILTRO, come in
-    /// <see cref="RecurringExpenseRepository.SalvaAsync"/>. Le carte non si cambiano. Zero righe toccate: Sparita, Conflitto
-    /// o Rifiutata (stessa finestra di imprecisione di <see cref="ExpenseRepository.SalvaAsync"/>).</summary>
-    public async Task<RisultatoSalvataggio<CardTransferRule>> SalvaAsync(Guid id, int versioneLetta, DatiPassaggio dati)
+    /// <summary>Salva, ma solo se nessuno ha scritto dopo di te: la versione di <paramref name="letta"/> entra come FILTRO, come
+    /// in <see cref="RecurringExpenseRepository.SalvaAsync"/>. Le carte non si cambiano. Zero righe toccate: Sparita, Conflitto
+    /// o Rifiutata (stessa finestra di imprecisione di <see cref="ExpenseRepository.SalvaAsync"/>). Il generatore avanza la
+    /// versione da solo (materialized_through): vedi <see cref="SalvaSopraIlGeneratore"/>.</summary>
+    public async Task<RisultatoSalvataggio<CardTransferRule>> SalvaAsync(CardTransferRule letta, DatiPassaggio dati)
     {
         ControllaCadenza(dati);
         var client = await _supabase.GetClientAsync();
-        var risposta = await client.From<CardTransferRule>()
-            .Where(r => r.Id == id && r.Version == versioneLetta)
-            .Set(r => r.Mode, dati.Modo)
-            .Set(r => r.Amount, dati.Importo)
-            .Set(r => r.Cadence, dati.Cadenza)
-            .Set(r => r.DayOfMonth!, dati.Giorno)
-            .Set(r => r.Weekday!, dati.GiornoSettimana)
-            .Set(r => r.IntervalWeeks, dati.Settimane)
-            .Set(r => r.StartsOn, ExpenseRepository.PerIlDatabase(dati.Inizio))
-            .Set(r => r.Note!, NotaPulita(dati.Nota))
-            .Update();
 
-        if (risposta.Models.Count > 0)
-            return new RisultatoSalvataggio<CardTransferRule>(EsitoSalvataggio.Salvata, risposta.Models[0]);
+        async Task<CardTransferRule?> Scrivi(int versione)
+        {
+            var risposta = await client.From<CardTransferRule>()
+                .Where(r => r.Id == letta.Id && r.Version == versione)
+                .Set(r => r.Mode, dati.Modo)
+                .Set(r => r.Amount, dati.Importo)
+                .Set(r => r.Cadence, dati.Cadenza)
+                .Set(r => r.DayOfMonth!, dati.Giorno)
+                .Set(r => r.Weekday!, dati.GiornoSettimana)
+                .Set(r => r.IntervalWeeks, dati.Settimane)
+                .Set(r => r.StartsOn, ExpenseRepository.PerIlDatabase(dati.Inizio))
+                .Set(r => r.Note!, NotaPulita(dati.Nota))
+                .Update();
+            return risposta.Models.FirstOrDefault();
+        }
 
-        var attuale = await LeggiAsync(id);
-        if (attuale is null)
-            return new RisultatoSalvataggio<CardTransferRule>(EsitoSalvataggio.Sparita, null);
-        return attuale.Version != versioneLetta
-            ? new RisultatoSalvataggio<CardTransferRule>(EsitoSalvataggio.Conflitto, attuale)
-            : new RisultatoSalvataggio<CardTransferRule>(EsitoSalvataggio.Rifiutata, attuale);
+        return await SalvaSopraIlGeneratore(letta, Scrivi, () => LeggiAsync(letta.Id));
+    }
+
+    /// <summary>La generazione dei movimenti scrive materialized_through e il trigger alza la versione: la regola in memoria ha
+    /// quella vecchia e il primo salvataggio andrebbe in conflitto da solo. Se la regola riletta ha lo stesso contenuto di
+    /// <paramref name="letta"/> (<see cref="CalcoliPassaggi.StessaRegola"/>) si ritenta una volta con la sua versione; il filtro di
+    /// versione c'è sempre, quindi una modifica altrui resta un Conflitto. Mai più di due scritture. Regola assente → Sparita;
+    /// stessa versione dopo una scrittura a vuoto → Rifiutata.</summary>
+    internal static async Task<RisultatoSalvataggio<CardTransferRule>> SalvaSopraIlGeneratore(CardTransferRule letta,
+        Func<int, Task<CardTransferRule?>> scrivi, Func<Task<CardTransferRule?>> rileggi)
+    {
+        var esito = await Prova(letta.Version);
+        return esito is { Esito: EsitoSalvataggio.Conflitto, Aggiornata: { } attuale } && CalcoliPassaggi.StessaRegola(letta, attuale)
+            ? await Prova(attuale.Version)
+            : esito;
+
+        async Task<RisultatoSalvataggio<CardTransferRule>> Prova(int versione)
+        {
+            if (await scrivi(versione) is { } scritta) return new(EsitoSalvataggio.Salvata, scritta);
+            if (await rileggi() is not { } riletta) return new(EsitoSalvataggio.Sparita, null);
+            return new(riletta.Version == versione ? EsitoSalvataggio.Rifiutata : EsitoSalvataggio.Conflitto, riletta);
+        }
     }
 
     /// <summary>Elimina. False se la RLS ha rifiutato. I trasferimenti già generati restano (la chiave esterna li stacca).

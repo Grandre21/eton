@@ -605,4 +605,43 @@ public class CalcoliPassaggiTests
         regola.Note = "  affitto ";
         Assert.Equal("Automatico · affitto", CalcoliPassaggi.NotaGenerata(regola));
     }
+
+    [Fact]
+    public void Stessa_regola_ignora_versione_e_periodo_generato_ma_non_il_contenuto()
+    {
+        var da = Carta("Madre"); var a = Carta("Arrivo");
+        var regola = Mensile(da, a, ModoPassaggio.Fisso, 50, 13, new DateTime(2026, 9, 1));
+        regola.Note = "affitto";
+        var avanzata = Mensile(da, a, ModoPassaggio.Fisso, 50, 13, new DateTime(2026, 9, 1, 15, 30, 0));
+        avanzata.Note = "affitto";
+        avanzata.Version = 7;
+        avanzata.MaterializedThrough = new DateTime(2026, 9, 1);
+        avanzata.UpdatedAt = new DateTime(2026, 9, 14);
+
+        Assert.True(CalcoliPassaggi.StessaRegola(regola, avanzata));
+
+        Assert.False(CalcoliPassaggi.StessaRegola(regola, Cambiata(avanzata, r => r.Mode = ModoPassaggio.Rabbocco)));
+        Assert.False(CalcoliPassaggi.StessaRegola(regola, Cambiata(avanzata, r => r.Amount = 60)));
+        Assert.False(CalcoliPassaggi.StessaRegola(regola, Cambiata(avanzata, r => r.Cadence = CadenzaPassaggio.Settimanale)));
+        Assert.False(CalcoliPassaggi.StessaRegola(regola, Cambiata(avanzata, r => r.DayOfMonth = 14)));
+        Assert.False(CalcoliPassaggi.StessaRegola(regola, Cambiata(avanzata, r => r.Weekday = 2)));
+        Assert.False(CalcoliPassaggi.StessaRegola(regola, Cambiata(avanzata, r => r.IntervalWeeks = 2)));
+        Assert.False(CalcoliPassaggi.StessaRegola(regola, Cambiata(avanzata, r => r.StartsOn = new DateTime(2026, 9, 2))));
+        Assert.False(CalcoliPassaggi.StessaRegola(regola, Cambiata(avanzata, r => r.Note = "bollette")));
+        Assert.False(CalcoliPassaggi.StessaRegola(regola, Cambiata(avanzata, r => r.Note = null)));
+    }
+
+    // Una copia della regola con un solo campo cambiato.
+    private static CardTransferRule Cambiata(CardTransferRule regola, Action<CardTransferRule> modifica)
+    {
+        var copia = new CardTransferRule
+        {
+            Id = regola.Id, SpaceId = regola.SpaceId, FromCardId = regola.FromCardId, ToCardId = regola.ToCardId, Mode = regola.Mode,
+            Amount = regola.Amount, Cadence = regola.Cadence, DayOfMonth = regola.DayOfMonth, Weekday = regola.Weekday,
+            IntervalWeeks = regola.IntervalWeeks, StartsOn = regola.StartsOn, Note = regola.Note, MaterializedThrough = regola.MaterializedThrough,
+            Version = regola.Version, UpdatedAt = regola.UpdatedAt
+        };
+        modifica(copia);
+        return copia;
+    }
 }

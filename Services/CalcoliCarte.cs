@@ -19,7 +19,11 @@ public enum TipoMovimentoCarta { Spesa, Ricarica, TrasferimentoEntrata, Trasferi
 public enum EsitoEliminazione { Cancellata, Nascosta }
 
 /// <summary>Importo con segno: positivo entra nella carta, negativo esce. Chi = PaidBy della spesa o CreatedBy del trasferimento.</summary>
-public sealed record MovimentoCarta(Guid Id, DateTime Data, decimal Importo, TipoMovimentoCarta Tipo, Guid? Chi, string Descrizione);
+public sealed record MovimentoCarta(Guid Id, DateTime Data, decimal Importo, TipoMovimentoCarta Tipo, Guid? Chi, string Descrizione)
+{
+    /// <summary>Un trasferimento prima del saldo iniziale della carta: si vede e si annulla, ma non cambia il saldo.</summary>
+    public bool FuoriSaldo { get; init; }
+}
 
 /// <summary>Chiave = Carta.Id, oppure Fondo.Id per un fondo senza riga in cards. Carta e Fondo: almeno uno non null.</summary>
 public sealed record VoceCarta(Card? Carta, RecurringExpense? Fondo, decimal Saldo)
@@ -133,13 +137,17 @@ public static class CalcoliCarte
     public static decimal DifferenzaAllineamento(Guid cartaId, DatiCarte dati, DateTime data, decimal saldoVero)
         => saldoVero - SaldoAFineDi(cartaId, dati, data);
 
+    /// <summary>La regola del saldo iniziale: un movimento con la data prima del giorno in cui la carta comincia a tenere
+    /// il conto è già dentro il saldo iniziale, e non si somma una seconda volta.</summary>
+    public static bool PrimaDelSaldoIniziale(Card carta, DateTime data) => data.Date < carta.OpeningBalanceOn.Date;
+
     /// <summary>La frase che spiega perché la carta non si può allineare a <paramref name="data"/>, o <c>null</c>: ha il saldo del
     /// suo fondo, è archiviata, o la data è prima del saldo iniziale (i trasferimenti di prima non entrano nel saldo).</summary>
     public static string? MotivoAllineamentoBloccato(Card carta, DateTime data)
     {
         if (carta.FundId is not null) return "Questa carta ha il saldo del suo fondo: non si allinea.";
         if (carta.Archived) return "È archiviata: riattivala per allinearla.";
-        return data.Date < carta.OpeningBalanceOn.Date
+        return PrimaDelSaldoIniziale(carta, data)
             ? $"Prima del saldo iniziale ({Testi.DataSola(carta.OpeningBalanceOn)}) non si allinea: scegli quel giorno o uno dopo."
             : null;
     }
@@ -300,15 +308,17 @@ public static class CalcoliCarte
     /// <summary>La carta principale dell'elenco, o <c>null</c> se nessuna lo è.</summary>
     public static VoceCarta? Principale(IReadOnlyList<VoceCarta> elenco) => elenco.FirstOrDefault(v => v.Principale);
 
-    /// <summary>Gli stessi elementi che entrano nel saldo, uno per riga (il saldo iniziale non c'è), dal più recente:
-    /// per data e poi per id, decrescenti. Carta normale: spese e trasferimenti dalla data del saldo iniziale. Fondo:
-    /// le ricariche (+), le spese pagate dal fondo (−) e i trasferimenti della carta collegata, se c'è.</summary>
-    public static IReadOnlyList<MovimentoCarta> Movimenti(VoceCarta voce, DatiCarte dati) => MovimentiDi(voce.Carta, voce.Fondo, dati);
+    /// <summary>Gli elementi che entrano nel saldo, uno per riga (il saldo iniziale non c'è), più i trasferimenti di una carta
+    /// normale prima del saldo iniziale, con <see cref="MovimentoCarta.FuoriSaldo"/>: si vedono e si annullano, ma non contano.
+    /// Dal più recente: per data e poi per id, decrescenti. Carta normale: spese e trasferimenti dalla data del saldo iniziale.
+    /// Fondo: le ricariche (+), le spese pagate dal fondo (−) e i trasferimenti della carta collegata, se c'è.</summary>
+    public static IReadOnlyList<MovimentoCarta> Movimenti(VoceCarta voce, DatiCarte dati)
+        => MovimentiDi(voce.Carta, voce.Fondo, dati, conFuoriSaldo: true);
 
     /// <summary>Per ogni persona (<see cref="MovimentoCarta.Chi"/>) quanto è entrato e quanto è uscito, da chi ha speso di più;
-    /// chi non è noto, in fondo.</summary>
+    /// chi non è noto, in fondo. Ciò che è fuori dal saldo non conta.</summary>
     public static IReadOnlyList<TotalePersona> PerPersona(IEnumerable<MovimentoCarta> movimenti)
-        => movimenti.GroupBy(m => m.Chi)
+        => movimenti.Where(m => !m.FuoriSaldo).GroupBy(m => m.Chi)
             .Select(g => new TotalePersona(g.Key, g.Where(m => m.Importo > 0).Sum(m => m.Importo), g.Where(m => m.Importo < 0).Sum(m => -m.Importo)))
             .OrderByDescending(p => p.Uscite)
             .ThenBy(p => p.Chi is null)
@@ -317,7 +327,8 @@ public static class CalcoliCarte
 
     // Con un fondo (di una carta collegata o senza carta) le spese sono le ricariche e quelle pagate dal fondo, e i
     // trasferimenti non hanno filtro di data; senza, le spese con la carta e i trasferimenti dalla data del saldo iniziale.
-    private static IReadOnlyList<MovimentoCarta> MovimentiDi(Card? carta, RecurringExpense? fondo, DatiCarte dati)
+    // Di default i trasferimenti prima del saldo iniziale restano fuori, perché da qui escono i saldi.
+    private static IReadOnlyList<MovimentoCarta> MovimentiDi(Card? carta, RecurringExpense? fondo, DatiCarte dati, bool conFuoriSaldo = false)
     {
         var movimenti = new List<MovimentoCarta>();
 
@@ -333,22 +344,60 @@ public static class CalcoliCarte
         }
         else
         {
-            foreach (var s in dati.Spese.Where(s => s.CardId == carta!.Id && s.Kind == TipoMovimento.Spesa && s.SpentOn.Date >= carta.OpeningBalanceOn.Date))
+            foreach (var s in dati.Spese.Where(s => s.CardId == carta!.Id && s.Kind == TipoMovimento.Spesa && !PrimaDelSaldoIniziale(carta, s.SpentOn)))
                 movimenti.Add(new(s.Id, s.SpentOn, -s.Amount, TipoMovimentoCarta.Spesa, s.PaidBy, s.Description));
         }
 
         if (carta is not null)
         {
-            foreach (var t in dati.Trasferimenti.Where(t => fondo is not null || t.TransferredOn.Date >= carta.OpeningBalanceOn.Date))
+            foreach (var t in dati.Trasferimenti)
             {
+                var fuori = fondo is null && PrimaDelSaldoIniziale(carta, t.TransferredOn);
+                if (fuori && !conFuoriSaldo) continue;
                 if (t.ToCardId == carta.Id)
-                    movimenti.Add(new(t.Id, t.TransferredOn, t.Amount, TipoMovimentoCarta.TrasferimentoEntrata, t.CreatedBy, t.Note ?? ""));
+                    movimenti.Add(new(t.Id, t.TransferredOn, t.Amount, TipoMovimentoCarta.TrasferimentoEntrata, t.CreatedBy, t.Note ?? "") { FuoriSaldo = fuori });
                 if (t.FromCardId == carta.Id)
-                    movimenti.Add(new(t.Id, t.TransferredOn, -t.Amount, TipoMovimentoCarta.TrasferimentoUscita, t.CreatedBy, t.Note ?? ""));
+                    movimenti.Add(new(t.Id, t.TransferredOn, -t.Amount, TipoMovimentoCarta.TrasferimentoUscita, t.CreatedBy, t.Note ?? "") { FuoriSaldo = fuori });
             }
         }
 
         return movimenti.OrderByDescending(m => m.Data).ThenByDescending(m => m.Id).ToList();
+    }
+
+    /// <summary>La frase da mostrare quando un trasferimento in <paramref name="data"/> cade prima del saldo iniziale di una delle due
+    /// voci, o <c>null</c>. Contano solo le carte senza fondo; il giorno del saldo iniziale non è «prima».</summary>
+    public static string? AvvisoPrimaDellInizio(VoceCarta? da, VoceCarta? verso, DateTime data)
+    {
+        var prime = new[] { da, verso }
+            .Where(v => v is { Fondo: null, Carta: { } c } && PrimaDelSaldoIniziale(c, data))
+            .Select(v => v!.Carta!)
+            .ToList();
+        return prime.Count switch
+        {
+            0 => null,
+            1 => $"È prima dell'inizio di «{prime[0].Name}» ({Testi.DataSola(prime[0].OpeningBalanceOn)}): il suo saldo non cambia, perché quello iniziale comprende già tutto ciò che è successo prima.",
+            _ => $"È prima dell'inizio di «{prime[0].Name}» ({Testi.DataSola(prime[0].OpeningBalanceOn)}) e di «{prime[1].Name}» ({Testi.DataSola(prime[1].OpeningBalanceOn)}): i loro saldi non cambiano, perché quelli iniziali comprendono già tutto ciò che è successo prima."
+        };
+    }
+
+    /// <summary>La frase da mostrare quando <paramref name="data"/> è più vecchia dell'ultimo valore segnato di un investimento
+    /// (salvando, il nuovo valore prende il posto di quello), o <c>null</c>: anche se valore o data non ci sono ancora.</summary>
+    public static string? AvvisoValorePiuVecchio(Card carta, DateTime data)
+        => carta is { Valore: { } valore, ValoreAl: { } al } && data.Date < al.Date
+            ? $"È una data più vecchia dell'ultimo valore segnato: se salvi, questo prende il posto di {Denaro.Testo(valore)} € al {Testi.DataSola(al)}."
+            : null;
+
+    /// <summary>Vero se l'autore ha già un'altra carta con questo nome: attiva, non eliminata, e diversa da <paramref name="esclusa"/>.
+    /// Il nome si confronta senza spazi ai bordi, con quelli interni compattati e senza badare alle maiuscole; gli accenti contano
+    /// («Papà» e «Papa» sono due nomi), quindi non <see cref="SchemaCampi.ChiaveConfronto"/>. Le sezioni contano: nelle tendine
+    /// compaiono col solo nome. Senza autore noto, falso.</summary>
+    public static bool NomeGiaUsato(string nome, Guid? autore, Guid? esclusa, IReadOnlyList<Card> carte)
+    {
+        if (autore is null) return false;
+        var cercato = Normalizzato(nome);
+        return carte.Any(c => c.CreatedBy == autore && c.Id != esclusa && !c.Archived && c.EliminataIl is null && Normalizzato(c.Name) == cercato);
+
+        static string Normalizzato(string testo) => string.Join(' ', testo.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant();
     }
 
     // 23503 è il codice dei rifiuti dei trigger delle carte (check_card_section, check_expense_card) e delle chiavi esterne:

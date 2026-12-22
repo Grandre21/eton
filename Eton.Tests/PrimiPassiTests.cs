@@ -196,7 +196,22 @@ public class PrimiPassiTests
             [Tetto("Casa"), Tetto("Svago"), Tetto("Viaggi", new DateTime(2026, 6, 30))]), Oggi);
 
         Assert.Equal("Revolut", pieno[0].Testo);
-        Assert.Equal("Affitto, Bollette", pieno[1].Testo);
+        Assert.Equal("Esce: Affitto, Bollette", pieno[1].Testo);
         Assert.Equal("Casa, Svago", pieno[2].Testo);
+    }
+
+    [Fact]
+    public void Il_riepilogo_distingue_entrate_e_uscite()
+    {
+        var uscite = new[] { Regola("Affitto"), Regola("Bollette", 90, 15) };
+        var entrata = Regola("Stipendio", 1800, 27, TipoMovimento.Entrata);
+
+        var tutte = PrimiPassi.Riepilogo(new DatiPrimiPassi([], [.. uscite, entrata], []), Oggi);
+        var soloUscite = PrimiPassi.Riepilogo(new DatiPrimiPassi([], uscite, []), Oggi);
+        var soloEntrate = PrimiPassi.Riepilogo(new DatiPrimiPassi([], [entrata], []), Oggi);
+
+        Assert.Equal("Esce: Affitto, Bollette · Entra: Stipendio", tutte[1].Testo);
+        Assert.Equal("Esce: Affitto, Bollette", soloUscite[1].Testo);
+        Assert.Equal("Entra: Stipendio", soloEntrate[1].Testo);
     }
 }

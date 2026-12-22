@@ -60,6 +60,8 @@ else
 
     [Parameter] public string Etichetta { get; set; } = "Elimina";
     [Parameter] public string EtichettaConferma { get; set; } = "Sì, elimina";
+    // Serve dove l'azione stessa si chiama «Annulla»: due pulsanti con lo stesso nome non si distinguono.
+    [Parameter] public string EtichettaAnnulla { get; set; } = "Annulla";
     [Parameter] public bool Occupato { get; set; }
     [Parameter] public EventCallback OnConferma { get; set; }
     [Parameter, EditorRequired] public object? Chiave { get; set; }
@@ -81,7 +83,7 @@ else
             @Avvertenza
             <span class="conferma-coppia azione-distruttiva">
                 <button class="btn rosso" @onclick="Conferma" disabled="@Occupato">@EtichettaConferma</button>
-                <button class="btn" @ref="pulsanteAnnulla" @onclick="Annulla" disabled="@Occupato">Annulla</button>
+                <button class="btn" @ref="pulsanteAnnulla" @onclick="Annulla" disabled="@Occupato">@EtichettaAnnulla</button>
             </span>
         }
         else
