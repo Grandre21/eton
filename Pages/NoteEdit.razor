@@ -11,7 +11,7 @@
 
 <PageTitle>@TitoloSchermata — Eton</PageTitle>
 
-<TestataPagina Titolo="@TitoloSchermata">
+<TestataPagina Titolo="@TitoloSchermata" Indietro="notes" IndietroTesto="Note">
     <Aiuto>
         <p>Con «Grassetto» e «Casella da spuntare» formatti il testo senza scrivere segni; «Vedi la nota» mostra come verrà, e lì le caselle si spuntano con un tocco@(Nuova ? "." : ": la nota si salva da sola.") Chi conosce il Markdown può scriverlo a mano.</p>
         <p>Se qualcun altro salva questa nota mentre la stai scrivendo, il salvataggio si ferma e ti fa scegliere fra ricaricare la sua versione e sovrascrivere con la tua.</p>
@@ -60,38 +60,49 @@ else
         <p class="spiega">@Permessi.Spiegazione(Permessi.Oggetto.Nota)</p>
     }
 
-    <input class="titolo-nota" type="text" placeholder="Titolo" maxlength="200"
-           @bind="titolo" @bind:event="oninput" disabled="@(occupato || !PuoIntervenire)" />
+    <div class="scheda">
+        @* Visibile solo con la tastiera aperta, che copre «Salva». @onmousedown:preventDefault: v. il
+           commento sul pulsante Salva in Pages/ItemEdit.razor. *@
+        <div class="nota-su">
+            <button type="button" class="btn compatto" @onclick="Fatto" @onmousedown:preventDefault="true" disabled="@occupato">
+                @(occupato ? "Salvo…" : "Fatto")
+            </button>
+        </div>
 
-    <div class="schede-testo">
-        @* aria-pressed vuole la stringa "true"/"false": v. il commento in Pages/Spese.razor. *@
-        <button type="button" class="@(anteprima ? "" : "attiva")" aria-pressed="@(anteprima ? "false" : "true")" @onclick="() => anteprima = false">Scrivi</button>
-        <button type="button" class="@(anteprima ? "attiva" : "")" aria-pressed="@(anteprima ? "true" : "false")" @onclick="() => anteprima = true">Vedi la nota</button>
-    </div>
+        <input class="titolo-nota" type="text" placeholder="Titolo" maxlength="200" aria-label="Titolo" enterkeyhint="next"
+               @bind="titolo" @bind:event="oninput" @onkeydown="TastoTitolo" disabled="@(occupato || !PuoIntervenire)" />
 
-    @if (anteprima)
-    {
-        @* Senza il modulo JS il browser spunterebbe le caselle da solo, senza salvare. 'occupato' non
-           conta: ridisegnerebbe l'elenco a ogni tocco, facendo cadere il fuoco. *@
-        <MarkdownView Testo="@corpo" CaselleAttive="@(PuoIntervenire && conflitto is null && istanza is not null)" />
-    }
-    else
-    {
-        @* maxlength rispecchia il check (length(body) <= 100000) della migrazione: senza, il limite
-           si scopre solo al salvataggio, sotto forma di errore Postgres grezzo, a testo già scritto.
-           È leggermente più severo del database — il browser conta unità UTF-16, Postgres conta
-           caratteri, quindi un'emoji vale 2 qui e 1 di là. Sbagliare per eccesso di prudenza va
-           bene: non lascia mai passare qualcosa che il database poi rifiuta. *@
-        @if (PuoIntervenire)
+        <div class="schede-testo">
+            @* aria-pressed vuole la stringa "true"/"false": v. il commento in Pages/Spese.razor. *@
+            <button type="button" class="@(anteprima ? "" : "attiva")" aria-pressed="@(anteprima ? "false" : "true")" @onclick="() => anteprima = false">Scrivi</button>
+            <button type="button" class="@(anteprima ? "attiva" : "")" aria-pressed="@(anteprima ? "true" : "false")" @onclick="() => anteprima = true">Vedi la nota</button>
+        </div>
+
+        @if (anteprima)
         {
-            <div class="azioni">
-                <button type="button" class="btn compatto" @onclick="Grassetto" disabled="@occupato">Grassetto</button>
-                <button type="button" class="btn compatto" @onclick="Casella" disabled="@occupato">Casella da spuntare</button>
-            </div>
+            @* Senza il modulo JS il browser spunterebbe le caselle da solo, senza salvare. 'occupato' non
+               conta: ridisegnerebbe l'elenco a ogni tocco, facendo cadere il fuoco. *@
+            <MarkdownView Testo="@corpo" CaselleAttive="@(PuoIntervenire && conflitto is null && istanza is not null)" />
         }
-        <textarea @ref="area" class="corpo-nota" maxlength="100000" @bind="corpo" @bind:event="oninput" disabled="@(occupato || !PuoIntervenire)"
-                  placeholder="Scrivi qui la nota. Per una lista da spuntare usa «Casella da spuntare»: con Invio ne aggiungi un'altra."></textarea>
-    }
+        else
+        {
+            @* maxlength rispecchia il check (length(body) <= 100000) della migrazione: senza, il limite
+               si scopre solo al salvataggio, sotto forma di errore Postgres grezzo, a testo già scritto.
+               È leggermente più severo del database — il browser conta unità UTF-16, Postgres conta
+               caratteri, quindi un'emoji vale 2 qui e 1 di là. Sbagliare per eccesso di prudenza va
+               bene: non lascia mai passare qualcosa che il database poi rifiuta. *@
+            @if (PuoIntervenire)
+            {
+                <div class="azioni">
+                    <button type="button" class="btn compatto" @onclick="Grassetto" disabled="@occupato">Grassetto</button>
+                    <button type="button" class="btn compatto" @onclick="Casella" disabled="@occupato">Casella da spuntare</button>
+                </div>
+            }
+            <textarea @ref="area" class="corpo-nota" maxlength="100000" @bind="corpo" @bind:event="oninput" disabled="@(occupato || !PuoIntervenire)"
+                      aria-label="Testo" enterkeyhint="enter"
+                      placeholder="Scrivi qui la nota. Per una lista da spuntare usa «Casella da spuntare»: con Invio ne aggiungi un'altra."></textarea>
+        }
+    </div>
 
     @* L'esito di ogni azione sta qui, attaccato ai pulsanti, e dopo l'azione prende il fuoco (v.
        PaginaEditor.PortaAllEsito): sul telefono chi preme Salva in fondo non lo cerca in cima. *@
@@ -150,15 +161,15 @@ else
        'testo-tenue' e non 'errore-campo': è un'istruzione, non un rimprovero — su /notes/new il
        modulo nasce vuoto per costruzione, e accoglierlo con una riga rossa darebbe la colpa di un
        errore a chi non ha ancora fatto niente. Stessa forma di Pages/CollectionEdit.razor. Non
-       compare con un 'avviso' a schermo: due frasi in fila su ciò che è appena successo si
-       contraddirebbero. *@
+       compare con un 'avviso' o un 'errore' a schermo: due frasi in fila su ciò che è appena
+       successo si contraddirebbero. *@
     @if (!occupato && PuoIntervenire)
     {
         @if (Vuota)
         {
             <p class="testo-tenue">Scrivi il titolo o il testo della nota per poterla salvare.</p>
         }
-        else if (conflitto is null && avviso is null && !Cambiata && persa is null)
+        else if (conflitto is null && avviso is null && errore is null && !Cambiata && persa is null)
         {
             <p class="testo-tenue">Non c'è niente da salvare: non hai ancora cambiato niente.</p>
         }
@@ -174,7 +185,7 @@ else
         @if (persa is null)
         {
             @* @onmousedown:preventDefault: v. il commento sul pulsante Salva in Pages/ItemEdit.razor. *@
-            <button class="btn primario" @onclick="Salva" @onmousedown:preventDefault="true" disabled="@(occupato || !Cambiata || Vuota || conflitto is not null || !PuoIntervenire)">
+            <button class="btn primario" @onclick="Salva" @onmousedown:preventDefault="true" disabled="@(!Salvabile)">
                 @(occupato ? "Salvo…" : "Salva")
             </button>
         }
@@ -254,6 +265,9 @@ else
     // nuova» scriverebbero altro che una riga vuota. Cambiata resta vera per una nota esistente
     // svuotata, così la guardia d'uscita continua a chiedere.
     private bool Vuota => string.IsNullOrWhiteSpace(titolo) && string.IsNullOrWhiteSpace(corpo);
+
+    // Quando «Salva» è acceso: lo stesso vale per «Fatto».
+    private bool Salvabile => persa is null && !occupato && Cambiata && !Vuota && conflitto is null && PuoIntervenire;
 
     // Nuova per prima: su /notes/new la nota non esiste ancora, e chiedere a Permessi "sei tu
     // l'autore?" di un oggetto non creato risponderebbe no, bloccando la creazione. V.
@@ -503,6 +517,23 @@ else
     }
 
     private Task Salva() => Scrivi(null);
+
+    private async Task TastoTitolo(KeyboardEventArgs e)
+    {
+        if (!CampoInput.EInvio(e) || anteprima) return;
+
+        // Dopo il tasto e non durante: col fuoco spostato dentro il keydown, l'a capo finirebbe nel testo.
+        await Task.Yield();
+        await area.FocusAsync();
+    }
+
+    // Senza niente da salvare il fuoco va comunque all'esito, ed è così che la tastiera si chiude.
+    private Task Fatto()
+    {
+        if (Salvabile) return Salva();
+        PortaAllEsito();
+        return Task.CompletedTask;
+    }
 
     // 'spazio' è lo spazio in cui creare: null su Salva, dove una nota nuova va nello spazio attivo
     // e una esistente si salva dov'è. «Salva come nota nuova» passa da qui: la nota persa si

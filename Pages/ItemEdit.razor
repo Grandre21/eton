@@ -11,7 +11,7 @@
 
 <PageTitle>@TitoloSchermata — Eton</PageTitle>
 
-<TestataPagina Titolo="@TitoloSchermata">
+<TestataPagina Titolo="@TitoloSchermata" Indietro="@($"collections/{Id}")" IndietroTesto="@(collezione?.Name ?? "Collezione")">
     <Aiuto>
         <p>Nei campi della collezione un valore che non si riesce a capire — per esempio un numero con delle lettere dentro — ferma il salvataggio: sotto il campo trovi cosa serve scrivere, vicino al pulsante quali campi controllare, e quello che hai scritto resta com'è.</p>
         <p>Se qualcun altro salva questo elemento mentre lo stai modificando, il salvataggio si ferma e ti fa scegliere fra ricaricare la sua versione e sovrascrivere con la tua.</p>
@@ -56,70 +56,75 @@ else
         <p class="spiega">@Permessi.Spiegazione(Permessi.Oggetto.Elemento)</p>
     }
 
-    @* In sola lettura né il nome (è già il titolo della pagina) né l'indirizzo dell'immagine: non
-       c'è niente da modificare, e un campo grigio in più non dice altro. *@
-    @if (!SolaLettura)
-    {
-        <input class="titolo-grande" type="text" placeholder="Nome dell'elemento" maxlength="200"
-               @bind="nome" @bind:event="oninput" @onkeydown="TastoInvio" disabled="@Disabilitati" />
-    }
-
-    @* Calcolata dal valore corrente e non scritta in 'errore' da Salva: un messaggio salvato come
-       stato resterebbe a schermo dopo che l'utente ha corretto il campo, finché non ripreme Salva.
-       Qui la riga si spegne da sé al primo carattere digitato, senza intercettare il @bind — è la
-       forma dei due .errore-campo di Pages/SpesaEdit.razor, sull'importo e sulla data.
-       'Cambiata &&' non è prudenza: su .../items/new il modulo nasce vuoto per costruzione, e
-       accoglierlo con una riga rossa darebbe la colpa di un errore a chi non ha ancora fatto
-       niente. Nel ramo Nuovo le due condizioni si escludono a vicenda — Cambiata È
-       !IsNullOrWhiteSpace(nome) — quindi lì la riga non compare mai, e resta esattamente il caso
-       che la merita: il nome di un elemento esistente svuotato a mano. *@
-    @if (Cambiata && !NomeValido && persa is null)
-    {
-        <p class="errore-campo">Il nome dell'elemento non può essere vuoto.</p>
-    }
-
-    @if (!SolaLettura)
-    {
-        <label class="campo">
-            <span class="etichetta-piccola">Immagine (indirizzo)</span>
-            <input type="url" maxlength="2000" @bind="immagine" @bind:event="oninput" @onkeydown="TastoInvio" disabled="@Disabilitati" />
-        </label>
-    }
-
-    @if (MarkdownRenderer.UrlAmmessa(immagine))
-    {
-        <img class="anteprima-immagine" src="@immagine" alt="" />
-    }
-    else if (!SolaLettura && !string.IsNullOrWhiteSpace(immagine))
-    {
-        <p class="testo-tenue">Indirizzo non utilizzabile: servono http o https.</p>
-    }
-
-    @if (campi.Count == 0)
-    {
-        <p class="testo-tenue">Questa collezione non ha ancora campi.@if (Permessi.PuoIntervenire(mioId, collezione.OwnerId, collezione.SpaceId, Spazi.Elenco)) {<text> <a href="collections/@Id/edit">Aggiungine</a>.</text>}</p>
-    }
-    else
-    {
-        @for (var i = 0; i < campi.Count; i++)
+    <div class="scheda">
+        @* In sola lettura né il nome (è già il titolo della pagina) né l'indirizzo dell'immagine: non
+           c'è niente da modificare, e un campo grigio in più non dice altro. *@
+        @if (!SolaLettura)
         {
-            var indice = i;
-            var campo = campi[i];
-
-            @* @key sull'oggetto e non su campo.Key: CampoDefinizione è una class senza override di
-               Equals, quindi Blazor la confronta per riferimento e due campi restano distinti anche
-               se il jsonb 'fields' porta due volte la stessa chiave — cosa che il vincolo SQL non
-               impedisce. Con la chiave duplicata, @key="campo.Key" farebbe fallire il render
-               dell'intera pagina. L'id del controllo segue la posizione per lo stesso motivo: la
-               chiave nel jsonb può essere qualunque cosa, anche ripetuta. *@
-            <CampoInput @key="campo" Campo="campo" IdControllo="@($"campo-{indice}")"
-                        Valore="@valori.GetValueOrDefault(campo.Key, "")"
-                        ValoreChanged="@(v => { valori[campo.Key] = v; dateAMeta.Remove(indice); })"
-                        ControllaData="@(() => ControllaDataAsync(indice))" Invio="InvioSalva"
-                        Disabilitato="@Disabilitati" SolaLettura="@SolaLettura"
-                        Errore="@(tentato && persa is null ? ErroreCampo(indice) : null)" />
+            <label class="campo">
+                <span class="etichetta-campo">Nome</span>
+                <input class="titolo-grande" type="text" placeholder="Nome dell'elemento" maxlength="200" enterkeyhint="done"
+                       @bind="nome" @bind:event="oninput" @onkeydown="TastoInvio" disabled="@Disabilitati" />
+            </label>
         }
-    }
+
+        @* Calcolata dal valore corrente e non scritta in 'errore' da Salva: un messaggio salvato come
+           stato resterebbe a schermo dopo che l'utente ha corretto il campo, finché non ripreme Salva.
+           Qui la riga si spegne da sé al primo carattere digitato, senza intercettare il @bind — è la
+           forma dei due .errore-campo di Pages/SpesaEdit.razor, sull'importo e sulla data.
+           'Cambiata &&' non è prudenza: su .../items/new il modulo nasce vuoto per costruzione, e
+           accoglierlo con una riga rossa darebbe la colpa di un errore a chi non ha ancora fatto
+           niente. Nel ramo Nuovo le due condizioni si escludono a vicenda — Cambiata È
+           !IsNullOrWhiteSpace(nome) — quindi lì la riga non compare mai, e resta esattamente il caso
+           che la merita: il nome di un elemento esistente svuotato a mano. *@
+        @if (Cambiata && !NomeValido && persa is null)
+        {
+            <p class="errore-campo">Il nome dell'elemento non può essere vuoto.</p>
+        }
+
+        @if (!SolaLettura)
+        {
+            <label class="campo">
+                <span class="etichetta-campo">Immagine (indirizzo)</span>
+                <input type="url" maxlength="2000" enterkeyhint="done" @bind="immagine" @bind:event="oninput" @onkeydown="TastoInvio" disabled="@Disabilitati" />
+            </label>
+        }
+
+        @if (MarkdownRenderer.UrlAmmessa(immagine))
+        {
+            <img class="anteprima-immagine" src="@immagine" alt="" />
+        }
+        else if (!SolaLettura && !string.IsNullOrWhiteSpace(immagine))
+        {
+            <p class="testo-tenue">Indirizzo non utilizzabile: servono http o https.</p>
+        }
+
+        @if (campi.Count == 0)
+        {
+            <p class="testo-tenue">Questa collezione non ha ancora campi.@if (Permessi.PuoIntervenire(mioId, collezione.OwnerId, collezione.SpaceId, Spazi.Elenco)) {<text> <a href="collections/@Id/edit">Aggiungine</a>.</text>}</p>
+        }
+        else
+        {
+            @for (var i = 0; i < campi.Count; i++)
+            {
+                var indice = i;
+                var campo = campi[i];
+
+                @* @key sull'oggetto e non su campo.Key: CampoDefinizione è una class senza override di
+                   Equals, quindi Blazor la confronta per riferimento e due campi restano distinti anche
+                   se il jsonb 'fields' porta due volte la stessa chiave — cosa che il vincolo SQL non
+                   impedisce. Con la chiave duplicata, @key="campo.Key" farebbe fallire il render
+                   dell'intera pagina. L'id del controllo segue la posizione per lo stesso motivo: la
+                   chiave nel jsonb può essere qualunque cosa, anche ripetuta. *@
+                <CampoInput @key="campo" Campo="campo" IdControllo="@($"campo-{indice}")"
+                            Valore="@valori.GetValueOrDefault(campo.Key, "")"
+                            ValoreChanged="@(v => { valori[campo.Key] = v; dateAMeta.Remove(indice); })"
+                            ControllaData="@(() => ControllaDataAsync(indice))" Invio="InvioSalva"
+                            Disabilitato="@Disabilitati" SolaLettura="@SolaLettura"
+                            Errore="@(tentato && persa is null ? ErroreCampo(indice) : null)" />
+            }
+        }
+    </div>
 
     @* L'esito di ogni azione sta qui, attaccato ai pulsanti, e dopo l'azione prende il fuoco (v.
        PaginaEditor.PortaAllEsito): sul telefono chi preme Salva in fondo non lo cerca in cima. Il
@@ -173,7 +178,7 @@ else
        errore a chi non ha ancora fatto niente. Stessa forma di Pages/CollectionEdit.razor. Non
        compare con un 'avviso' a schermo: due frasi in fila su ciò che è appena successo si
        contraddirebbero. *@
-    @if (!occupato && PuoIntervenire && persa is null && conflitto is null && avviso is null && !Cambiata)
+    @if (!occupato && PuoIntervenire && persa is null && conflitto is null && errore is null && avviso is null && !Cambiata)
     {
         <p class="testo-tenue">
             @(Nuovo
@@ -204,16 +209,18 @@ else
             </button>
         }
         <a class="btn" href="@(occupato ? null : $"collections/{Id}")" @onmousedown:preventDefault="true">Chiudi</a>
-
-        @* Elimina non compare affatto quando PuoIntervenire è falso, non solo disabilitato: v. il
-           commento su PuoIntervenire più sotto per il perché — un pulsante grigio inviterebbe
-           comunque a chiedersi il motivo, e qui la risposta non starebbe da nessuna parte. Con
-           'persa' PuoIntervenire è vera, quindi serve la condizione a parte: l'elemento non c'è più. *@
-        @if (!Nuovo && PuoIntervenire && persa is null)
-        {
-            <ConfermaAzione Chiave="@ItemId" Occupato="@occupato" Perdita="@PerditaRecensioni" OnConferma="Elimina" />
-        }
     </div>
+
+    @* Elimina non compare affatto quando PuoIntervenire è falso, non solo disabilitato: v. il
+       commento su PuoIntervenire più sotto per il perché — un pulsante grigio inviterebbe
+       comunque a chiedersi il motivo, e qui la risposta non starebbe da nessuna parte. Con
+       'persa' PuoIntervenire è vera, quindi serve la condizione a parte: l'elemento non c'è più. *@
+    @if (!Nuovo && PuoIntervenire && persa is null)
+    {
+        <ConfermaAzione Chiave="@ItemId" Occupato="@occupato" Perdita="@PerditaRecensioni" OnConferma="Elimina"
+                        Titolo="Elimina l'elemento"
+                        Etichetta="Elimina l'elemento" EtichettaConferma="Sì, elimina l'elemento" />
+    }
 
     @* !Nuovo, non cosmetico: su /items/new l'elemento non esiste ancora, quindi ItemId è null e non
        c'è niente da recensire. Senza la guardia, ItemId!.Value lancerebbe. Resta montato anche con

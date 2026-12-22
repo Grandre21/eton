@@ -10,11 +10,11 @@
 // funzionare offline come PWA, quindi ogni dipendenza sarebbe un file in più da
 // servire e da tenere in cache. Tutto ciò che serve sta in questo file.
 //
-// I COLORI NON SONO SCRITTI QUI. Si leggono dalle variabili di :root, come ogni
-// altra cosa del progetto: il blu è dove si preme — qui le persone, che sono i
-// soggetti che agiscono — e il verde è dove si constata, quindi i voti e le cose
-// votate. Un '#4c8dff' scritto dentro questo file sarebbe il primo colore del
-// progetto a divergere dalla tavolozza il giorno che cambia.
+// I COLORI NON SONO SCRITTI QUI. Si leggono dalle variabili dell'aspetto scelto,
+// come ogni altra cosa del progetto: --premi è dove si preme — qui le persone,
+// che sono i soggetti che agiscono — e --bene è dove si constata, quindi i voti
+// e le cose votate. Niente luce additiva né aloni: i fondi possono essere chiari,
+// e lì una somma di luce sparisce.
 // =============================================================================
 
 /**
@@ -29,12 +29,14 @@ export function avvia(tela, dati) {
     if (!ctx) return { ferma() { } };
 
     // Le tinte arrivano dal foglio di stile: stessa tavolozza dell'applicazione,
-    // stesso significato. Lette una volta sola, perché non cambiano a runtime.
+    // stesso significato. Lette una volta sola: con il grafo a schermo l'aspetto non cambia.
     const stile = getComputedStyle(document.documentElement);
-    const blu = leggiRgb(stile.getPropertyValue("--accento"), [76, 141, 255]);
-    const verde = leggiRgb(stile.getPropertyValue("--secondario"), [182, 243, 106]);
-    const grigio = [160, 160, 160];
-    const grigioNomi = leggiRgb(stile.getPropertyValue("--testo-tenue"), leggiRgb(stile.getPropertyValue("--testo"), grigio));
+    const tinta = (nome) => leggiRgb(stile.getPropertyValue(nome), [128, 128, 128]);
+    const premi = tinta("--premi");
+    const bene = tinta("--bene");
+    const tenue = tinta("--testo-tenue");
+    const barra = tinta("--barra");
+    const carattere = stile.getPropertyValue("--prosa") || "sans-serif";
 
     const persone = (dati?.persone ?? []).map((nome, i) => ({ nome, i }));
     const elementi = (dati?.elementi ?? []).map((e, i) => ({ ...e, i, caldo: 0 }));
@@ -120,7 +122,7 @@ export function avvia(tela, dati) {
 
     function tocca() {
         stato.energia = Math.min(1.6, stato.energia + .9);
-        stato.onde.push({ r: 10, a: .34 });
+        stato.onde.push({ r: 10, a: .85 });
     }
 
     tela.addEventListener("pointermove", muovi);
@@ -157,22 +159,6 @@ export function avvia(tela, dati) {
     if (scena) window.addEventListener("scroll", scorri, { passive: true });
 
     // --- disegno --------------------------------------------------------------
-
-    /**
-     * Un alone radiale attorno a un punto. Va disegnato mentre il blending è additivo:
-     * è la somma di due aloni sovrapposti — non la loro copertura — a fare la luce che
-     * si vede sui siti presi a riferimento. Un pallino pieno da solo resta un pallino.
-     */
-    function alone(x, y, r, colore, intensita) {
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, rgba(colore, intensita));
-        g.addColorStop(.45, rgba(colore, intensita * .35));
-        g.addColorStop(1, rgba(colore, 0));
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fill();
-    }
 
     function disegna(ora) {
         const t = (ora - stato.t0) / 1000;
@@ -245,7 +231,7 @@ export function avvia(tela, dati) {
             if (p.y < -8) p.y = h + 8; if (p.y > h + 8) p.y = -8;
 
             ctx.beginPath();
-            ctx.fillStyle = rgba(grigio, p.o);
+            ctx.fillStyle = rgba(barra, p.o);
             ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
             ctx.fill();
         }
@@ -284,21 +270,17 @@ export function avvia(tela, dati) {
         }
 
         // --- archi: chi ha votato cosa ---
-        // In additivo, ed è il punto: dove due archi si sovrappongono la luce si
-        // somma invece di coprirsi, che è come si comporta la luce vera. È questo —
-        // non la saturazione del colore — a far sembrare acceso un tratto tenue.
-        ctx.globalCompositeOperation = "lighter";
-
         // Ogni cosa è votata da due persone, non da una: con un arco solo il disegno
         // diceva «ognuno ha le sue», che è l'opposto di quello che Eton fa. Il secondo
-        // arco è più tenue e senza voti in transito — serve la trama, non il traffico.
+        // arco è più sottile e senza voti in transito — serve la trama, non il traffico.
         elementi.forEach((el, i) => {
-            disegnaArco(el, persone[i % persone.length], i, 1);
-            disegnaArco(el, persone[(i + 1) % persone.length], i + 100, .45);
+            disegnaArco(el, persone[i % persone.length], i, true);
+            disegnaArco(el, persone[(i + 1) % persone.length], i + 100, false);
         });
 
-        function disegnaArco(el, p, seme, peso) {
-            const acceso = (.20 + el.caldo * .5) * peso * vArchi;
+        function disegnaArco(el, p, seme, principale) {
+            // Sotto .75 di opacità il tratto scende verso il 3:1 sui fondi chiari.
+            const acceso = (.8 + el.caldo * .2) * vArchi;
 
             // Curva e non retta: il punto di controllo sta di lato e oscilla piano,
             // così l'arco respira invece di stare teso.
@@ -309,33 +291,31 @@ export function avvia(tela, dati) {
             const kx = mx + nx / n * n * curva * .5;
             const ky = my + ny / n * n * curva * .5;
 
-            // Il tratto non è grigio ma sfuma dal blu al verde, e non è un vezzo: è la
-            // grammatica del progetto letta lungo una linea. Parte da chi preme e arriva
-            // a ciò che si constata — l'arco È quel passaggio.
+            // Il tratto passa dal colore di chi preme a quello di ciò che si constata:
+            // l'arco È quel passaggio.
             const sfuma = ctx.createLinearGradient(p.x, p.y, el.x, el.y);
-            sfuma.addColorStop(0, rgba(blu, acceso));
-            sfuma.addColorStop(1, rgba(verde, acceso * .85));
+            sfuma.addColorStop(0, rgba(premi, acceso));
+            sfuma.addColorStop(1, rgba(bene, acceso));
 
             ctx.beginPath();
             ctx.strokeStyle = sfuma;
-            ctx.lineWidth = peso === 1 ? 1.1 : .8;
+            ctx.lineWidth = principale ? 1.8 : 1.2;
             ctx.moveTo(p.x, p.y);
             ctx.quadraticCurveTo(kx, ky, el.x, el.y);
             ctx.stroke();
 
-            if (peso < 1) return;
+            if (!principale) return;
 
-            // I voti in transito. Verdi perché un voto è un valore constatato, e
+            // I voti in transito. Nel colore di un valore constatato, e
             // vanno DALLA persona ALLA cosa votata: la direzione è il significato.
             const quanti = 2 + (seme % 2);
             for (let k = 0; k < quanti; k++) {
                 const u = (stato.flusso * (.10 + (seme % 3) * .015) + k / quanti + seme * .17) % 1;
                 const q = puntoSuCurva(u, p, { x: kx, y: ky }, el);
-                const intensita = (1 - Math.abs(u - .5) * 1.05) * (.6 + el.caldo * .4 + stato.energia * .3) * vVoti;
-                alone(q.x, q.y, 7, verde, Math.max(0, intensita) * .3);
+                const intensita = (1 - Math.abs(u - .5) * .4) * vVoti;
                 ctx.beginPath();
-                ctx.fillStyle = rgba(verde, Math.max(0, intensita) * .9);
-                ctx.arc(q.x, q.y, 1.7 + el.caldo * .8, 0, Math.PI * 2);
+                ctx.fillStyle = rgba(bene, intensita);
+                ctx.arc(q.x, q.y, 2.6 + el.caldo * .8, 0, Math.PI * 2);
                 ctx.fill();
             }
         }
@@ -344,8 +324,8 @@ export function avvia(tela, dati) {
         // è ciò che contiene le persone. Senza questi tratti il disegno non lo diceva.
         for (const p of persone) {
             ctx.beginPath();
-            ctx.strokeStyle = rgba(blu, .22 * vPersone);
-            ctx.lineWidth = .9;
+            ctx.strokeStyle = rgba(premi, .8 * vPersone);
+            ctx.lineWidth = 1.5;
             ctx.moveTo(cx, cy);
             ctx.lineTo(p.x, p.y);
             ctx.stroke();
@@ -357,36 +337,21 @@ export function avvia(tela, dati) {
             o.r += 3 + stato.energia * 3;
             o.a *= .955;
             ctx.beginPath();
-            ctx.strokeStyle = rgba(blu, o.a);
-            ctx.lineWidth = 1;
+            ctx.strokeStyle = rgba(premi, o.a);
+            ctx.lineWidth = 1.5;
             ctx.arc(cx, cy, o.r, 0, Math.PI * 2);
             ctx.stroke();
         }
 
-        // --- alone centrale ---
-        // Il gradiente radiale è per forza circolare: prende il maggiore dei due raggi
-        // interni, così l'alone copre l'orbita delle persone anche sull'asse lungo.
-        alone(cx, cy, Math.max(internoX, internoY) * 1.7, blu, .20 * vSpazio);
-
-        // --- gli aloni dei nodi, finché il blending è ancora additivo ---
-        // Prima gli aloni di TUTTI i nodi, poi (fuori dall'additivo) tutti i dischi: se
-        // si alternassero, l'alone di un nodo si sommerebbe sopra il disco del vicino
-        // schiarendolo, e i nodi al centro risulterebbero più chiari di quelli ai bordi.
-        alone(cx, cy, 34, blu, .34 * vSpazio);
-        for (const p of persone) alone(p.x, p.y, 22, blu, .30 * vPersone);
-        for (const el of elementi) alone(el.x, el.y, 18 + el.caldo * 14, verde, (.22 + el.caldo * .3) * vCose);
-
-        ctx.globalCompositeOperation = "source-over";
-
         // --- le persone ---
         for (const p of persone) {
             ctx.beginPath();
-            ctx.fillStyle = rgba(blu, .95 * vPersone);
+            ctx.fillStyle = rgba(premi, .95 * vPersone);
             ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
             ctx.fill();
 
-            ctx.font = `600 11px ${stile.getPropertyValue("--mono") || "monospace"}`;
-            ctx.fillStyle = rgba(grigioNomi, .9 * vPersone);
+            ctx.font = `600 13px ${carattere}`;
+            ctx.fillStyle = rgba(tenue, vPersone);
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             ctx.fillText(p.nome, p.x, p.y - 17);
@@ -395,35 +360,33 @@ export function avvia(tela, dati) {
         // --- le cose votate ---
         for (const el of elementi) {
             ctx.beginPath();
-            ctx.fillStyle = rgba(verde, (.7 + el.caldo * .3) * vCose);
+            ctx.fillStyle = rgba(bene, (.85 + el.caldo * .15) * vCose);
             ctx.arc(el.x, el.y, 5 + el.caldo * 2.5, 0, Math.PI * 2);
             ctx.fill();
 
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
 
-            // Il nome in Inter, il voto in mono: è lo stesso discrimine di tutta
-            // l'applicazione — la prosa si legge, i dati si confrontano.
-            ctx.font = `500 12px ${stile.getPropertyValue("--prosa") || "sans-serif"}`;
-            ctx.fillStyle = rgba(grigioNomi, (.85 + el.caldo * .15) * vCose);
+            ctx.font = `500 13px ${carattere}`;
+            ctx.fillStyle = rgba(tenue, vCose);
             ctx.fillText(el.nome, el.x, el.y + 19);
 
-            ctx.font = `600 12px ${stile.getPropertyValue("--mono") || "monospace"}`;
-            ctx.fillStyle = rgba(verde, (.85 + el.caldo * .15) * vCose);
+            ctx.font = `600 13px ${carattere}`;
+            ctx.fillStyle = rgba(bene, vCose);
             ctx.fillText(el.voto, el.x, el.y - 16);
         }
 
         // --- il nodo dello spazio ---
         const pulsa = 1 + Math.sin(t * 1.1) * .12;
         ctx.beginPath();
-        ctx.fillStyle = rgba(blu, 1 * vSpazio);
+        ctx.fillStyle = rgba(premi, vSpazio);
         ctx.arc(cx, cy, 9 * pulsa, 0, Math.PI * 2);
         ctx.fill();
         // L'anello attorno: distingue lo spazio dalle persone senza doverlo scrivere.
         // Un cerchio più grande e basta sarebbe stato «una persona importante».
         ctx.beginPath();
-        ctx.strokeStyle = rgba(blu, .35 * vSpazio);
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = rgba(premi, .85 * vSpazio);
+        ctx.lineWidth = 1.5;
         ctx.arc(cx, cy, 16 * pulsa, 0, Math.PI * 2);
         ctx.stroke();
 
@@ -440,7 +403,7 @@ export function avvia(tela, dati) {
     // la sezione alta tre schermate solo su questa classe, quindi se il modulo non
     // si carica — file mancante, JavaScript spento, un browser che non conosce
     // qualcosa — la vetrina resta quella di prima invece di guadagnare tre
-    // schermate di nero. È la stessa scelta del try/catch in Shared/GrafoSpazio.razor:
+    // schermate vuote. È la stessa scelta del try/catch in Shared/GrafoSpazio.razor:
     // un'illustrazione non deve poter rovinare la pagina che la contiene. A questo
     // punto tutto ciò che poteva fallire — getContext, i due observer, gli
     // ascoltatori — è già passato; resta deliberato che venga PRIMA delle misure

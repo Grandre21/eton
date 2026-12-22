@@ -1,7 +1,54 @@
-/* Il filo di separazione passa dalla riga al <li> perché ora la riga ha un fratello (app.css:1455,
-   :1465): il pulsante «Invita una persona» non può stare dentro il link, un pulsante dentro un
-   link non è ammesso. */
-.elenco-spazi li.con-invito { display: flex; align-items: center; gap: var(--s2); padding-right: var(--s4);
-                              border-bottom: 1px solid var(--bordo); }
-.elenco-spazi li.con-invito:last-child { border-bottom: none; }
-.elenco-spazi li.con-invito > .riga { flex: 1; min-width: 0; border-bottom: none; }
+.spazi {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--s2);
+}
+
+/* Il link al dettaglio e i pulsanti sono fratelli: vanno a capo quando non ci stanno. */
+.spazio-voce {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s1) var(--s3);
+    min-height: 64px;
+}
+
+.apri {
+    flex: 1 1 150px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    min-height: var(--tocco);
+    color: var(--testo);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.nome {
+    color: var(--premi-testo);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.meta {
+    font-size: var(--t-sm);
+    color: var(--testo-tenue);
+}
+
+.segno-attivo {
+    padding: 6px 14px;
+    border-radius: var(--raggio-pieno);
+    background: var(--bene-tenue);
+    color: var(--bene);
+    font-size: var(--t-sm);
+    font-weight: 600;
+}
+
+.campo input {
+    min-height: 52px;
+}

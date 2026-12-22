@@ -14,7 +14,7 @@ public class MessaggioInvitoTests
         Assert.Contains("Casa", testo);
         Assert.Contains("AB12CD34", testo);
         Assert.Contains("https://eton.example/", testo);
-        Assert.Contains("«Ho ricevuto un codice»", testo);
+        Assert.Contains("«Entra con un codice»", testo);
     }
 
     [Fact]

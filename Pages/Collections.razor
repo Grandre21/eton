@@ -5,13 +5,13 @@
 
 <PageTitle>Collezioni — Eton</PageTitle>
 
-<TestataPagina Titolo="Collezioni">
+<TestataPagina Titolo="Collezioni" Frase="Cose da provare insieme: ognuno dà il suo voto, e qui vedi la media.">
     <Azione>
         @* Senza uno spazio attivo "Nuova collezione" porterebbe a un modulo che non ha dove salvare,
            e la pagina mostra già il proprio invito ad andare negli spazi. *@
         @if (Spazi.Attivo is not null)
         {
-            <a class="btn primario compatto" href="collections/new">Nuova collezione</a>
+            <a class="btn compatto @(caricato && !datiNonLetti && collezioni.Count == 0 ? "" : "primario")" href="collections/new">Nuova collezione</a>
         }
     </Azione>
     <Aiuto>
@@ -42,8 +42,6 @@ else
         <div class="errore" role="alert">@errore</div>
     }
 
-    <p class="sottotitolo">In <strong>@Spazi.Attivo.Name</strong></p>
-
     @* L'ordine conta: 'datiNonLetti' va provato PRIMA di 'collezioni.Count == 0', perché
        l'elenco è vuoto in entrambi i casi e solo il flag distingue "non ci sono collezioni" da
        "non ho potuto leggerle". *@
@@ -56,18 +54,11 @@ else
     }
     else if (collezioni.Count == 0)
     {
-        @* Il pulsante sta qui dentro oltre che nella testata, e il doppione non è un rischio:
-           stessa etichetta e stessa destinazione, quindi si leggono come la stessa azione in
-           due posti. A registro vuoto l'occhio sta su questo blocco centrato — è lì che va
-           messa l'azione — mentre quello in testata è compatto e in un angolo. Non è ridondante
-           nemmeno per gli stati: a registro pieno questo blocco non esiste, e resta solo la
-           testata. Qui Spazi.Attivo è non nullo per costruzione (il ramo che lo esclude è più
-           sopra), quindi "collections/new" ha sempre dove salvare e non serve la guardia che
-           protegge il pulsante della testata. *@
+        @* A elenco vuoto l'azione sta anche qui, e quella in testata smette di essere primaria.
+           Qui Spazi.Attivo è non nullo, quindi "collections/new" ha sempre dove salvare. *@
         <div class="vuoto">
-            <span class="icona-vuoto"><Icona Nome="collezioni" /></span>
-            <p>Ancora nessuna collezione qui.</p>
-            <p class="spiega">Una collezione è un elenco che si vota insieme: birre, film, ristoranti. I campi li decidi tu, e ogni membro dello spazio lascia il suo voto.</p>
+            <Disegno Nome="collezione" />
+            <p>Una collezione raccoglie cose da provare e votare insieme: vini, ristoranti, libri.</p>
             <a class="btn primario" href="collections/new">Nuova collezione</a>
         </div>
     }
@@ -76,16 +67,12 @@ else
         <div class="testa-registro">
             <span>@Testi.Conteggio(collezioni.Count, "collezione", "collezioni")</span>
         </div>
-        <ul class="registro elenco-collezioni">
+        <ul class="griglia-schede">
             @foreach (var c in collezioni)
             {
                 <li>
-                    <a class="riga riga-collezione" href="collections/@c.Id">
-                        <span class="icona-collezione">@(string.IsNullOrWhiteSpace(c.Icon) ? "📋" : c.Icon)</span>
-                        @* Nome e meta vanno avvolti insieme, non messi come figli diretti: la riga è
-                           un flex orizzontale, quindi senza questo contenitore finirebbero affiancati
-                           all'icona invece che impilati, e un nome lungo spingerebbe la data fuori
-                           dal riquadro invece di troncarsi. Stessa struttura di .riga-elemento. *@
+                    <a class="scheda-collezione" href="collections/@c.Id">
+                        <span class="emoji">@(string.IsNullOrWhiteSpace(c.Icon) ? "📋" : c.Icon)</span>
                         <span class="testi">
                             <span class="nome">@c.Name</span>
                             <span class="meta">@Meta(c) · <span class="dato">@Testi.Data(c.UpdatedAt)</span></span>
@@ -94,6 +81,14 @@ else
                 </li>
             }
         </ul>
+
+        @if (collezioni.Count < 6)
+        {
+            <div class="scheda dolce">
+                <Disegno Nome="collezione" />
+                <p>Assaggiato, letto, visitato? Apri una collezione e dai il tuo voto.</p>
+            </div>
+        }
     }
 }
 
@@ -117,10 +112,6 @@ else
         }
     }
 
-    // Separato dalla data perché nel markup quella va in un <span class="dato"> a sé, per renderla
-    // in carattere monospaziato: il conteggio dei campi no, quindi non possono restare un unico
-    // testo. La data la scrive Testi.Data, che è la stessa in tutte le pagine.
-    //
     // Il conteggio dei campi resta qui e non passa da Testi.Conteggio: lo zero non dice "0 campi"
     // ma "nessun campo", che è una frase e non un conteggio — la stessa distinzione per cui esiste
     // CalcoliVoti.TestoVoti accanto a Testi.Conteggio.

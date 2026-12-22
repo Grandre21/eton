@@ -1,6 +1,6 @@
 @* La testata comune a ogni schermata: titolo, un "?" che apre l'aiuto, e facoltativamente
-   l'azione principale della pagina a destra. Sostituisce il blocco <h1> + <div class="azioni">
-   che Note e Collezioni ripetevano ciascuna per conto proprio.
+   l'azione principale della pagina a destra, un link per tornare indietro sopra il titolo e una
+   frase sotto.
 
    Il pannello si apre con l'API Popover nativa (popovertarget qui, [popover] sul <div> sotto) e
    non con uno stato booleano gestito a mano: chiusura con Esc, chiusura al tocco fuori,
@@ -32,12 +32,22 @@
    serve un id univoco per istanza. Se un domani servissero due testate nella stessa pagina,
    quell'id diventerebbe un duplicato: andrebbe reso un parametro a quel punto, non prima. *@
 <div class="testata">
-    <h1>@Titolo</h1>
-    <button type="button" class="aiuto-apri" popovertarget="aiuto-schermata"
-            aria-label="Come si usa questa schermata"></button>
-    @if (Azione is not null)
+    @if (Indietro is not null)
     {
-        <div class="testata-azione">@Azione</div>
+        <a class="testata-indietro" href="@Indietro"><Icona Nome="indietro" />@IndietroTesto</a>
+    }
+    <div class="testata-riga">
+        <h1>@Titolo</h1>
+        <button type="button" class="aiuto-apri" popovertarget="aiuto-schermata"
+                aria-label="Come si usa questa schermata"></button>
+        @if (Azione is not null)
+        {
+            <div class="testata-azione">@Azione</div>
+        }
+    </div>
+    @if (Frase is not null)
+    {
+        <p class="testata-frase">@Frase</p>
     }
 </div>
 
@@ -57,4 +67,13 @@
 
     /// <summary>Il contenuto del pannello d'aiuto, aperto dal "?" accanto al titolo.</summary>
     [Parameter, EditorRequired] public RenderFragment? Aiuto { get; set; }
+
+    /// <summary>La frase sotto il titolo.</summary>
+    [Parameter] public string? Frase { get; set; }
+
+    /// <summary>L'indirizzo del link sopra il titolo; null = nessun link.</summary>
+    [Parameter] public string? Indietro { get; set; }
+
+    /// <summary>La scritta del link sopra il titolo.</summary>
+    [Parameter] public string? IndietroTesto { get; set; }
 }

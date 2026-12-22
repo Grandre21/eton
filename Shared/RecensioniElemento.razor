@@ -62,12 +62,9 @@
             else
             {
                 @* .voto-assente al posto di .voto-grande quando la media non c'è: lì
-                   CalcoliVoti.Testo rende un trattino lungo, e il corpo display — 52px,
-                   crenatura a -.09em, alone verde — lo trasforma in una barra che sembra un
-                   elemento rotto. Stesso gradino del "?" di .voto-coperto qui sopra, e per la
-                   ragione scritta accanto a quella regola: l'assenza non merita il corpo più
-                   grande dell'applicazione. Il testo accanto ("nessun voto, 1 commento") dice
-                   già di che assenza si tratta, quindi qui non va aggiunta nessuna parola. *@
+                   CalcoliVoti.Testo rende un trattino lungo, che al corpo della cifra grande
+                   sembra un elemento rotto. Il testo accanto ("nessun voto, 1 commento") dice
+                   già di che assenza si tratta. *@
                 <span class="@(Riepilogo.Media is null ? "voto-assente" : "voto-grande")">@CalcoliVoti.Testo(Riepilogo.Media)</span>
                 <span class="testo-tenue">/ @VotoMassimo — @TestoConteggio()</span>
             }
@@ -79,8 +76,8 @@
             <VotoInput @bind-Voto="mioVoto" Massimo="VotoMassimo" Disabilitato="@(occupato || ElementoSparito)" />
 
             <label class="campo">
-                <span class="etichetta-piccola">Commento</span>
-                <textarea maxlength="4000" rows="3" placeholder="Cosa ne pensi?"
+                <span class="etichetta-campo">Commento</span>
+                <textarea maxlength="4000" rows="3" placeholder="Cosa ne pensi?" enterkeyhint="enter"
                           @bind="mioCommento" @bind:event="oninput" disabled="@occupato"></textarea>
             </label>
 
@@ -109,59 +106,63 @@
             @* Con l'elemento sparito non si offre un Riprova che non può riuscire. *@
             @if (!ElementoSparito)
             {
-                <h3>Altre recensioni</h3>
+                <div class="scheda">
+                    <h3>Altre recensioni</h3>
 
-                @* Un errore con Riprova, non un elenco vuoto: qui "vuoto" non significa "non c'è
-                   nessuno", significa "non lo so", e il vuoto muto dell'altro ramo direbbe la prima cosa
-                   al posto della seconda. Riprova ricarica tutto (v. Carica) — anche i nomi e il
-                   conteggio, che possono essere caduti insieme alle recensioni. *@
-                <div class="vuoto">
-                    <div class="errore" role="alert">
-                        La tua recensione è salvata, ma le altre non si sono lette.
+                    @* Un errore con Riprova, non un elenco vuoto: qui "vuoto" non significa "non c'è
+                       nessuno", significa "non lo so", e il vuoto muto dell'altro ramo direbbe la prima cosa
+                       al posto della seconda. Riprova ricarica tutto (v. Carica) — anche i nomi e il
+                       conteggio, che possono essere caduti insieme alle recensioni. *@
+                    <div class="vuoto">
+                        <div class="errore" role="alert">
+                            La tua recensione è salvata, ma le altre non si sono lette.
+                        </div>
+                        <button class="btn" @onclick="Riprova">Riprova</button>
                     </div>
-                    <button class="btn" @onclick="Riprova">Riprova</button>
                 </div>
             }
         }
         else
         {
-            <h3>Altre recensioni</h3>
+            <div class="scheda">
+                <h3>Altre recensioni</h3>
 
-            @* Ordine così com'è tornato da ElencaPerElementoAsync, cioè dalla prima recensione
-               all'ultima: come una conversazione, non "le più recenti in cima" (v. il commento sul
-               metodo in Services/ReviewRepository.cs). *@
-            var altre = recensioni.Where(r => mia is null || r.Id != mia.Id).ToList();
+                @* Ordine così com'è tornato da ElencaPerElementoAsync, cioè dalla prima recensione
+                   all'ultima: come una conversazione, non "le più recenti in cima" (v. il commento sul
+                   metodo in Services/ReviewRepository.cs). *@
+                @{ var altre = recensioni.Where(r => mia is null || r.Id != mia.Id).ToList(); }
 
-            @if (altre.Count == 0)
-            {
-                <div class="vuoto">
-                    <p>Ancora nessun'altra recensione.</p>
-                </div>
-            }
-            else
-            {
-                @foreach (var r in altre)
+                @if (altre.Count == 0)
                 {
-                    <div class="riga-recensione">
-                        <span class="etichetta-piccola">@NomeAutore(r) · @Data(r)</span>
-
-                        @* Senza "/ @VotoMassimo": la scala si dichiara una volta sola, in cima alla scheda
-                           accanto alla media, e ripeterla su ogni riga la trasforma in rumore. Qui i voti
-                           stanno incolonnati e devono restare larghi quanto la colonna (3.5rem), dove un
-                           "/ 10" in più non ci sta. *@
-                        <span class="voto-cifre">@CalcoliVoti.Testo(r.Rating)</span>
-
-                        @* Testo semplice, non Markdown: a differenza delle note, un commento di recensione non
-                           ha un editor con anteprima e non ci si aspetta formattazione — è un'opinione breve, non
-                           un documento. @r.Comment dentro un elemento normale è già sicuro: Blazor lo codifica da
-                           sé, senza bisogno di MarkdownRenderer né di un MarkupString. *@
-                        @if (!string.IsNullOrWhiteSpace(r.Comment))
-                        {
-                            <p>@r.Comment</p>
-                        }
+                    <div class="vuoto">
+                        <p>Ancora nessun'altra recensione.</p>
                     </div>
                 }
-            }
+                else
+                {
+                    @foreach (var r in altre)
+                    {
+                        <div class="riga-recensione">
+                            <span class="etichetta-piccola">@NomeAutore(r) · @Data(r)</span>
+
+                            @* Senza "/ @VotoMassimo": la scala si dichiara una volta sola, in cima alla pagina
+                               accanto alla media, e ripeterla su ogni riga la trasforma in rumore. Qui i voti
+                               stanno incolonnati e devono restare larghi quanto la colonna (3.5rem), dove un
+                               "/ 10" in più non ci sta. *@
+                            <span class="voto-cifre">@CalcoliVoti.Testo(r.Rating)</span>
+
+                            @* Testo semplice, non Markdown: a differenza delle note, un commento di recensione non
+                               ha un editor con anteprima e non ci si aspetta formattazione — è un'opinione breve, non
+                               un documento. @r.Comment dentro un elemento normale è già sicuro: Blazor lo codifica da
+                               sé, senza bisogno di MarkdownRenderer né di un MarkupString. *@
+                            @if (!string.IsNullOrWhiteSpace(r.Comment))
+                            {
+                                <p>@r.Comment</p>
+                            }
+                        </div>
+                    }
+                }
+            </div>
         }
     }
 </section>
