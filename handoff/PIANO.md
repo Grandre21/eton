@@ -45,6 +45,8 @@ centro di controllo di gestione»
 
 ## DECISIONI
 
+- 2026-12-22 `da ratificare` (unità 61): la scheda per chi riceve un codice si chiama «Entra con un codice»; con la tastiera aperta sparisce
+  «Scrivi / Vedi la nota»; i pulsanti «Elimina» dicono che cosa eliminano. Raccomandazione: tenerle tutte. Si annullano con poche righe.
 - 2026-12-22 `da ratificare` (unità 59): un carattere solo in tutta l'app, anche mentre si scrive una nota e nei blocchi di codice, che prima
   ne avevano uno a spaziatura fissa. Raccomandazione: tenerlo, è la guida. Si annulla con due righe di stile.
 - 2026-12-22 utente (chat), sui due script della 62 (entrate-su-carta, obiettivi-da-parte) da lanciare in produzione: «lanciati».
@@ -382,7 +384,7 @@ centro di controllo di gestione»
 | **prototipo dei giri 2 e 3** (22/12) | giro 2: struttura approvata dall'utente; giro 3 da `proposta-giro-3.md`: tre aspetti, intervista, «Ti aiuto io», tastiera del telefono | coordinatore, solo documenti | sì dell'utente 2026-12-22 | FATTO — approvato con tutti e tre gli aspetti (`docs/direzione-visiva.md`); verifica: `git -C G:/Sviluppo/Eton log -1 --oneline` → `59c948f Scelta dell'aspetto nel Profilo del prototipo, guida definitiva e mandato della 59` («Aspetto» riguardato dal coordinatore a 390, 360 e 1280 px; tastiera vera e lettore di schermo mai provati) |
 | **59-tre-aspetti** | Luce, Sera e Colori da «Aspetto» nel Profilo, applicati prima del primo disegno; variabili, componenti comuni, sfondo, stato «tastiera aperta» | side session, cartella principale | 58 | FATTO — 2aca850, resoconto e40cd32; verifica: mcp__synapse__test → test: 0 failed, 1188 passed, 0 skipped (su main con la 62 unita; mai vista in un browser: prova insieme a 60 e 61, poi si pubblica) |
 | **60-spese-guida-nuova** | area spese (movimenti, carte, ogni mese, limiti, pannelli) alla guida nuova, tastiera compresa | side session, worktree suo, insieme alla 61 | 59 | IN CORSO — avviata dall'utente 2026-12-22 (`local_c332e8cc-e751-497a-b2b1-f5407b868cde`, ramo `SYS/nice-northcutt-29ae04`); non si pubblica da sola |
-| **61-altre-pagine** | note, collezioni, spazi, profilo, benvenuto e resto alla guida nuova | side session, worktree suo, insieme alla 60 | 59 | IN CORSO — avviata dall'utente 2026-12-22 (`local_53859032-ce81-4cba-a918-30aa98e38d6c`, ramo `SYS/mystifying-greider-839fab`); dopo, il capo unisce, prova nei tre aspetti e pubblica 59-62 insieme |
+| **61-altre-pagine** | note, collezioni, spazi, profilo, benvenuto e resto alla guida nuova | side session, worktree suo, insieme alla 60 | 59 | FATTO — 8a53210, unita in main (6be84c5); verifica: mcp__synapse__test → test: 0 failed, 1193 passed, 0 skipped (su main unito; mai vista in un browser, 16 passi nel resoconto). Dopo la 60, il capo prova nei tre aspetti e pubblica 59-62 insieme |
 | **62-dati-entrate-obiettivi** | soli dati e calcoli: un'entrata con carta ne alza il saldo, cifra «Puoi ancora spendere», quanto serve ed entro quando | side session, worktree suo, insieme alla 59 | 58 | FATTO — a5b5da5, ramo `SYS/62-dati-entrate-obiettivi-7662eb` (punta f70d56b), da unire quando la 59 ha committato; verifica: mcp__synapse__test root=G:\Sviluppo\Eton\.claude\worktrees\62-dati-entrate-obiettivi-7662eb → test: 0 failed, 1182 passed, 0 skipped — 16.4s — root: G:/Sviluppo/Eton/.claude/worktrees/62-dati-entrate-obiettivi-7662eb (script uguali alle migration, consegnati all'utente il 2026-12-22, da lanciare prima di pubblicare; mai provati l'app nel browser coi vincoli tolti e la scrittura di un obiettivo sul database; 6 scelte da ratificare nel resoconto) |
 | **63-puoi-ancora-spendere** | Home con la cifra, i limiti, cosa deve uscire; spesa in due gesti; «Arriva su X · Cambia» per le entrate | side session, worktree suo, insieme alla 64 | 60, 61, 62 | PIANIFICATA |
 | **64-obiettivi-da-parte** | schermate di quanto serve ed entro quando per ciò che si mette da parte | side session, worktree suo, insieme alla 63 | 60, 61, 62 | PIANIFICATA |
@@ -440,10 +442,11 @@ Da guardare su un telefono vero: «Allinea saldo» con la tastiera aperta, la «
 I residui lievi di 57 e 58 sono nei mandati della 60 e della 61.
 **Punto (3), prima metà fatta (2026-12-22 17:44)**: i due script della 62 lanciati dall'utente in produzione, prima del codice. L'agente non
 ha una connessione di sola struttura alla produzione, quindi le colonne nuove non sono state ricontrollate: si vede dopo la pubblicazione.
-**Punto (1) chiuso (2026-12-22 18:05)**: 59 su main (2aca850), 62 unita (7954387), i due script in `storico/docs/sql/`. Punto (2) in corso: 60 e 61 avviate
-dall'utente, in due worktree dalla punta di main (la 62 si archivia quando l'app la libera). Alla loro chiusura: unione, test, prova nel browser coi 13 passi del resoconto della 59 più i loro, poi si pubblica.
+**Punto (1) chiuso (2026-12-22 18:05)**: 59 su main (2aca850), 62 unita (7954387), i due script in `storico/docs/sql/`. Punto (2): 61 chiusa e unita in main; 60 in
+corso nel suo worktree. Dalla 61 restano: il fuoco perso dopo «Passa a questo»; pulizie nel suo FUORI SCOPE; l'avviso di sicurezza NU1903 è
+quello già in `APERTO` (2026-12-21). Alla chiusura della 60: unione, test, prova nel browser coi 13 passi del resoconto della 59, i 16 della 61 e quelli della 60, poi si pubblica.
 Gli alias vecchi delle variabili li toglie la 63. Lasciati aperti dalla 59: quattro registrazioni di servizi ripetute in `Program.cs` (facoltativo).
-controllo contesto 2026-12-22 17:45: nulla
+controllo contesto 2026-12-22 18:58: nulla
 **Da qui si riparte dopo lo svuotamento della chat**: 2026-12-22 utente (chat), alla domanda «Partiamo con i giri di utilizzo per
 la grafica?»: «Sì, partiamo», poi «no aspetta, prima voglio fare un clear, poi continuiamo». Nessun giro è ancora cominciato.
 Primo giro: (1) `protocollo.md` e `regole/direzione-visiva.md` da leggere per intero; (2) Docker è spento coi file rimasti: l'utente lancia
@@ -579,7 +582,8 @@ clicca le quattro direzioni e sceglie; (2) la scheda della strada (voce A e B di
   10.0.16 (`Eton.csproj:36-37`). Verificato da `doc-checker`: CVE-2026-136568, gravità alta, colpisce
   `Microsoft.Extensions.Validation` 10.0.0-10.0.15, che arriva di riflesso
   (https://github.com/advisories/GHSA-rqwp-67g9-2w53). Eton non usa quella parte (nessun `EditForm` né
-  `AddValidation`): dedotto che non è sfruttabile. Raccomandazione: aggiornare, senza urgenza.
+  `AddValidation`): dedotto che non è sfruttabile. Raccomandazione: aggiornare, senza urgenza. Riverificato il 2026-12-22
+  da `doc-checker`: 10.0.16 è l'ultima 10.0.x, e bastano i due riferimenti; che l'avviso sparisca è atteso, non provato.
 - Dal resoconto 36: l'informativa (`Pages/Privacy.razor`) non parla degli agenti IA, da scrivere prima di aprire la
   funzione ad altri; cinque copie della lettura del codice d'errore del database, da riunire (solo pulizia).
 - Dal resoconto 35: `supabase/verifica-accesso-assistente.sql`, `supabase/verifica-revoca-anon.sql` e lo script
