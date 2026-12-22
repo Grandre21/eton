@@ -342,7 +342,7 @@ centro di controllo di gestione»
 | **51-nomi-e-recensioni** (notte 22/12) | due carte attive non hanno lo stesso nome; una recensione si modifica al primo colpo (M11, M12 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/51-nomi-e-recensioni` | 49 e 50 | FATTO — c11983f, unita su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 1034 passed, 0 skipped — 14.1s — root: G:/Sviluppo/Eton (nessuna migration, perimetro rispettato; prova nel browser da fare, 6 punti nel resoconto; 1 scelta da ratificare) |
 | **52-ultimi-dettagli** (notte 22/12) | ordine dei movimenti dello stesso giorno, conferma dell'elemento, fuoco (M13-M18 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/52-ultimi-dettagli` | 51 | FATTO — cb9619a, unita su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 1048 passed, 0 skipped — 16.3s — root: G:/Sviluppo/Eton (nessuna migration, perimetro rispettato; prova nel browser da fare, 7 punti nel resoconto; 1 scelta da ratificare) |
 | **53-parole-giuste** (notte 22/12) | pulsanti e avvisi chiamano salvadanai, investimenti e recensioni col loro nome (M19, M20 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/53-parole-giuste` | 52 | FATTO — 0b5d0aa, unita su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 1050 passed, 0 skipped — 13.1s — root: G:/Sviluppo/Eton (nessuna migration; un file fuori perimetro accettato, `CalcoliPassaggi.cs`; provata nel browser, minuzie alla 54; 3 scelte da ratificare) |
-| **54-ultime-parole** (notte 22/12) | ultime parole sbagliate del giro finale (M21-M24 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/54-ultime-parole` | 53 | IN CORSO |
+| **54-ultime-parole** (notte 22/12) | ultime parole sbagliate del giro finale (M21-M24 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/54-ultime-parole` | 53 | FATTO — 0e43274, unita su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 1055 passed, 0 skipped — 13.1s — root: G:/Sviluppo/Eton (nessuna migration; un file fuori perimetro accettato, `PannelloPrimiPassi`; prova nel browser in corso; 1 scelta da ratificare) |
 | **analisi semplicità** (notte 21/12) | analisi dell'area spese, carte nel profilo: proposta, non implementazione | coordinatore, tech-advisor | — | PARZIALE — `handoff/analisi-2026-12-21/semplicita.md`: parere sul codice, non provato con persone; quattro scelte aspettano l'utente |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
@@ -357,7 +357,7 @@ dice se la lista di oggi cambia quell'ordine.
 
 ## PROSSIMA AZIONE
 
-2026-12-22 notte autonoma fino alle 09:00: dalla 30 alla 53 unite, 54 in corso. Controllo di tutte le funzioni fatto
+2026-12-22 notte autonoma fino alle 09:00: dalla 30 alla 54 unite. Controllo di tutte le funzioni fatto
 (`handoff/controllo-totale-2026-12-22.md`); resta la riprova nel browser di ciò che correggono 49, 50 e 51 (M1-M12 di
 `handoff/prove-app-2026-12-22.md`) e di «elimina elemento e collezione». Docker acceso col sì
 dell'utente (2026-12-22, chat: «se ti serve il docker accendilo pure»): prove SQL e HTTP fatte; app vera in prova nel
