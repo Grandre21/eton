@@ -60,7 +60,7 @@ else
                    letterale type="date": col letterale il compilatore Razor applica il formato data
                    al binding e con una stringa non compila. TipoData sta PRIMA del bind apposta. *@
                 <input type="@TipoData" @bind:get="Valore" @bind:set="CambiaData" @bind:event="onchange"
-                       id="@IdControllo" @onblur="Uscita" @onkeydown="TastoData" disabled="@Disabilitato"
+                       id="@IdControllo" @onblur="ControllaData" @onkeyup="ControllaData" @onkeydown="TastoData" disabled="@Disabilitato"
                        aria-invalid="@AriaInvalid" aria-describedby="@IdErrore" />
                 break;
 
@@ -113,9 +113,9 @@ else
     [Parameter] public EventCallback<string> ValoreChanged { get; set; }
 
     // Solo per il campo data: una data scritta a metà non manda nessun change, o ne manda uno con ""
-    // se era già completa, e da lì non si distingue da un campo svuotato. La pagina viene avvertita
-    // all'uscita dal campo e lo chiede al DOM.
-    [Parameter] public EventCallback Uscita { get; set; }
+    // se era già completa, e da lì non si distingue da un campo svuotato. La pagina viene avvertita a
+    // ogni tasto rilasciato e all'uscita dal campo, e lo chiede al DOM: così sa subito che c'è una modifica.
+    [Parameter] public EventCallback ControllaData { get; set; }
 
     // Invio in un campo di testo, indirizzo, numero o data: la pagina decide se salvare. Niente
     // <form> nella pagina, perché i pulsanti senza type (ConfermaAzione, recensioni) diventerebbero
@@ -159,12 +159,12 @@ else
 
     private Task Tasto(KeyboardEventArgs e) => EInvio(e) ? Invio.InvokeAsync() : Task.CompletedTask;
 
-    // Prima Uscita, così una data scritta a metà è già vista quando la pagina decide di salvare.
+    // Prima ControllaData, così una data scritta a metà è già vista quando la pagina decide di salvare.
     private async Task TastoData(KeyboardEventArgs e)
     {
         if (!EInvio(e)) return;
 
-        await Uscita.InvokeAsync();
+        await ControllaData.InvokeAsync();
         await Invio.InvokeAsync();
     }
 }

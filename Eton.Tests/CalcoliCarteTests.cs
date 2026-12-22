@@ -1045,6 +1045,64 @@ public class CalcoliCarteTests
         Assert.True(CalcoliCarte.NomeGiaUsato("vacanze", autore, null, [madre, sezione]));
     }
 
+    private const string FraseNomeInUso = "C'è già una carta attiva con questo nome: cambiale nome qui sopra e premi «Salva», poi riattivala.";
+
+    private static IReadOnlyList<VoceCarta> ElencoConArchiviate(params Card[] carte)
+        => CalcoliCarte.Elenco(Spazio, Dati(carte), conArchiviate: true);
+
+    // Riattivare una carta il cui nome lo ha già una attiva dello stesso autore lo duplicherebbe: lo
+    // stesso controllo del nome che vale in creazione deve fermare anche la riattivazione.
+    [Fact]
+    public void Una_carta_archiviata_col_nome_di_una_attiva_non_si_riattiva()
+    {
+        var autore = Guid.NewGuid();
+        var archiviata = CartaDi(autore, "Conto casa", archiviata: true);
+        var attiva = CartaDi(autore, "conto  CASA");
+
+        var elenco = ElencoConArchiviate(archiviata, attiva);
+        Assert.Equal(FraseNomeInUso, CalcoliCarte.MotivoArchiviazioneBloccata(archiviata.Id, elenco));
+        Assert.Null(CalcoliCarte.MotivoArchiviazioneBloccata(attiva.Id, elenco));
+
+        archiviata.Name = "Conto vecchio";
+        Assert.Null(CalcoliCarte.MotivoArchiviazioneBloccata(archiviata.Id, ElencoConArchiviate(archiviata, attiva)));
+
+        var altroAutore = CartaDi(Guid.NewGuid(), "Conto casa");
+        var altraArchiviata = CartaDi(autore, "Conto casa", archiviata: true);
+        var daRiattivare = CartaDi(autore, "Conto casa", archiviata: true);
+        Assert.Null(CalcoliCarte.MotivoArchiviazioneBloccata(daRiattivare.Id, ElencoConArchiviate(daRiattivare, altroAutore)));
+        Assert.Null(CalcoliCarte.MotivoArchiviazioneBloccata(daRiattivare.Id, ElencoConArchiviate(daRiattivare, altraArchiviata)));
+    }
+
+    [Theory]
+    [InlineData(TipoCarta.Risparmio)]
+    [InlineData(TipoCarta.Investimento)]
+    public void Anche_un_salvadanaio_o_un_investimento_non_si_riattiva_col_nome_di_una_carta_attiva(string tipo)
+    {
+        var autore = Guid.NewGuid();
+        Card Sezione(string nome, Card genitore, bool archiviata = false)
+        {
+            var sezione = CartaDi(autore, nome, archiviata);
+            sezione.Kind = tipo;
+            sezione.ParentId = genitore.Id;
+            return sezione;
+        }
+
+        var madre = Carta("Madre");
+        var altraMadre = Carta("Altra madre");
+        var vecchia = Sezione("Vacanze", madre, archiviata: true);
+        var stessaMadre = Sezione("vacanze", madre);
+        var altraSezione = Sezione("VACANZE", altraMadre);
+
+        Assert.Equal(FraseNomeInUso, CalcoliCarte.MotivoArchiviazioneBloccata(vecchia.Id, ElencoConArchiviate(madre, vecchia, stessaMadre)));
+        Assert.Equal(FraseNomeInUso, CalcoliCarte.MotivoArchiviazioneBloccata(vecchia.Id, ElencoConArchiviate(madre, altraMadre, vecchia, altraSezione)));
+
+        // Con la madre archiviata prima va riattivata lei: la frase di sempre vince su quella del nome.
+        var madreArchiviata = Carta("Madre vecchia", archiviata: true);
+        var dellaMadreArchiviata = Sezione("Vacanze", madreArchiviata, archiviata: true);
+        Assert.Equal("La carta che la contiene è archiviata: riattiva prima quella.",
+            CalcoliCarte.MotivoArchiviazioneBloccata(dellaMadreArchiviata.Id, ElencoConArchiviate(madre, madreArchiviata, dellaMadreArchiviata, stessaMadre)));
+    }
+
     [Fact]
     public void Nome_da_salvare_ha_uno_spazio_solo_fra_le_parole_e_non_tocca_quello_gia_salvato()
     {

@@ -74,7 +74,8 @@
             </label>
 
             <div class="azioni">
-                <button class="btn" @onclick="Salva" disabled="@(occupato || !Cambiata)">
+                @* @onmousedown:preventDefault: v. il commento sul pulsante Salva in Pages/ItemEdit.razor. *@
+                <button class="btn" @onclick="Salva" @onmousedown:preventDefault="true" disabled="@(occupato || !Cambiata)">
                     @(occupato ? "Salvo…" : "Salva recensione")
                 </button>
 
@@ -371,6 +372,9 @@
     // stato appena riletto, e il Salva successivo, che usa mia.Id, userebbe dati ormai superati.
     private async Task Salva()
     {
+        // Doppio clic: il secondo può arrivare prima che il pulsante risulti spento.
+        if (occupato) return;
+
         var miaGenerazione = generazione;
         errore = avviso = null;
 

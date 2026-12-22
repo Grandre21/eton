@@ -291,17 +291,24 @@ public static class CalcoliCarte
             && !dati.Spese.Any(s => s.CardId == carta.Id);
 
     /// <summary>La frase che spiega perché «Archivia» o «Riattiva» non si può usare, o <c>null</c>: una carta con sezioni non
-    /// archiviate non si archivia, e una sezione la cui madre è archiviata non si riattiva. <paramref name="elenco"/> è quello
-    /// con le archiviate; <c>null</c> anche se la carta <paramref name="cartaId"/> non c'è.</summary>
+    /// archiviate non si archivia, una sezione la cui madre è archiviata non si riattiva (prima la madre), e una carta o
+    /// sezione archiviata il cui nome lo ha già una carta attiva dello stesso autore non si riattiva (lo duplicherebbe).
+    /// <paramref name="elenco"/> è quello con le archiviate; <c>null</c> anche se la carta <paramref name="cartaId"/> non c'è.</summary>
     public static string? MotivoArchiviazioneBloccata(Guid cartaId, IReadOnlyList<VoceCarta> elenco)
     {
-        if (ConSezioni(elenco).FirstOrDefault(v => v.Chiave == cartaId) is not { Carta: { } carta } voce) return null;
-        if (!voce.Sezione)
-            return !carta.Archived && voce.Sezioni.Any(s => !s.Archiviata)
+        var tutte = ConSezioni(elenco);
+        if (tutte.FirstOrDefault(v => v.Chiave == cartaId) is not { Carta: { } carta } voce) return null;
+
+        if (!carta.Archived)
+            return !voce.Sezione && voce.Sezioni.Any(s => !s.Archiviata)
                 ? "Ha delle sezioni attive: archiviale prima, o spostale in un'altra carta."
                 : null;
-        return carta.Archived && elenco.FirstOrDefault(v => v.Chiave == carta.ParentId) is { Archiviata: true }
-            ? "La carta che la contiene è archiviata: riattiva prima quella."
+
+        if (voce.Sezione && elenco.FirstOrDefault(v => v.Chiave == carta.ParentId) is { Archiviata: true })
+            return "La carta che la contiene è archiviata: riattiva prima quella.";
+
+        return NomeGiaUsato(carta.Name, carta.CreatedBy, carta.Id, tutte.Select(v => v.Carta).OfType<Card>().ToList())
+            ? "C'è già una carta attiva con questo nome: cambiale nome qui sopra e premi «Salva», poi riattivala."
             : null;
     }
 
