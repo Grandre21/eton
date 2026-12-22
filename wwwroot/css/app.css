@@ -710,13 +710,13 @@ label.campo > :is(span, .etichetta-campo, .etichetta-piccola):first-child {
 }
 
 /* Il testo che sta fuori dalle schede ha dietro il fondo di pagina sfumato, sopra la rete. */
-.testata, .barra-elenco, .vuoto {
+.testata, .barra-elenco, .vuoto, .rich-sezione {
     background: var(--sfondo);
     box-shadow: 0 0 10px 10px var(--sfondo);
     border-radius: 8px;
 }
 
-:is(.scheda, .registro) :is(.testata, .barra-elenco, .vuoto) { background: none; box-shadow: none; }
+:is(.scheda, .registro) :is(.testata, .barra-elenco, .vuoto, .rich-sezione) { background: none; box-shadow: none; }
 
 .vuoto p { margin: 0; }
 .vuoto .btn { margin-top: var(--s4); }
@@ -2580,7 +2580,7 @@ button.pastiglia {
     display: flex;
     align-items: flex-start;
     gap: var(--s3);
-    margin-bottom: var(--s5);
+    margin-bottom: var(--s4);
     flex: none;
 }
 
@@ -2597,6 +2597,125 @@ button.pastiglia {
     margin: var(--s1) 0 0;
     font-size: 1.375rem;
 }
+
+/* Il titolo per primo, con la riga che lo spiega sotto. */
+.pannello-testa h2:first-child { margin-top: 0; }
+.pannello-testa h2 + .pannello-etichetta { margin-top: 2px; font-size: var(--t-sm); font-weight: 400; }
+
+/* La «×» che chiude i pannelli: il nome lo dà aria-label. */
+.btn.chiudi-x {
+    flex: none;
+    width: var(--tocco);
+    padding: 0;
+    border-radius: 50%;
+    background: var(--scheda-2);
+    color: var(--testo);
+    font-size: 1.5rem;
+    line-height: 1;
+}
+
+/* La cifra di un pannello: il contorno del fuoco sta sul riquadro e non sull'input. */
+.quanto {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s2);
+    padding: 6px 18px;
+    border: 1.5px solid var(--bordo-campo);
+    border-radius: 20px;
+    background: var(--scheda);
+}
+
+.quanto:focus-within { outline: 3px solid var(--fuoco); outline-offset: 1px; }
+
+.quanto input.importo-spesa {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    min-height: 64px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+.quanto input.importo-spesa:focus { outline: 0; }
+
+.quanto .euro { font-size: var(--t-xl); font-weight: 600; color: var(--testo-tenue); }
+
+/* Due o tre parole sulla stessa riga, quella scelta è piena. */
+.segmenti {
+    display: flex;
+    gap: var(--s1);
+    padding: var(--s1);
+    border-radius: var(--raggio-pieno);
+    background: var(--scheda-2);
+    box-shadow: inset 0 0 0 1px var(--bordo-campo);
+}
+
+.segmenti button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: var(--tocco);
+    padding: 0 var(--s2);
+    border: 0;
+    border-radius: var(--raggio-pieno);
+    background: transparent;
+    color: var(--testo);
+    font: 600 var(--t-sm)/1.2 var(--prosa);
+    cursor: pointer;
+}
+
+.segmenti button[aria-pressed="true"] { background: var(--premi); color: var(--su-premi); }
+
+/* Categorie e scelte a riquadri: la .tessera di «Aspetto», in griglia. */
+.scelta-categoria.tessere { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); margin: 0 0 var(--s4); min-width: 0; }
+.campi-spesa .scelta-categoria.tessere { margin: 0; }
+.scelta-categoria.tessere.due { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.scelta-categoria.tessere > legend { padding: 0 0 var(--s2); }
+.tessere .tessera > span { min-height: 64px; padding: var(--s2) var(--s1); overflow-wrap: anywhere; }
+.tessere .tessera small { font-weight: 400; color: var(--testo-tenue); }
+
+.tessera-altre {
+    min-height: 64px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--scheda-2);
+    box-shadow: inset 0 0 0 1px var(--bordo-campo);
+    color: var(--testo);
+    font: 600 .875rem/1.2 var(--prosa);
+    cursor: pointer;
+}
+
+/* «Pagata con X — Cambia»: una riga che apre le altre scelte. */
+.cambia-riga {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s2);
+    width: 100%;
+    min-height: 52px;
+    padding: var(--s2) var(--s4);
+    border: 0;
+    border-radius: var(--raggio-m);
+    background: var(--scheda-2);
+    color: var(--testo);
+    font: 400 var(--t-md)/1.3 var(--prosa);
+    text-align: left;
+    cursor: pointer;
+}
+
+.cambia-riga .az { color: var(--premi-testo); font-weight: 600; text-decoration: underline; }
+.scelte-riga { display: flex; flex-wrap: wrap; gap: var(--s2); }
+
+/* Ciò che si può lasciare com'è, in una riga chiusa in fondo al modulo. */
+.piu-dettagli { border-top: 1px solid var(--filo); }
+.piu-dettagli > summary { min-height: var(--tocco); line-height: var(--tocco); font-weight: 600; cursor: pointer; }
+.piu-dettagli > summary small { font-weight: 400; color: var(--testo-tenue); }
+.piu-dettagli > div { display: flex; flex-direction: column; gap: var(--s4); padding-top: var(--s2); }
+.piu-dettagli .scelta-categoria { margin: 0; }
+
+.in-eton { margin: 0; color: var(--testo-tenue); }
+.in-eton b { color: var(--testo); font-variant-numeric: tabular-nums; }
 
 /* Scorre il corpo, non il pannello: è ciò che tiene «Salva» sempre a vista. Scorre un div e non il fieldset,
    perché in Chromium un fieldset flex dentro una colonna con max-height non scorre; il fieldset dentro
@@ -2627,26 +2746,12 @@ button.pastiglia {
     background: var(--scheda);
 }
 
-/* «Si ripete o è a rate?»: una riga chiusa sotto i campi, che si apre per scegliere come segnare. */
-.si-ripete { border-top: 1px solid var(--filo); margin-top: var(--s4); }
-
 .pannello-staccato { border-top: 1px solid var(--filo); margin-top: var(--s4); padding-top: var(--s4); }
 
 /* L'aiuto sotto il pulsante sta a --s2, come in .campi-ricorrente > p.spiega. */
 .pannello-staccato > .btn, .pannello-staccato > :is(.conferma, .conferma-coppia) { margin-bottom: var(--s2); }
 
-.si-ripete summary {
-    min-height: var(--tocco);
-    display: flex;
-    align-items: center;
-    cursor: pointer;
-    font-weight: 600;
-}
-
 .scelta-forma { border: 0; padding: 0; margin: 0 0 var(--s3); }
-/* Sotto un riepilogo la domanda sta già nel gap di .campi-spesa: margine e padding propri lo allargherebbero. */
-.allineamento + .scelta-forma { margin-bottom: 0; }
-.allineamento + .scelta-forma > legend { padding: 0; }
 
 .scelta {
     display: grid;
@@ -2688,10 +2793,11 @@ button.pastiglia {
 /* Spazio in fondo perché il tasto non copra l'ultima riga. */
 .app-layout.con-tasto-segna { padding-bottom: calc(var(--sopra-tasto) + var(--s5)); }
 
-/* Nel modulo della ricorrente il tasto fisso coprirebbe i campi, quindi lì non c'è.
+/* Nel modulo «ogni mese» il tasto fisso coprirebbe i campi (anche a 900px, «Dal»), quindi lì non c'è a nessuna larghezza.
    Figlio diretto perché il pannello «Segna spesa», sempre nel DOM, ha la stessa classe. */
+html:has(.pagina-entra > .campi-ricorrente) .tasto-segna { display: none; }
+
 @media (max-width: 899.98px) {
-    html:has(.pagina-entra > .campi-ricorrente) .tasto-segna { display: none; }
     html:has(.pagina-entra > .campi-ricorrente) { scroll-padding-bottom: calc(var(--sopra-nav) + var(--s4)); }
     .app-layout.con-tasto-segna:has(.pagina-entra > .campi-ricorrente) { padding-bottom: calc(var(--sopra-nav) + var(--s5)); }
 }
@@ -2745,6 +2851,8 @@ button.pastiglia {
     .pannello-spesa .maniglia { display: none; }
     .pannello-piede { padding-bottom: var(--s5); }
     .tasto-segna { display: none; }
+    /* Dove la testata ha già «Segna una spesa», il tasto largo non si ripete. */
+    html:has(.testata .segna-largo) .tasto-segna { display: none; }
     /* Da qui la barra sta a sinistra: in basso resta solo il tasto largo, se c'è. */
     html, html:has(.tasto-segna) { scroll-padding-bottom: auto; }
     html:has(.tasto-segna.anche-largo) { scroll-padding-bottom: calc(var(--tasto-alto) + var(--s5) + var(--s4)); }
@@ -2842,8 +2950,7 @@ a.riga-s:focus-visible, button.riga-s:focus-visible { outline-offset: -3px; }
     white-space: nowrap;
 }
 
-/* Il riepilogo `dl.allineamento` dei pannelli «Allinea saldo», «Aggiorna il valore» e «Allinea tutto». Le prime righe sono quelle
-   di Shared/PannelloAllineamento.razor.css, rese globali: un CSS isolato non arriva ai due pannelli nuovi. */
+/* Il riepilogo `dl.allineamento` dei pannelli «Allinea saldo», «Aggiorna il valore», «Allinea tutto» e dei primi passi. */
 .allineamento { margin: 0; padding: 0; }
 
 .allineamento > div {
@@ -2851,7 +2958,7 @@ a.riga-s:focus-visible, button.riga-s:focus-visible { outline-offset: -3px; }
     flex-wrap: wrap;
     justify-content: space-between;
     gap: var(--s3);
-    min-height: 44px;
+    min-height: var(--tocco);
     align-items: center;
     padding: 0 var(--s2);
     font-size: var(--t-sm);
@@ -2887,6 +2994,10 @@ body.con-tastiera .pannello-testa { margin-bottom: var(--s2); }
 body.con-tastiera .pannello-testa h2 { margin: 0; font-size: 1.125rem; line-height: 1.2; }
 body.con-tastiera .pannello-piede { padding-block: 6px; }
 body.con-tastiera input.importo-spesa { min-height: 54px; padding-block: 0; font-size: 1.75rem; }
+body.con-tastiera .quanto { padding-block: 0; }
+body.con-tastiera .pannello-corpo { padding-bottom: var(--s2); }
+body.con-tastiera .tessere .tessera > span,
+body.con-tastiera .tessera-altre { min-height: var(--tocco); }
 body.con-tastiera .corpo-nota { min-height: 120px; max-height: calc(var(--alto-visibile, 100dvh) - 190px); }
 /* La testata col selettore di spazio lascia il posto: non contiene campi di testo, e nessuna regola
    legata al fuoco deve spostare il contenuto. */
