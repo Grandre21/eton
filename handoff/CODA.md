@@ -1,27 +1,20 @@
-# Coda — notte autonoma 2026-12-21 → 2026-12-22 09:00
+# Coda — giorno 2026-12-22
 
-Si rilegge a ogni resoconto e dopo una compaction. Prosegue con `claude --bg`, `architettura-sessioni/notte.md`.
+si ferma alla voce successiva, che resta proposta
 
-Modello delle unità: 5.6, chiesto dall'utente in chat il 2026-12-21. Nel lancio `--model "claude-opus-5-6"`, fra
-virgolette (senza, la guardia lo rifiuta) e prima di `--permission-mode`; l'alias `opus` porta ancora a 5.5. Dopo ogni
-lancio: tornare col `cd` nella radice e controllare il modello nel transcript.
+Si rilegge a ogni resoconto e dopo una compaction. Di giorno le unità sono side session, una alla volta se scrivono codice.
 
-Unite: dalla 30 alla 55, provate nel browser. In corso: nessuna unità.
+Modello delle unità: Opus 5.6, chiesto dall'utente in chat il 2026-12-21.
 
-In fila: niente. Aspetta l'utente: script di produzione, poi push e pubblicazione. Lo stato si riferisce a lui, non all'amministratore.
+Unite, provate nel browser e pubblicate: dalla 30 alla 55. In corso: 56, tetto delle entrate dell'agente
+(`handoff/56-tetto-entrate/mandato.md`).
 
-Quota: 2026-12-21 utente (chat): «non preoccuparti della quota, procedi pure». Nessun tetto sui lanci; se la quota si
-esaurisce, si scrive `PROSSIMA AZIONE` e si riparte dalla coda dopo l'azzeramento (24/12 alle 12:00 UTC).
+In fila: niente. Quando la 56 finisce: script all'utente per il SQL Editor di Supabase, poi push (il testo dell'app dice il
+tetto nuovo: prima lo script, poi la pubblicazione).
 
-Al rientro dell'utente: script di produzione in ordine (elimina-carte, budget-con-carta, api-agente), push e
-pubblicazione, §7, scheda unica delle ratifiche. Mai `docs/sql/2026-12-14_chiave-assistente…`.
+Quando lo dice l'utente: grafica più audace, a giri di utilizzo. Scheda unica delle ratifiche ancora da portare.
 
-Insieme alle unità, nel coordinatore: direzione grafica «semplificare l'utilizzo» (misure, candidata, prova con agenti
-inesperti); non dà lavoro alle unità prima del sì dell'utente.
+Quota: 2026-12-21 utente (chat): «non preoccuparti della quota, procedi pure».
 
-Docker: spento il 2026-12-22 a prove finite. Prima di riaccenderlo si controllano `dockerInference` ed `engine.sock`.
-
-Prima di chiudere: controllo di tutte le funzioni, `handoff/controllo-totale-2026-12-22.md`, e correzione degli errori trovati.
-Fine notte: l'amministratore (sessione `local_d88be40f-62a9-4fa1-bf85-7f98e6640b93`) spegne il PC quando Eton e Synapse hanno finito
-(suo messaggio del 2026-12-22, che riferisce una richiesta dell'utente). A unità chiuse, ambiente smontato, lavoro in
-commit e `PROSSIMA AZIONE` scritta: `SendMessage` a quell'id con «FINITO: eton — <stato>»; se si riparte, «NON FINITO: eton».
+Docker: spento. Prima di riaccenderlo i file rimasti (`dockerInference`, `engine.sock`) li toglie l'utente.
+Mai `docs/sql/2026-12-14_chiave-assistente…`.
