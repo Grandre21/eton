@@ -2161,8 +2161,11 @@ li:last-child > .riga { border-bottom: none; }
     cursor: pointer;
 }
 
-.voto-input input[type=range]:focus-visible::-webkit-slider-thumb {
-    box-shadow: 0 0 0 4px var(--secondario-tenue);
+/* Il contorno va ridichiarato qui: `input:focus { outline: none }` e l'azzeramento del bordo sui
+   range battono la regola generale :focus-visible, e il pomello resterebbe senza fuoco visibile. */
+.voto-input input[type=range]:focus-visible {
+    outline: 2px solid var(--accento);
+    outline-offset: 2px;
 }
 
 .voto-input input[type=range]:disabled { opacity: .5; }

@@ -73,7 +73,7 @@ else
        niente. Nel ramo Nuovo le due condizioni si escludono a vicenda — Cambiata È
        !IsNullOrWhiteSpace(nome) — quindi lì la riga non compare mai, e resta esattamente il caso
        che la merita: il nome di un elemento esistente svuotato a mano. *@
-    @if (Cambiata && !NomeValido)
+    @if (Cambiata && !NomeValido && persa is null)
     {
         <p class="errore-campo">Il nome dell'elemento non può essere vuoto.</p>
     }
@@ -117,7 +117,7 @@ else
                         ValoreChanged="@(v => { valori[campo.Key] = v; dateAMeta.Remove(indice); })"
                         ControllaData="@(() => ControllaDataAsync(indice))" Invio="InvioSalva"
                         Disabilitato="@Disabilitati" SolaLettura="@SolaLettura"
-                        Errore="@(tentato ? ErroreCampo(indice) : null)" />
+                        Errore="@(tentato && persa is null ? ErroreCampo(indice) : null)" />
         }
     }
 
@@ -126,6 +126,8 @@ else
        modulo resta a schermo anche con 'persa': chi ha appena perso l'elemento ha ancora in mano
        quello che ha scritto, e toglierglielo sarebbe l'unico modo di farglielo perdere davvero. *@
     <div @ref="riquadroEsito" tabindex="-1">
+        @* Con 'persa' un solo messaggio: ogni altro esito (conflitto, errori, «Salvato.») parlerebbe
+           di un elemento che non c'è più, e due voci in fila si contraddirebbero. *@
         @if (persa is not null)
         {
             <div class="scheda pericolo">
@@ -133,29 +135,31 @@ else
                 <p>Quello che hai scritto è ancora qui: copialo prima di chiudere.</p>
             </div>
         }
+        else
+        {
+            @if (conflitto is not null)
+            {
+                @* !PuoIntervenire in più: anche Sovrascrivi scrive nel database, e la RLS la
+                   rifiuterebbe agli stessi soggetti a cui Salva è vietato — v. il commento su
+                   PuoIntervenire più sotto. Stesso trattamento di SpesaEdit.razor. *@
+                <SchedaConflitto Premessa="Mentre modificavi, questo elemento è cambiato." Occupato="@occupato" SovrascriviAbilitato="@PuoIntervenire" TieniFuoco="true"
+                                 OnRicarica="Ricarica" OnSovrascrivi="Sovrascrivi" />
+            }
 
-        @if (conflitto is not null)
-        {
-            @* !PuoIntervenire in più: anche Sovrascrivi scrive nel database, e la RLS la
-               rifiuterebbe agli stessi soggetti a cui Salva è vietato — v. il commento su
-               PuoIntervenire più sotto. Stesso trattamento di SpesaEdit.razor. *@
-            <SchedaConflitto Premessa="Mentre modificavi, questo elemento è cambiato." Occupato="@occupato" SovrascriviAbilitato="@PuoIntervenire" TieniFuoco="true"
-                             OnRicarica="Ricarica" OnSovrascrivi="Sovrascrivi" />
-        }
-
-        @if (tentato && CampiDaCorreggere() is { } daCorreggere)
-        {
-            <div class="errore" role="alert">Non ho salvato: controlla @daCorreggere. Quello che hai scritto è ancora qui.</div>
-        }
-        @if (errore is not null)
-        {
-            <div class="errore" role="alert">@errore</div>
-        }
-        @* Non con modifiche in corso: «Salvato.» dopo un salvataggio e poi un'altra digitazione
-           direbbe una cosa non più vera. *@
-        @if (avviso is not null && !Cambiata)
-        {
-            <div class="avviso" role="status">@avviso</div>
+            @if (tentato && CampiDaCorreggere() is { } daCorreggere)
+            {
+                <div class="errore" role="alert">Non ho salvato: controlla @daCorreggere. Quello che hai scritto è ancora qui.</div>
+            }
+            @if (errore is not null)
+            {
+                <div class="errore" role="alert">@errore</div>
+            }
+            @* Non con modifiche in corso: «Salvato.» dopo un salvataggio e poi un'altra digitazione
+               direbbe una cosa non più vera. *@
+            @if (avviso is not null && !Cambiata)
+            {
+                <div class="avviso" role="status">@avviso</div>
+            }
         }
     </div>
 
@@ -207,7 +211,7 @@ else
            'persa' PuoIntervenire è vera, quindi serve la condizione a parte: l'elemento non c'è più. *@
         @if (!Nuovo && PuoIntervenire && persa is null)
         {
-            <ConfermaAzione Chiave="@ItemId" Occupato="@occupato" OnConferma="Elimina" />
+            <ConfermaAzione Chiave="@ItemId" Occupato="@occupato" Perdita="@PerditaRecensioni" OnConferma="Elimina" />
         }
     </div>
 
@@ -220,7 +224,9 @@ else
                             SpazioId="collezione.SpaceId"
                             VotoMassimo="collezione.RatingMax"
                             AllaCieca="collezione.Blind"
-                            OnElementoSparito="@(() => avviso = null)" />
+                            ElementoSparito="@(persa is not null)"
+                            OnElementoSparito="SegnaPersa"
+                            OnConteggio="@(n => quanteRecensioni = n)" />
     }
 }
 
@@ -245,6 +251,32 @@ else
     // quello che l'utente ha scritto deve restare a schermo.
     private string? persa;
 
+    // Vero se l'elemento è risultato perso a chi non aveva scritto niente (v. SolaLettura). È una
+    // fotografia e non un calcolo: con la bozza ancora aperta l'utente può riportare i campi al
+    // valore salvato, e una SolaLettura calcolata su Cambiata li chiuderebbe sotto le sue mani.
+    private bool persaInLettura;
+
+    // Quante recensioni ha l'elemento, come le ha lette RecensioniElemento: null finché non si sa.
+    // Serve alla conferma di eliminazione, che deve dire cosa sparisce insieme all'elemento.
+    private int? quanteRecensioni;
+
+    private string? PerditaRecensioni => quanteRecensioni switch
+    {
+        0 => null,
+        null => "Se qualcuno ha recensito l'elemento, spariscono anche le recensioni. Non si può annullare.",
+        1 => "Eliminando l'elemento sparisce anche la sua recensione. Non si può annullare.",
+        var n => $"Eliminando l'elemento spariscono anche le sue {n} recensioni. Non si può annullare.",
+    };
+
+    // Alzato da RecensioniElemento quando un salvataggio scopre che l'elemento non c'è più: il solo
+    // messaggio della pagina diventa quello (v. il riquadro dell'esito nel markup).
+    private void SegnaPersa(string frase)
+    {
+        persaInLettura = !Cambiata;
+        persa = frase;
+        PortaAllEsito();
+    }
+
     // Si accende al primo salvataggio fermato da un valore illeggibile: da lì gli errori sotto i
     // campi sono calcolati dal valore corrente, e prima non si mostra niente.
     private bool tentato;
@@ -265,8 +297,9 @@ else
     // Chi non può intervenire e non ha scritto niente vede una scheda di sola lettura. Con 'persa'
     // PuoIntervenire è già vera, quindi i controlli restano accesi anche a chi non può più
     // salvare: un campo spento non si seleziona, e copiare quello che si è scritto è l'unica cosa
-    // che resta da fare.
-    private bool SolaLettura => !PuoIntervenire && !Cambiata;
+    // che resta da fare. Ma a chi non aveva scritto niente (o non poteva modificare) si
+    // accenderebbero campi che non si possono salvare: per lui vale com'era prima (persaInLettura).
+    private bool SolaLettura => persa is null ? !PuoIntervenire && !Cambiata : persaInLettura;
 
     private bool Disabilitati => occupato || !PuoIntervenire;
 
@@ -330,6 +363,7 @@ else
         conflitto = null;
         sparito = false;
         persa = null;
+        persaInLettura = false;
 
         try
         {

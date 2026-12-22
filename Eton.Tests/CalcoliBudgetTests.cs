@@ -67,6 +67,29 @@ public class CalcoliBudgetTests
     }
 
     [Fact]
+    public void A_parita_di_giorno_le_ultime_spese_del_budget_sono_le_ultime_inserite()
+    {
+        var giorno = new DateTime(2026, 10, 7);
+        Guid Fisso(int n) => Guid.Parse($"00000000-0000-0000-0000-{n:D12}");
+        var prima = Spesa(10, giorno: 7);
+        prima.Id = Fisso(9);
+        prima.CreatedAt = giorno.AddHours(8);
+        var seconda = Spesa(10, giorno: 7);
+        seconda.Id = Fisso(7);
+        seconda.CreatedAt = giorno.AddHours(9);
+        var terza = Spesa(10, giorno: 7);
+        terza.Id = Fisso(5);
+        terza.CreatedAt = giorno.AddHours(10);
+        var ultima = Spesa(10, giorno: 7);
+        ultima.Id = Fisso(1);
+        ultima.CreatedAt = giorno.AddHours(11);
+
+        var ultime = CalcoliBudget.UltimeSpese([prima, seconda, terza, ultima], "Casa");
+
+        Assert.Equal([ultima.Id, terza.Id, seconda.Id], ultime.Select(s => s.Id));
+    }
+
+    [Fact]
     public void L_indirizzo_delle_spese_della_categoria_filtra_mese_tipo_e_categoria()
     {
         var indirizzo = CalcoliBudget.IndirizzoSpeseDelMese(2026, 10, "Casa");

@@ -76,6 +76,28 @@ public class ReviewRepositoryTests
         Assert.Equal("Salvata.", Leggi(recensioni, "avviso"));
     }
 
+    // Il pulsante premuto si spegne durante il salvataggio e il fuoco cadrebbe su body: a salvataggio
+    // riuscito va al messaggio d'esito.
+    [Fact]
+    public async Task Dopo_Salva_recensione_il_fuoco_va_all_esito()
+    {
+        await using var server = new ServerFinto();
+        var recensioni = new RecensioniElemento();
+        Imposta(recensioni, "Repository", RepositoryVero(server.Url));
+        Imposta(recensioni, "ElementoId", Guid.NewGuid());
+        Imposta(recensioni, "SpazioId", Guid.NewGuid());
+        Imposta(recensioni, "io", Guid.NewGuid());
+        Imposta(recensioni, "mioCommento", "bello");
+        Imposta(recensioni, "caricato", true);
+
+        var salva = typeof(RecensioniElemento).GetMethod("Salva", Tutti);
+        Assert.NotNull(salva);
+        await (Task)salva.Invoke(recensioni, [])!;
+
+        Assert.Equal("Salvata.", Leggi(recensioni, "avviso"));
+        Assert.Equal(true, Leggi(recensioni, "portaAllEsito"));
+    }
+
     [Fact]
     public async Task Una_recensione_cambiata_da_un_altra_scheda_va_in_conflitto()
     {

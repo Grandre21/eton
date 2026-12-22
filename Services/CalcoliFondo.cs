@@ -58,7 +58,7 @@ public static class CalcoliFondo
         }
 
         return new StatoFondo(dal, al, riporto, ricaricato, speso,
-            speseDelPeriodo.OrderByDescending(s => s.SpentOn).ThenByDescending(s => s.Id).ToList());
+            speseDelPeriodo.OrderByDescending(s => s.SpentOn).ThenByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id).ToList());
     }
 
     /// <summary>I fondi fra cui scegliere per una spesa: le regole di spesa che sono un fondo, più quella già scelta

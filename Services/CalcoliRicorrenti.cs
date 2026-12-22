@@ -279,9 +279,16 @@ public static class CalcoliRicorrenti
             }
         }
 
-        var righe = vere.Concat(previsteRighe).OrderByDescending(e => e.SpentOn).ToList();
-        var inArrivoOrdinato = inArrivo.OrderByDescending(e => e.SpentOn).ToList();
         var previste = previsteRighe.Select(e => e.Id).ToHashSet();
+
+        // Le previste hanno un Id casuale a ogni lettura: per loro l'Id non entra nell'ordine (restano nell'ordine delle
+        // regole) e, senza CreatedAt, vanno in fondo al giorno.
+        var righe = vere.Concat(previsteRighe)
+            .OrderByDescending(e => e.SpentOn)
+            .ThenByDescending(e => e.CreatedAt)
+            .ThenByDescending(e => previste.Contains(e.Id) ? Guid.Empty : e.Id)
+            .ToList();
+        var inArrivoOrdinato = inArrivo.OrderByDescending(e => e.SpentOn).ToList();
 
         return new SpeseDelPeriodo(righe, previste, inArrivoOrdinato);
     }

@@ -270,6 +270,152 @@ public class PagineEditorTests
         Assert.False(HaTesto(frames, FraseNotaVuota), "la frase non serve con un titolo scritto");
     }
 
+    private static ItemEdit ElementoEsistente()
+    {
+        var mioId = Guid.NewGuid();
+        var pagina = ItemEditCaricato();
+        Imposta(pagina, "ItemId", Guid.NewGuid());
+        Imposta(pagina, "mioId", mioId);
+        Imposta(pagina, "elemento", new CollectionItem { AddedBy = mioId, Name = "Titolo" });
+        Imposta(pagina, "nome", "Titolo");
+        Imposta(pagina, "Spazi", new SpaceStateService(null!, null!));
+        return pagina;
+    }
+
+    // L'attributo di un componente figlio, dai frame Attribute che seguono il suo frame; null se manca.
+    private static RenderTreeFrame? AttributoDelComponente(List<RenderTreeFrame> frames, Type componente, string nome)
+    {
+        var inizio = frames.FindIndex(f => f.FrameType == RenderTreeFrameType.Component && f.ComponentType == componente);
+        if (inizio < 0) return null;
+        for (var j = inizio + 1; j < frames.Count && frames[j].FrameType == RenderTreeFrameType.Attribute; j++)
+            if (frames[j].AttributeName == nome) return frames[j];
+        return null;
+    }
+
+    private static void SegnaPersa(ItemEdit pagina, string frase)
+    {
+        var metodo = typeof(ItemEdit).GetMethod("SegnaPersa", Tutti);
+        Assert.NotNull(metodo);
+        metodo.Invoke(pagina, [frase]);
+    }
+
+    private const string FraseElementoSparito = "Questo elemento non c'è più: l'ha eliminato qualcuno.";
+
+    [Theory]
+    [InlineData(0, null)]
+    [InlineData(1, "Eliminando l'elemento sparisce anche la sua recensione. Non si può annullare.")]
+    [InlineData(3, "Eliminando l'elemento spariscono anche le sue 3 recensioni. Non si può annullare.")]
+    [InlineData(null, "Se qualcuno ha recensito l'elemento, spariscono anche le recensioni. Non si può annullare.")]
+    public void Eliminare_un_elemento_dice_che_spariscono_le_recensioni_solo_se_ci_sono(int? quante, string? attesa)
+    {
+        var pagina = ElementoEsistente();
+        Imposta(pagina, "quanteRecensioni", quante);
+
+        var frames = Rendi(pagina);
+
+        Assert.Equal(attesa, AttributoDelComponente(frames, typeof(ConfermaAzione), "Perdita")?.AttributeValue);
+    }
+
+    [Fact]
+    public void Un_elemento_sparito_lascia_un_solo_messaggio()
+    {
+        var pagina = ElementoEsistente();
+        Imposta(pagina, "avviso", "Salvato.");
+        Imposta(pagina, "errore", "errore vecchio");
+        SegnaPersa(pagina, FraseElementoSparito);
+
+        var frames = Rendi(pagina);
+
+        Assert.True(HaTesto(frames, FraseElementoSparito));
+        Assert.False(HaTesto(frames, "Salvato."));
+        Assert.False(HaTesto(frames, "errore vecchio"));
+        Assert.False(HaTesto(frames, "Non c'è niente da salvare"));
+        Assert.Null(AttributoDelComponente(frames, typeof(ConfermaAzione), "OnConferma"));
+        Assert.DoesNotContain(AttributiDegliElementi(frames, "button"), a => HaClasse(a, "btn primario"));
+        Assert.DoesNotContain(AttributiDegliElementi(frames, "input"), a => HaClasse(a, "titolo-grande"));
+        Assert.Equal(true, AttributoDelComponente(frames, typeof(RecensioniElemento), "ElementoSparito")?.AttributeValue);
+    }
+
+    [Fact]
+    public void Un_elemento_sparito_lascia_copiabile_cio_che_era_scritto()
+    {
+        var pagina = ElementoEsistente();
+        Imposta(pagina, "nome", "Altro");
+        SegnaPersa(pagina, FraseElementoSparito);
+
+        var frames = Rendi(pagina);
+
+        var titolo = AttributiDegliElementi(frames, "input").FirstOrDefault(a => HaClasse(a, "titolo-grande"));
+        Assert.NotNull(titolo);
+        Assert.False(Disabilitato(titolo));
+    }
+
+    [Fact]
+    public void Con_l_elemento_sparito_la_recensione_non_si_salva()
+    {
+        var recensioni = new RecensioniElemento();
+        Imposta(recensioni, "caricato", true);
+        Imposta(recensioni, "mioCommento", "bello");
+        Imposta(recensioni, "errore", "vecchio");
+        Imposta(recensioni, "ElementoSparito", true);
+
+        var frames = Rendi(recensioni);
+        var salva = AttributiDegliElementi(frames, "button").FirstOrDefault(a => a.Any(x => x.AttributeName == "onclick"));
+
+        Assert.NotNull(salva);
+        Assert.True(Disabilitato(salva), "con l'elemento sparito «Salva recensione» deve essere spento");
+        Assert.False(HaTesto(frames, "vecchio"));
+
+        Imposta(recensioni, "ElementoSparito", false);
+
+        var salvaAcceso = AttributiDegliElementi(Rendi(recensioni), "button").FirstOrDefault(a => a.Any(x => x.AttributeName == "onclick"));
+        Assert.NotNull(salvaAcceso);
+        Assert.False(Disabilitato(salvaAcceso), "con l'elemento presente «Salva recensione» deve essere acceso");
+    }
+
+    [Fact]
+    public void Il_conteggio_delle_recensioni_e_ignoto_finche_non_si_legge()
+    {
+        static RecensioniElemento Caricata()
+        {
+            var r = new RecensioniElemento();
+            Imposta(r, "caricato", true);
+            return r;
+        }
+
+        Assert.Null(Leggi(new RecensioniElemento(), "Conteggio"));
+
+        var due = Caricata();
+        Imposta(due, "recensioni", new List<Review> { new(), new() });
+        Assert.Equal(2, Leggi(due, "Conteggio"));
+
+        Imposta(due, "recensioniNonLette", true);
+        Assert.Null(Leggi(due, "Conteggio"));
+
+        var altre = Caricata();
+        Imposta(altre, "recensioni", new List<Review> { new(), new() });
+        Imposta(altre, "altreNonLette", true);
+        Assert.Null(Leggi(altre, "Conteggio"));
+
+        var cieca = Caricata();
+        Imposta(cieca, "AllaCieca", true);
+        Imposta(cieca, "recensori", 4);
+        Assert.Equal(4, Leggi(cieca, "Conteggio"));
+    }
+
+    [Fact]
+    public void Il_titolo_della_collezione_c_e_anche_durante_il_caricamento()
+    {
+        var pagina = new CollectionDetail();
+
+        Assert.NotEmpty(AttributiDegliElementi(Rendi(pagina), "h1"));
+
+        Imposta(pagina, "caricato", true);
+        Imposta(pagina, "sparita", true);
+
+        Assert.NotEmpty(AttributiDegliElementi(Rendi(pagina), "h1"));
+    }
+
     // Un ridisegno della pagina rilancia OnParametersSetAsync con gli stessi parametri: non deve
     // cancellare ciò che l'utente sta scrivendo nella recensione.
     [Fact]

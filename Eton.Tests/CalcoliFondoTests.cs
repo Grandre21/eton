@@ -47,6 +47,33 @@ public class CalcoliFondoTests
     }
 
     [Fact]
+    public void A_parita_di_giorno_le_spese_del_fondo_vanno_dall_ultima_inserita()
+    {
+        var fondo = Fondo();
+        var giorno = new DateTime(2026, 9, 10);
+        Guid Fisso(int n) => Guid.Parse($"00000000-0000-0000-0000-{n:D12}");
+
+        var prima = DalFondo(fondo, 1, 9, 10);
+        prima.Id = Fisso(5);
+        prima.CreatedAt = giorno.AddHours(10);
+        var meta = DalFondo(fondo, 2, 9, 10);
+        meta.Id = Fisso(3);
+        meta.CreatedAt = giorno.AddHours(11);
+        var senzaOra = DalFondo(fondo, 3, 9, 10);
+        senzaOra.Id = Fisso(9);
+        var gemellaBassa = DalFondo(fondo, 4, 9, 10);
+        gemellaBassa.Id = Fisso(2);
+        gemellaBassa.CreatedAt = giorno.AddHours(13);
+        var gemellaAlta = DalFondo(fondo, 5, 9, 10);
+        gemellaAlta.Id = Fisso(4);
+        gemellaAlta.CreatedAt = giorno.AddHours(13);
+
+        var stato = CalcoliFondo.Stato(fondo, [Ricarica(fondo, 9), prima, meta, senzaOra, gemellaBassa, gemellaAlta], Oggi)!;
+
+        Assert.Equal([gemellaAlta.Id, gemellaBassa.Id, meta.Id, prima.Id, senzaOra.Id], stato.SpeseDelPeriodo.Select(s => s.Id));
+    }
+
+    [Fact]
     public void L_avanzo_del_periodo_prima_si_porta_nel_nuovo()
     {
         var fondo = Fondo(meseInizio: 8);
