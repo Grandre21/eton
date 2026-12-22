@@ -1,67 +1,132 @@
 @using Eton.Models
 
-<label class="campo campo-dinamico">
-    <span class="etichetta-piccola">@Campo.Label</span>
+@if (SolaLettura)
+{
+    <div class="campo campo-lettura campo-dinamico">
+        <span class="etichetta-piccola">@Campo.Label</span>
+        <span class="valore-lettura">
+            @if (string.IsNullOrEmpty(Valore))
+            {
+                @("—")
+            }
+            else if (Collegamento is not null)
+            {
+                <a href="@Collegamento" target="_blank" rel="noopener noreferrer">@Valore</a>
+            }
+            else
+            {
+                @TestoLettura
+            }
+        </span>
+    </div>
+}
+else
+{
+    <label class="campo campo-dinamico">
+        <span class="etichetta-piccola">@Campo.Label</span>
 
-    @switch (Campo.Type)
+        @switch (Campo.Type)
+        {
+            case "text":
+                <input type="text" id="@IdControllo" maxlength="500" value="@Valore" @oninput="Cambia" disabled="@Disabilitato"
+                       aria-invalid="@AriaInvalid" aria-describedby="@IdErrore" />
+                break;
+
+            case "url":
+                <input type="url" id="@IdControllo" maxlength="2000" value="@Valore" @oninput="Cambia" disabled="@Disabilitato"
+                       aria-invalid="@AriaInvalid" aria-describedby="@IdErrore" />
+                break;
+
+            case "number":
+                @* Non type="number": la nostra interfaccia accetta la virgola come separatore decimale,
+                   e un input numerico HTML la considera invalida — il browser restituisce stringa
+                   vuota e il valore digitato sparisce al salvataggio. inputmode="decimal" dà comunque
+                   la tastiera numerica su mobile. *@
+                <input type="text" id="@IdControllo" inputmode="decimal" value="@Valore" @oninput="Cambia" disabled="@Disabilitato"
+                       aria-invalid="@AriaInvalid" aria-describedby="@IdErrore" />
+                break;
+
+            case "date":
+                @* Il valore HTML di type="date" è sempre yyyy-MM-dd per specifica, indipendentemente
+                   da come il browser lo mostra: combacia con ValoriElemento.PerModifica, che per
+                   questo normalizza in ISO — quindi nessuna conversione qui dentro. *@
+                <input type="date" id="@IdControllo" value="@Valore" @onchange="Cambia" @onblur="Uscita" disabled="@Disabilitato"
+                       aria-invalid="@AriaInvalid" aria-describedby="@IdErrore" />
+                break;
+
+            case "bool":
+                <select id="@IdControllo" value="@Valore" @onchange="Cambia" disabled="@Disabilitato"
+                        aria-invalid="@AriaInvalid" aria-describedby="@IdErrore">
+                    <option value="">—</option>
+                    <option value="true">Sì</option>
+                    <option value="false">No</option>
+                </select>
+                break;
+
+            case "select":
+                <select id="@IdControllo" value="@Valore" @onchange="Cambia" disabled="@Disabilitato"
+                        aria-invalid="@AriaInvalid" aria-describedby="@IdErrore">
+                    <option value="">—</option>
+                    @foreach (var opzione in Campo.Options ?? [])
+                    {
+                        <option value="@opzione">@opzione</option>
+                    }
+                    @* Se il valore attuale non è fra le opzioni — succede quando un'opzione viene
+                       tolta dalla collezione dopo che qualcuno l'aveva scelta — il browser mostrerebbe
+                       la prima voce dell'elenco, e al primo salvataggio il valore dell'utente
+                       verrebbe sostituito da quello visualizzato per caso. Questa voce in coda lo
+                       tiene visibile e non riscritto a sua insaputa. *@
+                    @if (!string.IsNullOrEmpty(Valore) && !(Campo.Options ?? []).Contains(Valore))
+                    {
+                        <option value="@Valore">@($"{Valore} (opzione rimossa)")</option>
+                    }
+                </select>
+                break;
+        }
+    </label>
+
+    @if (Errore is not null)
     {
-        case "text":
-            <input type="text" maxlength="500" value="@Valore" @oninput="Cambia" disabled="@Disabilitato" />
-            break;
-
-        case "url":
-            <input type="url" maxlength="2000" value="@Valore" @oninput="Cambia" disabled="@Disabilitato" />
-            break;
-
-        case "number":
-            @* Non type="number": la nostra interfaccia accetta la virgola come separatore decimale,
-               e un input numerico HTML la considera invalida — il browser restituisce stringa
-               vuota e il valore digitato sparisce al salvataggio. inputmode="decimal" dà comunque
-               la tastiera numerica su mobile. *@
-            <input type="text" inputmode="decimal" value="@Valore" @oninput="Cambia" disabled="@Disabilitato" />
-            break;
-
-        case "date":
-            @* Il valore HTML di type="date" è sempre yyyy-MM-dd per specifica, indipendentemente
-               da come il browser lo mostra: combacia con ValoriElemento.PerModifica, che per
-               questo normalizza in ISO — quindi nessuna conversione qui dentro. *@
-            <input type="date" value="@Valore" @onchange="Cambia" disabled="@Disabilitato" />
-            break;
-
-        case "bool":
-            <select value="@Valore" @onchange="Cambia" disabled="@Disabilitato">
-                <option value="">—</option>
-                <option value="true">Sì</option>
-                <option value="false">No</option>
-            </select>
-            break;
-
-        case "select":
-            <select value="@Valore" @onchange="Cambia" disabled="@Disabilitato">
-                <option value="">—</option>
-                @foreach (var opzione in Campo.Options ?? [])
-                {
-                    <option value="@opzione">@opzione</option>
-                }
-                @* Se il valore attuale non è fra le opzioni — succede quando un'opzione viene
-                   tolta dalla collezione dopo che qualcuno l'aveva scelta — il browser mostrerebbe
-                   la prima voce dell'elenco, e al primo salvataggio il valore dell'utente
-                   verrebbe sostituito da quello visualizzato per caso. Questa voce in coda lo
-                   tiene visibile e non riscritto a sua insaputa. *@
-                @if (!string.IsNullOrEmpty(Valore) && !(Campo.Options ?? []).Contains(Valore))
-                {
-                    <option value="@Valore">@($"{Valore} (opzione rimossa)")</option>
-                }
-            </select>
-            break;
+        <p class="errore-campo" id="@IdErrore">@Errore</p>
     }
-</label>
+
+    @if (Collegamento is not null)
+    {
+        <a class="btn compatto apri-collegamento" href="@Collegamento" target="_blank" rel="noopener noreferrer"
+           aria-label="@($"Apri il collegamento di {Campo.Label}, in una scheda nuova")">Apri il collegamento</a>
+    }
+}
 
 @code {
     [Parameter, EditorRequired] public CampoDefinizione Campo { get; set; } = default!;
     [Parameter] public string Valore { get; set; } = "";
     [Parameter] public EventCallback<string> ValoreChanged { get; set; }
+
+    // Solo per il campo data: una data scritta a metà non fa partire nessun change, quindi la
+    // pagina viene avvertita all'uscita dal campo.
+    [Parameter] public EventCallback Uscita { get; set; }
     [Parameter] public bool Disabilitato { get; set; }
+    [Parameter] public string? Errore { get; set; }
+    [Parameter] public bool SolaLettura { get; set; }
+    [Parameter, EditorRequired] public string IdControllo { get; set; } = default!;
+
+    private string? IdErrore => Errore is null ? null : IdControllo + "-errore";
+
+    private string? AriaInvalid => Errore is null ? null : "true";
+
+    // L'href passa sempre da qui e mai da Valore grezzo: è scritto da altri membri dello spazio.
+    private string? Collegamento => Campo.Type == "url" ? ValoriElemento.Collegamento(Valore) : null;
+
+    // number: Valore è il testo da modificare, con la virgola e senza arrotondamento, e Testo non lo
+    // leggerebbe (il suo parsing è invariante): si passa da DaTesto, così si legge lo stesso numero
+    // che si vede nella collezione. Se DaTesto non lo capisce resta il testo com'è.
+    private string TestoLettura => Campo.Type switch
+    {
+        "bool" => Valore switch { "true" => "Sì", "false" => "No", _ => Valore },
+        "date" => ValoriElemento.Testo(Valore, "date"),
+        "number" => ValoriElemento.DaTesto(Valore, "number") is { } numero ? ValoriElemento.Testo(numero, "number") : Valore,
+        _ => Valore,
+    };
 
     // Propaga esplicitamente il Task restituito da InvokeAsync: una proprietà con setter che fa
     // '_ = InvokeAsync(...)' scarterebbe il Task e con esso ogni eccezione, che sparirebbe senza

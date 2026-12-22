@@ -134,4 +134,27 @@ public class PermessiTests
         => Assert.Equal(
             "Questa spesa l'ha segnata qualcun altro: può modificarla o cancellarla solo chi l'ha pagata, o chi possiede lo spazio.",
             Permessi.Spiegazione(Permessi.Oggetto.Spesa));
+
+    [Theory]
+    [InlineData(Permessi.Oggetto.Nota)]
+    [InlineData(Permessi.Oggetto.Collezione)]
+    [InlineData(Permessi.Oggetto.Elemento)]
+    public void Chi_non_e_piu_nello_spazio_lo_legge_scritto(Permessi.Oggetto oggetto)
+    {
+        var frase = Permessi.NonPiuDisponibile(oggetto, false);
+
+        Assert.Contains("Non fai più parte", frase);
+        Assert.DoesNotContain("riprova", frase, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Se_non_si_sa_perche_manca_si_dicono_entrambi_i_casi()
+    {
+        var incerta = Permessi.NonPiuDisponibile(Permessi.Oggetto.Nota, null);
+        var certa = Permessi.NonPiuDisponibile(Permessi.Oggetto.Nota, true);
+
+        Assert.Contains("oppure", incerta);
+        Assert.Contains("non fai più parte", incerta, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("non fai più parte", certa, StringComparison.OrdinalIgnoreCase);
+    }
 }

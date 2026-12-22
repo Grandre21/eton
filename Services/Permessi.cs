@@ -95,4 +95,41 @@ public static class Permessi
         Oggetto.Elemento => "Questo elemento è di qualcun altro: può modificarlo o cancellarlo solo chi l'ha aggiunto, o chi possiede lo spazio.",
         _ => throw new ArgumentOutOfRangeException(nameof(oggetto), oggetto, null),
     };
+
+    /// <summary>
+    /// La frase per chi ha davanti un oggetto che il database non restituisce più. La RLS risponde
+    /// allo stesso modo a «non esiste più» e a «non sei più membro dello spazio»: la causa la
+    /// stabilisce chi chiama, rileggendo gli spazi (<paramref name="ancoraMembro"/>, null se non è
+    /// riuscito a saperlo). Nessuna frase invita a riprovare: non servirebbe a niente. Non copre
+    /// <see cref="Oggetto.Spesa"/>: nessuno la chiama, e cade nell'eccezione.
+    /// </summary>
+    public static string NonPiuDisponibile(Oggetto oggetto, bool? ancoraMembro)
+    {
+        // I tre pronomi e la desinenza concordano col genere: l'elemento è l'unico maschile.
+        var (questo, la, salvarlo, eliminato) = oggetto switch
+        {
+            Oggetto.Nota => ("questa nota", "la", "salvarla", "eliminata"),
+            Oggetto.Collezione => ("questa collezione", "la", "salvarla", "eliminata"),
+            Oggetto.Elemento => ("questo elemento", "lo", "salvarlo", "eliminato"),
+            _ => throw new ArgumentOutOfRangeException(nameof(oggetto), oggetto, null),
+        };
+        var maiuscolo = char.ToUpperInvariant(questo[0]) + questo[1..];
+        return ancoraMembro switch
+        {
+            false => $"Non fai più parte dello spazio che contiene {questo}: qui non puoi più {salvarlo}.",
+            true => $"{maiuscolo} non c'è più: l'ha {eliminato} qualcuno.",
+            null => $"{maiuscolo} non c'è più, oppure non fai più parte dello spazio che {la} contiene.",
+        };
+    }
+
+    /// <summary>
+    /// La frase per chi, creando qualcosa, scopre di aver perso lo spazio in cui lo stava scrivendo:
+    /// il testo è ancora a schermo e un nuovo salvataggio lo porterebbe in <paramref name="spazioNuovo"/>,
+    /// o in nessun posto se non ce n'è uno.
+    /// </summary>
+    public static string SalvataggioAltrove(string spazioPerso, string? spazioNuovo)
+        => $"Non fai più parte dello spazio «{spazioPerso}»: lì non puoi più salvare. Quello che hai scritto è ancora qui: "
+           + (spazioNuovo is null
+               ? "copialo prima di chiudere."
+               : $"se premi di nuovo Salva finisce nello spazio «{spazioNuovo}».");
 }

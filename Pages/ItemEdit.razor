@@ -3,6 +3,7 @@
 @using Eton.Models
 @using Supabase.Postgrest.Exceptions
 @inherits PaginaEditor
+@inject IJSRuntime JSRuntime
 @inject CollectionRepository CollectionRepository
 @inject CollectionItemRepository Repository
 @inject SpaceStateService Spazi
@@ -12,7 +13,7 @@
 
 <TestataPagina Titolo="@TitoloSchermata">
     <Aiuto>
-        <p>Nei campi della collezione un valore che non si riesce a interpretare — per esempio un numero con delle lettere dentro — non viene salvato: il salvataggio riesce lo stesso, e quel campo torna vuoto.</p>
+        <p>Nei campi della collezione un valore che non si riesce a capire — per esempio un numero con delle lettere dentro — ferma il salvataggio: sotto il campo trovi cosa serve scrivere, vicino al pulsante quali campi controllare, e quello che hai scritto resta com'è.</p>
         <p>Se qualcun altro salva questo elemento mentre lo stai modificando, il salvataggio si ferma e ti fa scegliere fra ricaricare la sua versione e sovrascrivere con la tua.</p>
         <p>La recensione qui sotto si salva a parte, e segue un'altra regola: è solo tua, quindi non c'è nessun altro con cui scontrarsi. Se risulta già salvata da un'altra scheda o da un altro dispositivo, te lo dice senza toccare quello che hai scritto: premi «Salva recensione» di nuovo per sostituirla.</p>
         <p>Uscendo con modifiche non salvate arriva una domanda: il lavoro in corso non si perde per sbaglio.</p>
@@ -26,7 +27,7 @@
 else if (sparito)
 {
     <div class="vuoto">
-        <p>Questo elemento non esiste più, o non fai più parte dello spazio che conteneva la collezione.</p>
+        <p>@Permessi.NonPiuDisponibile(Permessi.Oggetto.Elemento, null)</p>
         <a class="btn" href="collections/@Id">Torna alla collezione</a>
     </div>
 }
@@ -47,6 +48,16 @@ else
 {
     <NavigationLock ConfirmExternalNavigation="@Cambiata" OnBeforeInternalNavigation="GuardaUscita" />
 
+    @* Il modulo resta a schermo: chi ha appena perso l'elemento ha ancora in mano quello che ha
+       scritto, e toglierglielo sarebbe l'unico modo di farglielo perdere davvero. *@
+    @if (persa is not null)
+    {
+        <div class="scheda pericolo">
+            <p role="alert">@persa</p>
+            <p>Quello che hai scritto è ancora qui: copialo prima di chiudere.</p>
+        </div>
+    }
+
     @if (conflitto is not null)
     {
         @* !PuoIntervenire in più: anche Sovrascrivi scrive nel database, e la RLS la
@@ -64,8 +75,13 @@ else
         <p class="spiega">@Permessi.Spiegazione(Permessi.Oggetto.Elemento)</p>
     }
 
-    <input class="titolo-grande" type="text" placeholder="Nome dell'elemento" maxlength="200"
-           @bind="nome" @bind:event="oninput" disabled="@(occupato || !PuoIntervenire)" />
+    @* In sola lettura né il nome (è già il titolo della pagina) né l'indirizzo dell'immagine: non
+       c'è niente da modificare, e un campo grigio in più non dice altro. *@
+    @if (!SolaLettura)
+    {
+        <input class="titolo-grande" type="text" placeholder="Nome dell'elemento" maxlength="200"
+               @bind="nome" @bind:event="oninput" disabled="@Disabilitati" />
+    }
 
     @* Calcolata dal valore corrente e non scritta in 'errore' da Salva: un messaggio salvato come
        stato resterebbe a schermo dopo che l'utente ha corretto il campo, finché non ripreme Salva.
@@ -81,38 +97,53 @@ else
         <p class="errore-campo">Il nome dell'elemento non può essere vuoto.</p>
     }
 
-    <label class="campo">
-        <span class="etichetta-piccola">Immagine (indirizzo)</span>
-        <input type="url" maxlength="2000" @bind="immagine" @bind:event="oninput" disabled="@(occupato || !PuoIntervenire)" />
-    </label>
+    @if (!SolaLettura)
+    {
+        <label class="campo">
+            <span class="etichetta-piccola">Immagine (indirizzo)</span>
+            <input type="url" maxlength="2000" @bind="immagine" @bind:event="oninput" disabled="@Disabilitati" />
+        </label>
+    }
 
     @if (MarkdownRenderer.UrlAmmessa(immagine))
     {
         <img class="anteprima-immagine" src="@immagine" alt="" />
     }
-    else if (!string.IsNullOrWhiteSpace(immagine))
+    else if (!SolaLettura && !string.IsNullOrWhiteSpace(immagine))
     {
         <p class="testo-tenue">Indirizzo non utilizzabile: servono http o https.</p>
     }
 
     @if (campi.Count == 0)
     {
-        <p class="testo-tenue">Questa collezione non ha ancora campi. <a href="collections/@Id/edit">Aggiungine</a>.</p>
+        <p class="testo-tenue">Questa collezione non ha ancora campi.@if (Permessi.PuoIntervenire(mioId, collezione.OwnerId, collezione.SpaceId, Spazi.Elenco)) {<text> <a href="collections/@Id/edit">Aggiungine</a>.</text>}</p>
     }
     else
     {
-        @foreach (var campo in campi)
+        @for (var i = 0; i < campi.Count; i++)
         {
+            var indice = i;
+            var campo = campi[i];
+
             @* @key sull'oggetto e non su campo.Key: CampoDefinizione è una class senza override di
                Equals, quindi Blazor la confronta per riferimento e due campi restano distinti anche
                se il jsonb 'fields' porta due volte la stessa chiave — cosa che il vincolo SQL non
                impedisce. Con la chiave duplicata, @key="campo.Key" farebbe fallire il render
-               dell'intera pagina. *@
-            <CampoInput @key="campo" Campo="campo" Valore="@valori.GetValueOrDefault(campo.Key, "")"
-                        ValoreChanged="@(v => valori[campo.Key] = v)" Disabilitato="@(occupato || !PuoIntervenire)" />
+               dell'intera pagina. L'id del controllo segue la posizione per lo stesso motivo: la
+               chiave nel jsonb può essere qualunque cosa, anche ripetuta. *@
+            <CampoInput @key="campo" Campo="campo" IdControllo="@($"campo-{indice}")"
+                        Valore="@valori.GetValueOrDefault(campo.Key, "")"
+                        ValoreChanged="@(v => { valori[campo.Key] = v; dateAMeta.Remove(indice); })"
+                        Uscita="@(() => ControllaDataAsync(indice))"
+                        Disabilitato="@Disabilitati" SolaLettura="@SolaLettura"
+                        Errore="@(tentato ? ErroreCampo(indice) : null)" />
         }
     }
 
+    @if (tentato && CampiDaCorreggere() is { } daCorreggere)
+    {
+        <div class="errore" role="alert">Non ho salvato: controlla @daCorreggere. Quello che hai scritto è ancora qui.</div>
+    }
     @if (errore is not null)
     {
         <div class="errore" role="alert">@errore</div>
@@ -130,7 +161,7 @@ else
        'testo-tenue' e non 'errore-campo': è un'istruzione, non un rimprovero — su .../items/new il
        modulo nasce vuoto per costruzione, e accoglierlo con una riga rossa darebbe la colpa di un
        errore a chi non ha ancora fatto niente. Stessa forma di Pages/CollectionEdit.razor. *@
-    @if (!occupato && PuoIntervenire && conflitto is null && !Cambiata)
+    @if (!occupato && PuoIntervenire && persa is null && conflitto is null && !Cambiata)
     {
         <p class="testo-tenue">
             @(Nuovo
@@ -145,22 +176,29 @@ else
            perché lo stato è davvero diverso da quello di 'elemento'. Ripremerlo risalverebbe con la
            versione vecchia — stesso conflitto, altro giro a vuoto — e scavalcherebbe in silenzio la
            scelta fra Ricarica e Sovrascrivi, che è l'unico modo di uscirne. *@
-        <button class="btn primario" @onclick="Salva" disabled="@(occupato || !Cambiata || !NomeValido || conflitto is not null || !PuoIntervenire)">
-            @(occupato ? "Salvo…" : "Salva")
-        </button>
+        @* Con persa o in sola lettura Salva non c'è: non salverebbe niente, e un pulsante grigio
+           chiederebbe un perché che qui è già scritto. *@
+        @if (!SolaLettura && persa is null)
+        {
+            <button class="btn primario" @onclick="Salva" disabled="@(occupato || !Cambiata || !NomeValido || conflitto is not null || !PuoIntervenire)">
+                @(occupato ? "Salvo…" : "Salva")
+            </button>
+        }
         <a class="btn" href="@(occupato ? null : $"collections/{Id}")">Chiudi</a>
 
         @* Elimina non compare affatto quando PuoIntervenire è falso, non solo disabilitato: v. il
            commento su PuoIntervenire più sotto per il perché — un pulsante grigio inviterebbe
-           comunque a chiedersi il motivo, e qui la risposta non starebbe da nessuna parte. *@
-        @if (!Nuovo && PuoIntervenire)
+           comunque a chiedersi il motivo, e qui la risposta non starebbe da nessuna parte. Con
+           'persa' PuoIntervenire è vera, quindi serve la condizione a parte: l'elemento non c'è più. *@
+        @if (!Nuovo && PuoIntervenire && persa is null)
         {
             <ConfermaAzione Chiave="@ItemId" Occupato="@occupato" OnConferma="Elimina" />
         }
     </div>
 
     @* !Nuovo, non cosmetico: su /items/new l'elemento non esiste ancora, quindi ItemId è null e non
-       c'è niente da recensire. Senza la guardia, ItemId!.Value lancerebbe. *@
+       c'è niente da recensire. Senza la guardia, ItemId!.Value lancerebbe. Resta montato anche con
+       'persa': la bozza della recensione vive solo dentro quel componente, e toglierlo la perderebbe. *@
     @if (!Nuovo && collezione is not null)
     {
         <RecensioniElemento ElementoId="ItemId!.Value"
@@ -186,6 +224,20 @@ else
     private string? errore, avviso;
     private int generazione;
 
+    // La frase che dice perché l'elemento non si può più salvare, quando durante un salvataggio è
+    // risultato sparito o l'accesso allo spazio è finito. Diversa da 'sparito': qui il modulo con
+    // quello che l'utente ha scritto deve restare a schermo.
+    private string? persa;
+
+    // Si accende al primo salvataggio fermato da un valore illeggibile: da lì gli errori sotto i
+    // campi sono calcolati dal valore corrente, e prima non si mostra niente.
+    private bool tentato;
+
+    // Posizioni dei campi data scritti a metà. Il browser in quel caso rende "" e non manda nessun
+    // evento di modifica, quindi lo si chiede al DOM quando si esce dal campo e al momento di
+    // salvare (v. ControllaDataAsync): una data a metà conta come modifica (v. Cambiata).
+    private readonly HashSet<int> dateAMeta = [];
+
     // Come mioId in SpesaEdit.razor: GetUserIdAsync() più Guid.TryParse, popolato dentro Carica()
     // (v. sotto) e non in OnInitializedAsync, perché qui non esiste — la pagina è rilanciata da
     // OnParametersSetAsync anche quando Blazor riusa questa istanza da .../items/new a
@@ -194,6 +246,14 @@ else
 
     private bool Nuovo => ItemId is null;
 
+    // Chi non può intervenire e non ha scritto niente vede una scheda di sola lettura. Con 'persa'
+    // PuoIntervenire è già vera, quindi i controlli restano accesi anche a chi non può più
+    // salvare: un campo spento non si seleziona, e copiare quello che si è scritto è l'unica cosa
+    // che resta da fare.
+    private bool SolaLettura => !PuoIntervenire && !Cambiata;
+
+    private bool Disabilitati => occupato || !PuoIntervenire;
+
     private string TitoloSchermata => string.IsNullOrWhiteSpace(nome) ? "Elemento" : nome;
 
     // La regola è comune a quattro entità (note, collezioni, elementi di collezione, spese): v.
@@ -201,7 +261,10 @@ else
     // perché guarda Spazi.Elenco e non Spazi.Attivo, perché fallisce chiuso, e perché non si
     // applica alle recensioni. Nuovo per primo: su .../items/new l'elemento non esiste ancora, e
     // chiedere "sei tu l'autore?" di un oggetto non creato risponderebbe no, bloccando la creazione.
-    private bool PuoIntervenire => Nuovo
+    // 'persa' dopo: a elemento perso o accesso finito l'elenco degli spazi riletto può non dare più
+    // il permesso, e il modulo con quello che l'utente ha scritto deve restare acceso (come in
+    // Pages/NoteEdit.razor). Salva ed Elimina restano comunque tolti da 'persa is null'.
+    private bool PuoIntervenire => Nuovo || persa is not null
         || (elemento is not null && Permessi.PuoIntervenire(mioId, elemento.AddedBy, elemento.SpaceId, Spazi.Elenco));
 
     // Il vincolo che il database rifiuterebbe comunque — check (length(btrim(name)) between 1 and
@@ -217,6 +280,7 @@ else
         : elemento is not null && (
             nome != elemento.Name ||
             immagine != (elemento.ImageUrl ?? "") ||
+            dateAMeta.Count > 0 ||
             campi.Any(c => valori.GetValueOrDefault(c.Key, "") != valoriIniziali.GetValueOrDefault(c.Key, "")));
 
     // Come in NoteEdit e CollectionEdit: passando da .../items/new a .../items/{id} dopo la
@@ -234,6 +298,7 @@ else
         errore = avviso = null;
         conflitto = null;
         sparito = false;
+        persa = null;
 
         try
         {
@@ -331,34 +396,84 @@ else
             valori[campo.Key] = ValoriElemento.PerModifica(item?.Data?.GetValueOrDefault(campo.Key), campo.Type);
 
         valoriIniziali = new Dictionary<string, string>(valori);
+
+        // I valori sono appena stati riletti dal server: un tentativo fermato prima non riguarda
+        // più questi testi.
+        tentato = false;
+        dateAMeta.Clear();
     }
 
-    // Si parte da una copia di elemento.Data, non da un dizionario vuoto: se un campo viene tolto
-    // dalla collezione, i valori già inseriti restano nel jsonb degli elementi — è la promessa che
-    // CollectionEdit fa all'utente ("I valori già inseriti restano salvati ma non si vedranno
-    // più"). Ricostruire 'data' dai soli campi attuali tradirebbe quella promessa al primo
-    // salvataggio di un elemento qualunque, cancellando dati che si era detto di conservare.
-    private Dictionary<string, object> CostruisciDati()
+    // Il messaggio sotto un campo: quello di Errore per il testo corrente, ma solo se è cambiato.
+    // Un valore salvato che oggi non si saprebbe più leggere non ferma il salvataggio di altro.
+    private string? ErroreCampo(int indice)
     {
-        var dati = elemento is null
-            ? new Dictionary<string, object>()
-            : new Dictionary<string, object>(elemento.Data);
+        if (dateAMeta.Contains(indice)) return ValoriElemento.DataIncompleta;
 
-        foreach (var campo in campi)
+        var campo = campi[indice];
+        var testo = valori.GetValueOrDefault(campo.Key, "");
+        return testo == valoriIniziali.GetValueOrDefault(campo.Key, "") ? null : ValoriElemento.Errore(testo, campo.Type);
+    }
+
+    // L'elenco pronto per la frase «controlla A, B e C», o null se non c'è niente da correggere. Un
+    // campo senza nome si dice con le stesse parole di CollectionEdit («il campo numero 2»).
+    private string? CampiDaCorreggere()
+    {
+        var nomi = new List<string>();
+        for (var i = 0; i < campi.Count; i++)
+            if (ErroreCampo(i) is not null)
+                nomi.Add(string.IsNullOrWhiteSpace(campi[i].Label) ? $"il campo {SchemaCampi.NomeCampo(campi[i], i + 1)}" : $"«{campi[i].Label}»");
+
+        if (nomi.Count == 0) return null;
+        return nomi.Count == 1 ? nomi[0] : string.Join(", ", nomi.Take(nomi.Count - 1)) + " e " + nomi[^1];
+    }
+
+    // Un campo di cui il DOM non risponde si considera valido: meglio salvare che bloccare per un
+    // guasto dell'interop. Da chiamare PRIMA di occupato = true: un controllo disabilitato cambia
+    // le regole di validità del browser, e badInput smetterebbe di dire la verità.
+    private async Task ControllaDataAsync(int indice)
+    {
+        var mia = generazione;
+
+        try
         {
-            // DaTesto restituisce null sia per un campo vuoto sia per uno non interpretabile (una
-            // data scritta male, un numero con lettere dentro): in entrambi i casi la chiave viene
-            // tolta. È coerente — non si salva un valore che non si è capito — ma vuol dire che
-            // digitare "ieri" in un campo data non dà errore, semplicemente non salva niente.
-            var valore = ValoriElemento.DaTesto(valori.GetValueOrDefault(campo.Key), campo.Type);
-            if (valore is null) dati.Remove(campo.Key); else dati[campo.Key] = valore;
-        }
+            await using var controllo = await JSRuntime.InvokeAsync<IJSObjectReference>("document.getElementById", $"campo-{indice}");
+            var aMeta = await controllo.GetValueAsync<bool>("validity.badInput");
 
-        return dati;
+            // Se nel frattempo la pagina è passata ad altro, quel campo non è più quello di prima.
+            if (mia != generazione) return;
+
+            if (aMeta) dateAMeta.Add(indice); else dateAMeta.Remove(indice);
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Elemento] Controllo della data non riuscito: {ex.Message}");
+            if (mia == generazione) dateAMeta.Remove(indice);
+        }
+    }
+
+    private async Task<bool> ValoriSalvabiliAsync()
+    {
+        var mia = generazione;
+        for (var i = 0; i < campi.Count; i++)
+            if (campi[i].Type == "date") await ControllaDataAsync(i);
+
+        // Durante il controllo la pagina è ancora attiva: un secondo clic o un cambio di elemento
+        // può essersi infilato in mezzo, e salvare adesso scriverebbe due volte o l'elemento sbagliato.
+        if (occupato || mia != generazione) return false;
+
+        if (CampiDaCorreggere() is null) return true;
+
+        tentato = true;
+        errore = avviso = null;
+        return false;
     }
 
     private async Task Salva()
     {
+        if (occupato) return;
+        var mia = generazione;
+        if (!await ValoriSalvabiliAsync()) return;
+
         occupato = true; errore = avviso = null; conflitto = null;
         try
         {
@@ -380,6 +495,7 @@ else
         catch (PostgrestException ex) when (LimitiCampi.Messaggio(ex.Content) is { } leggibile)
         {
             Diagnostica.ErroreGestito($"[Elemento] Salvataggio non riuscito: {ex.Message}");
+            if (mia != generazione) return;
             errore = leggibile;
         }
         catch (Exception ex)
@@ -390,6 +506,7 @@ else
             // l'azione suggerita è riprovare, mai ricaricare: una ricarica butterebbe via
             // esattamente ciò che non è stato scritto.
             Diagnostica.ErroreGestito($"[Elemento] Salvataggio non riuscito: {ex.Message}");
+            if (mia != generazione) return;
             errore = "Non è stato possibile salvare: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
         }
         finally
@@ -400,13 +517,34 @@ else
 
     private async Task Crea()
     {
+        // 'mia' e 'spazio' prima di ogni await: la pagina può passare ad altro mentre si aspetta, e
+        // la risposta tardiva non deve scrivere su ciò che c'è a schermo adesso (v. SalvaCon).
+        var mia = generazione;
+        var spazio = collezione!.SpaceId;
+
         if (!Guid.TryParse(await AuthState.GetUserIdAsync(), out var autore))
         {
             errore = "La sessione non è più valida: esci e rientra.";
             return;
         }
 
-        var creato = await Repository.CreaAsync(Id, collezione!.SpaceId, autore, nome, immagine, CostruisciDati());
+        CollectionItem creato;
+        try
+        {
+            creato = await Repository.CreaAsync(Id, spazio, autore, nome, immagine,
+                ValoriElemento.DatiDaSalvare(elemento?.Data, campi, valori, valoriIniziali));
+        }
+        catch (Exception ex)
+        {
+            // Solo se è certo che l'accesso allo spazio è finito il rifiuto ha una causa da dire;
+            // se non si sa (null) o è ancora membro, resta l'errore generico del chiamante.
+            if (await Spazi.AncoraMembroAsync(spazio) != false) throw;
+
+            Diagnostica.ErroreGestito($"[Elemento] Creazione rifiutata, non fa più parte dello spazio: {ex.Message}");
+            if (mia != generazione) return;
+            persa = "Non fai più parte dello spazio di questa collezione: qui non puoi più salvare.";
+            return;
+        }
 
         // replace: true per lo stesso motivo spiegato nel commento gemello di Crea() in
         // Pages/NoteEdit.razor: .../items/new non è un posto in cui tornare col tasto Indietro —
@@ -419,7 +557,16 @@ else
 
     private async Task SalvaCon(int versione)
     {
-        var esito = await Repository.SalvaAsync(ItemId!.Value, versione, nome, immagine, CostruisciDati());
+        // Blazor riusa questa istanza passando da un elemento a un altro: la risposta del
+        // salvataggio di A può arrivare quando a schermo c'è già B, e scriverebbe su B i dati, la
+        // frase o la versione di A. 'generazione' cambia a ogni Carica, quindi lo si confronta
+        // dopo ogni await; lo spazio si legge prima, perché poi 'collezione' può essere un'altra.
+        var mia = generazione;
+        var spazio = collezione!.SpaceId;
+
+        var esito = await Repository.SalvaAsync(ItemId!.Value, versione, nome, immagine,
+            ValoriElemento.DatiDaSalvare(elemento?.Data, campi, valori, valoriIniziali));
+        if (mia != generazione) return;
 
         switch (esito.Esito)
         {
@@ -445,7 +592,13 @@ else
                 break;
 
             case EsitoSalvataggio.Sparita:
-                sparito = true;
+                // Non 'sparito': quello toglie il modulo, e qui chi sta salvando ha in mano del
+                // lavoro che altrimenti perderebbe. La frase dice se l'elemento è stato eliminato
+                // o se è lui a non far più parte dello spazio.
+                var ancoraMembro = await Spazi.AncoraMembroAsync(spazio);
+                if (mia != generazione) return;
+
+                persa = Permessi.NonPiuDisponibile(Permessi.Oggetto.Elemento, ancoraMembro);
                 break;
         }
     }
@@ -464,7 +617,12 @@ else
 
     private async Task Sovrascrivi()
     {
-        if (conflitto is null) return;
+        if (conflitto is null || occupato) return;
+        var mia = generazione;
+
+        // Prima di toccare 'conflitto': se un valore non si capisce la scheda del conflitto resta
+        // aperta e la scelta fra Ricarica e Sovrascrivi si può rifare dopo la correzione.
+        if (!await ValoriSalvabiliAsync() || conflitto is null) return;
 
         occupato = true; errore = null;
         try
@@ -504,11 +662,13 @@ else
         catch (PostgrestException ex) when (LimitiCampi.Messaggio(ex.Content) is { } leggibile)
         {
             Diagnostica.ErroreGestito($"[Elemento] Sovrascrittura non riuscita: {ex.Message}");
+            if (mia != generazione) return;
             errore = leggibile;
         }
         catch (Exception ex)
         {
             Diagnostica.ErroreGestito($"[Elemento] Sovrascrittura non riuscita: {ex.Message}");
+            if (mia != generazione) return;
             errore = "Non è stato possibile sovrascrivere: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
         }
         finally

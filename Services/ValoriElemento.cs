@@ -1,4 +1,5 @@
 using System.Globalization;
+using Eton.Models;
 
 namespace Eton.Services;
 
@@ -76,14 +77,17 @@ public static class ValoriElemento
     /// Il valore da salvare nel jsonb, ricavato da quello che l'utente ha digitato. Null significa
     /// "non scrivere questa chiave".
     /// <para>
-    /// <c>number</c>: accetta sia il punto sia la virgola come separatore decimale. <c>date</c>:
+    /// <c>number</c>: accetta sia il punto sia la virgola come separatore decimale, e un solo
+    /// simbolo <c>%</c> o <c>€</c> in testa o in coda. <c>date</c>:
     /// accetta <c>yyyy-MM-dd</c> o <c>dd/MM/yyyy</c> in ingresso e restituisce sempre una
     /// <see cref="string"/> in formato <c>yyyy-MM-dd</c>, mai un <see cref="DateTime"/> — una
     /// stringa ISO senza orario resta stringa al ritorno dal database, mentre una con orario
     /// verrebbe riconvertita in <see cref="DateTime"/> da Newtonsoft: un tipo che cambia a seconda
     /// del contenuto è una fonte di bug permanente. <c>bool</c>: <c>"true"</c>/<c>"false"</c>, senza
-    /// distinzione di maiuscole. <c>url</c>: la stringa, o null se lo schema non è ammesso — lo
-    /// schema si giudica con <see cref="MarkdownRenderer.UrlAmmessa"/>, non con una riscrittura.
+    /// distinzione di maiuscole. <c>url</c>: l'indirizzo che dà <see cref="Collegamento"/> (con
+    /// <c>https://</c> aggiunto se manca), o null. <c>select</c>: l'input senza <c>Trim</c>, perché
+    /// un'opzione può avere spazi e il valore deve combaciare con lei. <c>text</c>: la stringa
+    /// senza spazi ai lati.
     /// </para>
     /// </summary>
     public static object? DaTesto(string? input, string tipo)
@@ -97,13 +101,103 @@ public static class ValoriElemento
             "number" => DaTestoNumero(pulito),
             "date" => DaTestoData(pulito),
             "bool" => DaTestoBool(pulito),
-            "url" => MarkdownRenderer.UrlAmmessa(pulito) ? pulito : null,
+            "url" => Collegamento(pulito),
+            "select" => input,
             _ => pulito,
         };
     }
 
+    /// <summary>
+    /// L'indirizzo http/https pronto per un <c>href</c>, o null. Si restituisce il testo com'è
+    /// scritto (con <c>https://</c> davanti se manca lo schema), non <c>AbsoluteUri</c>.
+    /// <para>
+    /// Non riusa <see cref="MarkdownRenderer.UrlAmmessa"/>: quella ammette anche percorsi relativi
+    /// e <c>mailto:</c>, mentre un <c>href</c> scritto da un altro membro dello spazio deve
+    /// portare fuori solo verso il web. Nel dubbio rende null.
+    /// </para>
+    /// </summary>
+    public static string? Collegamento(string? input)
+    {
+        if (string.IsNullOrWhiteSpace(input)) return null;
+
+        var testo = input.Trim();
+        if (testo.Any(c => char.IsControl(c) || char.IsWhiteSpace(c))) return null;
+
+        if (!testo.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+            && !testo.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            if (testo.Contains('@') || testo.Contains('\\')) return null;
+
+            // Il punto nell'host ferma javascript:, mailto:, tel:, "/x" e "//x"; un ':' senza una
+            // porta valida lo rifiuta Uri.
+            if (!testo.Split('/', '?', '#', ':')[0].Contains('.')) return null;
+
+            testo = "https://" + testo;
+        }
+
+        return Uri.TryCreate(testo, UriKind.Absolute, out var uri) && uri.Host.Length > 0 ? testo : null;
+    }
+
+    public const string DataIncompleta = "Qui serve una data completa: giorno, mese e anno.";
+
+    /// <summary>
+    /// La frase che dice cosa non va in un valore scritto in un campo di quel tipo, o null se è
+    /// vuoto o <see cref="DaTesto"/> lo sa leggere.
+    /// </summary>
+    public static string? Errore(string? input, string tipo)
+    {
+        if (string.IsNullOrWhiteSpace(input) || DaTesto(input, tipo) is not null) return null;
+
+        return tipo switch
+        {
+            "number" => "Qui serve un numero, per esempio 6,5.",
+            "url" => "Qui serve un indirizzo web, per esempio https://www.esempio.it.",
+            "date" => DataIncompleta,
+            _ => "Questo valore non si può salvare: scrivilo in un altro modo.",
+        };
+    }
+
+    /// <summary>
+    /// I dati da scrivere in <c>collection_items.data</c>: una copia di <paramref name="salvati"/>
+    /// in cui si toccano solo i campi il cui testo è cambiato rispetto a <paramref name="iniziali"/>.
+    /// Un campo non toccato conserva il valore salvato com'è: ricalcolarlo dal testo perderebbe un
+    /// valore arrotondato a schermo, o scritto prima che il tipo del campo cambiasse.
+    /// </summary>
+    public static Dictionary<string, object> DatiDaSalvare(
+        IReadOnlyDictionary<string, object>? salvati,
+        IReadOnlyList<CampoDefinizione> campi,
+        IReadOnlyDictionary<string, string> valori,
+        IReadOnlyDictionary<string, string> iniziali)
+    {
+        // Si parte da una copia di quanto già salvato, non da un dizionario vuoto: se un campo viene
+        // tolto dalla collezione, i valori già inseriti restano nel jsonb degli elementi — è la
+        // promessa che CollectionEdit fa all'utente ("I valori già inseriti restano salvati ma non
+        // si vedranno più"). Ricostruire 'data' dai soli campi attuali la tradirebbe al primo
+        // salvataggio di un elemento qualunque.
+        var dati = salvati is null
+            ? new Dictionary<string, object>()
+            : new Dictionary<string, object>(salvati);
+
+        foreach (var campo in campi)
+        {
+            var testo = valori.GetValueOrDefault(campo.Key, "");
+            if (testo == iniziali.GetValueOrDefault(campo.Key, "")) continue;
+
+            var valore = DaTesto(testo, campo.Type);
+            if (valore is null) dati.Remove(campo.Key); else dati[campo.Key] = valore;
+        }
+
+        return dati;
+    }
+
     private static object? DaTestoNumero(string testo)
     {
+        // Un simbolo di troppo ("6,5%", "3 €") è quello che scrive chi pensa a una percentuale o a
+        // un prezzo: lo si toglie, uno solo, e il numero resta. "%" da solo diventa vuoto e quindi null.
+        if (testo[0] is '%' or '€') testo = testo[1..];
+        else if (testo[^1] is '%' or '€') testo = testo[..^1];
+        testo = testo.Trim();
+
         // Accettare la virgola non è una gentilezza: è quello che digita chi scrive in italiano.
         // Rifiutarla renderebbe inutilizzabile un campo come "prezzo".
         var normalizzato = testo.Replace(',', '.');
@@ -159,9 +253,26 @@ public static class ValoriElemento
             // ToString() userebbe un formato che DaTesto non riconosce.
             "date" => valore is DateTime data ? data.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : valore.ToString() ?? "",
 
-            // number: Testo produce la virgola decimale, e DaTesto la accetta. text, url, select:
-            // passano invariati, ed è esattamente ciò che serve per rimetterli in un campo di input.
+            "number" => NumeroPerModifica(valore),
+
+            // text, url, select: passano invariati, ed è esattamente ciò che serve per rimetterli
+            // in un campo di input.
             _ => Testo(valore, tipo),
         };
+    }
+
+    // Tutti i decimali e non i due di Testo: arrotondando, il primo salvataggio di un altro campo
+    // riscriverebbe 12,345 come 12,35. "R" può dare "1E+20", che DaTesto rilegge.
+    private static string NumeroPerModifica(object valore)
+    {
+        try
+        {
+            return Convert.ToDouble(valore, CultureInfo.InvariantCulture)
+                .ToString("R", CultureInfo.InvariantCulture).Replace('.', ',');
+        }
+        catch (Exception)
+        {
+            return Testo(valore, "number");
+        }
     }
 }

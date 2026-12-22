@@ -93,6 +93,64 @@ public class SchemaCampiTests
         Assert.NotEmpty(esito.Errori);
     }
 
+    [Theory]
+    [InlineData("Marca")]
+    [InlineData(" marca ")]
+    [InlineData("MARCA")]
+    public void Due_campi_con_lo_stesso_nome_non_sono_validi(string secondaEtichetta)
+    {
+        var campi = new List<CampoDefinizione>
+        {
+            new() { Key = "marca", Label = "Marca", Type = "text", Order = 0 },
+            new() { Key = "marca_2", Label = secondaEtichetta, Type = "text", Order = 1 },
+        };
+        var esito = SchemaCampi.Valida(campi);
+        Assert.False(esito.Valido);
+        var errore = Assert.Single(esito.Errori);
+        Assert.Contains("«Marca»", errore);
+    }
+
+    [Fact]
+    public void Un_campo_senza_nome_si_indica_con_la_posizione()
+    {
+        var campi = new List<CampoDefinizione>
+        {
+            new() { Key = "marca", Label = "Marca", Type = "text", Order = 0 },
+            new() { Key = "campo_7", Label = "", Type = "text", Order = 1 },
+        };
+        var esito = SchemaCampi.Valida(campi);
+        Assert.Contains(esito.Errori, e => e.Contains("numero 2"));
+        Assert.DoesNotContain(esito.Errori, e => e.Contains("campo_7"));
+    }
+
+    [Fact]
+    public void Una_scelta_con_poche_opzioni_usa_le_parole_a_schermo()
+    {
+        var esito = SchemaCampi.Valida([new CampoDefinizione { Key = "colore", Label = "Colore", Type = "select", Options = ["Rosso"] }]);
+        Assert.Contains(esito.Errori, e => e.Contains("«Scelta»") && e.Contains("«Colore»") && !e.Contains("select"));
+    }
+
+    [Fact]
+    public void Una_chiave_non_valida_non_si_mostra()
+    {
+        var esito = SchemaCampi.Valida([new CampoDefinizione { Key = "Marca Preferita", Label = "Marca", Type = "text" }]);
+        Assert.DoesNotContain(esito.Errori, e => e.Contains("Marca Preferita"));
+        Assert.Contains(esito.Errori, e => e.Contains("«Marca»"));
+    }
+
+    [Fact]
+    public void Una_chiave_doppia_non_dice_che_i_valori_si_perdono()
+    {
+        var esito = SchemaCampi.Valida(
+        [
+            new CampoDefinizione { Key = "marca", Label = "Marca", Type = "text", Order = 1 },
+            new CampoDefinizione { Key = "marca", Label = "Produttore", Type = "text", Order = 2 },
+        ]);
+        Assert.False(esito.Valido);
+        Assert.Contains(esito.Errori, e => e.Contains("Produttore") && e.Contains("danneggiato"));
+        Assert.DoesNotContain(esito.Errori, e => e.Contains("non si vedranno più"));
+    }
+
     [Fact]
     public void Una_etichetta_vuota_non_e_valida()
     {
@@ -210,6 +268,25 @@ public class SchemaCampiTests
 
         var ordinati = SchemaCampi.Ordina(campi);
         Assert.Equal(["primo", "secondo"], ordinati.Select(c => c.Key).ToArray());
+    }
+
+    // ---------- Nomi a schermo ----------
+
+    [Theory]
+    [InlineData("text", "Testo")]
+    [InlineData("number", "Numero")]
+    [InlineData("select", "Scelta")]
+    [InlineData("date", "Data")]
+    [InlineData("bool", "Sì/No")]
+    [InlineData("url", "Collegamento")]
+    public void Ogni_tipo_ha_il_nome_che_si_legge_a_schermo(string tipo, string atteso)
+        => Assert.Equal(atteso, SchemaCampi.EtichettaTipo(tipo));
+
+    [Fact]
+    public void Un_campo_si_chiama_col_suo_nome_o_con_la_posizione()
+    {
+        Assert.Equal("Marca", SchemaCampi.NomeCampo(new CampoDefinizione { Key = "marca", Label = " Marca " }, 1));
+        Assert.Equal("numero 3", SchemaCampi.NomeCampo(new CampoDefinizione { Key = "marca", Label = "  " }, 3));
     }
 
     // ---------- Modelli ----------

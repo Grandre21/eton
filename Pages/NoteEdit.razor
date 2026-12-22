@@ -25,7 +25,7 @@
 else if (sparita)
 {
     <div class="vuoto">
-        <p>Questa nota non c'è più: l'ha cancellata qualcuno, oppure non fai più parte dello spazio.</p>
+        <p>@Permessi.NonPiuDisponibile(Permessi.Oggetto.Nota, null)</p>
         <a class="btn" href="notes">Torna alle note</a>
     </div>
 }
@@ -34,6 +34,17 @@ else if (nota is null && !Nuova)
     <div class="vuoto">
         <div class="errore" role="alert">@errore</div>
         <a class="btn" href="notes">Torna alle note</a>
+    </div>
+}
+else if (SolaLettura)
+{
+    @* Una nota altrui si legge e basta: niente campi spenti, schede e pulsanti che non portano a
+       nulla. Con modifiche in corso (!Cambiata falso) o una nota appena persa si resta invece
+       nel modulo, che è dove sta il testo da non perdere. *@
+    <p class="spiega">@Permessi.Spiegazione(Permessi.Oggetto.Nota)</p>
+    <MarkdownView Testo="@corpo" />
+    <div class="azioni">
+        <a class="btn" href="notes">Chiudi</a>
     </div>
 }
 else
@@ -47,6 +58,30 @@ else
            PuoIntervenire più sotto. *@
         <SchedaConflitto Premessa="Mentre scrivevi, questa nota è cambiata." Occupato="@occupato" SovrascriviAbilitato="@PuoIntervenire"
                          OnRicarica="Ricarica" OnSovrascrivi="Sovrascrivi" />
+    }
+
+    @if (persa is not null)
+    {
+        var destinazione = Destinazione;
+        <div class="scheda pericolo">
+            <p role="alert">@persa</p>
+            <p>Quello che hai scritto è ancora qui.</p>
+            <div class="azioni">
+                @if (destinazione is not null)
+                {
+                    @* La destinazione è quella scritta qui sotto, catturata al render: ricalcolata al clic
+                       potrebbe essere un altro spazio, se nel frattempo è cambiato quello attivo. *@
+                    <button class="btn primario" @onclick="() => Scrivi(destinazione)" disabled="@occupato">
+                        @(occupato ? "Salvo…" : "Salva come nota nuova")
+                    </button>
+                }
+                <button class="btn" @onclick="CopiaTesto" disabled="@occupato">@(testoCopiato == TestoDaCopiare ? "Copiato" : "Copia il testo")</button>
+            </div>
+            @if (destinazione is not null)
+            {
+                <p class="testo-tenue">Finirà nello spazio «@destinazione.Name».</p>
+            }
+        </div>
     }
 
     @* PuoIntervenire (v. @code) decide se questi campi si possono toccare. Sotto la spiegazione e
@@ -104,7 +139,7 @@ else
        'testo-tenue' e non 'errore-campo': è un'istruzione, non un rimprovero — su /notes/new il
        modulo nasce vuoto per costruzione, e accoglierlo con una riga rossa darebbe la colpa di un
        errore a chi non ha ancora fatto niente. Stessa forma di Pages/CollectionEdit.razor. *@
-    @if (!occupato && PuoIntervenire && conflitto is null && !Cambiata)
+    @if (!occupato && PuoIntervenire && conflitto is null && !Cambiata && persa is null)
     {
         <p class="testo-tenue">
             @(Nuova
@@ -118,16 +153,21 @@ else
            acceso, perché il testo è davvero diverso da quello di 'nota'. Ripremerlo risalverebbe
            con la versione vecchia — stesso conflitto, altro giro a vuoto — e scavalcherebbe in
            silenzio la scelta fra Ricarica e Sovrascrivi, che è l'unico modo di uscirne. *@
-        <button class="btn primario" @onclick="Salva" disabled="@(occupato || !Cambiata || conflitto is not null || !PuoIntervenire)">
-            @(occupato ? "Salvo…" : "Salva")
-        </button>
+        @* Con la nota persa Salva sparisce: scriverebbe su una nota che non c'è più. Al suo posto
+           c'è «Salva come nota nuova» nella scheda in cima. *@
+        @if (persa is null)
+        {
+            <button class="btn primario" @onclick="Salva" disabled="@(occupato || !Cambiata || conflitto is not null || !PuoIntervenire)">
+                @(occupato ? "Salvo…" : "Salva")
+            </button>
+        }
         <a class="btn" href="@(occupato ? null : "notes")">Chiudi</a>
     </div>
 
     @* Elimina sparisce del tutto quando PuoIntervenire è falso, non si disabilita — un pulsante
        grigio inviterebbe comunque a chiedersi il motivo, e qui la risposta non starebbe da
        nessuna parte (v. il commento su PuoIntervenire più sotto). *@
-    @if (!Nuova && PuoIntervenire)
+    @if (!Nuova && PuoIntervenire && persa is null)
     {
         <ConfermaAzione Chiave="@Id" Occupato="@occupato" OnConferma="Elimina"
                         Titolo="Elimina la nota"
@@ -146,7 +186,17 @@ else
     private string corpo = "";
     private bool caricato, occupato, anteprima, sparita;
     private string? errore, avviso;
+
+    // Il testo che l'ultima copia ha davvero portato negli appunti: «Copiato» vale solo finché titolo
+    // e corpo sono ancora quelli, e torna «Copia il testo» appena cambiano.
+    private string? testoCopiato;
     private int generazione;
+
+    // La frase da mostrare quando la nota non si può più salvare perché il database non la
+    // restituisce più (eliminata, o spazio perso), non null per tutto il tempo in cui il testo
+    // scritto resta a schermo. Distinta da 'sparita', che toglie il modulo dallo schermo: qui il
+    // testo è ciò che l'utente non deve perdere.
+    private string? persa;
 
     // Come in Shared/Griglia.razor: senza il modulo l'editor funziona ancora, si scrive il Markdown
     // a mano. Il listener di Invio si collega una sola volta, a firstRender, ed è delegato su
@@ -172,15 +222,32 @@ else
     // Il pulsante Salva resta spento finché non c'è niente da salvare: su una nota lunga evita il
     // salvataggio a vuoto, che incrementerebbe comunque la versione e farebbe scattare un
     // conflitto a chi la sta scrivendo davvero.
-    protected override bool Cambiata => Nuova
+    //
+    // Con la nota persa non c'è più una versione del server con cui confrontarsi: conta solo se
+    // c'è del testo da non perdere, come su una nota nuova.
+    protected override bool Cambiata => Nuova || persa is not null
         ? !string.IsNullOrWhiteSpace(titolo) || !string.IsNullOrWhiteSpace(corpo)
         : nota is not null && (titolo != nota.Title || corpo != nota.Body);
 
     // Nuova per prima: su /notes/new la nota non esiste ancora, e chiedere a Permessi "sei tu
     // l'autore?" di un oggetto non creato risponderebbe no, bloccando la creazione. V.
     // Services/Permessi.cs per il perché di ogni altra scelta qui dentro.
-    private bool PuoIntervenire => Nuova
+    // 'persa' dopo: l'elenco degli spazi riletto può non contenere più lo spazio della nota, e il
+    // testo scritto deve restare modificabile e copiabile anche a chi lì era solo proprietario.
+    private bool PuoIntervenire => Nuova || persa is not null
         || (nota is not null && Permessi.PuoIntervenire(mioId, nota.OwnerId, nota.SpaceId, Spazi.Elenco));
+
+    // Chi non può intervenire e non ha scritto niente legge la nota e basta. Con 'persa' PuoIntervenire
+    // è già vera, quindi la nota persa resta nel modulo senza una condizione a parte.
+    private bool SolaLettura => !PuoIntervenire && !Cambiata;
+
+    // La composizione che CopiaTesto porta negli appunti, e con cui il pulsante confronta l'ultima copia.
+    private string TestoDaCopiare => string.IsNullOrWhiteSpace(titolo) ? corpo : $"{titolo}\n\n{corpo}";
+
+    // Dove finirebbe «Salva come nota nuova»: lo spazio della nota se è ancora fra i miei, se no
+    // quello attivo. Null se non ce n'è nessuno: il pulsante allora non si offre.
+    private Space? Destinazione
+        => Spazi.Elenco.FirstOrDefault(s => s.Id == nota?.SpaceId) ?? Spazi.Attivo;
 
     // Come in SpaceDetail: passando da /notes/new a /notes/{id} dopo la creazione Blazor riusa
     // QUESTA istanza e cambia solo il parametro, quindi due caricamenti possono sovrapporsi e
@@ -193,6 +260,8 @@ else
         errore = avviso = null;
         conflitto = null;
         sparita = anteprima = false;
+        testoCopiato = null;
+        persa = null;
 
         try
         {
@@ -315,14 +384,22 @@ else
         }
     }
 
-    private async Task Salva()
+    private Task Salva() => Scrivi(null);
+
+    // 'spazio' è lo spazio in cui creare: null su Salva, dove una nota nuova va nello spazio attivo
+    // e una esistente si salva dov'è. «Salva come nota nuova» passa da qui: la nota persa si
+    // riscrive in un altro spazio, e se anche quello fallisce si legge lo stesso tipo di frase.
+    private async Task Scrivi(Space? spazio)
     {
+        // Blazor riusa questa istanza passando da una nota a un'altra: la risposta di un salvataggio
+        // partito per la nota di prima non deve scrivere la sua frase su quella che c'è ora a schermo.
+        var mia = generazione;
         occupato = true; errore = avviso = null; conflitto = null;
         try
         {
-            if (Nuova)
+            if (Nuova || spazio is not null)
             {
-                await Crea();
+                await Crea(spazio);
                 return;
             }
 
@@ -336,6 +413,8 @@ else
             // l'azione suggerita è riprovare, mai ricaricare: una ricarica butterebbe via
             // esattamente ciò che non è stato scritto.
             Diagnostica.ErroreGestito($"[Note] Salvataggio non riuscito: {ex.Message}");
+            if (mia != generazione) return;
+
             errore = "Non è stato possibile salvare: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
         }
         finally
@@ -344,10 +423,11 @@ else
         }
     }
 
-    private async Task Crea()
+    private async Task Crea(Space? destinazione)
     {
-        var attivo = await Spazi.AssicuraCaricatoAsync();
-        if (attivo is null)
+        var mia = generazione;
+        var spazio = destinazione ?? await Spazi.AssicuraCaricatoAsync();
+        if (spazio is null)
         {
             errore = "Serve uno spazio attivo per creare una nota.";
             return;
@@ -359,7 +439,25 @@ else
             return;
         }
 
-        var creata = await Repository.CreaAsync(attivo.Id, autore, titolo, corpo);
+        Note creata;
+        try
+        {
+            creata = await Repository.CreaAsync(spazio.Id, autore, titolo, corpo);
+        }
+        catch (Exception ex)
+        {
+            // La RLS rifiuta allo stesso modo un guasto e uno spazio che non è più mio: solo la
+            // rilettura degli spazi li distingue. Se non è questo il caso l'eccezione risale
+            // intatta al catch di Scrivi, che dice di riprovare.
+            var ancoraMembro = await Spazi.AncoraMembroAsync(spazio.Id);
+            if (ancoraMembro != false) throw;
+
+            Diagnostica.ErroreGestito($"[Note] Creazione in uno spazio che non è più mio: {ex.Message}");
+            if (mia != generazione) return;
+
+            errore = Permessi.SalvataggioAltrove(spazio.Name, Spazi.Attivo?.Name);
+            return;
+        }
 
         // replace: true perché /notes/new non è un posto in cui tornare col tasto Indietro — la
         // nota ormai esiste, e ripresentare la schermata vuota ne farebbe creare una seconda.
@@ -371,7 +469,10 @@ else
 
     private async Task SalvaCon(int versione)
     {
+        var mia = generazione;
+        var spazioId = nota!.SpaceId;
         var esito = await Repository.SalvaAsync(Id!.Value, versione, titolo, corpo);
+        if (mia != generazione) return;
 
         switch (esito.Esito)
         {
@@ -396,8 +497,32 @@ else
                 break;
 
             case EsitoSalvataggio.Sparita:
-                sparita = true;
+                // Non 'sparita': toglierebbe il modulo, e con lui il testo appena scritto. La
+                // frase dice quale dei due casi è (eliminata, o spazio perso) dopo aver riletto
+                // gli spazi, perché dal database arriva la stessa risposta per entrambi.
+                var ancoraMembro = await Spazi.AncoraMembroAsync(spazioId);
+                if (mia != generazione) return;
+
+                persa = Permessi.NonPiuDisponibile(Permessi.Oggetto.Nota, ancoraMembro);
                 break;
+        }
+    }
+
+    private async Task CopiaTesto()
+    {
+        var testo = TestoDaCopiare;
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("navigator.clipboard.writeText", testo);
+            testoCopiato = testo;
+            avviso = null;
+        }
+        catch
+        {
+            // Su http non sicuro, o senza permesso, la clipboard non c'è: il testo resta a schermo,
+            // ma chi ha premuto «Copia» deve sapere che non è successo niente, o incolla il vuoto.
+            testoCopiato = null;
+            avviso = "Copia non riuscita: seleziona il testo a mano.";
         }
     }
 
@@ -416,6 +541,7 @@ else
     {
         if (conflitto is null) return;
 
+        var mia = generazione;
         occupato = true; errore = null;
         try
         {
@@ -430,6 +556,8 @@ else
         catch (Exception ex)
         {
             Diagnostica.ErroreGestito($"[Note] Sovrascrittura non riuscita: {ex.Message}");
+            if (mia != generazione) return;
+
             errore = "Non è stato possibile sovrascrivere: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
         }
         finally

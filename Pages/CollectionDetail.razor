@@ -4,6 +4,7 @@
 @inject CollectionItemRepository Elementi
 @inject ReviewRepository Recensioni
 @inject AuthStateService AuthState
+@inject SpaceStateService Spazi
 @inject NavigationManager Navigation
 
 <PageTitle>@(collezione?.Name ?? "Collezione") — Eton</PageTitle>
@@ -41,7 +42,12 @@ else
     </div>
 
     <div class="azioni">
-        <a class="btn" href="collections/@Id/edit">Modifica collezione</a>
+        @* Solo a chi può davvero modificarla: l'editor aprirebbe una pagina in sola lettura (v.
+           Services/Permessi.cs). Fallisce chiuso: finché gli spazi non sono letti il pulsante manca. *@
+        @if (Permessi.PuoIntervenire(io, collezione.OwnerId, collezione.SpaceId, Spazi.Elenco))
+        {
+            <a class="btn" href="collections/@Id/edit">Modifica collezione</a>
+        }
         <a class="btn primario" href="collections/@Id/items/new">Nuovo elemento</a>
     </div>
 
@@ -277,8 +283,24 @@ else
 
         if (collezione is not null)
         {
+            // Try suo, prima dei voti: serve solo a «Modifica collezione», e se gli spazi non si
+            // leggono manca quel pulsante (Permessi.PuoIntervenire fallisce chiuso), non la pagina.
             try
             {
+                await Spazi.AssicuraCaricatoAsync();
+                if (mia != generazione) return;
+            }
+            catch (Exception ex)
+            {
+                if (mia != generazione) return;
+
+                Diagnostica.ErroreGestito($"[Collezione] Elenco degli spazi non disponibile: {ex.Message}");
+            }
+
+            try
+            {
+                // L'id si legge prima di qualunque lettura dei voti: «Modifica collezione» non deve
+                // dipendere dal loro esito.
                 if (Guid.TryParse(await AuthState.GetUserIdAsync(), out var utente))
                     io = utente;
 
