@@ -27,7 +27,10 @@ CONTRATTI: variabili, attributo dell'aspetto e stato «tastiera aperta» sono qu
 anche l'elenco di ciò che resta da rifare).
 GUIDA: `docs/direzione-visiva.md`, da leggere per intero, e `docs/direzione-visiva.html`, la pagina approvata: se differiscono valgono i valori
 della pagina. Le guide in `storico/` non valgono più. Tono dei testi §7, divieti §8.
-STATO: parte dopo la 59, dal suo ultimo commit su main. Lavori in un worktree tuo, sul tuo branch; committi lì, solo i tuoi file. **Nessun push,
+DALLA 59, a te: l'elenco «Resto dell'app (61)» del suo resoconto, tranne `Pages/Categorie.razor` che è della 60; i residui 1, 2, 3 (con
+`ConfermaAzione`), 6 e 7. `Shared/Richiudibile*` è della 60. «Ti aiuto io» è della 66. Gli alias vecchi in `:root` non si tolgono, la 60 li
+usa ancora: smetti solo di usarli. Il grafo di Benvenuto è tuo solo per i colori (punto 1): la polvere usa ancora un grigio fisso.
+STATO: 59 chiusa (2aca850) e 62 unita in main (7954387), test verdi. Parti dalla punta di main. Lavori in un worktree tuo, sul tuo branch; committi lì, solo i tuoi file. **Nessun push,
 nessuna unione in main**: le fa il capo, e 59, 60 e 61 si pubblicano insieme.
 
 PROVA NEL BROWSER: la fa il capo con l'app di prova. Non avviare Docker né l'app. In `SCOSTAMENTI` l'elenco esatto dei passi col

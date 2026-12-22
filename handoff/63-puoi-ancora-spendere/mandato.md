@@ -27,6 +27,8 @@ NON TOCCARE: `supabase/`, `docs/`, `storico/`, `handoff/PIANO.md`, `handoff/CODA
 Un file fuori elenco che serve davvero va dichiarato in `SCOSTAMENTI`.
 GUIDA: `docs/direzione-visiva.md`, da leggere per intero, e `docs/direzione-visiva.html`, la pagina approvata: se differiscono valgono i valori
 della pagina. Tono dei testi §7, divieti §8, tastiera §6. Tutto si legge in Luce, Sera e Colori.
+PULIZIA, commit a sé: togliere da `:root` in `wwwroot/css/app.css` gli alias vecchi delle variabili, sostituendo gli ultimi usi (60 e
+61 hanno smesso di usarli; la 64 lascia stare gli alias).
 STATO: da aggiornare al lancio. Lavori in un worktree tuo, sul tuo branch; committi lì, solo i tuoi file. **Nessun push, nessuna unione in
 main**: le fa il capo.
 

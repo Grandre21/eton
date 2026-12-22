@@ -27,7 +27,9 @@ CONTRATTI: variabili, attributo dell'aspetto e stato «tastiera aperta» sono qu
 anche l'elenco di ciò che resta da rifare).
 GUIDA: `docs/direzione-visiva.md`, da leggere per intero, e `docs/direzione-visiva.html`, la pagina approvata: se differiscono valgono i valori
 della pagina. Le guide in `storico/` non valgono più. Tono dei testi §7, divieti §8.
-STATO: parte dopo la 59, dal suo ultimo commit su main. Lavori in un worktree tuo, sul tuo branch; committi lì, solo i tuoi file. **Nessun push,
+DALLA 59, a te: l'elenco «Area spese (60)» del suo resoconto, `Pages/Categorie.razor` («Salva» senza «Salvo…») e il residuo 4
+(`Shared/Richiudibile.razor.css`). I residui 1-3 e `ConfermaAzione` sono della 61. Gli alias vecchi in `:root` non si tolgono: smetti solo di usarli.
+STATO: 59 chiusa (2aca850) e 62 unita in main (7954387), test verdi. Parti dalla punta di main. Lavori in un worktree tuo, sul tuo branch; committi lì, solo i tuoi file. **Nessun push,
 nessuna unione in main**: le fa il capo, e 59, 60 e 61 si pubblicano insieme.
 
 PROVA NEL BROWSER: la fa il capo con l'app di prova. Non avviare Docker né l'app. In `SCOSTAMENTI` l'elenco esatto dei passi col
