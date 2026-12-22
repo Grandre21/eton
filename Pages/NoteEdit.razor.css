@@ -1,0 +1,26 @@
+/* «Fatto»: c'è solo con la tastiera aperta, e resta in cima mentre il testo scorre sotto. */
+.nota-su { display: none; }
+
+body.con-tastiera .nota-su {
+    display: flex;
+    justify-content: flex-end;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    padding: var(--s1);
+    margin-bottom: var(--s3);
+    border-radius: var(--raggio-m);
+    background: var(--sfondo);
+}
+
+.schede-testo { box-shadow: inset 0 0 0 1px var(--bordo-campo); }
+
+.schede-testo button.attiva { background: var(--premi); color: var(--su-premi); }
+
+/* Con la tastiera aperta titolo, testo e «Fatto» devono stare insieme: la scelta fra le due schede
+   torna alla chiusura, e al testo si toglie ciò che gli sta sopra (barra, titolo, attrezzi, bordo). */
+body.con-tastiera .schede-testo { display: none; }
+body.con-tastiera .corpo-nota { max-height: calc(var(--alto-visibile, 100dvh) - 236px); }
+
+/* In fondo alla scheda lo stacco lo dà già il suo padding. */
+.corpo-nota { margin-bottom: 0; }

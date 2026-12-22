@@ -1,0 +1,8 @@
+/* Un'emoji a --t-sm non si riconosce: stesso corpo del campo dell'icona accanto. */
+.scelta-categoria .pastiglia {
+    font-size: var(--t-lg);
+}
+
+.freccia {
+    min-width: var(--tocco);
+}

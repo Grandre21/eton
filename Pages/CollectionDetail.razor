@@ -12,13 +12,13 @@
 @* Fuori dai rami e prima di tutto: FocusOnNavigate (App.razor) cerca l'h1 al primo disegno della
    pagina, e se l'h1 comparisse solo a caricamento finito il fuoco non lo troverebbe. Qui è lo stesso
    nodo dal primo disegno in poi. *@
-<div class="intestazione">
-    @if (collezione is not null)
-    {
-        <span class="icona-collezione">@(string.IsNullOrWhiteSpace(collezione.Icon) ? "📋" : collezione.Icon)</span>
-    }
-    <h1>@TitoloSchermata</h1>
-</div>
+<TestataPagina Titolo="@(collezione is null ? TitoloSchermata : $"{(string.IsNullOrWhiteSpace(collezione.Icon) ? "📋" : collezione.Icon)} {TitoloSchermata}")"
+               Frase="@Frase" Indietro="collections" IndietroTesto="Collezioni">
+    <Aiuto>
+        <p>«Solo da provare» lascia in elenco gli elementi che non hai ancora recensito.</p>
+        <p>Il numero a destra è la media dei voti; un «?» vuol dire che resta coperto finché non voti tu.</p>
+    </Aiuto>
+</TestataPagina>
 
 @if (!caricato)
 {
@@ -54,17 +54,13 @@ else
         {
             <a class="btn" href="collections/@Id/edit">Modifica collezione</a>
         }
-        <a class="btn primario" href="collections/@Id/items/new">Nuovo elemento</a>
+        <a class="btn @(elementi.Count == 0 ? "" : "primario")" href="collections/@Id/items/new">Nuovo elemento</a>
     </div>
 
     @if (elementi.Count == 0)
     {
-        @* Il pulsante sta qui dentro oltre che nella barra .azioni sopra, e il doppione non è un
-           rischio: stessa etichetta e stessa destinazione, quindi si leggono come la stessa azione
-           in due posti. A registro vuoto l'occhio sta su questo blocco centrato — è lì che va messa
-           l'azione — mentre quello sopra è compatto e in fila con "Modifica collezione". Non è
-           ridondante nemmeno per gli stati: a registro pieno questo blocco non esiste, e resta solo
-           la barra. Stessa forma e stesso ragionamento di Pages/Collections.razor. *@
+        @* A elenco vuoto l'azione sta anche qui, e quella sopra smette di essere primaria, come
+           in Pages/Collections.razor. *@
         <div class="vuoto">
             <span class="icona-vuoto"><Icona Nome="collezioni" /></span>
             <p>Ancora nessun elemento in questa collezione.</p>
@@ -79,19 +75,19 @@ else
            fatto che non conosciamo — stessa distinzione di dettagliMancanti in Home.razor:71-73. *@
         @* I comandi che dipendono dai voti spariscono, non si limitano a convivere con l'avviso:
            «Voto più alto» ordinerebbe tutti gli elementi a pari merito e sembrerebbe aver ordinato,
-           e «Da provare» filtrerebbe su un HaiRecensito sempre falso, cioè non nasconderebbe niente
+           e «Solo da provare» filtrerebbe su un HaiRecensito sempre falso, cioè non nasconderebbe niente
            pur risultando acceso. Un comando che risponde senza fare quello che promette è peggio di
            un comando assente. È la forma dei rami di Home.razor:74-92 e Notes.razor:46-58, dove il
            flag SOSTITUISCE la sezione che dipende dal dato mancante invece di aggiungersi sopra. *@
         @if (votiMancanti)
         {
-            <p class="testo-tenue">Non sono riuscito a leggere i voti di questa collezione: le medie e il filtro «Da provare» non sono disponibili.</p>
+            <p class="testo-tenue">Non sono riuscito a leggere i voti di questa collezione: le medie e il filtro «Solo da provare» non sono disponibili.</p>
         }
         else
         {
             <div class="barra-elenco">
                 <label class="selettore">
-                    <span class="etichetta-piccola">Ordina per</span>
+                    <span class="etichetta-campo">Ordina per</span>
                     <select value="@ordine" @onchange="CambiaOrdine">
                         <option value="@Ordine.Nome">Nome</option>
                         @if (OrdinePerVotoPossibile)
@@ -100,21 +96,21 @@ else
                         }
                     </select>
                 </label>
-                <button class="pastiglia @(soloDaProvare ? "accesa" : "")" @onclick="() => soloDaProvare = !soloDaProvare">
-                    Da provare
+                <button type="button" class="pastiglia" aria-pressed="@(soloDaProvare ? "true" : "false")" @onclick="() => soloDaProvare = !soloDaProvare">
+                    Solo da provare
                 </button>
             </div>
         }
 
         @* Materializzato una volta sola: 'Mostrati' filtra e ordina a ogni accesso, e qui servirebbe
-           tre volte — il ramo vuoto, il conteggio della testata, il ciclo delle righe. La
-           dichiarazione va nuda, senza @@{ }: dentro un blocco Razor una riga che comincia con codice
+           tre volte — il ramo vuoto, il conteggio di quanti se ne vedono col filtro, il ciclo delle
+           righe. La dichiarazione va nuda, senza @@{ }: dentro un blocco Razor una riga che comincia con codice
            C# è già codice, come 'var riepilogo' poco più sotto e 'var altre' in
            Shared/RecensioniElemento.razor. *@
         var mostrati = Mostrati.ToList();
 
         @* Resta nudo apposta, senza icona né riga che insegna: non è un registro vuoto, è il
-           risultato di un filtro "Da provare" su una collezione che elementi ne ha eccome. Spiegare
+           risultato di un filtro «Solo da provare» su una collezione che elementi ne ha eccome. Spiegare
            cos'è un elemento a chi li ha provati tutti è l'aiuto che offende. *@
         @if (mostrati.Count == 0)
         {
@@ -124,55 +120,60 @@ else
         }
         else
         {
-            <div class="testa-registro">
-                <span>@Testi.Conteggio(mostrati.Count, "elemento", "elementi")</span>
+            <div class="scheda">
                 @if (!votiMancanti)
                 {
-                    <span class="colonna">Media</span>
+                    <div class="testa-registro">
+                        @if (mostrati.Count < elementi.Count)
+                        {
+                            <span>@Testi.Conteggio(mostrati.Count, "elemento", "elementi")</span>
+                        }
+                        <span class="colonna">Media</span>
+                    </div>
                 }
-            </div>
 
-            <ul class="registro elenco-elementi">
-                @foreach (var e in mostrati)
-                {
-                    var riepilogo = Riepilogo(e);
-                    <li>
-                        <a class="riga riga-elemento" href="collections/@Id/items/@e.Id">
-                            @if (Miniatura(e) is string src)
-                            {
-                                <img class="miniatura" src="@src" alt="" loading="lazy" />
-                            }
-                            <span class="testi">
-                                <span class="nome">@e.Name</span>
-                                <span class="meta">
-                                    @riepilogo
-                                    @if (!votiMancanti && Coperto(e))
-                                    {
-                                        @if (riepilogo.Length > 0)
+                <ul class="elenco-elementi">
+                    @foreach (var e in mostrati)
+                    {
+                        var riepilogo = Riepilogo(e);
+                        <li>
+                            <a class="riga riga-elemento" href="collections/@Id/items/@e.Id">
+                                @if (Miniatura(e) is string src)
+                                {
+                                    <img class="miniatura" src="@src" alt="" loading="lazy" />
+                                }
+                                <span class="testi">
+                                    <span class="nome">@e.Name</span>
+                                    <span class="meta">
+                                        @riepilogo
+                                        @if (!votiMancanti && Coperto(e))
                                         {
-                                            <text> · </text>
+                                            @if (riepilogo.Length > 0)
+                                            {
+                                                <text> · </text>
+                                            }
+                                            <span class="dato">@TestoCoperto(e)</span>
                                         }
-                                        <span class="dato">@TestoCoperto(e)</span>
-                                    }
+                                    </span>
                                 </span>
-                            </span>
-                            @* Omessa del tutto quando i voti non si sono letti: "—" significa
-                               "nessuno ha votato", che qui non sappiamo. *@
-                            @if (!votiMancanti)
-                            {
-                                @if (Coperto(e))
+                                @* Omessa del tutto quando i voti non si sono letti: "—" significa
+                                   "nessuno ha votato", che qui non sappiamo. *@
+                                @if (!votiMancanti)
                                 {
-                                    <span class="voto-riga coperto">?</span>
+                                    @if (Coperto(e))
+                                    {
+                                        <span class="voto-riga coperto">?</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="voto-riga">@CalcoliVoti.Testo(Voti(e.Id).Media)</span>
+                                    }
                                 }
-                                else
-                                {
-                                    <span class="voto-riga">@CalcoliVoti.Testo(Voti(e.Id).Media)</span>
-                                }
-                            }
-                        </a>
-                    </li>
-                }
-            </ul>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </div>
         }
     }
 }
@@ -183,6 +184,11 @@ else
     private Collection? collezione;
 
     private string TitoloSchermata => collezione?.Name ?? "Collezione";
+
+    // Solo a elementi letti: durante un caricamento 'elementi' è ancora quello della collezione di prima.
+    private string? Frase => !caricato || collezione is null || sparita ? null
+        : Testi.Conteggio(elementi.Count, "elemento", "elementi")
+          + (Spazi.Elenco.Any(s => s.Id == collezione.SpaceId && !s.IsPersonal) ? ", coi voti di chi condivide lo spazio." : ".");
 
     private IReadOnlyList<CollectionItem> elementi = [];
     private IReadOnlyList<CampoDefinizione> campi = [];
