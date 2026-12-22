@@ -1,0 +1,45 @@
+// Senza questo modulo i pannelli funzionano ancora col mouse, ma Tab può portare il fuoco sulla pagina
+// dietro il pannello aperto. Il pannello della spesa sta nel layout e rende inerte il resto; gli altri
+// stanno dentro la pagina, quindi non si può rendere inerte il contenitore: il fuoco lo tiene questo file.
+// Nessuno stato per pannello: gli ascoltatori sono unici su document, non c'è niente da smontare.
+
+const aperto = () => document.querySelector(".pannello-spesa.aperto");
+const campi = (pannello) =>
+    [...pannello.querySelectorAll("a[href], button, input, select, textarea, summary, [tabindex]")]
+        .filter((e) => e.tabIndex >= 0 && !e.matches(":disabled") && e.checkVisibility());
+let indietro = false;   // l'ultimo Tab era Maiusc+Tab
+
+function riporta(pannello) {
+    const c = campi(pannello).at(indietro ? -1 : 0);
+    c?.focus();
+    return c !== undefined;
+}
+
+// Il keydown e non solo focusin: un Tab verso la pagina dietro la farebbe scorrere prima del focusin.
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Tab") indietro = e.shiftKey;
+    const pannello = aperto();
+    if (!pannello) return;
+    const dentro = pannello.contains(e.target);
+    if (e.key === "Escape" && !dentro) {
+        // Il fuoco è caduto su body (p.es. dopo un clic su una parte vuota): l'Escape va dato al pannello.
+        // Il secondo evento ha come target il pannello, quindi non si ripete.
+        pannello.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        return;
+    }
+    if (e.key !== "Tab" || e.defaultPrevented) return;
+    // Nella data il Tab passa fra giorno, mese e anno; all'uscita rimedia focusin.
+    if (dentro && e.target.matches("input[type=date]")) return;
+    const verso = indietro ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+    if (dentro && campi(pannello).some((c) => e.target.compareDocumentPosition(c) & verso)) return;
+    e.preventDefault();
+    riporta(pannello);
+});
+
+// Rete per il fuoco che arriva altrove (clic, script): torna dentro.
+document.addEventListener("focusin", (e) => {
+    const pannello = aperto();
+    if (!pannello || pannello.contains(e.target)) return;
+    // Durante un salvataggio i campi sono tutti disabilitati: non c'è dove riportarlo.
+    if (!riporta(pannello)) e.target.blur();
+});

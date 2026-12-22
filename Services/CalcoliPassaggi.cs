@@ -174,14 +174,14 @@ public static class CalcoliPassaggi
             var verso = r.FromCardId == cartaId
                 ? "verso «" + dati.Carte.FirstOrDefault(c => c.Id == r.ToCardId)?.Name + "»"
                 : "da «" + dati.Carte.FirstOrDefault(c => c.Id == r.FromCardId)?.Name + "»";
-            avvisi.Add($"Si ferma il passaggio automatico {verso} ({Cadenza(r)}).");
+            avvisi.Add($"Se la archivi, si ferma il passaggio automatico {verso} ({Cadenza(r)}).");
         }
 
         var primo = CalcoliBudget.PrimoDelMese(oggi);
         // Non si usa CalcoliBudget.ValeNelMese di proposito: anche un budget che comincia nei prossimi mesi resta collegato alla carta.
         foreach (var categoria in budget.Where(b => b.CardId == cartaId && (b.EndsOn is null || b.EndsOn.Value.Date >= primo))
                      .Select(b => b.Category).Distinct())
-            avvisi.Add($"Il budget «{categoria}» resta collegato a questa carta archiviata: puoi sceglierne un'altra nel budget.");
+            avvisi.Add($"Se la archivi, il budget «{categoria}» resterà collegato a questa carta: potrai sceglierne un'altra nel budget.");
         return avvisi;
     }
 }

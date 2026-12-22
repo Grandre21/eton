@@ -456,8 +456,8 @@ public class CalcoliPassaggiTests
         var avvisi = CalcoliPassaggi.AvvisiArchiviazione(conto.Id, dati, [], new DateTime(2026, 12, 5));
 
         Assert.Equal(2, avvisi.Count);
-        Assert.Contains("Si ferma il passaggio automatico verso «Casa» (ogni mese, il 13).", avvisi);
-        Assert.Contains("Si ferma il passaggio automatico da «Mutuo» (ogni lunedì).", avvisi);
+        Assert.Contains("Se la archivi, si ferma il passaggio automatico verso «Casa» (ogni mese, il 13).", avvisi);
+        Assert.Contains("Se la archivi, si ferma il passaggio automatico da «Mutuo» (ogni lunedì).", avvisi);
     }
 
     [Fact]
@@ -485,8 +485,8 @@ public class CalcoliPassaggiTests
         var avvisi = CalcoliPassaggi.AvvisiArchiviazione(conto.Id, Dati([conto, altra], []), budget, oggi);
 
         Assert.Equal(2, avvisi.Count);
-        Assert.Contains("Il budget «Spesa» resta collegato a questa carta archiviata: puoi sceglierne un'altra nel budget.", avvisi);
-        Assert.Contains("Il budget «Svago» resta collegato a questa carta archiviata: puoi sceglierne un'altra nel budget.", avvisi);
+        Assert.Contains("Se la archivi, il budget «Spesa» resterà collegato a questa carta: potrai sceglierne un'altra nel budget.", avvisi);
+        Assert.Contains("Se la archivi, il budget «Svago» resterà collegato a questa carta: potrai sceglierne un'altra nel budget.", avvisi);
     }
 
     [Fact]
@@ -497,7 +497,7 @@ public class CalcoliPassaggiTests
 
         var avvisi = CalcoliPassaggi.AvvisiArchiviazione(conto.Id, Dati([conto], []), budget, new DateTime(2026, 12, 5));
 
-        Assert.Equal(["Il budget «Spesa» resta collegato a questa carta archiviata: puoi sceglierne un'altra nel budget."], avvisi);
+        Assert.Equal(["Se la archivi, il budget «Spesa» resterà collegato a questa carta: potrai sceglierne un'altra nel budget."], avvisi);
     }
 
     [Fact]
