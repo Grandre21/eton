@@ -2,40 +2,47 @@
 @implements IDisposable
 
 @* Una sola barra, due forme. Sul telefono è la striscia in fondo allo schermo, dove arriva il
-   pollice; su schermo largo diventa la colonna a sinistra, dove l'occhio cerca la navigazione.
-   A cambiare è solo il CSS (v. la media query in fondo a wwwroot/css/app.css): due componenti
-   separati avrebbero significato due elenchi di voci da tenere allineati a mano, e la voce
-   aggiunta in uno solo dei due è esattamente il genere di svista che non si nota finché qualcuno
-   non usa l'altro schermo.
+   pollice: Home, Spese, Note, Collezioni e «Altro», che apre il foglio con Spazi, Profilo, privacy
+   e segnalazioni. Su schermo largo è la colonna a sinistra: Home, Note, Collezioni, Spese, Spazi,
+   con marchio, piede e note.
 
-   Marchio e piede esistono solo nella forma larga — sul telefono la striscia ha spazio per cinque
-   voci e nient'altro, oggi Home, Note, Collezioni, Spese e Spazi — ma stanno comunque nel markup:
-   nasconderli in CSS costa una riga, mentre renderli condizionalmente in C# vorrebbe dire
-   conoscere la larghezza della finestra dentro l'applicazione, cioè interrogare il browser e
-   ridisegnare a ogni ridimensionamento per ottenere quello che una media query fa da sola.
-   Vale anche per la riga dei due link «Privacy» e «Segnala un problema» (nav-note): c'è solo
-   nella forma larga, come marchio e piede; sul telefono gli stessi due link stanno nel Profilo.
+   Le due forme hanno un ordine diverso, e il Tab deve seguire quello che si vede: per questo gli
+   elenchi sono due, ricavati dallo stesso array Voci, e il CSS (Navigazione.razor.css) mostra quello
+   giusto. Sceglierlo in C# vorrebbe dire conoscere la larghezza della finestra.
 
-   Il Profilo non è fra queste cinque: ci si arriva poche volte l'anno, e quando capita è quasi
-   sempre per uscire (v. il commento nel catch di OnInitializedAsync in Pages/Profile.razor: senza
-   nome ed email il pulsante «Esci» funziona comunque, ed è l'unica cosa per cui si arriva davvero
-   su quella pagina), mentre le spese si segnano tutti i giorni, e una sesta icona su un
-   telefono stretto sarebbe illeggibile. Resta comunque raggiungibile da entrambe le forme, con due
-   agganci e non uno solo, perché le due forme della barra si escludono a vicenda e un solo
-   collegamento ne lascerebbe fuori metà degli schermi: qui sotto, accanto al SelettoreSpazio, per
-   lo schermo largo; nella testata "solo-stretto" di Pages/Home.razor per il telefono, dove
-   nav-piede non esiste. *@
+   Il foglio di «Altro» è un popover nativo, senza JavaScript (come l'aiuto di
+   Shared/TestataPagina.razor). Il Profilo sul telefono sta anche nella striscia in cima
+   (Shared/StrisciaTelefono.razor). *@
 <nav class="nav-app" aria-label="Navigazione principale">
     <div class="nav-marchio">Eton</div>
 
-    <div class="nav-voci">
+    <div class="nav-voci voci-telefono">
+        @foreach (var voce in VociTelefono)
+        {
+            @Collegamento(voce)
+        }
+        <button type="button" class="voce @(AltroAcceso ? "attiva" : "")" aria-current="@(AltroAcceso ? "true" : null)"
+                popovertarget="altro-voci">
+            <span class="icona"><Icona Nome="altro" /></span>
+            <span class="etichetta">Altro</span>
+        </button>
+        @* Dove popover non c'è (iOS 16 e precedenti) «Altro» sparisce e al suo posto resta Spazi. *@
+        @Collegamento(Voci[4], "ripiego")
+
+        @* La chiave cambia a ogni tocco: il popover ricreato nasce chiuso, anche se la voce porta
+           alla pagina in cui si è già. *@
+        <div id="altro-voci" popover class="altro-voci" @key="aperture" @onclick="Chiudi">
+            <a href="spaces" aria-current="@(EAttiva("spaces") ? "page" : null)">Spazi</a>
+            <a href="profile" aria-current="@(EAttiva("profile") ? "page" : null)">Profilo</a>
+            <a href="privacy">Informativa sulla privacy</a>
+            <a href="@Contatti.MailtoSegnalazione">Segnala un problema</a>
+        </div>
+    </div>
+
+    <div class="nav-voci voci-largo">
         @foreach (var voce in Voci)
         {
-            var attiva = EAttiva(voce.Rotta);
-            <a href="@voce.Rotta" class="voce @(attiva ? "attiva" : "")" aria-current="@(attiva ? "page" : null)">
-                <span class="icona"><Icona Nome="@voce.Icona" /></span>
-                <span class="etichetta">@voce.Testo</span>
-            </a>
+            @Collegamento(voce)
         }
     </div>
 
@@ -47,7 +54,7 @@
            un'icona senza nome. Per questo non è display: none e lo <span> non è stato cancellato:
            toglierebbero il testo dall'albero di accessibilità esattamente come lo tolgono dalla
            vista. È diversa dalla .voce della barra qui sopra, dove l'etichetta è visibile di
-           proposito, e dal gemello in Pages/Home.razor, dove pure lo è. *@
+           proposito. *@
         <a href="profile" class="voce-piede">
             <span class="icona"><Icona Nome="persona" /></span>
             <span class="solo-lettori">Profilo</span>
@@ -73,6 +80,30 @@
         new("expenses", "spese", "Spese"),
         new("spaces", "gruppo", "Spazi"),
     ];
+
+    private static readonly Voce[] VociTelefono = [Voci[0], Voci[3], Voci[1], Voci[2]];
+
+    // Quante volte si è toccato dentro il foglio di «Altro»: è la sua chiave.
+    private int aperture;
+
+    private bool AltroAcceso => EAttiva("spaces") || EAttiva("profile") || EAttiva("privacy");
+
+    private RenderFragment Collegamento(Voce voce, string? classe = null)
+    {
+        var attiva = EAttiva(voce.Rotta);
+        return @<a href="@voce.Rotta" class="voce @classe @(attiva ? "attiva" : "")" aria-current="@(attiva ? "page" : null)">
+            <span class="icona"><Icona Nome="@voce.Icona" /></span>
+            <span class="etichetta">@voce.Testo</span>
+        </a>;
+    }
+
+    // Prima si cede il passo: il tocco deve finire sul collegamento ancora nel documento, o un
+    // mailto non partirebbe.
+    private async Task Chiudi()
+    {
+        await Task.Yield();
+        aperture++;
+    }
 
     // Inizializzata subito per sottoscriversi a LocationChanged: EAttiva legge Navigation.Uri al
     // momento del render, quindi questo componente deve ridisegnarsi a ogni navigazione, e non può

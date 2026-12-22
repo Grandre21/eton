@@ -12,36 +12,7 @@
 
 <PageTitle>Eton</PageTitle>
 
-@* Su schermo largo il selettore sta in fondo alla barra di navigazione, che è sempre a
-   schermo: qui sparisce (v. .solo-stretto in app.css), altrimenti la stessa tendina
-   comparirebbe due volte nella stessa schermata e nessuna delle due sembrerebbe quella
-   buona. Sul telefono la barra in basso non ha spazio per contenerlo, quindi resta qui.
-
-   Il Profilo non è fra le voci della barra di navigazione (v. il commento in testa a
-   Shared/Navigazione.razor): sul telefono l'unico posto dove agganciarlo è questa testata,
-   perché nav-piede — dove sta l'aggancio gemello per lo schermo largo — non esiste qui.
-   L'etichetta è etichetta-piccola, la stessa classe del SelettoreSpazio accanto (v.
-   Shared/SelettoreSpazio.razor), e non un semplice aria-label: Shared/Icona.razor tiene
-   l'icona aria-hidden proprio perché conta sempre di trovarsi accanto a un'etichetta di
-   testo visibile, e qui doveva averla anche lei.
-
-   Sta FUORI dalla catena @if qui sotto, e non dentro il ramo finale, perché è l'unica via
-   d'uscita dall'applicazione su schermo stretto: l'icona porta a /profile, dove sta «Esci»,
-   e una via d'uscita che esiste solo quando tutto è andato bene — spazi caricati, uno
-   attivo — non è una via d'uscita. SelettoreSpazio si protegge già da solo (v. il proprio
-   @if in testa al componente): finché non c'è uno spazio attivo mostra solo l'icona del
-   profilo, non una tendina vuota. Chi in futuro spostasse questa testata dentro l'else
-   riaprirebbe il buco: chi non ha ancora uno spazio, o il cui caricamento è fallito,
-   resterebbe chiuso fuori senza modo di raggiungere «Esci». *@
-<header class="intestazione solo-stretto">
-    <SelettoreSpazio />
-    <a href="profile" class="voce-profilo-stretto">
-        <Icona Nome="persona" />
-        <span class="etichetta-piccola">Profilo</span>
-    </a>
-</header>
-
-@* Anche questa testata sta FUORI dalla catena @if qui sotto, come nelle altre dieci pagine
+@* La testata sta FUORI dalla catena @if qui sotto, come nelle altre dieci pagine
    dell'applicazione — fra loro Pages/SpaceDetail.razor, che ha la stessa catena a quattro rami
    della Home (caricamento, errore, spazio assente, contenuto) e tiene la testata fuori allo
    stesso modo: finché stava dentro il ramo finale, .aiuto-apri non esisteva nel DOM per tutta
@@ -49,14 +20,10 @@
    spazio attivo — cioè in ogni stato tranne quello in cui era già andato tutto bene, proprio
    quando l'aiuto di schermata serve di più. Nasconderlo in quella finestra era il difetto.
 
-   È lo stesso ragionamento già fatto qui sopra per <header class="intestazione solo-stretto">: il
-   suo commento avverte che spostarla dentro l'else "riaprirebbe il buco", perché un elemento
-   raggiungibile solo a caricamento riuscito non è raggiungibile quando serve davvero.
-
    Il titolo passa per TitoloSchermata e non più per Spazi.Attivo.Name: fuori dal ramo che lo
    garantiva non nullo, Spazi.Attivo può ancora essere null, e TitoloSchermata è il ripiego che
    evita il NullReferenceException. *@
-<TestataPagina Titolo="@TitoloSchermata">
+<TestataPagina Titolo="@TitoloSchermata" Frase="@FraseSpazio">
     <Azione>
         @* Da 900px il pannello si apre da qui; sotto, dal tasto fisso del layout (v. Layout/MainLayout.razor). *@
         @if (Spazi.Attivo is not null)
@@ -94,21 +61,6 @@ else
     {
         <div class="errore" role="alert">@errore</div>
     }
-
-    <p class="sottotitolo">
-        @if (Spazi.Attivo.IsPersonal)
-        {
-            <text>Il tuo spazio personale: quello che ci metti lo vedi solo tu.</text>
-        }
-        else if (dettagliMancanti)
-        {
-            <text>Membri non disponibili.</text>
-        }
-        else
-        {
-            <text>@membri membri.</text>
-        }
-    </p>
 
     @* Riga sola e non una terza <section> dentro griglia-due: quella griglia è a due colonne su
        schermo largo (v. la media query in fondo a app.css), e una terza sezione ci finirebbe da
@@ -316,7 +268,7 @@ else
        elenco dei membri, con dentro il proprio nome. Un link che promette una gestione inesistente
        è peggio di nessun link.
 
-       Il predicato è lo stesso del sottotitolo qui sopra, e non ne serve un secondo: dentro questo
+       Il predicato è lo stesso di FraseSpazio, e non ne serve un secondo: dentro questo
        ramo Spazi.Attivo è non nullo per costruzione — i tre rami sopra hanno già intercettato il
        caricamento in corso, l'errore e l'assenza di spazio — quindi il link non può comparire per
        un istante prima che gli spazi siano caricati, né far saltare la pagina. La testata, che ora
@@ -370,6 +322,16 @@ else
     // anche quando Spazi.Attivo è ancora null. Stessa forma di TitoloSchermata in
     // Pages/SpaceDetail.razor.
     private string TitoloSchermata => Spazi.Attivo?.Name ?? "Spazio";
+
+    // La frase sotto il titolo: null finché non si sa cosa dire.
+    private string? FraseSpazio => Spazi.Attivo switch
+    {
+        null => null,
+        { IsPersonal: true } => "Il tuo spazio personale: quello che ci metti lo vedi solo tu.",
+        _ when !caricato => null,
+        _ when dettagliMancanti => "Membri non disponibili.",
+        _ => membri switch { 0 => null, 1 => "Per ora lo vedi solo tu.", _ => $"Lo vedete in {membri}." },
+    };
 
     // Il pannello «Segna una spesa» è uno solo e sta nel layout (Shared/PannelloSpesa.razor): qui si
     // apre e si ascolta l'esito.
@@ -635,8 +597,8 @@ else
         return string.Join(" · ", riepilogoSpese.Categorie.Take(2).Select(c => $"{c.Categoria} {c.Quota}%"));
     }
 
-    // Lo spazio attivo si cambia dal selettore, che ora sta in due posti: in cima a questa pagina
-    // sul telefono, e in fondo alla barra di navigazione su schermo largo (v. Shared/SelettoreSpazio.razor).
+    // Lo spazio attivo si cambia dal selettore, che sta in due posti: nella striscia in cima alla
+    // pagina sul telefono, e in fondo alla barra di navigazione su schermo largo (v. Shared/SelettoreSpazio.razor).
     // La Home non può più sapere chi l'ha cambiato, quindi non reagisce più al gesto ma
     // all'evento — che è anche più corretto di prima: prima un cambio di spazio avvenuto altrove
     // avrebbe lasciato a schermo le note dello spazio precedente sotto il nome di quello nuovo.

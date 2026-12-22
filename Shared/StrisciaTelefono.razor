@@ -1,0 +1,13 @@
+@* La striscia in cima a ogni pagina sul telefono: spazio attivo e Profilo. La monta una volta sola
+   Layout/MainLayout.razor; da 900px sparisce (.solo-stretto, wwwroot/css/app.css), perché lì stanno
+   entrambi nella colonna di navigazione.
+
+   È anche la via per «Esci», quindi non dipende dagli spazi caricati: senza spazio attivo
+   SelettoreSpazio non rende nulla e il Profilo resta. *@
+<header class="intestazione solo-stretto">
+    <SelettoreSpazio />
+    <a href="profile" class="voce-profilo-stretto">
+        <span class="tondo-profilo"><Icona Nome="persona" /></span>
+        <span class="solo-lettori">Profilo</span>
+    </a>
+</header>
