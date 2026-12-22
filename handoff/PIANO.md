@@ -366,9 +366,9 @@ dice se la lista di oggi cambia quell'ordine.
 Dalla 30 alla 55 unite, provate nel browser (`handoff/controllo-totale-2026-12-22.md`) e spinte su `origin/main`. I tre
 script del 21/12 (elimina-carte, budget-con-carta, api-agente) sono in produzione: lanciati dall'utente, colonne nuove
 controllate dal solo schema, file in `storico/docs/sql/`. Le righe 31, 32, 35 e 36 che li danno «da lanciare» sono superate da
-questa. La 56 (tetto delle entrate dell'agente) è su main, non ancora spinta: l'utente lancia il suo script, poi si sposta
-in `storico/docs/sql/`, si rilanciano i test e si fa il push. Lo script api-agente del 21/12 non va più rilanciato. Poi la
-grafica più audace, a giri di utilizzo, quando lo dice l'utente.
+questa. Anche lo script della 56 (tetto delle entrate dell'agente) è stato lanciato: 2026-12-22 utente (chat): «Lanciato»; è in
+`storico/docs/sql/` e la 56 si pubblica con lo stesso push. Lo script api-agente del 21/12 non va più rilanciato. Nessuna unità
+aperta. Poi la grafica più audace, a giri di utilizzo, quando lo dice l'utente.
 controllo contesto 2026-12-22 09:30: nulla
 2026-12-22 direzione grafica con l'obiettivo «semplificare l'utilizzo» (DECISIONI 2026-12-21): candidata scritta
 (`handoff/direzione-visiva/candidata-2026-12-21.*`), provata con Rosa e Dario (`prova-utenti/esito-*-2026-12-21.md`), quattro
