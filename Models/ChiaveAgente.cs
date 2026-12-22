@@ -9,6 +9,9 @@ namespace Eton.Models;
 /// </summary>
 public sealed class ChiaveAgente
 {
+    /// <summary>Il limite <c>c_massimo_chiavi</c> della migration: un test li confronta.</summary>
+    public const int MassimoAttive = 5;
+
     [JsonProperty("id")]           public Guid Id { get; set; }
     [JsonProperty("label")]        public string Label { get; set; } = "";
     [JsonProperty("scopes")]       public string[] Scopes { get; set; } = [];

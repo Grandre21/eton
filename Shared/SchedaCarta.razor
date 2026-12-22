@@ -68,7 +68,7 @@ else
         <ul class="carta-persone">
             @foreach (var p in CalcoliCarte.PerPersona(tutti))
             {
-                <li><span>@(NomeDi(p.Chi) ?? "altri")</span><span class="num">−<Cifra Valore="p.Uscite" /> · +<Cifra Valore="p.Entrate" />&#160;€</span></li>
+                <li><span>@(NomeDi(p.Chi) ?? "altri")</span><span class="num"><Cifra Valore="-p.Uscite" /> · @(p.Entrate > 0 ? "+" : null)<Cifra Valore="p.Entrate" />&#160;€</span></li>
             }
         </ul>
     }

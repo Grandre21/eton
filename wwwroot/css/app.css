@@ -1029,11 +1029,11 @@ a.btn:not([href]) {
 /* L'azione distruttiva all'estremo opposto di «Chiudi», invece che a 55px da lui: la
    conferma a valle (Shared/ConfermaAzione.razor) rende il danno recuperabile, la distanza
    evita il tocco sbagliato. margin-left auto in un contenitore flex assorbe tutto lo spazio
-   libero della riga, quindi nel ramo armato «Annulla» — che nel markup viene dopo — si sposta
-   INSIEME a «Sì, elimina» senza una regola sua: sono la stessa decisione e devono restare
-   vicine. Il gancio è una classe e non un selettore posizionale perché CollectionEdit ha tre
-   blocchi .azioni e non tutti finiscono con l'azione distruttiva, e non è .btn.rosso perché
-   quella coppia esiste anche fuori da questo componente, dove spostare sarebbe un danno. */
+   libero della riga: nel ramo armato il gancio lo porta la coppia «Sì, elimina» + «Annulla»
+   (.conferma-coppia), che si sposta intera perché sono la stessa decisione. Il gancio è
+   una classe e non un selettore posizionale perché CollectionEdit ha tre blocchi .azioni e
+   non tutti finiscono con l'azione distruttiva, e non è .btn.rosso perché quella coppia
+   esiste anche fuori da questo componente, dove spostare sarebbe un danno. */
 .azioni .azione-distruttiva { margin-left: auto; }
 
 /* ------------------------------------------------------------- campi --- */
@@ -2970,7 +2970,7 @@ button.pastiglia {
 .pannello-staccato { border-top: 1px solid var(--bordo); margin-top: var(--s4); padding-top: var(--s4); }
 
 /* L'aiuto sotto il pulsante sta a --s2, come in .campi-ricorrente > p.spiega. */
-.pannello-staccato > .btn { margin-bottom: var(--s2); }
+.pannello-staccato > .btn, .pannello-staccato > .conferma-coppia { margin-bottom: var(--s2); }
 
 .si-ripete summary {
     min-height: var(--tocco);

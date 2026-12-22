@@ -22,6 +22,13 @@
     margin-left: 0;
 }
 
+/* I due pulsanti del ramo armato vanno a capo insieme; se nemmeno da soli ci stanno, uno sotto l'altro. */
+.conferma-coppia {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+}
+
 /* Valori del «Riquadro di conferma distruttiva» di docs/direzione-visiva.md (sezione 1):
    --errore-bordo/--errore-sfondo di app.css sono colori diversi e non si usano qui. */
 .conferma-perdita {

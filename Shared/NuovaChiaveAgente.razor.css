@@ -9,6 +9,16 @@ h3 {
     margin: 0 0 var(--s3);
 }
 
+/* Il fuoco che il codice dà a un elemento con un errore non fa scattare :focus-visible dopo un clic del mouse, e
+   app.css toglie l'anello a ogni tabindex="-1" (il fieldset dei permessi): qui lo si dà con :focus, solo a ciò
+   che ha aria-describedby, cioè solo quando c'è un errore che lo riguarda. Il campo del nome ha già `input:focus`. */
+fieldset[aria-describedby]:focus,
+input[type=checkbox][aria-describedby]:focus,
+button[aria-describedby]:focus {
+    outline: 2px solid var(--accento);
+    outline-offset: 2px;
+}
+
 label.campo {
     margin-bottom: var(--s3);
 }

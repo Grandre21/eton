@@ -85,7 +85,7 @@
                         {
                             <div>
                                 <dt>@r.Description</dt>
-                                <dd>@Denaro.Testo(r.Amount) € · @CalcoliRicorrenti.Cadenza(r.EveryMonths, r.DayOfMonth, r.StartsOn)</dd>
+                                <dd>@(r.Kind == TipoMovimento.Entrata ? "Entra" : "Esce") @Denaro.Testo(r.Amount) € · @CalcoliRicorrenti.Cadenza(r.EveryMonths, r.DayOfMonth, r.StartsOn)</dd>
                             </div>
                         }
                     </dl>
@@ -131,7 +131,7 @@
                         </div>
                     </div>
                 }
-                <p class="spiega">31 = ultimo giorno del mese. Se scegli il giorno di oggi, la prima si segna subito.</p>
+                <p class="spiega">Con 31 vale l'ultimo giorno del mese. Se scegli il giorno di oggi, Eton segna subito la voce di questo mese; altrimenti la segna quando quel giorno arriva.</p>
                 @if (PrincipaleSceglibile is { } principale)
                 {
                     <p class="spiega">Le uscite tolgono i soldi da «@principale.Name». Le entrate, come lo stipendio, non cambiano il suo saldo: lo correggi tu, e nell'ultimo passo trovi come.</p>

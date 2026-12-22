@@ -81,7 +81,7 @@ else
                     <span class="t"><b>@Titolo(s.Sezione)</b><small>@Testi.Conteggio(s.Regole.Count, "voce", "voci")</small></span>
                     @if (s.TotaleMensile is { } totale)
                     {
-                        <span class="tot"><span class="@(entrate ? "verde" : null)">@(entrate ? "+" : "−")<Cifra Valore="Math.Abs(totale)" /></span> <span class="fioco">€ al mese</span></span>
+                        <span class="tot"><span class="@(entrate ? "verde" : null)">@(totale == 0 ? null : entrate ? "+" : "−")<Cifra Valore="Math.Abs(totale)" /></span> <span class="fioco">€ al mese</span></span>
                     }
                 </Testa>
                 <ChildContent>
