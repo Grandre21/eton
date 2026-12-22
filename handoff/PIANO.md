@@ -337,8 +337,9 @@ centro di controllo di gestione»
 | **46-carte-ultimi-errori** (notte 22/12) | carte e investimenti: niente che sparisce, pannelli interi (F1-F4, F6-F8, G1, G5, G6 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/46-carte-ultimi-errori` | 43, insieme a 44 e 45 | FATTO — 3b61bc1, unita su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 973 passed, 0 skipped — 13.4s — root: G:/Sviluppo/Eton (nessuna migration, perimetro rispettato; due conflitti d'unione risolti come scritto nel resoconto; prova nel browser da fare; 3 scelte da ratificare) |
 | **47-date-e-messaggi** (notte 22/12) | note e collezioni: date che non si perdono, messaggi in vista (H1-H8 del mandato) | `--bg` in `.unita/47-date-e-messaggi` | 44, insieme alla 46 | FATTO — b0c64e8, unita su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 1010 passed, 0 skipped — 17.2s — root: G:/Sviluppo/Eton (nessuna migration, perimetro rispettato; prova nel browser da fare, elenco nel resoconto; 4 scelte da ratificare) |
 | **48-pannello-spesa** (notte 22/12) | pannello della spesa: niente che cambia di nascosto, fuoco che non si perde (L1-L4, F5, G2, G3 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/48-pannello-spesa` | 45, insieme a 46 e 47 | FATTO — c2e50e9, unita su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 984 passed, 0 skipped — 15.2s — root: G:/Sviluppo/Eton (nessuna migration, perimetro rispettato; prova nel browser da fare, 11 punti nel resoconto; 2 scelte da ratificare) |
-| **49-conferme-salvataggio** (notte 22/12) | note e collezioni: la conferma si vede, il primo clic su «Salva» conta (M3-M6 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/49-conferme-salvataggio` | 47 | IN CORSO |
+| **49-conferme-salvataggio** (notte 22/12) | note e collezioni: la conferma si vede, il primo clic su «Salva» conta (M3-M6 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/49-conferme-salvataggio` | 47 | FATTO — e915b1e, unita su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 1022 passed, 0 skipped — 13.4s — root: G:/Sviluppo/Eton (nessuna migration, perimetro rispettato; prova nel browser da fare, 7 punti nel resoconto; 2 scelte da ratificare) |
 | **50-passaggio-nuovo** (notte 22/12) | toccare un passaggio automatico appena aggiunto non blocca più l'app; ultimi difetti lievi delle spese (M1, M2, M7-M9 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/50-passaggio-nuovo` | 46 e 48, insieme alla 49 | FATTO — 5b1e41b, unita su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 1014 passed, 0 skipped — 13.6s — root: G:/Sviluppo/Eton (nessuna migration; un file fuori perimetro accettato, `PannelloPrimiPassi`, una riga; prova nel browser da fare, 9 punti nel resoconto; 1 scelta da ratificare) |
+| **51-nomi-e-recensioni** (notte 22/12) | due carte attive non hanno lo stesso nome; una recensione si modifica al primo colpo (M11, M12 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/51-nomi-e-recensioni` | 49 e 50 | IN CORSO |
 | **analisi semplicità** (notte 21/12) | analisi dell'area spese, carte nel profilo: proposta, non implementazione | coordinatore, tech-advisor | — | PARZIALE — `handoff/analisi-2026-12-21/semplicita.md`: parere sul codice, non provato con persone; quattro scelte aspettano l'utente |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
@@ -353,13 +354,13 @@ dice se la lista di oggi cambia quell'ordine.
 
 ## PROSSIMA AZIONE
 
-2026-12-22 notte autonoma fino alle 09:00: dalla 30 alla 48 unite. Controllo di tutte le funzioni fatto
-(`handoff/controllo-totale-2026-12-22.md`); resta la prova finale nel browser di ciò che toccano 46, 47 e 48 e dei casi in
-fondo a `handoff/prove-app-2026-12-22.md`. Docker acceso col sì
+2026-12-22 notte autonoma fino alle 09:00: dalla 30 alla 50 unite, 51 in corso. Controllo di tutte le funzioni fatto
+(`handoff/controllo-totale-2026-12-22.md`); resta la riprova nel browser di ciò che correggono 49, 50 e 51 (M1-M12 di
+`handoff/prove-app-2026-12-22.md`) e di «elimina elemento e collezione». Docker acceso col sì
 dell'utente (2026-12-22, chat: «se ti serve il docker accendilo pure»): prove SQL e HTTP fatte; app vera in prova nel
 browser da `.unita/prova-locale` (porta 5077) e `.unita/prova-locale-2` (porta 5078), Supabase locale, utenti
 `prova-app-*`, da smontare alla fine: server, worktree, utenti finti, Docker. Nessun push, nessuno script in produzione.
-controllo contesto 2026-12-22 03:20: nulla
+controllo contesto 2026-12-22 04:26: nulla
 2026-12-22 direzione grafica con l'obiettivo «semplificare l'utilizzo» (DECISIONI 2026-12-21): candidata scritta
 (`handoff/direzione-visiva/candidata-2026-12-21.*`), provata con Rosa e Dario (`prova-utenti/esito-*-2026-12-21.md`), quattro
 giri di correzioni; restano due ritocchi di stile fermi (APERTO), poi si mostra all'utente. Al suo sì diventa la guida e se ne fanno le unità. Docker solo quando lo dice lui.
