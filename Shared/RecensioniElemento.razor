@@ -7,7 +7,12 @@
 @inject AuthStateService AuthState
 
 <section class="blocco-recensioni">
-    <h2>Recensioni</h2>
+    @* Recensioni mai lette ed elemento sparito: niente titolo né voto, il messaggio lo mostra la pagina
+       e qualunque altra cosa qui sarebbe detta su dati mai letti. *@
+    @if (!(recensioniNonLette && ElementoSparito))
+    {
+        <h2>Recensioni</h2>
+    }
 
     @if (!caricato)
     {
@@ -15,23 +20,29 @@
     }
     else if (recensioniNonLette)
     {
-        <div class="vuoto">
-            <div class="errore" role="alert">@errore</div>
-            <button class="btn" @onclick="Riprova">Riprova</button>
-        </div>
+        @if (!ElementoSparito)
+        {
+            <div class="vuoto">
+                <div class="errore" role="alert">@errore</div>
+                <button class="btn" @onclick="Riprova">Riprova</button>
+            </div>
+        }
     }
     else
     {
-        @if (errore is not null)
-        {
-            @* tabindex e @ref: dopo un «Salva recensione» finito in errore il fuoco passa qui, perché
-               il pulsante spento durante il salvataggio l'ha perso (v. OnAfterRenderAsync). *@
-            <div class="errore" role="alert" tabindex="-1" @ref="riquadroErrore">@errore</div>
-        }
-        @if (avviso is not null)
-        {
-            <div class="avviso" role="status">@avviso</div>
-        }
+        @* Un solo riquadro sempre presente, con tabindex e @ref: dopo un «Salva recensione» o un
+           «Togli» finito con un esito il fuoco passa qui, perché il pulsante premuto si è spento o è
+           sparito (v. OnAfterRenderAsync). Con l'elemento sparito il messaggio lo mostra la pagina. *@
+        <div @ref="riquadroEsito" tabindex="-1">
+            @if (errore is not null && !ElementoSparito)
+            {
+                <div class="errore" role="alert">@errore</div>
+            }
+            @if (avviso is not null && !ElementoSparito)
+            {
+                <div class="avviso" role="status">@avviso</div>
+            }
+        </div>
 
         <p class="riepilogo-voto">
             @if (Coperto)
@@ -75,13 +86,13 @@
 
             <div class="azioni">
                 @* @onmousedown:preventDefault: v. il commento sul pulsante Salva in Pages/ItemEdit.razor. *@
-                <button class="btn" @onclick="Salva" @onmousedown:preventDefault="true" disabled="@(occupato || !Cambiata)">
+                <button class="btn" @onclick="Salva" @onmousedown:preventDefault="true" disabled="@(occupato || !Cambiata || ElementoSparito)">
                     @(occupato ? "Salvo…" : "Salva recensione")
                 </button>
 
                 @if (mia is not null)
                 {
-                    <ConfermaAzione Etichetta="Togli la mia recensione" EtichettaConferma="Sì, togli" Chiave="@ElementoId" Occupato="@occupato" OnConferma="Elimina" />
+                    <ConfermaAzione Etichetta="Togli la mia recensione" EtichettaConferma="Sì, togli" Chiave="@ElementoId" Occupato="@(occupato || ElementoSparito)" OnConferma="Elimina" />
                 }
             </div>
         </div>
@@ -95,18 +106,22 @@
         }
         else if (altreNonLette)
         {
-            <h3>Altre recensioni</h3>
+            @* Con l'elemento sparito non si offre un Riprova che non può riuscire. *@
+            @if (!ElementoSparito)
+            {
+                <h3>Altre recensioni</h3>
 
-            @* Un errore con Riprova, non un elenco vuoto: qui "vuoto" non significa "non c'è
-               nessuno", significa "non lo so", e il vuoto muto dell'altro ramo direbbe la prima cosa
-               al posto della seconda. Riprova ricarica tutto (v. Carica) — anche i nomi e il
-               conteggio, che possono essere caduti insieme alle recensioni. *@
-            <div class="vuoto">
-                <div class="errore" role="alert">
-                    La tua recensione è salvata, ma le altre non si sono lette.
+                @* Un errore con Riprova, non un elenco vuoto: qui "vuoto" non significa "non c'è
+                   nessuno", significa "non lo so", e il vuoto muto dell'altro ramo direbbe la prima cosa
+                   al posto della seconda. Riprova ricarica tutto (v. Carica) — anche i nomi e il
+                   conteggio, che possono essere caduti insieme alle recensioni. *@
+                <div class="vuoto">
+                    <div class="errore" role="alert">
+                        La tua recensione è salvata, ma le altre non si sono lette.
+                    </div>
+                    <button class="btn" @onclick="Riprova">Riprova</button>
                 </div>
-                <button class="btn" @onclick="Riprova">Riprova</button>
-            </div>
+            }
         }
         else
         {
@@ -157,9 +172,16 @@
     [Parameter] public short VotoMassimo { get; set; } = 10;
     [Parameter] public bool AllaCieca { get; set; }
 
-    // Alzato quando un salvataggio scopre che l'elemento non c'è più: chi ospita il componente può
-    // avere a schermo una conferma («Salvato.») che ha smesso di essere vera.
-    [Parameter] public EventCallback OnElementoSparito { get; set; }
+    // Alzato quando un salvataggio scopre che l'elemento non c'è più, con la frase che lo dice: il
+    // messaggio lo mostra la pagina, uno solo, e qui non se ne scrive un secondo in 'errore'.
+    [Parameter] public EventCallback<string> OnElementoSparito { get; set; }
+
+    // L'elemento non c'è più, saputo dalla pagina: voto e commento restano leggibili perché la bozza
+    // si possa copiare, ma non si salva né si toglie niente, e nessun esito si mostra qui.
+    [Parameter] public bool ElementoSparito { get; set; }
+
+    // Quante recensioni ha l'elemento, comunicato alla pagina a ogni cambio (v. Conteggio).
+    [Parameter] public EventCallback<int?> OnConteggio { get; set; }
 
     private Guid? io;
     private IReadOnlyList<Review> recensioni = [];
@@ -197,10 +219,19 @@
     private string? errore, avviso;
     private int generazione;
 
-    private ElementReference riquadroErrore;
-    private bool portaAllErrore;
+    private ElementReference riquadroEsito;
+    private bool portaAllEsito;
 
     private RiepilogoVoti Riepilogo => CalcoliVoti.PerElemento(recensioni, io);
+
+    // Null quando non si sa: non ancora caricato, o una lettura fallita (recensioni, o le altre dopo
+    // aver votato). Su una collezione cieca e coperta il numero è quello dei recensori, perché
+    // 'recensioni' è vuota per regola; se anche quello non si è letto, torna null da sé.
+    private int? Conteggio => !caricato || recensioniNonLette || altreNonLette
+        ? null
+        : Coperto ? recensori : recensioni.Count;
+
+    private int? conteggioComunicato;
 
     // Non un campo: 'mia' cambia durante la vita del componente (si vota, si toglie il voto) e un
     // campo si dimenticherebbe di seguirla. Coperti solo su una collezione alla cieca, e solo finché
@@ -220,21 +251,31 @@
     // bozza della recensione. Le guardie su 'generazione' servono a Riprova e alle risposte in ritardo.
     protected override Task OnInitializedAsync() => Carica();
 
-    // Il fuoco sul messaggio d'errore, se un salvataggio fallito l'ha chiesto. Come
-    // PaginaEditor.OnAfterRenderAsync: è un aiuto, non una funzione.
+    // Il fuoco sul riquadro dell'esito, se un'azione l'ha chiesto, e poi il conteggio alla pagina.
+    // Come PaginaEditor.OnAfterRenderAsync: il fuoco è un aiuto, non una funzione.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!portaAllErrore) return;
-        portaAllErrore = false;
+        if (portaAllEsito)
+        {
+            portaAllEsito = false;
 
-        try
-        {
-            await riquadroErrore.FocusAsync();
+            try
+            {
+                await riquadroEsito.FocusAsync();
+            }
+            catch (Exception ex)
+            {
+                Diagnostica.ErroreGestito($"[RecensioniElemento] Fuoco sull'esito non riuscito: {ex.Message}");
+            }
         }
-        catch (Exception ex)
-        {
-            Diagnostica.ErroreGestito($"[RecensioniElemento] Fuoco sull'errore non riuscito: {ex.Message}");
-        }
+
+        // Il campo si assegna prima dell'await: l'invocazione fa ridisegnare la pagina, e un secondo
+        // giro qui dentro non deve comunicare lo stesso numero due volte.
+        var conteggio = Conteggio;
+        if (conteggio == conteggioComunicato) return;
+
+        conteggioComunicato = conteggio;
+        await OnConteggio.InvokeAsync(conteggio);
     }
 
     private async Task Carica()
@@ -421,7 +462,7 @@
             if (miaGenerazione == generazione)
             {
                 occupato = false;
-                if (errore is not null) portaAllErrore = true;
+                if (errore is not null || avviso is not null) portaAllEsito = true;
             }
         }
     }
@@ -461,8 +502,10 @@
                 var sparito = await FraseSeElementoSparito();
                 if (miaGenerazione != generazione) return;
 
-                errore = sparito ?? "Non è stato possibile salvare: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
-                if (sparito is not null) await OnElementoSparito.InvokeAsync();
+                if (sparito is not null)
+                    await OnElementoSparito.InvokeAsync(sparito);
+                else
+                    errore = "Non è stato possibile salvare: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
                 return;
             }
 
@@ -548,8 +591,7 @@
 
                     if (sparito is not null)
                     {
-                        errore = sparito;
-                        await OnElementoSparito.InvokeAsync();
+                        await OnElementoSparito.InvokeAsync(sparito);
                         break;
                     }
 
@@ -677,7 +719,7 @@
         var miaGenerazione = generazione;
         var id = mia.Id;
 
-        occupato = true; errore = null;
+        occupato = true; errore = avviso = null;
         try
         {
             var eliminata = await Repository.EliminaAsync(id);
@@ -720,6 +762,9 @@
             if (miaGenerazione == generazione)
             {
                 occupato = false;
+
+                // Il pulsante premuto è spento o sparito (con 'mia' tolta): il fuoco passa all'esito.
+                if (errore is not null || avviso is not null) portaAllEsito = true;
             }
         }
     }

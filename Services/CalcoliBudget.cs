@@ -110,11 +110,13 @@ public static class CalcoliBudget
             TabellaSpese.Colonne.Data, true, null).InQuery();
 
     /// <summary>Le ultime <paramref name="quante"/> spese della categoria fra le righe del mese, le più recenti prima:
-    /// solo quelle che consumano il budget, secondo <see cref="CalcoliSpese.ContaNelMese"/>.</summary>
+    /// solo quelle che consumano il budget, secondo <see cref="CalcoliSpese.ContaNelMese"/>. Le previste (senza CreatedAt) hanno un Id
+    /// casuale a ogni lettura: restano nell'ordine ricevuto, non in uno che cambia a ogni apertura.</summary>
     public static IReadOnlyList<Expense> UltimeSpese(IEnumerable<Expense> righe, string categoria, int quante = 3)
         => righe.Where(s => CalcoliSpese.ContaNelMese(s) && StringComparer.Ordinal.Equals(s.Category, categoria))
             .OrderByDescending(s => s.SpentOn)
-            .ThenByDescending(s => s.Id)
+            .ThenByDescending(s => s.CreatedAt)
+            .ThenByDescending(s => s.CreatedAt == default ? Guid.Empty : s.Id)
             .Take(quante)
             .ToList();
 

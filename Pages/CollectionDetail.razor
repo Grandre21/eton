@@ -7,7 +7,18 @@
 @inject SpaceStateService Spazi
 @inject NavigationManager Navigation
 
-<PageTitle>@(collezione?.Name ?? "Collezione") — Eton</PageTitle>
+<PageTitle>@TitoloSchermata — Eton</PageTitle>
+
+@* Fuori dai rami e prima di tutto: FocusOnNavigate (App.razor) cerca l'h1 al primo disegno della
+   pagina, e se l'h1 comparisse solo a caricamento finito il fuoco non lo troverebbe. Qui è lo stesso
+   nodo dal primo disegno in poi. *@
+<div class="intestazione">
+    @if (collezione is not null)
+    {
+        <span class="icona-collezione">@(string.IsNullOrWhiteSpace(collezione.Icon) ? "📋" : collezione.Icon)</span>
+    }
+    <h1>@TitoloSchermata</h1>
+</div>
 
 @if (!caricato)
 {
@@ -35,11 +46,6 @@ else
     {
         <div class="errore" role="alert">@errore</div>
     }
-
-    <div class="intestazione">
-        <span class="icona-collezione">@(string.IsNullOrWhiteSpace(collezione!.Icon) ? "📋" : collezione.Icon)</span>
-        <h1>@collezione.Name</h1>
-    </div>
 
     <div class="azioni">
         @* Solo a chi può davvero modificarla: l'editor aprirebbe una pagina in sola lettura (v.
@@ -175,6 +181,9 @@ else
     [Parameter] public Guid Id { get; set; }
 
     private Collection? collezione;
+
+    private string TitoloSchermata => collezione?.Name ?? "Collezione";
+
     private IReadOnlyList<CollectionItem> elementi = [];
     private IReadOnlyList<CampoDefinizione> campi = [];
     private bool caricato, sparita;

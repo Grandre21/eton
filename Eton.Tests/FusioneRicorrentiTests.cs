@@ -133,6 +133,29 @@ public class FusioneRicorrentiTests
             risultato.Righe.Select(r => r.SpentOn));
     }
 
+    [Fact]
+    public void A_parita_di_giorno_le_righe_vanno_dall_ultima_inserita_e_le_previste_in_fondo()
+    {
+        var prima = Regola(amount: 40m, day: 10, startsOn: new DateTime(2026, 6, 10));
+        var seconda = Regola(amount: 41m, day: 10, startsOn: new DateTime(2026, 6, 10));
+        var giorno = new DateTime(2026, 9, 10);
+        Expense Vera(string id, int ore) => new()
+        {
+            Id = Guid.Parse(id), SpaceId = prima.SpaceId, PaidBy = prima.PaidBy, Amount = 10m, Description = "Spesa", Category = "Varie",
+            SpentOn = giorno, CreatedAt = giorno.AddHours(ore)
+        };
+        var vecchia = Vera("00000000-0000-0000-0000-000000000009", 8);
+        var meta = Vera("00000000-0000-0000-0000-000000000001", 10);
+        var ultima = Vera("00000000-0000-0000-0000-000000000005", 12);
+
+        var risultato = CalcoliRicorrenti.Fondi([vecchia, ultima, meta], [prima, seconda],
+            da: new DateTime(2026, 9, 1), a: new DateTime(2026, 9, 30), oggi: new DateTime(2026, 9, 20));
+
+        Assert.Equal([ultima.Id, meta.Id, vecchia.Id], risultato.Righe.Take(3).Select(r => r.Id));
+        Assert.Equal([prima.Id, seconda.Id], risultato.Righe.Skip(3).Select(r => r.RecurringId!.Value));
+        Assert.Equal(5, risultato.Righe.Count);
+    }
+
     // In Postgrest 4.4.0 l'upsert scarta anche le colonne IgnoreOnUpdate; PrivilegiInsertTests
     // controlla le colonne in più rispetto ai grant, non quelle mancanti — questo test chiude
     // quel lato.

@@ -18,8 +18,9 @@ public enum TipoMovimentoCarta { Spesa, Ricarica, TrasferimentoEntrata, Trasferi
 /// <summary>Cosa fa «Elimina la carta»: la cancella del tutto (nessun movimento) o la nasconde (i movimenti restano).</summary>
 public enum EsitoEliminazione { Cancellata, Nascosta }
 
-/// <summary>Importo con segno: positivo entra nella carta, negativo esce. Chi = PaidBy della spesa o CreatedBy del trasferimento.</summary>
-public sealed record MovimentoCarta(Guid Id, DateTime Data, decimal Importo, TipoMovimentoCarta Tipo, Guid? Chi, string Descrizione)
+/// <summary>Importo con segno: positivo entra nella carta, negativo esce. Chi = PaidBy della spesa o CreatedBy del trasferimento.
+/// InseritoIl è posizionale e obbligatorio: a parità di giorno mostra prima l'ultimo inserito, e dimenticarlo ordinerebbe in silenzio per Id.</summary>
+public sealed record MovimentoCarta(Guid Id, DateTime Data, DateTime InseritoIl, decimal Importo, TipoMovimentoCarta Tipo, Guid? Chi, string Descrizione)
 {
     /// <summary>Un trasferimento prima del saldo iniziale della carta: si vede e si annulla, ma non cambia il saldo.</summary>
     public bool FuoriSaldo { get; init; }
@@ -317,7 +318,7 @@ public static class CalcoliCarte
 
     /// <summary>Gli elementi che entrano nel saldo, uno per riga (il saldo iniziale non c'è), più i trasferimenti di una carta
     /// normale prima del saldo iniziale, con <see cref="MovimentoCarta.FuoriSaldo"/>: si vedono e si annullano, ma non contano.
-    /// Dal più recente: per data e poi per id, decrescenti. Carta normale: spese e trasferimenti dalla data del saldo iniziale.
+    /// Dal più recente: per data, poi per inserimento (<see cref="MovimentoCarta.InseritoIl"/>) e poi per id, tutti decrescenti. Carta normale: spese e trasferimenti dalla data del saldo iniziale.
     /// Fondo: le ricariche (+), le spese pagate dal fondo (−) e i trasferimenti della carta collegata, se c'è.</summary>
     public static IReadOnlyList<MovimentoCarta> Movimenti(VoceCarta voce, DatiCarte dati)
         => MovimentiDi(voce.Carta, voce.Fondo, dati, conFuoriSaldo: true);
@@ -344,15 +345,15 @@ public static class CalcoliCarte
             foreach (var s in dati.Spese.Where(s => s.Kind == TipoMovimento.Spesa))
             {
                 if (s.RecurringId == fondo.Id)
-                    movimenti.Add(new(s.Id, s.SpentOn, s.Amount, TipoMovimentoCarta.Ricarica, s.PaidBy, s.Description));
+                    movimenti.Add(new(s.Id, s.SpentOn, s.CreatedAt, s.Amount, TipoMovimentoCarta.Ricarica, s.PaidBy, s.Description));
                 else if (s.FundId == fondo.Id)
-                    movimenti.Add(new(s.Id, s.SpentOn, -s.Amount, TipoMovimentoCarta.Spesa, s.PaidBy, s.Description));
+                    movimenti.Add(new(s.Id, s.SpentOn, s.CreatedAt, -s.Amount, TipoMovimentoCarta.Spesa, s.PaidBy, s.Description));
             }
         }
         else
         {
             foreach (var s in dati.Spese.Where(s => s.CardId == carta!.Id && s.Kind == TipoMovimento.Spesa && !PrimaDelSaldoIniziale(carta, s.SpentOn)))
-                movimenti.Add(new(s.Id, s.SpentOn, -s.Amount, TipoMovimentoCarta.Spesa, s.PaidBy, s.Description));
+                movimenti.Add(new(s.Id, s.SpentOn, s.CreatedAt, -s.Amount, TipoMovimentoCarta.Spesa, s.PaidBy, s.Description));
         }
 
         if (carta is not null)
@@ -362,13 +363,13 @@ public static class CalcoliCarte
                 var fuori = fondo is null && PrimaDelSaldoIniziale(carta, t.TransferredOn);
                 if (fuori && !conFuoriSaldo) continue;
                 if (t.ToCardId == carta.Id)
-                    movimenti.Add(new(t.Id, t.TransferredOn, t.Amount, TipoMovimentoCarta.TrasferimentoEntrata, t.CreatedBy, t.Note ?? "") { FuoriSaldo = fuori });
+                    movimenti.Add(new(t.Id, t.TransferredOn, t.CreatedAt, t.Amount, TipoMovimentoCarta.TrasferimentoEntrata, t.CreatedBy, t.Note ?? "") { FuoriSaldo = fuori });
                 if (t.FromCardId == carta.Id)
-                    movimenti.Add(new(t.Id, t.TransferredOn, -t.Amount, TipoMovimentoCarta.TrasferimentoUscita, t.CreatedBy, t.Note ?? "") { FuoriSaldo = fuori });
+                    movimenti.Add(new(t.Id, t.TransferredOn, t.CreatedAt, -t.Amount, TipoMovimentoCarta.TrasferimentoUscita, t.CreatedBy, t.Note ?? "") { FuoriSaldo = fuori });
             }
         }
 
-        return movimenti.OrderByDescending(m => m.Data).ThenByDescending(m => m.Id).ToList();
+        return movimenti.OrderByDescending(m => m.Data).ThenByDescending(m => m.InseritoIl).ThenByDescending(m => m.Id).ToList();
     }
 
     /// <summary>La frase da mostrare quando un trasferimento in <paramref name="data"/> cade prima del saldo iniziale di una delle due

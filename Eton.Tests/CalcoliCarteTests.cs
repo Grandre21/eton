@@ -114,6 +114,38 @@ public class CalcoliCarteTests
     }
 
     [Fact]
+    public void A_parita_di_giorno_i_movimenti_di_una_carta_vanno_dall_ultimo_inserito()
+    {
+        var x = Carta();
+        var giorno = new DateTime(2026, 9, 10);
+        Guid Fisso(int n) => Guid.Parse($"00000000-0000-0000-0000-{n:D12}");
+
+        var prima = Spesa(x, 10, 9, 10);
+        prima.Id = Fisso(5);
+        prima.CreatedAt = giorno.AddHours(10);
+        var trasferimento = Trasferimento(null, x, 20, 9, 10);
+        trasferimento.Id = Fisso(1);
+        trasferimento.CreatedAt = giorno.AddHours(12);
+        var meta = Spesa(x, 30, 9, 10);
+        meta.Id = Fisso(3);
+        meta.CreatedAt = giorno.AddHours(11);
+        var senzaOra = Spesa(x, 40, 9, 10);
+        senzaOra.Id = Fisso(9);
+        var gemellaBassa = Spesa(x, 50, 9, 10);
+        gemellaBassa.Id = Fisso(2);
+        gemellaBassa.CreatedAt = giorno.AddHours(13);
+        var gemellaAlta = Spesa(x, 60, 9, 10);
+        gemellaAlta.Id = Fisso(4);
+        gemellaAlta.CreatedAt = giorno.AddHours(13);
+        var dati = Dati([x], trasferimenti: [trasferimento], spese: [prima, meta, senzaOra, gemellaBassa, gemellaAlta]);
+
+        var voce = Assert.Single(CalcoliCarte.Elenco(Spazio, dati));
+
+        Assert.Equal([gemellaAlta.Id, gemellaBassa.Id, trasferimento.Id, meta.Id, prima.Id, senzaOra.Id],
+            CalcoliCarte.Movimenti(voce, dati).Select(m => m.Id));
+    }
+
+    [Fact]
     public void Un_trasferimento_prima_dell_inizio_di_una_carta_con_fondo_non_e_fuori_dal_saldo()
     {
         var fondo = Fondo();
