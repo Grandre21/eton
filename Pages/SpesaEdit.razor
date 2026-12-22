@@ -63,7 +63,7 @@ else
         <p class="spiega">@Permessi.Spiegazione(Permessi.Oggetto.Spesa)</p>
     }
 
-    <div class="campi-spesa">
+    <div class="campi-spesa" @oninput="TogliAvviso">
         <div class="campo campo-lettura">
             <span class="etichetta-campo">Tipo</span>
             <p>@TipoMovimento.Testo(Tipo)</p>
@@ -332,7 +332,12 @@ else
     {
         if (descrizione == categoria) descrizione = c;
         categoria = c;
+        TogliAvviso();
     }
+
+    // «Salvata.» vale finché non si tocca altro; non è legata a Cambiata perché, rimettendo a mano il valore di prima, ricomparirebbe.
+    // Input, select, data e casella emettono tutti «input», che risale fino al contenitore dei campi.
+    private void TogliAvviso() => avviso = null;
 
     // Svuotare una descrizione che è già il nome della categoria non cambia niente: al salvataggio tornerebbe uguale.
     private bool DescrizioneCambiata(Expense s) => descrizione != s.Description && SegnaVeloce.Descrizione(descrizione, categoria) != s.Description;

@@ -26,6 +26,10 @@ public abstract class PaginaRegistro : ComponentBase, IDisposable
 {
     [Inject] protected SpaceStateService Spazi { get; set; } = default!;
 
+    // Il ponte del pannello «Segna una spesa». Le pagine derivate hanno già una proprietà `Pannello` dello stesso tipo:
+    // il nome è diverso di proposito, per non nasconderla né farla scontrare con questa.
+    [CascadingParameter] protected SegnaSpesa? PonteSpesa { get; set; }
+
     protected bool caricato;
 
     // Distingue "questo spazio non ha dati" da "i dati non sono riuscito a leggerli": l'elenco è
@@ -175,9 +179,13 @@ public abstract class PaginaRegistro : ComponentBase, IDisposable
     // Qui riparte anche la rilettura chiesta mentre la pagina caricava ancora (v. RileggiInCoda): il
     // pannello vive nel layout e può salvare prima che il primo Carica() sia finito, e la lettura
     // nuova deve partire dopo, quando la spesa esiste.
+    //
+    // A rilettura finita (dopo una spesa segnata) i pulsanti disabilitati mentre `rileggendo` era vero sono di nuovo accesi:
+    // è il momento in cui il pannello può rendere il fuoco a chi l'ha aperto (v. SegnaSpesa.PaginaPronta).
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (rileggiAncora && caricato && !rileggendo) await RileggiERidisegna();
+        else if (caricato && !rileggendo) PonteSpesa?.PaginaPronta();
     }
 
     /// <summary>

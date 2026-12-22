@@ -113,6 +113,43 @@ public class SegnaSpesaTests
     }
 
     [Fact]
+    public void Dopo_un_annuncio_la_pagina_pronta_rende_il_fuoco_una_volta_sola()
+    {
+        var stato = new SegnaSpesa();
+        var rese = 0;
+        stato.FuocoDaRendere += () => rese++;
+
+        stato.PaginaPronta();
+        Assert.Equal(0, rese);
+
+        stato.Annuncia(EsitoSegna.Piano(Guid.NewGuid(), 100m, 3));
+        Assert.Equal(0, rese);
+
+        stato.PaginaPronta();
+        stato.PaginaPronta();
+        Assert.Equal(1, rese);
+    }
+
+    [Fact]
+    public void Riaprire_o_cambiare_pagina_scorda_il_fuoco()
+    {
+        var stato = new SegnaSpesa();
+        var rese = 0;
+        stato.FuocoDaRendere += () => rese++;
+
+        stato.Annuncia(EsitoSegna.Piano(Guid.NewGuid(), 100m, 3));
+        stato.Apri(null);
+        stato.Chiudi();
+        stato.PaginaPronta();
+        Assert.Equal(0, rese);
+
+        stato.Annuncia(EsitoSegna.Piano(Guid.NewGuid(), 100m, 3));
+        stato.ScordaFuoco();
+        stato.PaginaPronta();
+        Assert.Equal(0, rese);
+    }
+
+    [Fact]
     public void L_esito_di_una_spesa_singola_dice_cosa_e_stato_segnato()
     {
         var spazio = Guid.NewGuid();
@@ -144,7 +181,7 @@ public class SegnaSpesaTests
         var esito = EsitoSegna.Piano(Guid.NewGuid(), 100m, 3);
 
         Assert.Equal("Piano a rate creato", esito.Titolo);
-        Assert.Equal("3 rate da 33,33 €", esito.Dettaglio);
+        Assert.Equal("3 rate da 33,33 €, l'ultima da 33,34 €", esito.Dettaglio);
         Assert.True(esito.Regola);
         Assert.Null(esito.Creata);
     }
@@ -264,6 +301,24 @@ public class PagataConTests
 
         Assert.Null(PagataCon.SuperaFondo(RevolutDalDieciSettembre(), 100m));
     }
+
+    [Fact]
+    public void Passando_a_rate_il_fondo_lasciato_si_dice_con_la_carta_scelta()
+    {
+        var fondo = new VoceCarta(null, Fondo(), 0);
+
+        Assert.Equal("A rate si paga solo con una carta, non con un fondo: al posto di «Satispay» ora è scelta «Revolut».",
+            PagataCon.FondoLasciato(fondo, Revolut()));
+        Assert.Equal("A rate si paga solo con una carta, non con un fondo: al posto di «Satispay» ora è scelto «Contanti o altro».",
+            PagataCon.FondoLasciato(fondo, null));
+
+        Assert.Null(PagataCon.FondoLasciato(null, Revolut()));
+        Assert.Null(PagataCon.FondoLasciato(new VoceCarta(Carta(), null, 0), Revolut()));
+    }
+
+    [Fact]
+    public void Un_entrata_dice_che_il_saldo_non_cambia()
+        => Assert.Equal("L'entrata conta nel mese, ma non cambia il saldo di «Revolut».", PagataCon.SpiegaEntrata(Revolut()));
 
     [Fact]
     public void Etichetta_di_una_carta_eliminata_dice_eliminata_e_non_archiviata()

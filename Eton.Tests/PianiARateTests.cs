@@ -156,6 +156,17 @@ public class PianiARateTests
         Assert.True(ultima.Description.Length <= 200);
     }
 
+    [Fact]
+    public void TestoRate_dice_l_ultima_quando_e_diversa()
+    {
+        Assert.Equal("3 rate da 33,33 €, l'ultima da 33,34 €", CalcoliRicorrenti.TestoRate(100m, 3));
+        Assert.Equal("2 rate da 0,02 €, l'ultima da 0,03 €", CalcoliRicorrenti.TestoRate(0.05m, 2));
+    }
+
+    [Fact]
+    public void TestoRate_con_rate_uguali_non_nomina_l_ultima()
+        => Assert.Equal("4 rate da 25,00 €", CalcoliRicorrenti.TestoRate(100m, 4));
+
     private static RecurringExpense Regola(DateTime? inizio = null) => new()
     {
         Id = Guid.NewGuid(), Amount = 33.33m, Description = "Divano", PlanTotal = 100m,
