@@ -332,6 +332,7 @@ centro di controllo di gestione»
 | **41-pannello-carta** (notte 22/12) | tastiera, frasi e spazio nel pannello della carta (R1-R3 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/41-pannello-carta` | 40 | FATTO — b5d5d34, unita su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 853 passed, 0 skipped — 14.5s — root: G:/Sviluppo/Eton (nessuna migration; il fuoco lo tiene `wwwroot/js/pannelli.js` per tutti i pannelli, `index.html` fuori perimetro accettato; prova nel browser da fare; 1 scelta da ratificare) |
 | **42-ultimi-ritocchi** (notte 22/12) | i difetti rimasti dopo la riprova nel browser (S1-S9 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/42-ultimi-ritocchi` | 41 | FATTO — c2e7722, unita su main 2026-12-22; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 854 passed, 0 skipped — 19.5s — root: G:/Sviluppo/Eton (nessuna migration; quattro file fuori perimetro accettati, poche righe l'uno; prova nel browser da fare; 2 scelte da ratificare) |
 | **43-pannelli-scorrono** (notte 22/12) | sul telefono i pannelli lunghi scorrono e ogni campo si raggiunge (D1-D3 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/43-pannelli-scorrono` | 42 | IN CORSO |
+| **44-note-collezioni-spazi** (notte 22/12) | nessun dato perso in silenzio in note, collezioni e spazi (N1-N9 di `handoff/prove-app-2026-12-22.md`) | `--bg` in `.unita/44-note-collezioni-spazi` | insieme alla 43 | IN CORSO |
 | **analisi semplicità** (notte 21/12) | analisi dell'area spese, carte nel profilo: proposta, non implementazione | coordinatore, tech-advisor | — | PARZIALE — `handoff/analisi-2026-12-21/semplicita.md`: parere sul codice, non provato con persone; quattro scelte aspettano l'utente |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
@@ -346,7 +347,7 @@ dice se la lista di oggi cambia quell'ordine.
 
 ## PROSSIMA AZIONE
 
-2026-12-22 notte autonoma fino alle 09:00: dalla 30 alla 42 unite, 43 in corso, controllo di tutte le funzioni in corso (`handoff/controllo-totale-2026-12-22.md`). Docker acceso col sì
+2026-12-22 notte autonoma fino alle 09:00: dalla 30 alla 42 unite, 43 e 44 in corso, controllo di tutte le funzioni in corso (`handoff/controllo-totale-2026-12-22.md`). Docker acceso col sì
 dell'utente (2026-12-22, chat: «se ti serve il docker accendilo pure»): prove SQL e HTTP fatte; app vera in prova nel
 browser da `.unita/prova-locale` (porta 5077, Supabase locale, utenti `prova-app-*`), da smontare alla fine: server,
 worktree, utenti finti, Docker. Dopo le due prove in corso, la copia si aggiorna a main e si prova la 39 (6 punti), poi

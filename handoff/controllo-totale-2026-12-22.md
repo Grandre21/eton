@@ -7,10 +7,10 @@ resta scritto qui.
 
 | Area | Che cosa | Stato |
 |---|---|---|
-| A. Spazi | crea, rinomina, invita, entra col codice, due persone, esci, elimina, cambia spazio attivo | in prova |
-| A. Note | crea, modifica, Markdown, cerca, conflitto fra due persone, elimina | in prova |
-| A. Collezioni | crea, elementi, foto, voti e recensioni, confronto, modifica, elimina | in prova |
-| A. Profilo e ingresso | nome, privacy, benvenuto, esci, cancella account | in prova |
+| A. Spazi | crea, rinomina, invita, entra col codice, due persone, esci, elimina, cambia spazio attivo | provato, errori alla 44 |
+| A. Note | crea, modifica, Markdown, cerca, conflitto fra due persone, elimina | provato, errori alla 44 |
+| A. Collezioni | crea, elementi, foto, voti e recensioni, confronto, modifica, elimina | provato, errori alla 44 |
+| A. Profilo e ingresso | nome, privacy, benvenuto, esci, cancella account | provato, errori alla 44 |
 | B. Agenti | chiave, limite, revoca, chiamate HTTP | provato (`prove-app-2026-12-22.md`), resto con la 41 |
 | C. Spese | segna, entrata, a rate, modifica, elimina, filtri, mesi, tabella, spiccioli | parte provata, giro completo dopo la 42 |
 | C. Ricorrenti e fondi | crea, modifica, ferma, elimina, fondo | da provare dopo la 42 |
