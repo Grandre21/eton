@@ -21,6 +21,7 @@ inesperti); non dà lavoro alle unità prima del sì dell'utente.
 
 Docker: acceso il 2026-12-22 col sì dell'utente; si spegne finite le prove (`docker desktop stop`).
 
+Prima di chiudere: controllo di tutte le funzioni, `handoff/controllo-totale-2026-12-22.md`, e correzione degli errori trovati.
 Fine notte: l'amministratore (sessione `local_d88be40f-62a9-4fa1-bf85-7f98e6640b93`) spegne il PC quando Eton e Synapse hanno finito
 (suo messaggio del 2026-12-22, che riferisce una richiesta dell'utente). A unità chiuse, ambiente smontato, lavoro in
 commit e `PROSSIMA AZIONE` scritta: `SendMessage` a quell'id con «FINITO: eton — <stato>»; se si riparte, «NON FINITO: eton».

@@ -1,0 +1,20 @@
+# Controllo di tutte le funzioni, notte del 2026-12-22
+
+Richiesta dell'utente all'amministratore, riferita da lui il 2026-12-22 notte: «di a entrambi di correggere tutti gli errori che
+trovano e che prima di completare devono fare un check totale di tutte le funzionalità».
+Si prova su `.unita/prova-locale` e Supabase locale. Un errore trovato si corregge prima di chiudere; ciò che chiede l'utente
+resta scritto qui.
+
+| Area | Che cosa | Stato |
+|---|---|---|
+| A. Spazi | crea, rinomina, invita, entra col codice, due persone, esci, elimina, cambia spazio attivo | in prova |
+| A. Note | crea, modifica, Markdown, cerca, conflitto fra due persone, elimina | in prova |
+| A. Collezioni | crea, elementi, foto, voti e recensioni, confronto, modifica, elimina | in prova |
+| A. Profilo e ingresso | nome, privacy, benvenuto, esci, cancella account | in prova |
+| B. Agenti | chiave, limite, revoca, chiamate HTTP | provato (`prove-app-2026-12-22.md`), resto con la 41 |
+| C. Spese | segna, entrata, a rate, modifica, elimina, filtri, mesi, tabella, spiccioli | parte provata, giro completo dopo la 42 |
+| C. Ricorrenti e fondi | crea, modifica, ferma, elimina, fondo | da provare dopo la 42 |
+| C. Budget e categorie | crea, modifica, elimina, categorie proprie | parte provata, resto dopo la 42 |
+| C. Carte | crea, sezioni, trasferisci, passaggi, allinea, archivia, elimina, investimenti | parte provata, resto dopo la 42 |
+| C. Primi passi | da utente nuovo, saltando e completando | provato, si ripassa dopo la 42 |
+| D. Non provabile qui | accesso con Google vero, telefono vero, app installata e senza rete, pubblicazione | all'utente |
