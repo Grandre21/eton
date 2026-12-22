@@ -29,15 +29,18 @@
                     <div>
                         <dt>Pagata con</dt>
                         <dd>
-                            @if (s.FundId is not null)
+                            @if (voce is not null)
                             {
-                                <text>Fondo @NomeFondo</text>
-                                <span class="spiega">Scala il fondo: non conta di nuovo nel mese né nei budget.</span>
+                                <text>@PagataCon.Etichetta(voce)</text>
+                                <span class="spiega">@PagataCon.Spiega(voce)</span>
+                            }
+                            else if (s.FundId is not null)
+                            {
+                                <text>Un fondo</text>
                             }
                             else if (s.CardId is not null)
                             {
-                                <text>Carta @(NomeCarta ?? "")</text>
-                                <span class="spiega">Conta nel mese e scala il saldo della carta.</span>
+                                <text>Una carta</text>
                             }
                             else
                             {
@@ -73,11 +76,8 @@
     // Null = chiuso.
     [Parameter] public Expense? Spesa { get; set; }
 
-    // Il nome del fondo se la spesa è pagata da un fondo.
-    [Parameter] public string? NomeFondo { get; set; }
-
-    // Il nome della carta se la spesa è pagata con una carta.
-    [Parameter] public string? NomeCarta { get; set; }
+    // La carta o il fondo con cui è pagata; null se non ce n'è, o se carte e fondi non sono stati letti.
+    [Parameter] public VoceCarta? PagataConVoce { get; set; }
 
     // Il nome di chi ha pagato; null quando non va mostrato.
     [Parameter] public string? Pagante { get; set; }
@@ -85,6 +85,7 @@
     [Parameter] public EventCallback OnChiudi { get; set; }
 
     private Expense? mostrata;
+    private VoceCarta? voce;
     private ElementReference chiudi;
     private Guid? idConFuoco;
 
@@ -92,7 +93,9 @@
 
     protected override void OnParametersSet()
     {
-        if (Spesa is not null) mostrata = Spesa;
+        if (Spesa is null) return;
+        mostrata = Spesa;
+        voce = PagataConVoce;
     }
 
     // Il fuoco va su «Chiudi» quando il dettaglio si apre o passa a un'altra spesa, non a ogni rilettura

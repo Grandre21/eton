@@ -153,9 +153,9 @@ public sealed record EsitoSegna(Guid SpazioId, Expense? Creata, string Tipo, str
     public static EsitoSegna Singola(Guid spazioId, Expense creata)
         => new(spazioId, creata, creata.Kind, "Segnata", $"{creata.Description} · {Denaro.Testo(creata.Amount)} €");
 
-    /// <summary>Gli spiccioli messi dopo una spesa: stessa spesa e stesso tipo, testo dell'avviso diverso.</summary>
+    /// <summary>Gli spiccioli messi dopo una spesa: stessa spesa e stesso tipo; l'avviso dice sia la spesa sia gli spiccioli.</summary>
     public static EsitoSegna Spiccioli(EsitoSegna spesa, decimal importo, string sezione)
-        => spesa with { Titolo = "Spiccioli", Dettaglio = $"{Denaro.Testo(importo)} € in {sezione}" };
+        => spesa with { Dettaglio = $"{spesa.Dettaglio} e {Denaro.Testo(importo)} € di spiccioli in {sezione}" };
 
     public static EsitoSegna Piano(Guid spazioId, decimal totale, int rate)
         => new(spazioId, null, TipoMovimento.Spesa, "Piano a rate creato", $"{rate} rate da {Denaro.Testo(CalcoliRicorrenti.ImportoRata(totale, rate))} €");

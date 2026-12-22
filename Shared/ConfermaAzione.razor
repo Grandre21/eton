@@ -2,8 +2,9 @@
    privato solo per questo: qui lo stato di conferma vive dentro il componente, e la pagina
    chiamante sa solo che OnConferma è scattato.
 
-   Nessun contenitore attorno ai pulsanti: il call-site li mette dentro un <div class="azioni">
-   già esistente, accanto a Salva e Chiudi — un wrapper qui romperebbe quel layout flex.
+   Nessun contenitore attorno al pulsante iniziale: il call-site lo mette dentro un <div class="azioni">
+   già esistente, accanto a Salva e Chiudi — un wrapper qui romperebbe quel layout flex. Solo il ramo
+   armato ha un contenitore, .conferma-coppia, attorno a «Sì» e «Annulla»: va a capo come un blocco solo.
    Vale finché Titolo è nullo. Con Titolo il componente rende invece la zona propria della guida
    (docs/direzione-visiva.md, §7 regola 3: l'azione che cancella sta staccata da «Salva», con un
    filetto sopra): NoteEdit e RicorrenteEdit non hanno un foglio di stile proprio, e la zona del
@@ -32,8 +33,8 @@
    selezionabile senza danno — lo stesso accoppiamento esiste in quattro punti che NON passano di
    qui (Pages/Profile.razor, Pages/SpaceDetail.razor, Shared/SchedaConflitto.razor,
    Pages/CollectionEdit.razor), dove spingere a destra separerebbe scelte gemelle o lascerebbe un
-   pulsante solo in fondo alla fila. La classe la porta solo il pulsante distruttivo: 'Annulla' lo
-   segue da sé, perché un margin-left auto in flex sposta anche i fratelli che vengono dopo. *@
+   pulsante solo in fondo alla fila. Nel ramo armato la classe la porta la coppia intera
+   (.conferma-coppia), così «Sì» e «Annulla» si spostano insieme. *@
 @if (Titolo is not null)
 {
     <section class="zona-distruttiva" aria-labelledby="@idTitolo">
@@ -78,8 +79,10 @@ else
                 <p class="conferma-perdita" role="alert">@Perdita</p>
             }
             @Avvertenza
-            <button class="btn rosso azione-distruttiva" @onclick="Conferma" disabled="@Occupato">@EtichettaConferma</button>
-            <button class="btn" @ref="pulsanteAnnulla" @onclick="Annulla" disabled="@Occupato">Annulla</button>
+            <span class="conferma-coppia azione-distruttiva">
+                <button class="btn rosso" @onclick="Conferma" disabled="@Occupato">@EtichettaConferma</button>
+                <button class="btn" @ref="pulsanteAnnulla" @onclick="Annulla" disabled="@Occupato">Annulla</button>
+            </span>
         }
         else
         {

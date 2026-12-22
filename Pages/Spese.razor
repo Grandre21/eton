@@ -270,8 +270,11 @@ else
 
 @{
     var sd = spesaDelDettaglio;
+    // La carta o il fondo con cui è pagata la spesa, o null se non ci sono (o non sono stati letti). Il saldo non serve.
+    var fondoSd = fondi.FirstOrDefault(x => x.Id == sd?.FundId);
+    var cartaSd = carte.FirstOrDefault(x => x.Id == sd?.CardId);
 }
-<DettaglioSpesa Spesa="sd" NomeFondo="@NomeFondo(sd?.FundId)" NomeCarta="@NomeCarta(sd?.CardId)" Pagante="@(sd is null ? null : Pagante(sd))"
+<DettaglioSpesa Spesa="sd" PagataConVoce="@(fondoSd is null && cartaSd is null ? null : new VoceCarta(cartaSd, fondoSd, 0))" Pagante="@(sd is null ? null : Pagante(sd))"
                 PuoModificare="@(sd is not null && Permessi.PuoIntervenire(mioId, sd.PaidBy, sd.SpaceId, Spazi.Elenco))" OnChiudi="ChiudiDettaglio" />
 
 @code {

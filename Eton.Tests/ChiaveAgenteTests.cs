@@ -83,6 +83,17 @@ public class ChiaveAgenteTests
         Assert.Equal(attesi, PermessoAgente.Tutti.Select(p => p.Codice));
     }
 
+    // Il limite mostrato nell'app e quello imposto dal database devono dire la stessa cosa.
+    [Fact]
+    public void Il_limite_di_chiavi_attive_e_quello_della_migration()
+    {
+        var limite = Regex.Match(Leggi("supabase", "migrations", "20261221900000_api_agente.sql"),
+            @"c_massimo_chiavi\s+constant\s+integer\s*:=\s*(?<n>\d+)", RegexOptions.IgnoreCase);
+        Assert.True(limite.Success, "Costante c_massimo_chiavi non trovata nella migration");
+
+        Assert.Equal(int.Parse(limite.Groups["n"].Value), ChiaveAgente.MassimoAttive);
+    }
+
     [Theory]
     [InlineData("""{"code":"PGRST202","message":"Could not find the function"}""", true)]
     [InlineData("""{"code":"42501","message":"permission denied"}""", false)]

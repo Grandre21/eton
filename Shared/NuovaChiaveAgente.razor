@@ -13,9 +13,16 @@
    un errore di lettura della risposta può citarne il contenuto. *@
 @if (stato == Stato.Chiuso)
 {
-    <div class="azioni">
-        <button type="button" class="btn primario" @ref="pulsanteNuova" @onclick="Apri">Nuova chiave</button>
-    </div>
+    @if (AlLimite)
+    {
+        <p class="testo-tenue" tabindex="-1" @ref="avvisoLimite">Hai già @ChiaveAgente.MassimoAttive chiavi attive, il massimo: per crearne un'altra, prima revocane una.</p>
+    }
+    else
+    {
+        <div class="azioni">
+            <button type="button" class="btn primario" @ref="pulsanteNuova" @onclick="Apri">Nuova chiave</button>
+        </div>
+    }
 }
 else if (stato == Stato.Modulo)
 {
@@ -69,11 +76,12 @@ else if (stato == Stato.Modulo)
 
         @if (erroreCreazione is not null)
         {
-            <div class="errore" role="alert">@erroreCreazione</div>
+            <div class="errore" id="@IdErroreCreazione" role="alert">@erroreCreazione</div>
         }
 
         <div class="azioni">
-            <button type="submit" class="btn primario" disabled="@inCorso">@(inCorso ? "Creo…" : "Crea la chiave")</button>
+            <button type="submit" class="btn primario" @ref="pulsanteCrea" disabled="@inCorso"
+                    aria-describedby="@(erroreCreazione is not null ? IdErroreCreazione : null)">@(inCorso ? "Creo…" : "Crea la chiave")</button>
             <button type="button" class="btn" @onclick="Chiudi" disabled="@inCorso">Annulla</button>
         </div>
     </form>
@@ -98,8 +106,10 @@ else
     private const string IdErroreNome = "agente-errore-nome";
     private const string IdErrorePermessi = "agente-errore-permessi";
     private const string IdErroreAccetto = "agente-errore-accetto";
+    private const string IdErroreCreazione = "agente-errore-creazione";
 
     [Parameter] public EventCallback OnCreata { get; set; }
+    [Parameter] public bool AlLimite { get; set; }
 
     private Stato stato;
     private string nome = "";
@@ -107,14 +117,15 @@ else
     private bool accetto, inCorso, copiate;
     private string? erroreNome, errorePermessi, erroreAccetto, erroreCreazione, erroreCopia;
     private string? testo;
-    private ElementReference pulsanteNuova, campoNome, gruppoPermessi, campoAccetto, titoloCreata;
+    private ElementReference pulsanteNuova, avvisoLimite, campoNome, gruppoPermessi, campoAccetto, pulsanteCrea, titoloCreata;
     private bool spostaFuoco;
 
     protected override void OnInitialized() => Azzera();
 
     // Il fuoco segue l'interfaccia: all'apertura il campo del nome; a un invio incompleto il primo campo sbagliato,
-    // nell'ordine della pagina (nome, permessi, «Ne rispondo io»); il titolo della chiave appena creata;
-    // «Nuova chiave» quando si chiude.
+    // nell'ordine della pagina (nome, permessi, «Ne rispondo io»); dopo un errore di creazione «Crea la chiave»,
+    // che durante l'invio era disabilitato e ha perso il fuoco; il titolo della chiave appena creata; quando si
+    // chiude «Nuova chiave», o l'avviso sul limite se le chiavi attive sono già al massimo (solo uno dei due è nel DOM).
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!spostaFuoco) return;
@@ -123,10 +134,11 @@ else
         {
             await (stato switch
             {
-                Stato.Chiuso => pulsanteNuova,
+                Stato.Chiuso => AlLimite ? avvisoLimite : pulsanteNuova,
                 Stato.Modulo => erroreNome is not null ? campoNome
                     : errorePermessi is not null ? gruppoPermessi
                     : erroreAccetto is not null ? campoAccetto
+                    : erroreCreazione is not null ? pulsanteCrea
                     : campoNome,
                 _ => titoloCreata
             }).FocusAsync();
@@ -193,7 +205,6 @@ else
             var creata = await Chiavi.CreaAsync(nome, permessi);
             testo = IstruzioniAgente.Componi(modello, Config["Supabase:Url"]!, Config["Supabase:AnonKey"]!, creata.Key, permessi);
             stato = Stato.Creata;
-            spostaFuoco = true;
         }
         catch (Exception ex) when (modello is null)
         {
@@ -209,6 +220,8 @@ else
         finally
         {
             inCorso = false;
+            // Riuscita o no: OnAfterRenderAsync sceglie dove.
+            spostaFuoco = true;
         }
         // Anche dopo un errore: la chiave potrebbe esistere, e l'elenco lo dice.
         if (modello is not null) await OnCreata.InvokeAsync();
