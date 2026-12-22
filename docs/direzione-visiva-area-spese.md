@@ -1,5 +1,8 @@
 # Eton · Direzione visiva, area spese — approvata il 2026-12-17
 
+> **In revisione dal 2026-12-22**, insieme a `docs/direzione-visiva.md`: vale ancora per le correzioni all'app di oggi, non per
+> schermate nuove. Confluirà in una guida sola.
+
 Approvata il 2026-12-17 — utente (chat): «si in generale si, ma in generale usiamo piu card e componenti collassabili
 nelle spese e meno tabella excel»; la correzione è applicata in questa versione. Fa parte della guida insieme a
 `docs/direzione-visiva.md`: per l'area spese (registro, ricorrenti, budget e fondi, categorie, vista tabella, scheda

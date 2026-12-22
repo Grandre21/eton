@@ -45,6 +45,9 @@ centro di controllo di gestione»
 
 ## DECISIONI
 
+- 2026-12-22 utente (chat), mentre si costruiva il prototipo del giro 3: «Considera di aggiornare anche la nostra direzione grafica».
+  Quindi: `docs/direzione-visiva.md`, `.html` e `docs/direzione-visiva-area-spese.md` si riscrivono in una guida sola, per tutta
+  l'app, nel turno in cui sceglie l'aspetto; le vecchie in `storico/docs/` con la loro data. Fino ad allora in testa c'è l'avviso.
 - 2026-12-22 utente (chat), al prototipo del giro 2 («Il prototipo ti va bene come nuova grafica di Eton, o vuoi cambiare qualcosa?»),
   verbatim: «si in generale va moolto bene, tranne che mi sembra ancora un applicazione molto tecnica, servirebbe magari rifare la
   grafica in generale per renderla un po piu morbida e accogliente, inoltre metterei delle procedure guidate e interviste iniziali

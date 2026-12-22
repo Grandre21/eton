@@ -2,6 +2,9 @@
 
 Approvata il 2026-12-06 — utente (chat): «Sì, va bene D».
 
+> **In revisione dal 2026-12-22:** l'utente vuole un aspetto più morbido e accogliente. Questa guida vale ancora per le correzioni
+> all'app di oggi, non per schermate nuove, finché non sceglie l'aspetto (`handoff/direzione-visiva/proposta-giro-3.md`).
+
 **Area spese, approvata il 2026-12-17:** schede e blocchi richiudibili, registro per giorno, «Budget e fondi», filtri a
 chip, dettaglio laterale. Per quell'area vale `docs/direzione-visiva-area-spese.md`, che prevale su questo file dove i
 due si toccano. La guida di prima resta in `storico/docs/direzione-visiva-2026-12-06.md` e `.html`.
