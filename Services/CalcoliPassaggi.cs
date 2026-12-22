@@ -76,6 +76,23 @@ public static class CalcoliPassaggi
         return null;
     }
 
+    /// <summary>Le regole ferme che partono da <paramref name="cartaId"/> o ci arrivano, ciascuna col periodo dell'ultima data fino
+    /// a <paramref name="oggi"/> compreso: il watermark da scrivere prima di riattivare la carta, perché <see cref="Dovuti"/> non
+    /// generi in blocco i periodi trascorsi da ferma. Restano fuori le regole senza date passate e quelle col watermark già lì o oltre.</summary>
+    public static IReadOnlyList<(CardTransferRule Regola, DateTime Periodo)> DaSaltare(Guid cartaId, IReadOnlyList<CardTransferRule> regole, IReadOnlyList<Card> carte, DateTime oggi)
+    {
+        var risultato = new List<(CardTransferRule, DateTime)>();
+        foreach (var r in regole.Where(r => (r.FromCardId == cartaId || r.ToCardId == cartaId) && MotivoFermo(r, carte) is not null))
+        {
+            var ultima = Date(r, r.StartsOn, oggi).LastOrDefault();
+            if (ultima == default) continue;
+            var periodo = Periodo(r, ultima);
+            if (r.MaterializedThrough is { } fino && fino.Date >= periodo) continue;
+            risultato.Add((r, periodo));
+        }
+        return risultato;
+    }
+
     /// <summary>I passaggi dovuti dello spazio fino a <paramref name="oggi"/>: per ogni regola non ferma, le date da StartsOn il
     /// cui periodo è dopo il watermark e non ha già un trasferimento con quello stesso (RuleId, RulePeriod). Tutte insieme per
     /// data e poi per regola, e in sequenza: un rabbocco vede il saldo come lo lasciano i passaggi dovuti prima, anche quelli
@@ -134,4 +151,37 @@ public static class CalcoliPassaggi
     /// <summary>La nota di un trasferimento generato: «Automatico», seguito dalla nota della regola se c'è.</summary>
     public static string NotaGenerata(CardTransferRule r)
         => string.IsNullOrWhiteSpace(r.Note) ? "Automatico" : "Automatico · " + r.Note.Trim();
+
+    /// <summary>Le frasi da mostrare accanto a «Archivia» o «Riattiva», valutate come se la carta fosse attiva. Carta attiva: una
+    /// per ogni regola che oggi genera (si ferma) e una per ogni categoria di un budget ancora collegato alla carta, non finito prima
+    /// del mese di <paramref name="oggi"/>. Carta archiviata: una sola se almeno una regola riprenderebbe. Vuoto se la carta non c'è.</summary>
+    public static IReadOnlyList<string> AvvisiArchiviazione(Guid cartaId, DatiCarte dati, IReadOnlyList<CategoryBudget> budget, DateTime oggi)
+    {
+        var carta = dati.Carte.FirstOrDefault(c => c.Id == cartaId);
+        if (carta is null) return [];
+
+        // La carta letta non si muta: una copia attiva prende il suo posto.
+        var comeAttiva = new Card { Id = carta.Id, FundId = carta.FundId, ParentId = carta.ParentId };
+        var carte = dati.Carte.Select(c => c.Id == cartaId ? comeAttiva : c).ToList();
+        var regole = dati.Passaggi.Where(r => (r.FromCardId == cartaId || r.ToCardId == cartaId) && MotivoFermo(r, carte) is null).ToList();
+
+        if (carta.Archived)
+            return regole.Count > 0 ? ["I passaggi automatici riprendono dalla prossima data: quelli saltati non si recuperano."] : [];
+
+        var avvisi = new List<string>();
+        foreach (var r in regole)
+        {
+            var verso = r.FromCardId == cartaId
+                ? "verso «" + dati.Carte.FirstOrDefault(c => c.Id == r.ToCardId)?.Name + "»"
+                : "da «" + dati.Carte.FirstOrDefault(c => c.Id == r.FromCardId)?.Name + "»";
+            avvisi.Add($"Si ferma il passaggio automatico {verso} ({Cadenza(r)}).");
+        }
+
+        var primo = CalcoliBudget.PrimoDelMese(oggi);
+        // Non si usa CalcoliBudget.ValeNelMese di proposito: anche un budget che comincia nei prossimi mesi resta collegato alla carta.
+        foreach (var categoria in budget.Where(b => b.CardId == cartaId && (b.EndsOn is null || b.EndsOn.Value.Date >= primo))
+                     .Select(b => b.Category).Distinct())
+            avvisi.Add($"Il budget «{categoria}» resta collegato a questa carta archiviata: puoi sceglierne un'altra nel budget.");
+        return avvisi;
+    }
 }

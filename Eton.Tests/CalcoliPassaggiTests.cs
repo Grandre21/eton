@@ -44,6 +44,9 @@ public class CalcoliPassaggiTests
             Cadence = CadenzaPassaggio.Settimanale, Weekday = giornoSettimana, IntervalWeeks = settimane, StartsOn = inizio
         };
 
+    private static CategoryBudget Budget(string categoria, Card carta, DateTime? fine = null)
+        => new() { Id = Guid.NewGuid(), SpaceId = Spazio, Category = categoria, StartsOn = new DateTime(2026, 1, 1), EndsOn = fine, CardId = carta.Id };
+
     private static DatiCarte Dati(IEnumerable<Card> carte, IEnumerable<CardTransferRule> regole,
         IEnumerable<CardTransfer>? trasferimenti = null, IEnumerable<Expense>? spese = null)
         => new([.. carte], [], [.. trasferimenti ?? []], [.. spese ?? []]) { Passaggi = [.. regole] };
@@ -304,6 +307,228 @@ public class CalcoliPassaggiTests
 
         Assert.NotNull(CalcoliPassaggi.MotivoFermo(regola, [da, a]));
         Assert.NotNull(CalcoliPassaggi.MotivoFermo(regola, [a]));
+    }
+
+    [Fact]
+    public void Riattivata_la_carta_i_periodi_trascorsi_da_ferma_non_si_generano()
+    {
+        var da = Carta("Madre"); var a = Carta("Arrivo");
+        var regola = Mensile(da, a, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 8, 1), materializzato: new DateTime(2026, 9, 1));
+
+        a.Archived = true;
+        Assert.Empty(CalcoliPassaggi.Dovuti(Spazio, Dati([da, a], [regola]), new DateTime(2026, 12, 5)));
+
+        var saltato = Assert.Single(CalcoliPassaggi.DaSaltare(a.Id, [regola], [da, a], new DateTime(2026, 12, 5)));
+        Assert.Same(regola, saltato.Regola);
+        Assert.Equal(new DateTime(2026, 11, 1), saltato.Periodo);
+        regola.MaterializedThrough = saltato.Periodo;
+
+        a.Archived = false;
+        Assert.Empty(CalcoliPassaggi.Dovuti(Spazio, Dati([da, a], [regola]), new DateTime(2026, 12, 5)));
+
+        var d = Assert.Single(CalcoliPassaggi.Dovuti(Spazio, Dati([da, a], [regola]), new DateTime(2026, 12, 20)));
+        Assert.Equal(new DateTime(2026, 12, 1), d.Periodo);
+    }
+
+    [Fact]
+    public void Riattivata_la_carta_di_partenza_i_periodi_trascorsi_da_ferma_non_si_generano()
+    {
+        var da = Carta("Madre"); var a = Carta("Arrivo");
+        var regola = Mensile(da, a, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 8, 1), materializzato: new DateTime(2026, 9, 1));
+
+        da.Archived = true;
+        var saltato = Assert.Single(CalcoliPassaggi.DaSaltare(da.Id, [regola], [da, a], new DateTime(2026, 12, 5)));
+        Assert.Equal(new DateTime(2026, 11, 1), saltato.Periodo);
+        regola.MaterializedThrough = saltato.Periodo;
+
+        da.Archived = false;
+        Assert.Empty(CalcoliPassaggi.Dovuti(Spazio, Dati([da, a], [regola]), new DateTime(2026, 12, 5)));
+
+        var d = Assert.Single(CalcoliPassaggi.Dovuti(Spazio, Dati([da, a], [regola]), new DateTime(2026, 12, 20)));
+        Assert.Equal(new DateTime(2026, 12, 1), d.Periodo);
+    }
+
+    [Fact]
+    public void La_data_di_oggi_e_saltata_e_quella_dopo_si_genera()
+    {
+        var da = Carta("Madre"); var a = Carta("Arrivo", archiviata: true);
+        var regola = Settimanale(da, a, ModoPassaggio.Fisso, 10, 1, new DateTime(2026, 11, 2));
+        var oggi = new DateTime(2026, 12, 7);
+
+        var saltato = Assert.Single(CalcoliPassaggi.DaSaltare(a.Id, [regola], [da, a], oggi));
+        Assert.Equal(oggi, saltato.Periodo);
+        regola.MaterializedThrough = saltato.Periodo;
+        a.Archived = false;
+
+        Assert.Empty(CalcoliPassaggi.Dovuti(Spazio, Dati([da, a], [regola]), oggi));
+        var dopo = Assert.Single(CalcoliPassaggi.Dovuti(Spazio, Dati([da, a], [regola]), new DateTime(2026, 12, 14)));
+        Assert.Equal(new DateTime(2026, 12, 14), dopo.Data);
+    }
+
+    [Fact]
+    public void Ogni_due_settimane_dopo_il_salto_la_prossima_data_mantiene_il_ritmo()
+    {
+        var da = Carta("Madre"); var a = Carta("Arrivo", archiviata: true);
+        var regola = Settimanale(da, a, ModoPassaggio.Fisso, 175, 6, new DateTime(2026, 12, 5), settimane: 2);
+
+        var saltato = Assert.Single(CalcoliPassaggi.DaSaltare(a.Id, [regola], [da, a], new DateTime(2027, 1, 5)));
+        Assert.Equal(new DateTime(2026, 12, 28), saltato.Periodo);
+        regola.MaterializedThrough = saltato.Periodo;
+        a.Archived = false;
+
+        Assert.Empty(CalcoliPassaggi.Dovuti(Spazio, Dati([da, a], [regola]), new DateTime(2027, 1, 5)));
+        Assert.Empty(CalcoliPassaggi.Dovuti(Spazio, Dati([da, a], [regola]), new DateTime(2027, 1, 15)));
+        var dopo = Assert.Single(CalcoliPassaggi.Dovuti(Spazio, Dati([da, a], [regola]), new DateTime(2027, 1, 16)));
+        Assert.Equal(new DateTime(2027, 1, 16), dopo.Data);
+        Assert.Equal(new DateTime(2027, 1, 11), dopo.Periodo);
+    }
+
+    [Fact]
+    public void Da_saltare_lascia_fuori_le_regole_di_altre_carte_anche_se_ferme()
+    {
+        var da = Carta("Madre"); var a = Carta("Arrivo", archiviata: true);
+        var x = Carta("Altra"); var y = Carta("Altra arrivo", archiviata: true);
+        var sua = Mensile(da, a, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 8, 1));
+        var altrui = Mensile(x, y, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 8, 1));
+
+        var saltati = CalcoliPassaggi.DaSaltare(a.Id, [sua, altrui], [da, a, x, y], new DateTime(2026, 12, 5));
+
+        Assert.Same(sua, Assert.Single(saltati).Regola);
+    }
+
+    [Fact]
+    public void Da_saltare_lascia_fuori_una_regola_attiva_con_arretrati()
+    {
+        var da = Carta("Madre"); var a = Carta("Arrivo");
+        var regola = Mensile(da, a, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 8, 1));
+
+        Assert.Empty(CalcoliPassaggi.DaSaltare(a.Id, [regola], [da, a], new DateTime(2026, 12, 5)));
+        Assert.NotEmpty(CalcoliPassaggi.Dovuti(Spazio, Dati([da, a], [regola]), new DateTime(2026, 12, 5)));
+    }
+
+    [Fact]
+    public void Da_saltare_lascia_fuori_una_regola_con_inizio_futuro()
+    {
+        var da = Carta("Madre"); var a = Carta("Arrivo", archiviata: true);
+        var regola = Mensile(da, a, ModoPassaggio.Fisso, 40, 13, new DateTime(2027, 1, 1));
+
+        Assert.Empty(CalcoliPassaggi.DaSaltare(a.Id, [regola], [da, a], new DateTime(2026, 12, 5)));
+    }
+
+    [Fact]
+    public void Da_saltare_non_porta_mai_il_watermark_indietro()
+    {
+        var da = Carta("Madre"); var a = Carta("Arrivo", archiviata: true);
+        var oggi = new DateTime(2026, 12, 20);
+        var allo_stesso_periodo = Mensile(da, a, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 8, 1), materializzato: new DateTime(2026, 12, 1));
+        var oltre = Mensile(da, a, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 8, 1), materializzato: new DateTime(2027, 2, 1));
+        var indietro = Mensile(da, a, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 8, 1), materializzato: new DateTime(2026, 11, 1));
+
+        var saltati = CalcoliPassaggi.DaSaltare(a.Id, [allo_stesso_periodo, oltre, indietro], [da, a], oggi);
+
+        var s = Assert.Single(saltati);
+        Assert.Same(indietro, s.Regola);
+        Assert.Equal(new DateTime(2026, 12, 1), s.Periodo);
+    }
+
+    [Fact]
+    public void Da_saltare_include_la_regola_di_una_sezione_spostata_verso_la_madre_di_prima()
+    {
+        var vecchia = Carta("Madre di prima"); var nuova = Carta("Madre nuova");
+        var sezione = Carta("Salvadanaio", tipo: TipoCarta.Risparmio, madre: nuova);
+        var regola = Mensile(sezione, vecchia, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 8, 1));
+        Card[] carte = [vecchia, nuova, sezione];
+
+        Assert.NotNull(CalcoliPassaggi.MotivoFermo(regola, carte));
+        var saltato = Assert.Single(CalcoliPassaggi.DaSaltare(sezione.Id, [regola], carte, new DateTime(2026, 12, 5)));
+        Assert.Same(regola, saltato.Regola);
+        Assert.Equal(new DateTime(2026, 11, 1), saltato.Periodo);
+    }
+
+    [Fact]
+    public void Archiviando_una_carta_attiva_gli_avvisi_dicono_i_passaggi_che_si_fermano()
+    {
+        var conto = Carta("Conto"); var casa = Carta("Casa"); var mutuo = Carta("Mutuo");
+        var inPartenza = Mensile(conto, casa, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 8, 1));
+        var inArrivo = Settimanale(mutuo, conto, ModoPassaggio.Fisso, 10, 1, new DateTime(2026, 8, 3));
+        var dati = Dati([conto, casa, mutuo], [inPartenza, inArrivo]);
+
+        var avvisi = CalcoliPassaggi.AvvisiArchiviazione(conto.Id, dati, [], new DateTime(2026, 12, 5));
+
+        Assert.Equal(2, avvisi.Count);
+        Assert.Contains("Si ferma il passaggio automatico verso «Casa» (ogni mese, il 13).", avvisi);
+        Assert.Contains("Si ferma il passaggio automatico da «Mutuo» (ogni lunedì).", avvisi);
+    }
+
+    [Fact]
+    public void Un_passaggio_gia_fermo_per_l_altra_carta_non_da_avvisi()
+    {
+        var conto = Carta("Conto"); var casa = Carta("Casa", archiviata: true);
+        var regola = Mensile(conto, casa, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 8, 1));
+
+        Assert.Empty(CalcoliPassaggi.AvvisiArchiviazione(conto.Id, Dati([conto, casa], [regola]), [], new DateTime(2026, 12, 5)));
+    }
+
+    [Fact]
+    public void Un_budget_ancora_aperto_collegato_alla_carta_da_un_avviso_e_uno_finito_prima_di_questo_mese_no()
+    {
+        var conto = Carta("Conto"); var altra = Carta("Altra");
+        var oggi = new DateTime(2026, 12, 5);
+        CategoryBudget[] budget =
+        [
+            Budget("Spesa", conto),
+            Budget("Svago", conto, fine: new DateTime(2026, 12, 31)),
+            Budget("Viaggi", conto, fine: new DateTime(2026, 11, 30)),
+            Budget("Auto", altra)
+        ];
+
+        var avvisi = CalcoliPassaggi.AvvisiArchiviazione(conto.Id, Dati([conto, altra], []), budget, oggi);
+
+        Assert.Equal(2, avvisi.Count);
+        Assert.Contains("Il budget «Spesa» resta collegato a questa carta archiviata: puoi sceglierne un'altra nel budget.", avvisi);
+        Assert.Contains("Il budget «Svago» resta collegato a questa carta archiviata: puoi sceglierne un'altra nel budget.", avvisi);
+    }
+
+    [Fact]
+    public void Due_budget_della_stessa_categoria_danno_un_solo_avviso()
+    {
+        var conto = Carta("Conto");
+        CategoryBudget[] budget = [Budget("Spesa", conto), Budget("Spesa", conto, fine: new DateTime(2026, 12, 31))];
+
+        var avvisi = CalcoliPassaggi.AvvisiArchiviazione(conto.Id, Dati([conto], []), budget, new DateTime(2026, 12, 5));
+
+        Assert.Equal(["Il budget «Spesa» resta collegato a questa carta archiviata: puoi sceglierne un'altra nel budget."], avvisi);
+    }
+
+    [Fact]
+    public void Riattivando_una_carta_archiviata_con_un_passaggio_che_riprende_l_avviso_e_uno_solo()
+    {
+        var conto = Carta("Conto", archiviata: true); var casa = Carta("Casa"); var mutuo = Carta("Mutuo");
+        var inPartenza = Mensile(conto, casa, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 8, 1));
+        var inArrivo = Settimanale(mutuo, conto, ModoPassaggio.Fisso, 10, 1, new DateTime(2026, 8, 3));
+
+        var avvisi = CalcoliPassaggi.AvvisiArchiviazione(conto.Id, Dati([conto, casa, mutuo], [inPartenza, inArrivo]), [],
+            new DateTime(2026, 12, 5));
+
+        Assert.Equal(["I passaggi automatici riprendono dalla prossima data: quelli saltati non si recuperano."], avvisi);
+    }
+
+    [Fact]
+    public void Riattivando_una_carta_archiviata_con_l_altra_carta_archiviata_non_ci_sono_avvisi()
+    {
+        var conto = Carta("Conto", archiviata: true); var casa = Carta("Casa", archiviata: true);
+        var regola = Mensile(conto, casa, ModoPassaggio.Fisso, 40, 13, new DateTime(2026, 8, 1));
+
+        Assert.Empty(CalcoliPassaggi.AvvisiArchiviazione(conto.Id, Dati([conto, casa], [regola]), [], new DateTime(2026, 12, 5)));
+    }
+
+    [Fact]
+    public void Senza_regole_ne_budget_o_senza_la_carta_gli_avvisi_sono_vuoti()
+    {
+        var conto = Carta("Conto");
+
+        Assert.Empty(CalcoliPassaggi.AvvisiArchiviazione(conto.Id, Dati([conto], []), [], new DateTime(2026, 12, 5)));
+        Assert.Empty(CalcoliPassaggi.AvvisiArchiviazione(Guid.NewGuid(), Dati([conto], []), [Budget("Spesa", conto)], new DateTime(2026, 12, 5)));
     }
 
     [Fact]

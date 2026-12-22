@@ -60,21 +60,28 @@ public class CarteRepository
     /// madre (da pagamento a sezione o al contrario). Kind e ParentId si scrivono solo allora: il trigger del database
     /// scatta se la colonna è nel SET anche a valore invariato. Il database rifiuta una carta con spese o con sezioni,
     /// una principale o con fondo. <paramref name="spiccioliVerso"/> (la sezione degli spiccioli, o null) si scrive sempre:
-    /// il trigger guarda la colonna solo se il valore cambia, quindi riscriverla uguale non fa niente.</summary>
+    /// il trigger guarda la colonna solo se il valore cambia, quindi riscriverla uguale non fa niente. Con un cambio di tipo si
+    /// salta prima, come in <see cref="ArchiviaAsync"/>: spostare una sezione può far cadere «verso un'altra carta» e fermare una regola.</summary>
     public async Task<RisultatoSalvataggio<Card>> AggiornaAsync(Guid cartaId, int versioneLetta, string nome, (string Tipo, Guid? Madre)? cambioTipo, Guid? spiccioliVerso)
     {
-        var client = await _supabase.GetClientAsync();
-        // Version è solo filtro: il trigger la incrementa e il grant non consente di scriverla.
-        var query = client.From<Card>().Where(c => c.Id == cartaId && c.Version == versioneLetta)
-            .Set(c => c.Name, nome.Trim()).Set(c => c.SpiccioliVerso!, spiccioliVerso);
-        if (cambioTipo is { } cambio)
+        if (cambioTipo is { } controllo)
+            ControllaTipo(controllo.Tipo, controllo.Madre, null);
+
+        async Task<RisultatoSalvataggio<Card>> Scrivi()
         {
-            ControllaTipo(cambio.Tipo, cambio.Madre, null);
-            query = query.Set(c => c.Kind, cambio.Tipo).Set(c => c.ParentId!, cambio.Madre);
+            var client = await _supabase.GetClientAsync();
+            // Version è solo filtro: il trigger la incrementa e il grant non consente di scriverla.
+            var query = client.From<Card>().Where(c => c.Id == cartaId && c.Version == versioneLetta)
+                .Set(c => c.Name, nome.Trim()).Set(c => c.SpiccioliVerso!, spiccioliVerso);
+            if (cambioTipo is { } cambio)
+                query = query.Set(c => c.Kind, cambio.Tipo).Set(c => c.ParentId!, cambio.Madre);
+
+            var risposta = await query.Update();
+            return await Esito(risposta, cartaId, versioneLetta);
         }
 
-        var risposta = await query.Update();
-        return await Esito(risposta, cartaId, versioneLetta);
+        if (cambioTipo is null) return await Scrivi();
+        return await DopoAverSaltato(versioneLetta, () => LeggiAsync(cartaId), SaltaFermi, Scrivi);
     }
 
     private static void ControllaTipo(string tipo, Guid? madre, Guid? fondo)
@@ -85,14 +92,26 @@ public class CarteRepository
             throw new ArgumentException("Una carta di pagamento non ha una madre.", nameof(madre));
     }
 
-    /// <summary>Archiviare toglie anche la principale: lo fa il trigger del database, il client scrive solo archived.</summary>
+    /// <summary>Archiviare toglie anche la principale: lo fa il trigger del database, il client scrive solo archived. Riattivare
+    /// prima porta avanti il watermark delle regole ferme della carta (<see cref="PassaggiRepository.SaltaFermiAsync"/>): i
+    /// passaggi trascorsi da ferma non si recuperano. Se il salto fallisce l'errore risale e la carta resta archiviata.</summary>
     public async Task<RisultatoSalvataggio<Card>> ArchiviaAsync(Guid cartaId, int versioneLetta, bool archiviata)
     {
-        var client = await _supabase.GetClientAsync();
-        var risposta = await client.From<Card>().Where(c => c.Id == cartaId && c.Version == versioneLetta)
-            .Set(c => c.Archived, archiviata).Update();
-        return await Esito(risposta, cartaId, versioneLetta);
+        async Task<RisultatoSalvataggio<Card>> Scrivi()
+        {
+            var client = await _supabase.GetClientAsync();
+            var risposta = await client.From<Card>().Where(c => c.Id == cartaId && c.Version == versioneLetta)
+                .Set(c => c.Archived, archiviata).Update();
+            return await Esito(risposta, cartaId, versioneLetta);
+        }
+
+        if (archiviata) return await Scrivi();
+        return await DopoAverSaltato(versioneLetta, () => LeggiAsync(cartaId), SaltaFermi, Scrivi);
     }
+
+    // Le regole ferme della carta avanzano al periodo di oggi, con le carte dello spazio così come sono ora.
+    private async Task SaltaFermi(Card carta)
+        => await _passaggi.SaltaFermiAsync(carta.SpaceId, carta.Id, await ElencaAsync(carta.SpaceId), DateTime.Today);
 
     /// <summary>Elimina una carta archiviata: la cancella o la nasconde, lo decide la funzione <c>delete_card</c> (v.
     /// <see cref="CalcoliCarte.Eliminazione"/>). Un rifiuto (23503) risale come eccezione: il pannello mostra una frase sua.</summary>
@@ -131,6 +150,20 @@ public class CarteRepository
         return attuale.Version != versioneLetta
             ? new(EsitoSalvataggio.Conflitto, attuale)
             : new(EsitoSalvataggio.Rifiutata, attuale);
+    }
+
+    /// <summary>Rilegge la carta e, solo se la versione è ancora quella letta, chiama <paramref name="salta"/> e poi
+    /// <paramref name="scrivi"/>. La versione si controlla PRIMA di saltare: se un'altra persona ha già riattivato la carta, le sue
+    /// regole girano e i loro arretrati non vanno persi. Carta assente → Sparita; versione diversa → Conflitto con la carta letta.
+    /// Se <paramref name="salta"/> lancia l'errore risale e <paramref name="scrivi"/> non parte.</summary>
+    internal static async Task<RisultatoSalvataggio<Card>> DopoAverSaltato(int versioneLetta, Func<Task<Card?>> leggi, Func<Card, Task> salta,
+        Func<Task<RisultatoSalvataggio<Card>>> scrivi)
+    {
+        var carta = await leggi();
+        if (carta is null) return new(EsitoSalvataggio.Sparita, null);
+        if (carta.Version != versioneLetta) return new(EsitoSalvataggio.Conflitto, carta);
+        await salta(carta);
+        return await scrivi();
     }
 
     /// <summary>Tutti i trasferimenti dello spazio, dal più recente, letti a blocchi come le spese

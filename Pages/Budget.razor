@@ -291,7 +291,7 @@ else
         <PannelloCarta Aperto="@pannelloCartaAperto" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name" Carta="@cartaInGestione"
                        CiSonoAltre="@(CalcoliCarte.Principale(voci) is not null)" Invocante="@invocante"
                        Madri="@CalcoliCarte.Madri(voci, cartaInGestione?.Id)" PuoDiventareSezione="@PuoDiventareSezione"
-                       MotivoArchiviazioneBloccata="@MotivoArchiviazioneBloccata" Eliminazione="@EliminazioneCarta"
+                       MotivoArchiviazioneBloccata="@MotivoArchiviazioneBloccata" Avvisi="@AvvisiArchiviazione" Eliminazione="@EliminazioneCarta"
                        Sezioni="@(voci.FirstOrDefault(v => v.Chiave == cartaInGestione?.Id)?.Sezioni ?? [])"
                        OnChiudi="ChiudiPannelloCarta" OnSalvata="SuSalvato" />
         <PannelloTrasferimento Aperto="@pannelloTrasferimentoAperto" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name" Voci="@vociTrasferibili"
@@ -377,6 +377,10 @@ else
     // Perché la carta in gestione non si archivia o non si riattiva, se non si può.
     private string? MotivoArchiviazioneBloccata
         => cartaInGestione is { } c ? CalcoliCarte.MotivoArchiviazioneBloccata(c.Id, voci) : null;
+
+    // Cosa cambia archiviando o riattivando la carta in gestione: passaggi che si fermano o riprendono, budget collegati.
+    private IReadOnlyList<string> AvvisiArchiviazione
+        => cartaInGestione is { } c && datiCarte is { } dati ? CalcoliPassaggi.AvvisiArchiviazione(c.Id, dati, budget, DateTime.Today) : [];
 
     // Con le carte lette le voci (le archiviate solo se richieste); senza, i soli fondi, come prima delle carte.
     private IReadOnlyList<VoceCarta> SchedeVisibili => carteNonLette
