@@ -45,6 +45,11 @@ centro di controllo di gestione»
 
 ## DECISIONI
 
+- 2026-12-22 utente (chat), al prototipo del giro 2 («Il prototipo ti va bene come nuova grafica di Eton, o vuoi cambiare qualcosa?»),
+  verbatim: «si in generale va moolto bene, tranne che mi sembra ancora un applicazione molto tecnica, servirebbe magari rifare la
+  grafica in generale per renderla un po piu morbida e accogliente, inoltre metterei delle procedure guidate e interviste iniziali
+  per creare una situazione di partenza». Lettura del coordinatore: struttura e flussi del giro 2 tenuti; aspetto da rifare;
+  intervista iniziale e procedure guidate da aggiungere. La guida in `docs/` resta quella finché non sceglie l'aspetto nuovo.
 - 2026-12-22 utente (chat), alla domanda se creare l'attività di Windows che avvia Docker fuori dall'app di Claude: «Sì, creala».
 - 2026-12-22 utente (chat), alla proposta dopo il giro 1 (correzioni all'app e prototipo del giro 2, con la scheda delle scelte da
   confermare): «Procedi con entrambi». Ratificate con la stessa risposta le sette scelte del 18 e 21/12 segnate sotto.
@@ -383,8 +388,9 @@ Proposta, già rivista col parere di `tech-advisor`: `handoff/direzione-visiva/p
 «Procedi con entrambi». 57 chiusa e recepita (25f2c33); la 58 è proposta all'utente come scheda (nessun push delle due); intanto il prototipo del giro 2 in
 `handoff/direzione-visiva/candidata-2026-12-22.html`. Dopo la 58: prova nel browser di tutte e due, che richiede Docker (blocco
 risolto il 2026-12-22 con l'attività pianificata «Avvia Docker (Eton)», come si usa in `CODA.md`), poi push. Il prototipo si mostra all'utente prima di portarlo nel codice.
-**Prototipo del giro 2 pronto e mostrato all'utente il 2026-12-22**: provato da Rosa e Dario, corretto, ricontrollato nel browser; si aspetta il suo sì.
-Al sì, nello stesso turno: guida in `docs/direzione-visiva.*` (`regole/direzione-visiva.md`), poi le unità di codice, dopo la 58.
+**Prototipo del giro 2 pronto e mostrato all'utente il 2026-12-22**: provato da Rosa e Dario, corretto, ricontrollato nel browser. Struttura
+approvata, aspetto da rifare (vedi `DECISIONI`): giro 3 in `handoff/direzione-visiva/proposta-giro-3.md`, prototipo `candidata-giro-3.html`, da mostrargli.
+Alla scelta dell'aspetto, nello stesso turno: guida in `docs/direzione-visiva.*` (`regole/direzione-visiva.md`), poi le unità di codice, dopo la 58.
 controllo contesto 2026-12-22 12:36: nulla
 **Da qui si riparte dopo lo svuotamento della chat**: 2026-12-22 utente (chat), alla domanda «Partiamo con i giri di utilizzo per
 la grafica?»: «Sì, partiamo», poi «no aspetta, prima voglio fare un clear, poi continuiamo». Nessun giro è ancora cominciato.
