@@ -357,7 +357,7 @@ else
             }
             else
             {
-                <p class="spiega">@PagataCon.Spiega(Voce(scelta))</p>
+                <p class="spiega">@(Piano ? PagataCon.SpiegaRate(Voce(scelta), inizio ?? DateTime.Today) : PagataCon.SpiegaRicorrente(Voce(scelta), inizio ?? DateTime.Today))</p>
             }
         }
     }

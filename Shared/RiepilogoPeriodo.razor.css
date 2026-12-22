@@ -1,30 +1,15 @@
-.riepilogo3 { display: flex; gap: var(--s3); margin: 0; padding: var(--s2) 0 var(--s4); }
+.riepilogo3 { display: flex; flex-wrap: wrap; gap: var(--s3); margin: 0; padding: var(--s2) 0 var(--s4); }
 
+/* Va a capo la scheda intera: così una cifra lunga non esce dal riquadro né dallo schermo. */
 .riepilogo3 > div {
-    flex: 1 1 0;
-    min-width: 0;
+    flex: 1 1 140px;
+    min-width: max-content;
     display: grid;
     gap: var(--s1);
     padding: var(--s3) var(--s4);
     background: var(--sfondo-alt);
     border: 1px solid var(--bordo);
     border-radius: var(--raggio);
-}
-
-/* Sotto 900px le tre schede scorrono in orizzontale, ognuna con la sua larghezza. */
-@media (max-width: 899px) {
-    .riepilogo3 {
-        overflow-x: auto;
-        scroll-snap-type: x mandatory;
-        scrollbar-width: none;
-        margin: 0 calc(var(--s4) * -1);
-        padding-left: var(--s4);
-        padding-right: var(--s4);
-        /* Senza, l'aggancio porta la prima scheda a filo del bordo dello schermo invece che a 16px come titolo e pillole. */
-        scroll-padding-inline: var(--s4);
-    }
-
-    .riepilogo3 > div { flex: 0 0 auto; min-width: 156px; scroll-snap-align: start; }
 }
 
 .riepilogo3 dt { font: var(--p-etichetta) var(--t-etichetta)/1.3 var(--f-etichetta); color: var(--col-etichetta); }

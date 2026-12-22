@@ -1924,10 +1924,14 @@ li:last-child > .riga { border-bottom: none; }
 .markdown th, .markdown td { border: 1px solid var(--bordo); padding: var(--s2) var(--s3); text-align: left; }
 .markdown th { background: var(--sfondo-alt); }
 
-/* Le caselle delle checklist arrivano da Markdig già disabilitate: sono un
-   promemoria visivo, e per spuntarle si modifica il testo della nota. */
+/* Le caselle delle checklist si spuntano in «Vedi la nota»; per chi non può modificare
+   restano spente. */
 .markdown .task-list-item { list-style: none; margin-left: -1.3rem; }
 .markdown .task-list-item input { width: auto; min-height: 0; margin-right: var(--s2); }
+/* Area di tocco di 44px attorno alla casella attiva. */
+.markdown .casella { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: -12px; vertical-align: middle; cursor: pointer; }
+.markdown .casella input { width: 20px; height: 20px; margin: 0; }
+.markdown .casella input[aria-busy="true"] { opacity: .5; }
 
 /* ------------------------------------- barra di ordinamento e filtri --- */
 
@@ -3056,6 +3060,14 @@ button.pastiglia {
 /* Spazio in fondo perché il tasto non copra l'ultima riga. */
 .app-layout.con-tasto-segna { padding-bottom: calc(76px + 56px + var(--s5) + env(safe-area-inset-bottom)); }
 
+/* Nel modulo della ricorrente il tasto fisso coprirebbe i campi, quindi lì non c'è.
+   Figlio diretto perché il pannello «Segna spesa», sempre nel DOM, ha la stessa classe. */
+@media (max-width: 899.98px) {
+    html:has(.pagina-entra > .campi-ricorrente) .tasto-segna { display: none; }
+    html:has(.pagina-entra > .campi-ricorrente) { scroll-padding-bottom: calc(var(--s8) + var(--s4) + env(safe-area-inset-bottom)); }
+    .app-layout.con-tasto-segna:has(.pagina-entra > .campi-ricorrente) { padding-bottom: calc(var(--s8) + var(--s5) + env(safe-area-inset-bottom)); }
+}
+
 /* Il pulsante della testata esiste solo da 900px; sotto c'è il tasto fisso. */
 .segna-largo { display: none; }
 
@@ -3091,7 +3103,7 @@ button.pastiglia {
 .avviso-scomparsa b { color: var(--secondario); font-weight: 500; }
 
 /* Pannello aperto sul telefono: la pagina dietro non scorre. overscroll-behavior non basta, perché testa,
-   piede e velo non scorrono e il gesto passerebbe alla pagina. Stessa soglia di NavigazioneSpese.razor.css. */
+   piede e velo non scorrono e il gesto passerebbe alla pagina. Soglia complementare alla media query min-width: 900px che segue. */
 @media (max-width: 899.98px) {
     html:has(.pannello-spesa.aperto) { overflow: hidden; }
 }

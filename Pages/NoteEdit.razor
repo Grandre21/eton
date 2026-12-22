@@ -7,12 +7,13 @@
 @inject NoteRepository Repository
 @inject SpaceStateService Spazi
 @inject AuthStateService AuthState
+@inject MarkdownRenderer Markdown
 
 <PageTitle>@TitoloSchermata — Eton</PageTitle>
 
 <TestataPagina Titolo="@TitoloSchermata">
     <Aiuto>
-        <p>Con «Grassetto» e «Casella da spuntare» formatti il testo senza scrivere segni; «Vedi la nota» mostra come verrà. Chi conosce il Markdown può scriverlo a mano.</p>
+        <p>Con «Grassetto» e «Casella da spuntare» formatti il testo senza scrivere segni; «Vedi la nota» mostra come verrà, e lì le caselle si spuntano con un tocco@(Nuova ? "." : ": la nota si salva da sola.") Chi conosce il Markdown può scriverlo a mano.</p>
         <p>Se qualcun altro salva questa nota mentre la stai scrivendo, il salvataggio si ferma e ti fa scegliere fra ricaricare la sua versione e sovrascrivere con la tua.</p>
         <p>Uscendo con modifiche non salvate arriva una domanda: il lavoro in corso non si perde per sbaglio.</p>
     </Aiuto>
@@ -70,7 +71,9 @@ else
 
     @if (anteprima)
     {
-        <MarkdownView Testo="@corpo" />
+        @* Senza il modulo JS il browser spunterebbe le caselle da solo, senza salvare. 'occupato' non
+           conta: ridisegnerebbe l'elenco a ogni tocco, facendo cadere il fuoco. *@
+        <MarkdownView Testo="@corpo" CaselleAttive="@(PuoIntervenire && conflitto is null && istanza is not null)" />
     }
     else
     {
@@ -219,6 +222,11 @@ else
     private ElementReference area;
     private IJSObjectReference? modulo;
     private IJSObjectReference? istanza;
+    private DotNetObjectReference<NoteEdit>? riferimento;
+    private bool eliminato;
+
+    private readonly SemaphoreSlim turno = new(1, 1);
+    private int spunteInCorso;
 
     // L'id di chi guarda, come mioId in Pages/SpesaEdit.razor: stesso pattern, GetUserIdAsync() più
     // Guid.TryParse. Letto in OnParametersSetAsync qui sotto e non in OnInitializedAsync come in
@@ -237,9 +245,10 @@ else
     //
     // Con la nota persa non c'è più una versione del server con cui confrontarsi: conta solo se
     // c'è del testo da non perdere, come su una nota nuova.
-    protected override bool Cambiata => Nuova || persa is not null
+    // Con una spunta in volo il testo non è ancora salvato: chi esce riceve la stessa domanda che con «Salva».
+    protected override bool Cambiata => spunteInCorso > 0 || (Nuova || persa is not null
         ? !Vuota
-        : nota is not null && (titolo != nota.Title || corpo != nota.Body);
+        : nota is not null && (titolo != nota.Title || corpo != nota.Body));
 
     // Una nota senza titolo né testo non si salva: né Salva, né Sovrascrivi, né «Salva come nota
     // nuova» scriverebbero altro che una riga vuota. Cambiata resta vera per una nota esistente
@@ -355,8 +364,19 @@ else
 
         try
         {
+            // La pagina può chiudersi mentre import o 'collega' sono in volo: DisposeAsync passa prima che
+            // modulo e istanza esistano, e senza questi controlli resterebbe in ascolto una pagina smontata.
+            riferimento = DotNetObjectReference.Create(this);
             modulo = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./js/note-editor.js");
-            istanza = await modulo.InvokeAsync<IJSObjectReference>("collega");
+            if (!eliminato) istanza = await modulo.InvokeAsync<IJSObjectReference>("collega", riferimento);
+            if (eliminato)
+            {
+                await Rilascia();
+                return;
+            }
+
+            // Le caselle dell'anteprima si accendono adesso.
+            StateHasChanged();
         }
         catch (Exception ex)
         {
@@ -386,21 +406,100 @@ else
     // questa, quindi la chiusura della classe base si richiama a mano.
     public async ValueTask DisposeAsync()
     {
+        eliminato = true;
         base.Dispose();
         try
         {
-            if (istanza is not null)
-            {
-                await istanza.InvokeVoidAsync("ferma");
-                await istanza.DisposeAsync();
-            }
-
-            if (modulo is not null) await modulo.DisposeAsync();
+            await Rilascia();
         }
         catch (Exception ex)
         {
             Diagnostica.ErroreGestito($"[Note] Chiusura dell'editor non riuscita: {ex.Message}");
         }
+
+        riferimento?.Dispose();
+    }
+
+    private async Task Rilascia()
+    {
+        if (istanza is not null)
+        {
+            await istanza.InvokeVoidAsync("ferma");
+            await istanza.DisposeAsync();
+        }
+
+        if (modulo is not null) await modulo.DisposeAsync();
+    }
+
+    // Chi chiama è il JS e non un evento di Blazor: il ridisegno va chiesto a mano, prima per
+    // «Salvo…» e poi per l'esito.
+    [JSInvokable]
+    public async Task<bool> Spunta(int posizione, bool spuntata)
+    {
+        var salvataggio = SpuntaCasella(posizione, spuntata);
+        StateHasChanged();
+        var riuscita = await salvataggio;
+        StateHasChanged();
+        return riuscita;
+    }
+
+    // Le spunte si salvano una alla volta, e per tutta la fila la pagina resta occupata: un «Salva» fra due
+    // spunte partirebbe insieme alla seconda, con la stessa versione, e darebbe un falso conflitto.
+    private async Task<bool> SpuntaCasella(int posizione, bool spuntata)
+    {
+        // Occupata senza spunte in corso: c'è un altro salvataggio, o l'eliminazione.
+        if (occupato && spunteInCorso == 0) return false;
+
+        var dopoUnAltra = spunteInCorso++ > 0;
+        occupato = true;
+        await turno.WaitAsync();
+        try
+        {
+            // Chi è uscito ha accettato di perderle. Dopo una spunta non riuscita, partire cancellerebbe il suo messaggio.
+            if (eliminato || (dopoUnAltra && errore is not null)) return false;
+            return await SalvaSpunta(posizione, spuntata);
+        }
+        finally
+        {
+            if (--spunteInCorso == 0) occupato = false;
+            turno.Release();
+        }
+    }
+
+    private async Task<bool> SalvaSpunta(int posizione, bool spuntata)
+    {
+        if (conflitto is not null || !PuoIntervenire || !anteprima
+            || Markdown.Spunta(corpo, posizione, spuntata) is not { } testo) return false;
+
+        // Non c'è una nota su cui salvare: resta una modifica in corso, come scrivere.
+        if (Nuova || persa is not null)
+        {
+            corpo = testo;
+            return true;
+        }
+
+        // 'corpo' cambia solo a esito noto: a schermo non deve restare una spunta che il database non ha.
+        var mia = generazione;
+        var salvata = false;
+        errore = avviso = null;
+        try
+        {
+            salvata = await SalvaCon(nota!.Version, testo);
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Note] Spunta non salvata: {ex.Message}");
+            if (mia != generazione) return false;
+
+            errore = "Non è stato possibile salvare la spunta: il database ha rifiutato la scrittura, oppure non è stato raggiunto. La casella è rimasta com'era: riprova fra un momento.";
+        }
+        finally
+        {
+            // Con la spunta salvata il fuoco resta sulla casella.
+            if (!salvata && mia == generazione) PortaAllEsito();
+        }
+
+        return salvata;
     }
 
     private Task Salva() => Scrivi(null);
@@ -422,7 +521,7 @@ else
                 return;
             }
 
-            await SalvaCon(nota!.Version);
+            await SalvaCon(nota!.Version, corpo);
         }
         catch (Exception ex)
         {
@@ -488,12 +587,14 @@ else
         Esci($"notes/{creata.Id}", replace: true, conferma: "Salvata.");
     }
 
-    private async Task SalvaCon(int versione)
+    // 'testo' può differire da 'corpo' (v. SalvaSpunta): se non si salva ma c'è da portarlo avanti
+    // (conflitto, nota sparita) diventa il corpo, e la scheda che compare dice che non è salvato.
+    private async Task<bool> SalvaCon(int versione, string testo)
     {
         var mia = generazione;
         var spazioId = nota!.SpaceId;
-        var esito = await Repository.SalvaAsync(Id!.Value, versione, titolo, corpo);
-        if (mia != generazione) return;
+        var esito = await Repository.SalvaAsync(Id!.Value, versione, titolo, testo);
+        if (mia != generazione) return false;
 
         switch (esito.Esito)
         {
@@ -506,6 +607,7 @@ else
 
             case EsitoSalvataggio.Conflitto:
                 conflitto = esito.Aggiornata;
+                corpo = testo;
                 break;
 
             case EsitoSalvataggio.Rifiutata:
@@ -522,11 +624,14 @@ else
                 // frase dice quale dei due casi è (eliminata, o spazio perso) dopo aver riletto
                 // gli spazi, perché dal database arriva la stessa risposta per entrambi.
                 var ancoraMembro = await Spazi.AncoraMembroAsync(spazioId);
-                if (mia != generazione) return;
+                if (mia != generazione) return false;
 
                 persa = Permessi.NonPiuDisponibile(Permessi.Oggetto.Nota, ancoraMembro);
+                corpo = testo;
                 break;
         }
+
+        return esito.Esito == EsitoSalvataggio.Salvata;
     }
 
     private async Task CopiaTesto()
@@ -574,7 +679,7 @@ else
             // fallisce di nuovo con Conflitto, ed è il comportamento giusto.
             var versione = conflitto.Version;
             conflitto = null;
-            await SalvaCon(versione);
+            await SalvaCon(versione, corpo);
         }
         catch (Exception ex)
         {

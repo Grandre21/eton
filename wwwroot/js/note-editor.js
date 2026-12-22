@@ -2,8 +2,8 @@
 // in Pages/NoteEdit.razor. Il preventDefault sta qui perché @onkeydown:preventDefault di Blazor è un
 // booleano statico per elemento, deciso prima di sapere se la riga è una casella: fermerebbe Invio
 // su ogni riga, mentre qui serve fermarlo solo dopo una casella.
-// Il listener sta su document e non sulla textarea perché questa si ricrea a ogni cambio di scheda
-// e di nota: così si collega una volta sola, quando la pagina si apre, e resta valido.
+// I listener stanno su document e non sulla textarea o sulle caselle perché queste si ricreano a ogni
+// cambio di scheda, di nota e di testo: così si collegano una volta sola, quando la pagina si apre.
 
 // Dopo una modifica fatta da codice il browser non emette "input": Blazor (@bind:event="oninput")
 // non vedrebbe il testo nuovo e lo perderebbe al prossimo render.
@@ -22,6 +22,11 @@ function riga(area, posizione) {
     const inizio = posizione === 0 ? 0 : testo.lastIndexOf("\n", posizione - 1) + 1;
     const a = testo.indexOf("\n", posizione);
     return { inizio, fine: a === -1 ? testo.length : a };
+}
+
+// Una casella dell'anteprima.
+function eCasella(elemento) {
+    return elemento instanceof HTMLInputElement && elemento.matches(".markdown input[data-casella]");
 }
 
 function suTasto(e) {
@@ -52,13 +57,56 @@ function suTasto(e) {
 
 /**
  * Su Invio, dopo una riga "- [ ] qualcosa" di una textarea .corpo-nota apre una nuova casella; su una
- * casella vuota toglie il segno e chiude la lista. Da chiamare una volta sola per pagina.
+ * casella vuota toglie il segno e chiude la lista. Al tocco di una casella dell'anteprima chiede a .NET
+ * di spuntarla e salvare. Da chiamare una volta sola per pagina.
  *
+ * @param pagina riferimento .NET con il metodo Spunta(posizione, spuntata).
  * @returns un oggetto con ferma(), da chiamare quando il componente si smonta.
  */
-export function collega() {
+export function collega(pagina) {
+    // La posizione dell'ultima casella che ha preso il fuoco, null se poi è andato su altro.
+    let ultima = null;
+
+    function suFuoco(e) {
+        const presa = e.target;
+        ultima = eCasella(presa) ? Number(presa.dataset.casella) : null;
+    }
+
+    async function suTocco(e) {
+        const toccata = e.target;
+        if (!eCasella(toccata)) return;
+
+        const voluto = toccata.checked;
+        const posizione = Number(toccata.dataset.casella);
+        // La spunta a schermo la mette il ridisegno dopo il salvataggio: mai una spunta che sembra
+        // salvata e non lo è.
+        e.preventDefault();
+        toccata.setAttribute("aria-busy", "true");
+
+        try {
+            const riuscita = await pagina.invokeMethodAsync("Spunta", posizione, voluto);
+            // Il ridisegno sostituisce la casella, e il fuoco finirebbe sul body. Torna all'ultima che
+            // l'ha avuto, non a quella salvata: intanto chi usa la tastiera può essersi spostato.
+            if (riuscita && ultima !== null && document.activeElement === document.body) {
+                document.querySelector(`.markdown input[data-casella="${ultima}"]`)?.focus({ preventScroll: true });
+            }
+        } catch (errore) {
+            console.error("[Note] Spunta non riuscita", errore);
+        } finally {
+            toccata.removeAttribute("aria-busy");
+        }
+    }
+
     document.addEventListener("keydown", suTasto);
-    return { ferma: () => document.removeEventListener("keydown", suTasto) };
+    document.addEventListener("click", suTocco);
+    document.addEventListener("focusin", suFuoco);
+    return {
+        ferma: () => {
+            document.removeEventListener("keydown", suTasto);
+            document.removeEventListener("click", suTocco);
+            document.removeEventListener("focusin", suFuoco);
+        },
+    };
 }
 
 /**

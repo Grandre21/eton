@@ -1,22 +1,11 @@
-/* Le pillole della sotto-navigazione (guida dell'area spese, 2026-12-17). Sotto i 900px la riga scorre in orizzontale. */
+/* Le pillole della sotto-navigazione (guida dell'area spese, 2026-12-17). Vanno a capo a ogni larghezza: niente di tagliato sul telefono.
+   12px fra le righe: l'area di tocco sporge 6px sopra e sotto la pillola, così quelle di due righe non si sovrappongono. */
 .sotto-nav {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--s2) var(--s1);
+    gap: var(--s3) var(--s1);
     padding: 6px 0;
     margin: 0 0 var(--s5);
-}
-
-@media (max-width: 899.98px) {
-    .sotto-nav {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        scrollbar-width: none;
-        margin-left: calc(var(--s4) * -1);
-        margin-right: calc(var(--s4) * -1);
-        padding-left: var(--s4);
-        padding-right: var(--s4);
-    }
 }
 
 .pill-nav {

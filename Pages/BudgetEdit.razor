@@ -117,7 +117,7 @@ else
     }
     @if (PuoIntervenire)
     {
-        <label class="campo">
+        <label class="campo campo-dinamico">
             <span class="etichetta-campo">Descrizione</span>
             <input type="text" maxlength="@CalcoliBudget.DescrizioneMassima" placeholder="Facoltativa"
                    @bind="descrizione" @bind:event="oninput" disabled="@occupato" />
@@ -173,7 +173,7 @@ else
     }
     @if (Nuova)
     {
-        <label class="campo">
+        <label class="campo campo-dinamico">
             <span class="etichetta-campo">Durata</span>
             <select @bind="mesi" disabled="@occupato">
                 <option value="0">ogni mese, finché non lo chiudo</option>

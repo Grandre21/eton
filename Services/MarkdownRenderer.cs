@@ -1,5 +1,7 @@
 using System.Net;
+using System.Text;
 using Markdig;
+using Markdig.Extensions.TaskLists;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 
@@ -27,11 +29,14 @@ public sealed class MarkdownRenderer
         .UsePipeTables()
         .UseEmphasisExtras()
         .UseSoftlineBreakAsHardlineBreak()
+        // Spunta riscrive il testo alla posizione della casella: deve essere quella vera.
+        .UsePreciseSourceLocation()
         .Build();
 
     /// <summary>Il Markdown reso in HTML, già bonificato: il risultato si può inserire con
-    /// <c>MarkupString</c> senza ulteriori passaggi.</summary>
-    public string InHtml(string? markdown)
+    /// <c>MarkupString</c> senza ulteriori passaggi. Con <paramref name="caselleAttive"/> le caselle
+    /// si possono toccare e portano la posizione da passare a <see cref="Spunta"/>.</summary>
+    public string InHtml(string? markdown, bool caselleAttive = false)
     {
         if (string.IsNullOrWhiteSpace(markdown)) return "";
 
@@ -39,6 +44,21 @@ public sealed class MarkdownRenderer
         {
             var documento = Markdown.Parse(markdown, Pipeline);
             Bonifica(documento);
+
+            // Si scorre una copia: nel ciclo si modifica l'albero.
+            foreach (var casella in documento.Descendants<TaskList>().ToList())
+            {
+                // L'escape è una difesa: il nome è l'unico dato dell'utente in questo tag, che finisce
+                // nell'HTML così com'è.
+                var attributi = $"aria-label=\"{WebUtility.HtmlEncode(Nome(casella))}\""
+                    + (casella.Checked ? " checked=\"checked\"" : "");
+                var posizione = casella.Span.Start;
+
+                casella.ReplaceBy(new HtmlInline(caselleAttive && CasellaNelTesto(markdown, posizione)
+                    ? $"<label class=\"casella\"><input type=\"checkbox\" data-casella=\"{posizione}\" {attributi} /></label>"
+                    : $"<input type=\"checkbox\" disabled=\"disabled\" {attributi} />"));
+            }
+
             return documento.ToHtml(Pipeline);
         }
         catch (Exception ex)
@@ -54,6 +74,34 @@ public sealed class MarkdownRenderer
             return $"<p>{WebUtility.HtmlEncode(markdown)}</p>";
         }
     }
+
+    /// <summary>Il testo con la casella che sta in <paramref name="posizione"/> spuntata o no, cambiando
+    /// quel solo carattere; null se lì non c'è una casella o è già così.</summary>
+    public string? Spunta(string? markdown, int posizione, bool spuntata)
+    {
+        if (markdown is null) return null;
+
+        try
+        {
+            // Si riparsa: un «[ ]» in un blocco di codice è testo, non una casella.
+            var trovata = Markdown.Parse(markdown, Pipeline).Descendants<TaskList>()
+                .Any(casella => casella.Span.Start == posizione);
+            if (!trovata || !CasellaNelTesto(markdown, posizione)) return null;
+            if ((markdown[posizione + 1] != ' ') == spuntata) return null;
+
+            return string.Concat(markdown.AsSpan(0, posizione + 1), spuntata ? "x" : " ", markdown.AsSpan(posizione + 2));
+        }
+        catch (Exception ex)
+        {
+            // Stesso tetto di annidamento di InHtml.
+            Diagnostica.ErroreGestito($"[Markdown] Casella non spuntabile, testo non interpretabile: {ex.Message}");
+            return null;
+        }
+    }
+
+    private static bool CasellaNelTesto(string testo, int posizione)
+        => posizione >= 0 && posizione <= testo.Length - 3
+            && testo.AsSpan(posizione, 3) is "[ ]" or "[x]" or "[X]";
 
     /// <summary>
     /// Neutralizza ogni URL che non si può mettere in un <c>href</c>.
@@ -94,6 +142,49 @@ public sealed class MarkdownRenderer
                 autolink.ReplaceBy(new LiteralInline(autolink.Url));
             }
         }
+    }
+
+    private const int LunghezzaNome = 200;
+
+    // Il nome di una casella è il testo che la segue, fino alla casella successiva. La nota la può
+    // scrivere un altro membro: fermarsi lì evita che migliaia di caselle, in fila o annidate, abbiano
+    // nomi che si contengono l'un l'altro e blocchino la scheda di chi la apre. Il limite di lunghezza
+    // serve a chi ascolta il lettore di schermo.
+    private static string Nome(TaskList casella)
+    {
+        // NextSibling e non Parent con SkipWhile: con molte caselle sulla stessa riga sarebbe quadratico.
+        IEnumerable<MarkdownObject> Seguito()
+        {
+            for (var fratello = casella.NextSibling; fratello is not null; fratello = fratello.NextSibling)
+            {
+                yield return fratello;
+                foreach (var discendente in fratello.Descendants()) yield return discendente;
+            }
+        }
+
+        var testo = new StringBuilder();
+        foreach (var pezzo in Seguito().TakeWhile(p => p is not TaskList))
+        {
+            testo.Append(pezzo switch
+            {
+                LiteralInline letterale => letterale.Content.ToString(),
+                CodeInline codice => codice.Content,
+                AutolinkInline autolink => autolink.Url,
+                HtmlEntityInline entita => entita.Transcoded.ToString(),
+                LineBreakInline => " ",
+                _ => "",
+            });
+        }
+
+        var nome = testo.ToString().Trim();
+        if (nome.Length > LunghezzaNome)
+        {
+            // Come in Pages/Notes.razor: il taglio non cade fra le due metà di una coppia surrogata.
+            var fine = char.IsHighSurrogate(nome[LunghezzaNome - 1]) ? LunghezzaNome - 1 : LunghezzaNome;
+            nome = nome[..fine].TrimEnd();
+        }
+
+        return nome.Length == 0 ? "Casella" : nome;
     }
 
     /// <summary>Il testo senza formattazione, per gli estratti nell'elenco delle note.</summary>

@@ -9,24 +9,22 @@
 
 @code {
     [Parameter] public string? Testo { get; set; }
+    [Parameter] public bool CaselleAttive { get; set; }
 
-    private string? ultimoTesto;
+    private (string? Testo, bool Caselle)? ultimo;
     private MarkupString reso;
-    private bool calcolato;
 
     // Il rendering è memoizzato perché non è gratis: analizza il Markdown e ricostruisce l'HTML da
     // capo. Se stesse nell'espressione di markup rigirerebbe a ogni ridisegno del padre, anche a
     // testo immutato — e in NoteEdit il titolo resta modificabile con l'anteprima aperta, quindi
     // ogni tasto premuto nel titolo rifarebbe il parsing dell'intero corpo. Nel browser, su un
     // telefono.
-    // Il flag separato serve al primo giro: con Testo null e ultimoTesto null il confronto da solo
-    // direbbe "già fatto" e non calcolerebbe mai niente.
+    // 'ultimo' null vuol dire «mai calcolato».
     protected override void OnParametersSet()
     {
-        if (calcolato && Testo == ultimoTesto) return;
+        if (ultimo == (Testo, CaselleAttive)) return;
 
-        ultimoTesto = Testo;
-        reso = (MarkupString)Markdown.InHtml(Testo);
-        calcolato = true;
+        reso = (MarkupString)Markdown.InHtml(Testo, CaselleAttive);
+        ultimo = (Testo, CaselleAttive);
     }
 }

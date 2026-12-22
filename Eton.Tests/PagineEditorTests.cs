@@ -3,6 +3,7 @@
 #pragma warning disable BL0006
 
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Eton.Models;
 using Eton.Pages;
 using Eton.Services;
@@ -10,6 +11,7 @@ using Eton.Shared;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.RenderTree;
 using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.JSInterop;
 
 namespace Eton.Tests;
 
@@ -236,14 +238,14 @@ public class PagineEditorTests
             && f.AttributeName == "TieniFuoco" && Equals(f.AttributeValue, true));
     }
 
-    private static NoteEdit NotaEsistente(string titolo, string corpo)
+    private static NoteEdit NotaEsistente(string titolo, string corpo, string corpoSalvato = "Testo")
     {
         var mioId = Guid.NewGuid();
         var pagina = new NoteEdit();
         Imposta(pagina, "Id", Guid.NewGuid());
         Imposta(pagina, "caricato", true);
         Imposta(pagina, "mioId", mioId);
-        Imposta(pagina, "nota", new Note { OwnerId = mioId, Title = "Titolo", Body = "Testo" });
+        Imposta(pagina, "nota", new Note { OwnerId = mioId, Title = "Titolo", Body = corpoSalvato });
         Imposta(pagina, "titolo", titolo);
         Imposta(pagina, "corpo", corpo);
         Imposta(pagina, "Spazi", new SpaceStateService(null!, null!));
@@ -268,6 +270,129 @@ public class PagineEditorTests
 
         Assert.False(Disabilitato(AttributiDelPulsantePrimario(frames)), "«Salva» deve essere acceso");
         Assert.False(HaTesto(frames, FraseNotaVuota), "la frase non serve con un titolo scritto");
+    }
+
+    // La casella sta alla posizione 2 e la nota è in anteprima, l'unica scheda dove si tocca.
+    private static NoteEdit NotaConCasella(string corpo = "- [ ] pane")
+    {
+        var pagina = NotaEsistente("Titolo", corpo, corpoSalvato: corpo);
+        Imposta(pagina, "Markdown", new MarkdownRenderer());
+        Imposta(pagina, "anteprima", true);
+        return pagina;
+    }
+
+    private static Task<bool> SpuntaCasella(NoteEdit pagina, int posizione, bool spuntata)
+    {
+        var metodo = typeof(NoteEdit).GetMethod("SpuntaCasella", Tutti);
+        Assert.NotNull(metodo);
+        return (Task<bool>)metodo.Invoke(pagina, [posizione, spuntata])!;
+    }
+
+    // Repository resta null, quindi il salvataggio lancia come farebbe senza rete.
+    [Fact]
+    public async Task Una_casella_non_salvata_resta_com_era()
+    {
+        var pagina = NotaConCasella();
+
+        Assert.False(await SpuntaCasella(pagina, 2, true));
+        Assert.Equal("- [ ] pane", Leggi(pagina, "corpo"));
+        Assert.Contains("rimasta com'era", (string?)Leggi(pagina, "errore"));
+        Assert.Equal(false, Leggi(pagina, "occupato"));
+    }
+
+    [Fact]
+    public async Task In_una_nota_nuova_la_spunta_cambia_il_testo()
+    {
+        var pagina = NotaConCasella();
+        Imposta(pagina, "Id", null);
+        Imposta(pagina, "nota", null);
+
+        Assert.True(await SpuntaCasella(pagina, 2, true));
+        Assert.Equal("- [x] pane", Leggi(pagina, "corpo"));
+        Assert.Null(Leggi(pagina, "errore"));
+    }
+
+    // 'errore' nullo: il rifiuto arriva prima di tentare il salvataggio, non da un salvataggio fallito.
+    [Fact]
+    public async Task Con_un_conflitto_aperto_le_caselle_non_rispondono()
+    {
+        var pagina = NotaConCasella();
+        Imposta(pagina, "conflitto", new Note());
+
+        Assert.False(await SpuntaCasella(pagina, 2, true));
+        Assert.Equal("- [ ] pane", Leggi(pagina, "corpo"));
+        Assert.Null(Leggi(pagina, "errore"));
+    }
+
+    // GetClientAsync resta fermo su _initLock finché il test non chiama Release(); poi _auth è null e il
+    // salvataggio lancia, come senza rete.
+    private static SemaphoreSlim SalvataggioInSospeso(NoteEdit pagina)
+    {
+        var semaforo = new SemaphoreSlim(0, 1);
+        var servizio = (SupabaseService)RuntimeHelpers.GetUninitializedObject(typeof(SupabaseService));
+        Imposta(servizio, "_initLock", semaforo);
+        Imposta(pagina, "Repository", new NoteRepository(servizio));
+        return semaforo;
+    }
+
+    [Fact]
+    public async Task Una_spunta_in_corso_e_una_modifica_non_salvata()
+    {
+        var pagina = NotaConCasella();
+        var semaforo = SalvataggioInSospeso(pagina);
+
+        var spunta = SpuntaCasella(pagina, 2, true);
+        Assert.Equal(true, Leggi(pagina, "Cambiata"));
+
+        semaforo.Release();
+        Assert.False(await spunta);
+        Assert.Equal(false, Leggi(pagina, "Cambiata"));
+    }
+
+    [Fact]
+    public async Task Dopo_una_spunta_non_riuscita_quella_in_fila_non_parte()
+    {
+        const string corpo = "- [ ] pane\n- [ ] latte";
+        var pagina = NotaConCasella(corpo);
+        var semaforo = SalvataggioInSospeso(pagina);
+
+        var prima = SpuntaCasella(pagina, 2, true);
+        var seconda = SpuntaCasella(pagina, 13, true);
+        Assert.False(seconda.IsCompleted, "la seconda spunta deve aspettare il suo turno, non andare persa");
+
+        // Una spunta che partisse da qui in poi lancerebbe.
+        Imposta(pagina, "Markdown", null);
+        semaforo.Release();
+
+        Assert.False(await prima);
+        Assert.False(await seconda);
+        Assert.Contains("rimasta com'era", (string?)Leggi(pagina, "errore"));
+        Assert.Equal(corpo, Leggi(pagina, "corpo"));
+    }
+
+    // Il minimo per far credere alla pagina che il modulo dell'editor sia collegato.
+    private sealed class CollegamentoFinto : IJSObjectReference
+    {
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => default;
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) => default;
+
+        public ValueTask DisposeAsync() => default;
+    }
+
+    [Fact]
+    public void Le_caselle_si_accendono_solo_se_l_editor_e_collegato()
+    {
+        var pagina = NotaConCasella();
+        object? Accese() => AttributoDelComponente(Rendi(pagina), typeof(MarkdownView), "CaselleAttive")?.AttributeValue;
+
+        Assert.Equal(false, Accese());
+
+        Imposta(pagina, "istanza", new CollegamentoFinto());
+        Assert.Equal(true, Accese());
+
+        Imposta(pagina, "conflitto", new Note());
+        Assert.Equal(false, Accese());
     }
 
     private static ItemEdit ElementoEsistente()

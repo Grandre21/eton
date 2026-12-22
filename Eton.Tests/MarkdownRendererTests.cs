@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Eton.Services;
 
 namespace Eton.Tests;
@@ -183,5 +184,186 @@ public class MarkdownRendererTests
     {
         var enorme = string.Join("\n\n", Enumerable.Repeat("Paragrafo con **grassetto** e [link](https://esempio.it).", 2000));
         Assert.NotEmpty(_rendi.InHtml(enorme));
+    }
+
+    // ---------- caselle ----------
+    // La posizione di una casella è l'indice del suo '[' nel Markdown: spuntarla cambia solo il carattere dopo.
+
+    [Theory]
+    [InlineData("- [ ] pane", 2, true, "- [x] pane")]
+    [InlineData("- [x] pane", 2, false, "- [ ] pane")]
+    [InlineData("- [X] pane", 2, false, "- [ ] pane")]
+    [InlineData("- [ ] pane\r\n- [ ] latte\r\n", 14, true, "- [ ] pane\r\n- [x] latte\r\n")]
+    public void Spuntare_cambia_solo_il_segno_di_quella_casella(string testo, int posizione, bool spuntata, string atteso)
+        => Assert.Equal(atteso, _rendi.Spunta(testo, posizione, spuntata));
+
+    [Fact]
+    public void Con_due_righe_uguali_cambia_solo_quella_toccata()
+    {
+        const string testo = "- [ ] pane\n- [ ] pane";
+
+        Assert.Equal("- [x] pane\n- [ ] pane", _rendi.Spunta(testo, 2, true));
+        Assert.Equal("- [ ] pane\n- [x] pane", _rendi.Spunta(testo, 13, true));
+    }
+
+    [Theory]
+    [InlineData("```\n- [ ] pane\n```\n\n- [ ] pane")]
+    [InlineData("Esempio:\n\n    - [ ] pane\n\n- [ ] pane")]
+    public void Una_casella_in_un_blocco_di_codice_non_si_spunta(string testo)
+    {
+        var nelCodice = testo.IndexOf('[');
+        var vera = testo.LastIndexOf('[');
+
+        Assert.Null(_rendi.Spunta(testo, nelCodice, true));
+        Assert.Equal(testo.Remove(vera + 1, 1).Insert(vera + 1, "x"), _rendi.Spunta(testo, vera, true));
+    }
+
+    [Fact]
+    public void Ogni_casella_di_una_nota_mista_si_spunta_al_suo_posto()
+    {
+        var testo = string.Join("\n",
+            "# Spesa 🛒 di **sabato**",
+            "",
+            "Vedi [il volantino](https://esempio.it/volantino) 😀 prima.",
+            "",
+            "- [ ] **pane** e [latte](https://esempio.it/latte)",
+            "- [x] uova 🥚",
+            "  - [ ] annidata 🧀 con **grassetto**",
+            "\t- [ ] rientrata con tab",
+            "",
+            "1. [ ] primo",
+            "2. [X] [secondo](https://esempio.it/secondo)",
+            "",
+            "> - [ ] citata",
+            "> - [x] citata spuntata",
+            "",
+            "```",
+            "- [ ] solo codice",
+            "```",
+            "",
+            "- [ ] ultima");
+
+        var posizioni = Regex.Matches(_rendi.InHtml(testo, caselleAttive: true), "data-casella=\"(\\d+)\"")
+            .Select(m => int.Parse(m.Groups[1].Value))
+            .ToList();
+
+        Assert.Equal(9, posizioni.Count);
+        Assert.Equal(9, posizioni.Distinct().Count());
+        Assert.All(posizioni, posizione =>
+        {
+            Assert.Equal('[', testo[posizione]);
+
+            var nuovo = _rendi.Spunta(testo, posizione, testo[posizione + 1] == ' ');
+
+            Assert.NotNull(nuovo);
+            Assert.Equal(testo.Length, nuovo.Length);
+            Assert.Equal(posizione + 1, Assert.Single(Enumerable.Range(0, testo.Length), i => nuovo[i] != testo[i]));
+        });
+    }
+
+    [Theory]
+    [InlineData("- [x] pane", -1, false)]
+    [InlineData("- [x] pane", 10, false)]    // la fine del testo
+    [InlineData("- [x] pane", 1000, false)]
+    [InlineData("- [x] pane", 7, false)]     // a metà di una parola
+    [InlineData("- [x] pane", 3, false)]     // dentro la casella, non sul '['
+    [InlineData("- [x] pane", 2, true)]      // già spuntata
+    [InlineData("- [ ] pane", 2, false)]     // già vuota
+    [InlineData(null, 2, true)]
+    [InlineData("", 0, true)]
+    public void Una_posizione_sbagliata_o_uno_stato_gia_vero_non_cambia_niente(string? testo, int posizione, bool spuntata)
+        => Assert.Null(_rendi.Spunta(testo, posizione, spuntata));
+
+    [Fact]
+    public void Le_caselle_attive_portano_posizione_e_nome()
+    {
+        var html = _rendi.InHtml("- [ ] **pane** e latte\n- [x] uova\n- [ ] ", caselleAttive: true);
+
+        var caselle = Regex.Matches(html, "<input[^>]*>");
+        Assert.Equal(3, caselle.Count);
+        Assert.Equal(3, Regex.Matches(html, "<label class=\"casella\">").Count);
+        Assert.All(caselle, c => Assert.Contains("type=\"checkbox\"", c.Value));
+        Assert.DoesNotContain("disabled", html);
+
+        Assert.Contains("data-casella=\"2\"", caselle[0].Value);
+        Assert.Contains("aria-label=\"pane e latte\"", caselle[0].Value);
+        Assert.DoesNotContain("checked=\"checked\"", caselle[0].Value);
+
+        Assert.Contains("data-casella=\"25\"", caselle[1].Value);
+        Assert.Contains("aria-label=\"uova\"", caselle[1].Value);
+        Assert.Contains("checked=\"checked\"", caselle[1].Value);
+
+        Assert.Contains("data-casella=\"36\"", caselle[2].Value);
+        Assert.Contains("aria-label=\"Casella\"", caselle[2].Value);
+    }
+
+    [Theory]
+    [InlineData("- [ ] \"><img src=x onerror=alert(1)>")]
+    [InlineData("- [ ] \" onfocus=\"alert(1)")]
+    public void Il_nome_di_una_casella_non_puo_uscire_dall_attributo(string markdown)
+    {
+        Assert.All(new[] { false, true }, attive =>
+        {
+            var html = _rendi.InHtml(markdown, attive);
+
+            Assert.Contains("type=\"checkbox\"", html);
+            Assert.Contains("aria-label=\"", html);
+            Assert.DoesNotContain("<img", html);
+            Assert.DoesNotContain(" onfocus=\"", html);
+        });
+    }
+
+    // L'alt è un attributo: un elemento scritto lì dentro lo chiuderebbe alla sua prima virgoletta.
+    [Fact]
+    public void Una_casella_nel_testo_di_un_immagine_non_diventa_un_elemento()
+    {
+        var html = _rendi.InHtml("- ![[ ] x](https://esempio.it/a.png)", caselleAttive: true);
+
+        var alt = Regex.Match(html, "alt=\"([^\"]*)\"");
+        Assert.True(alt.Success);
+        Assert.DoesNotContain("<", alt.Groups[1].Value);
+        Assert.DoesNotContain("<input", html);
+    }
+
+    [Fact]
+    public void Le_caselle_spente_non_portano_la_posizione()
+    {
+        var html = _rendi.InHtml("- [x] **fatto**\n- [ ] da fare");
+
+        var caselle = Regex.Matches(html, "<input[^>]*>");
+        Assert.Equal(2, caselle.Count);
+        Assert.All(caselle, c =>
+        {
+            Assert.Contains("type=\"checkbox\"", c.Value);
+            Assert.Contains("disabled=\"disabled\"", c.Value);
+        });
+        Assert.DoesNotContain("data-casella", html);
+
+        Assert.Contains("aria-label=\"fatto\"", caselle[0].Value);
+        Assert.Contains("checked=\"checked\"", caselle[0].Value);
+        Assert.Contains("aria-label=\"da fare\"", caselle[1].Value);
+        Assert.DoesNotContain("checked=\"checked\"", caselle[1].Value);
+    }
+
+    // Chi scrive la nota può mettere migliaia di caselle su una riga, annidate o no: nomi che si contengono
+    // l'un l'altro bloccherebbero la scheda di chi la apre.
+    [Theory]
+    [InlineData("- [ ] uno [ ] due")]
+    [InlineData("- [ ] uno **[ ] due**")]
+    public void Il_nome_di_una_casella_si_ferma_alla_successiva(string markdown)
+    {
+        var html = _rendi.InHtml(markdown, caselleAttive: true);
+
+        var nomi = Regex.Matches(html, "aria-label=\"([^\"]*)\"").Select(m => m.Groups[1].Value);
+
+        Assert.Equal(new[] { "uno", "due" }, nomi);
+    }
+
+    [Fact]
+    public void Il_nome_di_una_casella_ha_un_limite()
+    {
+        var html = _rendi.InHtml("- [ ] " + new string('a', 5000));
+
+        Assert.Equal(200, Regex.Match(html, "aria-label=\"([^\"]*)\"").Groups[1].Value.Length);
     }
 }
