@@ -7,22 +7,22 @@
     display: grid;
     gap: var(--s1);
     padding: var(--s3) var(--s4);
-    background: var(--sfondo-alt);
-    border: 1px solid var(--bordo);
+    background: var(--scheda);
     border-radius: var(--raggio);
+    box-shadow: var(--ombra);
 }
 
-.riepilogo3 dt { font: var(--p-etichetta) var(--t-etichetta)/1.3 var(--f-etichetta); color: var(--col-etichetta); }
+.riepilogo3 dt { font: 500 var(--t-sm)/1.3 var(--prosa); color: var(--testo-tenue); }
 
 .riepilogo3 dd {
     margin: 0;
-    font: 400 var(--t-lg)/1.2 var(--f-num);
+    font: 700 var(--t-lg)/1.2 var(--prosa);
     font-variant-numeric: tabular-nums;
     letter-spacing: -.02em;
     color: var(--testo);
     white-space: nowrap;
 }
 
-.riepilogo3 dd.verde { color: var(--secondario); }
+.riepilogo3 dd.verde { color: var(--bene); }
 
-.riepilogo3 dd small { font-size: max(12px, .6em); color: var(--testo-tenue); letter-spacing: 0; }
+.riepilogo3 dd small { font-size: max(13px, .6em); color: var(--testo-tenue); letter-spacing: 0; }

@@ -34,6 +34,7 @@ export function avvia(tela, dati) {
     const blu = leggiRgb(stile.getPropertyValue("--accento"), [76, 141, 255]);
     const verde = leggiRgb(stile.getPropertyValue("--secondario"), [182, 243, 106]);
     const grigio = [160, 160, 160];
+    const grigioNomi = leggiRgb(stile.getPropertyValue("--testo-tenue"), leggiRgb(stile.getPropertyValue("--testo"), grigio));
 
     const persone = (dati?.persone ?? []).map((nome, i) => ({ nome, i }));
     const elementi = (dati?.elementi ?? []).map((e, i) => ({ ...e, i, caldo: 0 }));
@@ -385,7 +386,7 @@ export function avvia(tela, dati) {
             ctx.fill();
 
             ctx.font = `600 11px ${stile.getPropertyValue("--mono") || "monospace"}`;
-            ctx.fillStyle = rgba(grigio, .82 * vPersone);
+            ctx.fillStyle = rgba(grigioNomi, .9 * vPersone);
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             ctx.fillText(p.nome, p.x, p.y - 17);
@@ -404,11 +405,11 @@ export function avvia(tela, dati) {
             // Il nome in Inter, il voto in mono: è lo stesso discrimine di tutta
             // l'applicazione — la prosa si legge, i dati si confrontano.
             ctx.font = `500 12px ${stile.getPropertyValue("--prosa") || "sans-serif"}`;
-            ctx.fillStyle = rgba(grigio, (.62 + el.caldo * .38) * vCose);
+            ctx.fillStyle = rgba(grigioNomi, (.85 + el.caldo * .15) * vCose);
             ctx.fillText(el.nome, el.x, el.y + 19);
 
             ctx.font = `600 12px ${stile.getPropertyValue("--mono") || "monospace"}`;
-            ctx.fillStyle = rgba(verde, (.62 + el.caldo * .38) * vCose);
+            ctx.fillStyle = rgba(verde, (.85 + el.caldo * .15) * vCose);
             ctx.fillText(el.voto, el.x, el.y - 16);
         }
 

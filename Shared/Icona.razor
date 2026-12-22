@@ -75,11 +75,16 @@
             <path d="M12 3 2.5 20h19L12 3z" />
             <path d="M12 10v4M12 17.5v.01" />
             break;
+
+        // Il segno di «In uso» nella scelta dell'aspetto.
+        case "spunta":
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+            break;
     }
 </svg>
 
 @code {
-    /// <summary>Nome dell'icona: casa, note, collezioni, gruppo, persona, spese, voto, commento, avviso.</summary>
+    /// <summary>Nome dell'icona: casa, note, collezioni, gruppo, persona, spese, voto, commento, avviso, spunta.</summary>
     /// <remarks>
     /// Una stringa e non un enum: le icone si citano solo dal markup, dove un enum andrebbe
     /// comunque scritto per esteso, e un nome sconosciuto qui non rompe niente — lo switch non

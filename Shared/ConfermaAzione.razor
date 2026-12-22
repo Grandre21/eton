@@ -4,8 +4,8 @@
 
    Nessun contenitore attorno al pulsante iniziale: il call-site lo mette dentro un <div class="azioni">
    già esistente, accanto a Salva e Chiudi — un wrapper qui romperebbe quel layout flex. Solo il ramo
-   armato ha un contenitore, .conferma-coppia, attorno a «Sì» e «Annulla»: va a capo come un blocco solo.
-   Vale finché Titolo è nullo. Con Titolo il componente rende invece la zona propria della guida
+   armato ha un contenitore, .conferma-coppia, attorno a «Sì» e «Annulla»: va a capo come un blocco solo;
+   con Perdita o Avvertenza c'è anche il riquadro .conferma attorno a tutto. Vale finché Titolo è nullo. Con Titolo il componente rende invece la zona propria della guida
    (docs/direzione-visiva.md, §7 regola 3: l'azione che cancella sta staccata da «Salva», con un
    filetto sopra): NoteEdit e RicorrenteEdit non hanno un foglio di stile proprio, e la zona del
    Profilo era scritta solo nel suo CSS. Spiegazione senza Titolo viene ignorata. Perdita è
@@ -22,11 +22,11 @@
    Occupato, e un azzeramento incondizionato disarmerebbe la conferma nell'istante stesso in cui
    l'utente preme "Sì, elimina".
 
-   Due canali per l'avviso del ramo armato, e non sono doppioni. Perdita (stringa) è il «Riquadro di conferma
-   distruttiva» della guida (§1): il <p> lo rende questo componente, perché solo così porta lo scope del suo foglio
-   di stile (.conferma-perdita) — un <p> scritto dal call-site porterebbe lo scope della pagina e resterebbe senza
-   stile. Avvertenza (RenderFragment) resta per il markup libero che non è quel riquadro (CollectionEdit). Se ci
-   sono entrambi, Perdita sta prima.
+   Due canali per l'avviso del ramo armato, e non sono doppioni. Perdita (stringa) è la frase del «Riquadro di
+   conferma distruttiva» della guida (§1): il <p> lo rende questo componente, perché solo così porta lo scope del suo
+   foglio di stile (.conferma-perdita) — un <p> scritto dal call-site porterebbe lo scope della pagina e resterebbe
+   senza stile. Avvertenza (RenderFragment) resta per il markup libero (Profile, CollectionEdit). Se ci sono
+   entrambi, Perdita sta prima.
 
    'azione-distruttiva' è un gancio per il foglio di stile, non un modificatore visivo: .btn e
    .rosso restano e continuano a dare l'aspetto. Serve perché .btn.rosso dentro .azioni non è
@@ -80,21 +80,32 @@ else
     private RenderFragment Pulsanti => @<text>
         @if (confermando)
         {
-            if (Perdita is not null)
+            if (Perdita is not null || Avvertenza is not null)
             {
-                <p class="conferma-perdita" role="alert">@Perdita</p>
+                <div class="conferma">
+                    @if (Perdita is not null)
+                    {
+                        <p class="conferma-perdita" role="alert">@Perdita</p>
+                    }
+                    @Avvertenza
+                    @Coppia
+                </div>
             }
-            @Avvertenza
-            <span class="conferma-coppia azione-distruttiva">
-                <button class="btn rosso" aria-label="@NomeAccessibileConferma" @onclick="Conferma" disabled="@Occupato">@EtichettaConferma</button>
-                <button class="btn" @ref="pulsanteAnnulla" @onclick="Annulla" disabled="@Occupato">@EtichettaAnnulla</button>
-            </span>
+            else
+            {
+                @Coppia
+            }
         }
         else
         {
             <button class="btn rosso azione-distruttiva" @ref="pulsanteIniziale" aria-label="@NomeAccessibile" @onclick="Arma" disabled="@Occupato">@Etichetta</button>
         }
     </text>;
+
+    private RenderFragment Coppia => @<span class="conferma-coppia azione-distruttiva">
+        <button class="btn rosso" aria-label="@NomeAccessibileConferma" @onclick="Conferma" disabled="@Occupato">@EtichettaConferma</button>
+        <button class="btn" @ref="pulsanteAnnulla" @onclick="Annulla" disabled="@Occupato">@EtichettaAnnulla</button>
+    </span>;
 
     protected override void OnParametersSet()
     {

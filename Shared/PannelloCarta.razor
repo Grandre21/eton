@@ -143,7 +143,7 @@
         }
         <button type="button" class="btn primario pieno @(occupato ? "occupato" : null)" aria-busy="@(occupato ? "true" : null)"
                 @onclick="Salva" disabled="@(occupato || !ModuloValido)">
-            <span class="ruota" aria-hidden="true"></span>@(occupato ? "Salvo…" : "Salva")
+            @(occupato ? "Salvo…" : "Salva")
         </button>
     </div>
 </aside>

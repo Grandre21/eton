@@ -3,17 +3,7 @@
     width: 100%;
     min-height: 100dvh;
     padding-bottom: env(safe-area-inset-bottom);
-    /* Nero pieno, e dalla variabile: era un #000 scritto a mano quando l'applicazione
-       stava ancora su #0d0d0d, cioè quando i due fondi erano davvero due cose diverse.
-       Ora --sfondo è nero anche lì e il valore cablato sarebbe solo un colore in più che
-       il giorno del cambio resta indietro. Sta qui e non sulle singole sezioni perché
-       serve anche allo spazio che avanza sotto il piede su schermi molto alti, e al
-       rimbalzo dello scorrimento sui telefoni. */
+    /* Sta qui e non sulle singole sezioni perché serve anche allo spazio che avanza sotto il
+       piede su schermi molto alti, e al rimbalzo dello scorrimento sui telefoni. */
     background: var(--sfondo);
-    /* La guida visiva D (titoli serif a peso 400) vale per l'app. La vetrina — Benvenuto e
-       Privacy — resta in Inter, a peso 700, finché non lo decide l'utente: le due variabili
-       sono quelle dei ruoli di :root, e ridichiararle qui basta, perché i titoli le
-       ereditano da questo contenitore. */
-    --f-titolo: var(--prosa);
-    --p-titolo: 700;
 }

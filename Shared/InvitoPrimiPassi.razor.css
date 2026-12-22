@@ -1,9 +1,9 @@
 .invito-primi-passi {
     margin: var(--s4) 0;
     padding: var(--s3) var(--s4);
-    background: var(--superficie);
-    border: 1px solid var(--bordo);
+    background: var(--scheda);
     border-radius: var(--raggio);
+    box-shadow: var(--ombra);
 }
 
 .invito-primi-passi p {

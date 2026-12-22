@@ -6,10 +6,10 @@
     z-index: 90;
     width: min(90vw, 24rem);
     padding: var(--s4);
-    background: var(--superficie-alta);
-    border: 1px solid var(--bordo-forte);
+    background: var(--scheda);
+    border: 0;
     border-radius: var(--raggio);
-    box-shadow: var(--ombra);
+    box-shadow: var(--ombra-alta);
     color: var(--testo);
     text-align: left;
     outline: none;

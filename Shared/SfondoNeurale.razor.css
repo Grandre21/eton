@@ -1,5 +1,5 @@
 /* z-index -1 e non 0: così il contenuto non ha bisogno di un contesto di sovrapposizione suo, che
-   metterebbe il tutorial (z-index 90) sotto la barra di navigazione (z-index 20). Il nero lo dà
+   metterebbe il tutorial (z-index 90) sotto la barra di navigazione (z-index 20). Il fondo lo dà
    html: il body è trasparente, altrimenti coprirebbe il canvas. Intensità, tinte e curva di
    dissolvenza sono variabili di app.css: qui si leggono soltanto. */
 .sfondo-neurale {

@@ -7,7 +7,7 @@
 @* Come nelle altre schermate, la testata sta fuori dalla catena @if: il titolo e il "?" restano
    anche durante il caricamento.
 
-   Questa pagina mostra poco — nome, email, "Esci", due link (informativa e segnalazione) e, in
+   Questa pagina mostra poco — nome, email, la scelta dell'aspetto, "Esci", due link (informativa e segnalazione) e, in
    una zona staccata, "Elimina l'account" — quindi tutto il resto è invisibile, ed è di quello che
    parla l'aiuto: da dove arrivano i due dati, chi altri li vede, e che cosa fanno davvero "Esci"
    ed "Elimina l'account". Nessuno dei tre è deducibile da ciò che è a schermo. *@
@@ -16,6 +16,7 @@
         <p>Nome ed email arrivano dall'account Google con cui sei entrato: Eton li legge e basta, non ha un posto dove cambiarli.</p>
         <p>Il nome e la foto compaiono agli altri membri degli spazi che condividi, nell'elenco dei membri. Se li cambi su Google, Eton li aggiorna anche per loro — ma non nell'istante in cui li cambi: succede riaprendo Eton, e finché non lo riapri per gli altri resti com'eri. L'email no: non fa parte del profilo che gli altri leggono.</p>
         <p>«Esci» chiude la sessione solo su questo dispositivo: se sei entrato anche dal telefono, lì resti dentro. E non cancella niente — spazi, note, collezioni e spese restano dove sono.</p>
+        <p>L'aspetto che scegli vale solo su questo dispositivo, e resta anche dopo «Esci».</p>
         <p>«Elimina l'account» invece cancella tutto, su ogni dispositivo, e non si annulla.</p>
     </Aiuto>
 </TestataPagina>
@@ -33,6 +34,8 @@ else
             <p class="testo-tenue">@email</p>
         }
     </div>
+
+    <SceltaAspetto />
 
     <div class="azioni">
         <button class="btn rosso" @onclick="Esci" disabled="@(occupato || eliminando)">

@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="it" data-aspetto="colori">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
 
     <script type="text/javascript">
         // Controparte di 404.html: ripristina il percorso profondo prima che Blazor legga l'URL.
@@ -22,6 +22,13 @@
     </script>
     <title>Eton</title>
     <base href="/" />
+    <!-- Il colore con cui il sistema tinge la barra di stato. Qui c'è quello di Colori, l'aspetto di
+         partenza (--sfondo in css/app.css, lo stesso di background_color nel manifest): js/aspetto.js
+         lo cambia con l'aspetto scelto. Lo script sta prima dei fogli di stile perché la pagina non
+         lampeggi di un altro colore, e dopo i due meta che modifica. -->
+    <meta name="theme-color" content="#FFF6DB" />
+    <meta name="color-scheme" content="light" />
+    <script src="js/aspetto.js"></script>
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
     <link rel="icon" type="image/png" href="favicon.png" />
@@ -34,20 +41,10 @@
          scaricherebbe il file due volte — una per il preload e una per il @font-face, che per lui
          sono richieste diverse. -->
     <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
-    <!-- Dei due tagli del mono si precarica solo il 600, ed è una scelta: disegna i voti e le
-         medie, cioè le cose più grandi e più guardate dell'applicazione, dove la sostituzione
-         del font a pagina già disegnata si vede eccome. Il 400 scrive righe di meta a 13px e può
-         permettersi di arrivare con calma. Precaricare tutto non è precaricare: sono richieste
-         che si contendono la stessa banda, e la più importante arriverebbe più tardi. -->
-    <link rel="preload" href="fonts/plex-mono-600.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="css/app.css" />
     <!-- Bundle degli stili isolati per componente (Benvenuto.razor.css e simili): lo genera la
          build a partire dai file .razor.css, e senza questo <link> nessuno lo carica. -->
     <link rel="stylesheet" href="Eton.styles.css" />
-    <!-- Stesso valore di --sfondo in css/app.css e di background_color nel manifest: è il colore
-         con cui il sistema tinge la barra di stato e la schermata d'avvio dell'app installata.
-         Discordare significa un lampo di un altro colore a ogni apertura. -->
-    <meta name="theme-color" content="#000000" />
 
     <!-- Sembra un elemento vuoto dimenticato, ed è invece indispensabile: la pubblicazione lo
          riempie con la traduzione fra i nomi logici dei file del runtime e i nomi con impronta
@@ -79,6 +76,7 @@
     </div>
 
     <script type="module" src="js/pannelli.js"></script>
+    <script type="module" src="js/tastiera.js"></script>
 
     <!-- Il segnaposto #[.{fingerprint}] non è decorativo: da .NET 9 questo script viene
          pubblicato con un'impronta nel nome (blazor.webassembly.w3qd1tpl0e.js), e riferirlo

@@ -1,6 +1,6 @@
 .rich { min-width: 0; }
 
-.rich-scheda { background: var(--sfondo-alt); border: 1px solid var(--bordo); border-radius: var(--raggio); }
+.rich-scheda { background: var(--scheda); border-radius: var(--raggio); box-shadow: var(--ombra); }
 
 .rich-h { margin: 0; font: inherit; border-radius: inherit; }
 
@@ -10,7 +10,7 @@
     align-items: center;
     gap: var(--s1) var(--s3);
     width: 100%;
-    min-height: 56px;
+    min-height: 68px;
     padding: var(--s2) var(--s4);
     border: 0;
     border-radius: inherit;
@@ -19,32 +19,28 @@
     text-align: left;
     font: inherit;
     cursor: pointer;
-    transition: background-color var(--durata-rapida) var(--curva-colore);
+    transition: background-color var(--breve) var(--moto);
 }
 
-@media (min-width: 900px) {
-    .testa-rich { min-height: 48px; }
-}
-
-.testa-rich:hover { background: var(--hover-riga); }
+.testa-rich:hover { background: var(--premi-tenue); }
 
 .freccia {
     width: 18px;
     height: 18px;
-    color: var(--testo-tenue);
-    transition: transform var(--durata-rapida) var(--curva-colore);
+    color: var(--premi-testo);
+    transition: transform var(--calmo) var(--moto);
 }
 
 .aperta > .rich-h > .testa-rich > .freccia { transform: rotate(90deg); }
 
 .testa-rich ::deep .t { display: grid; gap: 2px; min-width: 0; }
 
-.testa-rich ::deep .t b { font-weight: 500; font-size: var(--t-md); overflow-wrap: anywhere; }
+.testa-rich ::deep .t b { font-weight: 600; font-size: var(--t-md); overflow-wrap: anywhere; }
 
-.testa-rich ::deep .t small { font-size: var(--t-xs); line-height: 1.4; color: var(--testo-fioco); }
+.testa-rich ::deep .t small { font-size: var(--t-sm); line-height: 1.4; color: var(--testo-tenue); }
 
 .testa-rich ::deep .tot {
-    font: 400 var(--t-md)/1.2 var(--f-num);
+    font: 600 var(--t-md)/1.2 var(--prosa);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     text-align: right;
@@ -54,7 +50,7 @@
 .richiudi {
     display: grid;
     grid-template-rows: 0fr;
-    transition: grid-template-rows var(--durata-richiudi) var(--curva-moto);
+    transition: grid-template-rows var(--calmo) var(--moto);
 }
 
 .aperta > .richiudi { grid-template-rows: 1fr; }
@@ -63,19 +59,22 @@
 
 .rich-corpo { padding: 0 var(--s2) var(--s2); }
 
-.rich-sezione { background: var(--sch-sfondo); }
+/* Fuori da una scheda la sezione ha testo proprio sopra lo sfondo neurale: le serve un fondo pieno, sfumato
+   oltre il bordo perché il testo non lo tocchi. */
+.rich-sezione { position: relative; background: var(--sfondo); box-shadow: 0 0 10px 10px var(--sfondo); border-radius: var(--raggio-m); }
+
+.scheda .rich-sezione { background: transparent; box-shadow: none; }
 
 .rich-sezione + .rich-sezione { margin-top: var(--s5); }
 
 .rich-sezione > .rich-h > .testa-rich {
     padding: var(--s2) 0;
-    border-top: 1px solid var(--bordo-forte);
-    border-radius: 0;
+    border-radius: var(--raggio-m);
 }
 
 .rich-sezione > .rich-h .testa-rich ::deep .t b {
-    font: var(--p-titolo) var(--t-lg)/1.2 var(--f-titolo);
-    letter-spacing: var(--sp-titolo);
+    font: 700 var(--t-lg)/1.2 var(--prosa);
+    letter-spacing: -.02em;
 }
 
 .rich-sezione > .richiudi .rich-corpo { padding: var(--s2) 0; }

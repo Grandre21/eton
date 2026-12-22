@@ -1,0 +1,40 @@
+@inject Aspetto Aspetto
+
+@* La scelta dell'aspetto nel Profilo: tre radio nativi (le frecce vengono da lì), si applica subito, senza «Salva».
+   «In uso» è aria-hidden perché lo stato lo dice già il radio. *@
+<section class="scheda" aria-labelledby="titolo-aspetto">
+    <h2 id="titolo-aspetto">Aspetto</h2>
+    <fieldset>
+        <legend class="solo-lettori">Aspetto</legend>
+        <p class="spiega" id="asp-nota">Vale solo su questo dispositivo: altrove puoi sceglierne un altro.</p>
+        <div class="scelte-asp">
+            @foreach (var (valore, nome) in Scelte)
+            {
+                <label class="tessera">
+                    <input type="radio" name="aspetto" value="@valore" aria-label="@nome" aria-describedby="asp-nota"
+                           checked="@(scelto == valore)" @onchange="() => Scegli(valore)" />
+                    <span>
+                        <span class="ant ant-@valore" aria-hidden="true">
+                            <span class="ant-cifra">Aa</span><span class="ant-riga"><i></i><i></i><b></b></span><span class="ant-btn"></span>
+                        </span>
+                        <span class="t-nome">@nome</span>
+                        <span class="asp-uso" aria-hidden="true"><Icona Nome="spunta" />In uso</span>
+                    </span>
+                </label>
+            }
+        </div>
+    </fieldset>
+</section>
+
+@code {
+    private static readonly (string Valore, string Nome)[] Scelte = [("luce", "Luce"), ("sera", "Sera"), ("colori", "Colori")];
+    private string scelto = "";
+
+    protected override void OnInitialized() => scelto = Aspetto.Attuale();
+
+    private void Scegli(string valore)
+    {
+        scelto = valore;
+        Aspetto.Scegli(valore);
+    }
+}

@@ -15,7 +15,7 @@ h3 {
 fieldset[aria-describedby]:focus,
 input[type=checkbox][aria-describedby]:focus,
 button[aria-describedby]:focus {
-    outline: 2px solid var(--accento);
+    outline: 3px solid var(--fuoco);
     outline-offset: 2px;
 }
 
@@ -26,10 +26,9 @@ label.campo {
 pre.istruzioni {
     margin: 0 0 var(--s3);
     padding: var(--s3);
-    background: var(--sfondo);
-    border: 1px solid var(--bordo-forte);
-    border-radius: var(--raggio-s);
-    font-family: var(--mono);
+    background: var(--scheda-2);
+    border-radius: var(--raggio-m);
+    font-family: var(--prosa);
     font-size: var(--t-sm);
     max-height: 20rem;
     overflow: auto;

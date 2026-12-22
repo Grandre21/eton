@@ -12,10 +12,6 @@
     padding: var(--s4) 0;
 }
 
-.chiavi li + li {
-    border-top: 1px solid var(--bordo);
-}
-
 .chiavi h3,
 .chiavi h4 {
     margin: 0 0 var(--s1);

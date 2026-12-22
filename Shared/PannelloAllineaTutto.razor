@@ -200,7 +200,7 @@
             </div>
             <button type="button" class="btn primario pieno @(occupato ? "occupato" : null)" aria-busy="@(occupato ? "true" : null)"
                     @onclick="Conferma" disabled="@(occupato || !PuoConfermare)">
-                <span class="ruota" aria-hidden="true"></span>@(occupato ? "Salvo…" : "Conferma")
+                @(occupato ? "Salvo…" : "Conferma")
             </button>
         }
     </div>

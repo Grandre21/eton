@@ -28,5 +28,6 @@ builder.Services.AddSingleton<CarteRepository>();
 builder.Services.AddSingleton(sp => new RottaRichiesta((IJSInProcessRuntime)sp.GetRequiredService<IJSRuntime>()));
 builder.Services.AddSingleton(sp => new AllineatoreProfilo((IJSInProcessRuntime)sp.GetRequiredService<IJSRuntime>()));
 builder.Services.AddSingleton(sp => new UltimaCarta((IJSInProcessRuntime)sp.GetRequiredService<IJSRuntime>()));
+builder.Services.AddSingleton(sp => new Aspetto((IJSInProcessRuntime)sp.GetRequiredService<IJSRuntime>()));
 
 await builder.Build().RunAsync();

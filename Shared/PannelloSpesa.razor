@@ -239,7 +239,7 @@
             <button type="button" class="btn primario pieno @(occupato ? "occupato" : null)" aria-busy="@(occupato ? "true" : null)"
                     aria-describedby="spiccioli-domanda spiccioli-spiega"
                     @onclick="MettiSpiccioli" disabled="@occupato" @ref="pulsanteSi">
-                <span class="ruota" aria-hidden="true"></span>@(occupato ? "Metto…" : "Sì, mettili")
+                @(occupato ? "Metto…" : "Sì, mettili")
             </button>
             <button type="button" class="btn pieno" @onclick="ChiudiSeLibero" disabled="@occupato">No</button>
         }
@@ -247,7 +247,7 @@
         {
             <button type="button" class="btn primario pieno @(occupato ? "occupato" : null)" aria-busy="@(occupato ? "true" : null)"
                     @onclick="() => Salva()" disabled="@(occupato || !ModuloValido)">
-                <span class="ruota" aria-hidden="true"></span>@(occupato ? "Salvo…" : "Salva")
+                @(occupato ? "Salvo…" : "Salva")
             </button>
             @if (ConPagataCon && pagateConLette == false)
             {

@@ -4,7 +4,7 @@
    Dentro Eton il movimento è attrito: si apre quaranta volte al mese per
    aggiungere una riga a una collezione, e un'interfaccia che si mette in scena
    ogni volta stanca alla terza. Qui è l'opposto — questa pagina si guarda una
-   volta sola e deve convincere, quindi la luce e il movimento SONO il contenuto.
+   volta sola e deve convincere, quindi il movimento È parte del contenuto.
    È il motivo per cui questo foglio esiste separato invece di finire in app.css.
 
    Il movimento è di due famiglie, e non si mescolano. Quello dell'hero parte da
@@ -15,14 +15,9 @@
    del documento, non ha corsa di scorrimento residua garantita dopo di sé, e un
    intervallo entry lì sotto potrebbe non chiudersi mai — resta quindi fermo.
 
-   Ciò che NON cambia è la grammatica: il blu resta dove si preme, il verde dove
-   si constata, Inter scrive la prosa e Plex Mono i dati. Cambia come sono resi.
-
-   NERO PURO, e sotto una sola sezione chiara. Su uno schermo OLED il nero vero non
-   emette luce affatto, quindi un alone colorato sopra sembra davvero acceso invece
-   che schiarito: è il contrasto a fare la luminosità, non la saturazione. Il fondo
-   non è più dichiarato qui — arriva da --sfondo attraverso .vetrina-layout, perché
-   nel frattempo il nero pieno è diventato anche quello dell'applicazione.
+   Ciò che NON cambia è la grammatica: un colore solo si preme, il verde
+   constata, e i colori sono quelli dell'aspetto scelto. Il fondo arriva da
+   --sfondo attraverso .vetrina-layout.
    ========================================================================= */
 
 /* ---------- Struttura comune alle sezioni ---------- */
@@ -58,13 +53,8 @@ footer.piede {
 }
 
 /* L'occhiello che apre ogni sezione: dice di cosa si sta per parlare prima del
-   titolo. In mono maiuscolo spaziato, come ogni micro-etichetta dell'applicazione
-   (.etichetta-piccola in app.css).
-
-   NON è blu, e la prima stesura sbagliava: in Eton il blu è dove si preme, e un
-   occhiello non si preme. Resta quindi del grigio delle micro-etichette, e l'identità
-   gliela dà il trattino sfumato fra i due accenti — lo stesso gradiente del marchio,
-   che è un segno grafico e non una promessa di interazione. */
+   titolo. Non ha il colore che si preme, perché un occhiello non si preme: resta
+   tenue, col trattino sfumato davanti. */
 .occhiello {
     display: inline-flex;
     align-items: center;
@@ -103,46 +93,7 @@ footer.piede {
     overflow: hidden;
 }
 
-/* L'alone dietro il marchio, ed è la sola sorgente di luce della pagina. Due
-   gradienti e non uno: il blu largo dà l'atmosfera, il verde stretto e più in basso
-   impedisce che l'alone sembri una macchia monocroma: sono gli stessi due accenti
-   dell'applicazione, qui usati come luce invece che come segnaletica.
-   Su uno pseudo-elemento e non sul background della sezione perché deve poter
-   traboccare oltre i bordi e venire tagliato da overflow: hidden. */
-.hero::before {
-    content: "";
-    position: absolute;
-    top: -20%;
-    left: 50%;
-    width: min(120rem, 190%);
-    height: 80%;
-    transform: translateX(-50%);
-    pointer-events: none;
-    background:
-        radial-gradient(45% 55% at 50% 30%, rgba(76, 141, 255, .22), transparent 70%),
-        radial-gradient(28% 40% at 62% 52%, rgba(182, 243, 106, .10), transparent 70%);
-    /* L'alone respira piano. Non è decorazione fine a sé: una pagina di apertura
-       completamente immobile sembra un'immagine, non un'applicazione. */
-    animation: respiro-alone 9s ease-in-out infinite;
-}
-
-@keyframes respiro-alone {
-    0%, 100% { opacity: 1; transform: translateX(-50%) scale(1); }
-    50%      { opacity: .78; transform: translateX(-50%) scale(1.06); }
-}
-
-/* IL MARCHIO. Prima era una micro-etichetta grigia da 11px sopra il titolo: la
-   prima cosa che si leggeva era una frase, e l'applicazione non aveva un nome
-   visibile. Ora è il logotipo, ed è la cosa più grande della pagina.
-
-   Il gradiente fra i due accenti non è inventato qui — è già il quadratino del
-   marchio nella colonna di navigazione (app.css, .nav-marchio::before). Portarlo a
-   corpo display è il modo più breve di dire che sono lo stesso marchio.
-
-   background-clip: text riempie i glifi col gradiente, e drop-shadow ne ricava
-   l'alone: a differenza di box-shadow, che seguirebbe il rettangolo dell'elemento,
-   drop-shadow segue la forma di ciò che è stato disegnato — cioè le lettere. Due
-   passaggi, uno stretto e uno larghissimo, come la luce vera. */
+/* IL MARCHIO: il logotipo, ed è la cosa più grande della pagina. */
 .marchio-grande {
     margin: 0 0 var(--s4);
     font-size: clamp(4.5rem, 17vw, 10rem);
@@ -151,14 +102,7 @@ footer.piede {
     /* A questo corpo le lettere di Inter si slegano: la crenatura le ricompatta in
        una parola sola invece che in una fila di caratteri. */
     letter-spacing: -.055em;
-    background: linear-gradient(135deg, var(--accento) 15%, var(--secondario) 92%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    filter:
-        drop-shadow(0 0 28px rgba(76, 141, 255, .45))
-        drop-shadow(0 0 70px rgba(76, 141, 255, .22))
-        drop-shadow(0 0 90px rgba(182, 243, 106, .12));
+    color: var(--premi-testo);
 }
 
 .hero h1 {
@@ -201,11 +145,7 @@ footer.piede {
     background: var(--superficie);
     border: 1px solid var(--bordo);
     border-radius: var(--raggio);
-    box-shadow:
-        0 1px 2px rgba(0, 0, 0, .5),
-        0 30px 60px -30px rgba(0, 0, 0, .9),
-        0 0 60px -20px rgba(76, 141, 255, .3),
-        inset 0 1px 0 rgba(255, 255, 255, .06);
+    box-shadow: var(--ombra);
     overflow: hidden;
     animation: anteprima-entra 900ms cubic-bezier(.2, .7, .3, 1) both;
 }
@@ -353,18 +293,13 @@ footer.piede {
 .azione:disabled:active { transform: none; }
 
 .azione.primaria {
-    background: var(--accento);
-    color: var(--su-accento);
+    background: var(--premi);
+    color: var(--su-premi);
     font-weight: 600;
-    /* Qui l'alone è ammesso, e forte: nell'applicazione un pulsante che brilla
-       diventa l'unica cosa che si guarda, ma in una vetrina è esattamente ciò che
-       deve succedere — c'è una sola azione in tutta la pagina. */
-    box-shadow: 0 6px 20px -6px rgba(76, 141, 255, .6), 0 0 40px -12px rgba(76, 141, 255, .5);
 }
 
 .azione.primaria:hover {
-    background: var(--accento-scuro);
-    box-shadow: 0 8px 26px -6px rgba(76, 141, 255, .7), 0 0 56px -12px rgba(76, 141, 255, .6);
+    background: var(--premi-su);
 }
 
 /* Nessun :focus-visible qui: la regola globale di app.css lo dà già identico a tutto ciò che si
@@ -405,7 +340,7 @@ footer.piede {
     background: var(--superficie);
     border: 1px solid var(--bordo);
     border-radius: var(--raggio);
-    box-shadow: var(--ombra), inset 0 1px 0 rgba(255, 255, 255, .04);
+    box-shadow: var(--ombra);
     transition: border-color var(--transizione), transform var(--transizione),
                 box-shadow var(--transizione);
 }
@@ -416,8 +351,6 @@ footer.piede {
 .carta:hover {
     transform: translateY(-3px);
     border-color: var(--accento-scuro);
-    box-shadow: var(--ombra), 0 0 40px -18px rgba(76, 141, 255, .8),
-                inset 0 1px 0 rgba(255, 255, 255, .06);
 }
 
 /* Le icone erano 📝📋⭐: emoji, cioè disegni del sistema operativo, diversi su
@@ -457,25 +390,10 @@ footer.piede {
 
 /* ---------- La sezione chiara ---------- */
 
-/* Cinque sezioni sullo stesso nero non si distinguono l'una dall'altra: una pagina
-   senza stacchi si legge come un blocco unico e lunghissimo. Qui il fondo si
-   ribalta, ed è l'unico punto dell'applicazione in cui succede.
-
-   Il testo non viene riscritto colore per colore: si ridefiniscono le VARIABILI sul
-   contenitore, e tutto ciò che sta dentro — titoli, paragrafi, .testo-tenue, i
-   numeri dei passi — si adegua da sé. È il dividendo di non aver mai scritto un
-   colore a mano dentro una regola.
-   L'unico valore che va davvero cambiato è l'accento: #4c8dff su fondo chiaro sta
-   sotto 3:1, quindi qui il blu è quello scuro. */
+/* Sezioni sullo stesso fondo non si distinguono l'una dall'altra: questa sta sul
+   fondo delle schede, e fa da stacco. */
 .chiara {
-    --testo: #101010;
-    --testo-tenue: #4d4d4d;
-    --testo-fioco: #6b6b6b;
-    --accento: #1a55c8;
-    --accento-tenue: rgba(26, 85, 200, .10);
-    --bordo: #d8d8d8;
-
-    background: #ececec;
+    background: var(--scheda);
     color: var(--testo);
 }
 
@@ -589,7 +507,7 @@ footer.piede {
    sotto: lo stato speciale non va mai nella regola base, altrimenti chi non può eseguirlo si
    ritrova con una pagina rotta. Senza la classe la sezione resta alta quanto il suo contenuto,
    cioè esattamente com'era prima; con la classe scritta nella regola base, chi non carica il
-   modulo si troverebbe tre schermate di nero al posto di un canvas.
+   modulo si troverebbe tre schermate vuote al posto di un canvas.
 
    svh e non vh né dvh: su un telefono la barra dell'indirizzo che si ritrae cambia vh e dvh a
    metà scorrimento, quindi l'altezza del pin cambierebbe mentre il progresso la sta misurando e
@@ -700,22 +618,6 @@ footer.piede {
     text-align: center;
     overflow: hidden;
 }
-
-/* Lo stesso alone dell'apertura, ribaltato in basso: la pagina si chiude da dove
-   era cominciata. */
-.chiusura::before {
-    content: "";
-    position: absolute;
-    bottom: -60%;
-    left: 50%;
-    width: min(90rem, 160%);
-    height: 100%;
-    transform: translateX(-50%);
-    pointer-events: none;
-    background: radial-gradient(45% 50% at 50% 50%, rgba(76, 141, 255, .18), transparent 70%);
-}
-
-.chiusura > * { position: relative; }
 
 .chiusura p {
     margin: 0 0 var(--s6);
@@ -1051,18 +953,6 @@ footer.piede {
         animation-name: si-rivela;
         animation-timeline: --chiusura;
         animation-range: entry 24% entry 40%;
-        animation-fill-mode: both;
-    }
-
-    /* L'unico effetto scenico della pagina: la luce si accende alla fine,
-       seguendo l'ingresso della sezione. Anima solo opacity — quel
-       pseudo-elemento ha già transform: translateX(-50%) per restare centrato,
-       e animarne un altro valore lo scentrerebbe. */
-    .chiusura::before {
-        opacity: 0;
-        animation-name: si-mostra;
-        animation-timeline: --chiusura;
-        animation-range: entry 0% entry 40%;
         animation-fill-mode: both;
     }
 }

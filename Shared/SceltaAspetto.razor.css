@@ -1,0 +1,69 @@
+/* La tessera (radio invisibile, scelta, fuoco) è .tessera di app.css: qui griglia, anteprime e «In uso».
+   Ogni anteprima è disegnata con le variabili del suo aspetto, portate dalla classe .ant-<nome>. */
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+
+.scelte-asp {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s2);
+    max-width: 560px;
+    margin-top: var(--s4);
+}
+
+.scelte-asp .tessera > span {
+    align-content: start;
+    gap: 6px;
+    padding: 8px 8px 10px;
+    font-size: var(--t-sm);
+}
+
+.ant {
+    display: grid;
+    gap: 6px;
+    width: 100%;
+    padding: 8px;
+    border-radius: var(--raggio-s);
+    background: var(--sfondo);
+    box-shadow: inset 0 0 0 1px var(--bordo-campo);
+    color: var(--testo);
+}
+
+.ant-cifra {
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: var(--eroe);
+    font-size: var(--t-md);
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: left;
+}
+
+.ant-riga {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 6px;
+    border-radius: 8px;
+    background: var(--scheda);
+}
+
+.ant-riga i { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--ico-limiti); }
+
+.ant-riga i + i { background: var(--ico-parte); }
+
+.ant-riga b { flex: 1; height: 4px; border-radius: 99px; background: var(--testo-tenue); }
+
+.ant-btn { height: 14px; border-radius: 99px; background: var(--premi); }
+
+.asp-uso {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: var(--t-xs);
+    color: var(--premi-testo);
+    visibility: hidden;
+}
+
+.asp-uso ::deep .icona-svg { width: 15px; height: 15px; }
+
+.tessera input:checked + span .asp-uso { visibility: visible; }

@@ -1,5 +1,5 @@
 /* Resa minima e PROVVISORIA: la rifà la 2.1-bis. Solo i token di :root, nessun valore nuovo tranne
-   la densità. La cella attiva è l'unica cosa accesa della tabella: niente alone, nessun'altra luce.
+   la densità. La cella attiva è l'unica cosa accesa della tabella: nessun'altra luce.
    Le regole su .dato, .errore-campo e .solo-lettori sono globali e qui non si ridefiniscono. */
 
 .griglia {
@@ -17,17 +17,14 @@
     vertical-align: middle;
 }
 
-/* Linee solo orizzontali: la tabella si legge per colonna, la griglia verticale la spezzerebbe. */
 .griglia tbody tr {
-    border-bottom: 1px solid var(--bordo);
-    transition: background-color var(--transizione);
+    transition: background-color var(--breve) var(--moto);
 }
 
 .griglia thead th {
     position: sticky;
     top: 0;
-    background: var(--superficie);
-    border-bottom: 1px solid var(--bordo-forte);
+    background: var(--sfondo);
     color: var(--testo-tenue);
     font-size: var(--t-sm);
     font-weight: 600;
@@ -35,6 +32,7 @@
 
 .griglia .griglia-numero {
     text-align: right;
+    font-variant-numeric: tabular-nums;
 }
 
 .griglia .griglia-casella {
@@ -54,7 +52,7 @@
 }
 
 .griglia-gruppo th {
-    background: var(--superficie);
+    background: var(--scheda-2);
     color: var(--testo);
     font-weight: 600;
 }
@@ -68,12 +66,12 @@
 
 .griglia td.griglia-attiva,
 .griglia td:focus-visible {
-    outline: 2px solid var(--accento);
-    outline-offset: -2px;
+    outline: 3px solid var(--fuoco);
+    outline-offset: -3px;
 }
 
 .griglia tr.griglia-selezionata {
-    background: var(--accento-tenue);
+    background: var(--premi-tenue);
 }
 
 .griglia tr.griglia-sola-lettura {
@@ -96,8 +94,7 @@ p.griglia-avviso {
     font-size: var(--t-sm);
 }
 
-/* Il campo in modifica riempie la cella; l'anello globale dei campi, con l'alone, qui sarebbe una
-   seconda luce accanto alla cella attiva. */
+/* Il campo in modifica riempie la cella. */
 .griglia td input:not([type="checkbox"]),
 .griglia td select {
     width: 100%;
@@ -111,12 +108,11 @@ p.griglia-avviso {
 
 .griglia tfoot td,
 .griglia tfoot th {
-    background: var(--superficie);
+    background: var(--sfondo);
     font-weight: 400;
 }
 
 .griglia tfoot tr:first-child td {
-    border-top: 1px solid var(--bordo-forte);
     color: var(--testo-tenue);
     font-size: var(--t-sm);
 }
