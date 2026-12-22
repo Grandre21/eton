@@ -197,6 +197,24 @@ public class SegnaSpesaTests
         Assert.Equal("Affitto, ogni mese, il 5", esito.Dettaglio);
         Assert.True(esito.Regola);
     }
+
+    [Fact]
+    public void L_esito_nomina_la_carta()
+    {
+        var spazio = Guid.NewGuid();
+        var dati = new DatiRegola(12.5m, " Affitto ", "Casa", 1, 5, new DateTime(2026, 12, 5));
+
+        var singola = EsitoSegna.Singola(spazio, new Expense { Description = "Pane", Amount = 3.5m, Kind = TipoMovimento.Spesa }, "Satispay");
+        var piano = EsitoSegna.Piano(spazio, 100m, 3, "Revolut");
+        var ricorrente = EsitoSegna.Ricorrente(spazio, TipoMovimento.Spesa, dati, "Revolut");
+        var spiccioli = EsitoSegna.Spiccioli(
+            EsitoSegna.Singola(spazio, new Expense { Description = "Pane", Amount = 3.1m, Kind = TipoMovimento.Spesa }, "Revolut"), 0.90m, "Investimenti");
+
+        Assert.Equal("Pane · 3,50\u00a0€ con Satispay", singola.Dettaglio);
+        Assert.Equal("3 rate da 33,33\u00a0€, l'ultima da 33,34\u00a0€, con Revolut", piano.Dettaglio);
+        Assert.Equal("Affitto, ogni mese, il 5, con Revolut", ricorrente.Dettaglio);
+        Assert.Equal("Pane · 3,10\u00a0€ con Revolut e 0,90\u00a0€ di spiccioli in Investimenti", spiccioli.Dettaglio);
+    }
 }
 
 public class PagataConTests
@@ -423,5 +441,88 @@ public class PagataConTests
         var voci = new[] { new VoceCarta(collegata, fondo, 0) };
 
         Assert.Equal(PagataCon.Valore(fondo.Id, null), PagataCon.Corrente(null, PagataCon.Valore(null, collegata.Id), voci, null));
+    }
+
+    [Fact]
+    public void L_ultima_carta_usata_vince_sulla_principale_ma_non_sul_budget_ne_su_chi_apre()
+    {
+        var daChiApre = Carta();
+        var budget = Carta();
+        var ultima = Carta();
+        var principale = Carta(principale: true);
+        var voci = new[] { daChiApre, budget, ultima, principale }.Select(c => new VoceCarta(c, null, 0)).ToList();
+
+        Assert.Equal(PagataCon.Valore(null, ultima.Id), PagataCon.Corrente(null, null, voci, null, ultima.Id));
+        Assert.Equal(PagataCon.Valore(null, budget.Id), PagataCon.Corrente(null, null, voci, budget, ultima.Id));
+        Assert.Equal(PagataCon.Valore(null, daChiApre.Id), PagataCon.Corrente(null, PagataCon.Valore(null, daChiApre.Id), voci, null, ultima.Id));
+    }
+
+    [Fact]
+    public void Una_scelta_a_mano_vince_sull_ultima_usata()
+    {
+        var scelta = Carta();
+        var ultima = Carta();
+        var voci = new[] { new VoceCarta(scelta, null, 0), new VoceCarta(ultima, null, 0) };
+
+        Assert.Equal(PagataCon.Valore(null, scelta.Id), PagataCon.Corrente(PagataCon.Valore(null, scelta.Id), null, voci, null, ultima.Id));
+        Assert.Equal(PagataCon.Nessuna, PagataCon.Corrente(PagataCon.Nessuna, null, voci, null, ultima.Id));
+    }
+
+    [Fact]
+    public void Un_ultima_usata_sparita_archiviata_o_collegata_a_un_fondo_si_ignora()
+    {
+        var fondo = Fondo();
+        var archiviata = Carta();
+        archiviata.Archived = true;
+        var collegata = Carta(fondo: fondo.Id);
+        var principale = Carta(principale: true);
+        var voci = new[] { new VoceCarta(archiviata, null, 0), new VoceCarta(collegata, fondo, 0), new VoceCarta(principale, null, 0) };
+        var proposta = PagataCon.Valore(null, principale.Id);
+
+        Assert.Equal(proposta, PagataCon.Corrente(null, null, voci, null, Guid.NewGuid()));
+        Assert.Equal(proposta, PagataCon.Corrente(null, null, voci, null, archiviata.Id));
+        Assert.Equal(proposta, PagataCon.Corrente(null, null, voci, null, collegata.Id));
+    }
+
+    [Fact]
+    public void Per_una_ricorrente_e_a_rate_si_scelgono_solo_carte_usabili()
+    {
+        var fondo = Fondo();
+        var archiviata = Carta();
+        archiviata.Archived = true;
+        var usabile = new VoceCarta(Carta(), null, 0);
+        var principale = new VoceCarta(Carta(principale: true), null, 0);
+        var voci = new[]
+        {
+            principale, usabile, new VoceCarta(archiviata, null, 0), new VoceCarta(Carta(fondo: fondo.Id), fondo, 0), new VoceCarta(null, Fondo(), 0)
+        };
+
+        Assert.Equal(voci, PagataCon.Sceglibili(voci, FormaSpesa.UnaVolta));
+        Assert.Equal([principale, usabile], PagataCon.Sceglibili(voci, FormaSpesa.Ricorrente));
+        Assert.Equal([principale, usabile], PagataCon.Sceglibili(voci, FormaSpesa.ARate));
+    }
+
+    [Fact]
+    public void SpiegaRicorrente_dice_quali_volte_scalano_il_saldo()
+    {
+        var revolut = RevolutDalDieciSettembre();
+
+        Assert.Equal("Ogni volta conta nel suo mese e scala il saldo di «Revolut».", PagataCon.SpiegaRicorrente(revolut, new DateTime(2026, 9, 10)));
+        Assert.Equal("Ogni volta conta nel suo mese. Quelle con la data prima del 10/09/2026, il giorno da cui la carta tiene il conto, non toccano il saldo di «Revolut»; le altre lo scalano.",
+            PagataCon.SpiegaRicorrente(revolut, new DateTime(2026, 9, 9)));
+    }
+
+    [Fact]
+    public void Passando_a_ricorrente_il_fondo_lasciato_si_dice()
+    {
+        var fondo = new VoceCarta(null, Fondo(), 0);
+
+        Assert.Equal("Una spesa ricorrente si paga solo con una carta, non con un fondo: al posto di «Satispay» ora è scelta «Revolut».",
+            PagataCon.FondoLasciato(fondo, Revolut(), FormaSpesa.Ricorrente));
+        Assert.Equal("Una spesa ricorrente si paga solo con una carta, non con un fondo: al posto di «Satispay» ora è scelto «Contanti o altro».",
+            PagataCon.FondoLasciato(fondo, null, FormaSpesa.Ricorrente));
+
+        Assert.Null(PagataCon.FondoLasciato(null, Revolut(), FormaSpesa.Ricorrente));
+        Assert.Null(PagataCon.FondoLasciato(new VoceCarta(Carta(), null, 0), Revolut(), FormaSpesa.Ricorrente));
     }
 }

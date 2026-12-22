@@ -547,6 +547,124 @@ public class CalcoliCarteTests
             CalcoliCarte.Elenco(Spazio, dopo).Single(v => v.Chiave == b.Id).Saldo);
     }
 
+    // Disponibile 100 sulla carta e 50 nel salvadanaio, al 10 settembre.
+    private static (Card Madre, Card Salvadanaio, DatiCarte Dati) CentoDisponibiliECinquantaDaParte()
+    {
+        var madre = Carta("Madre", iniziale: 150);
+        var salvadanaio = Carta("Vacanze", tipo: TipoCarta.Risparmio, madre: madre);
+        return (madre, salvadanaio, Dati([madre, salvadanaio], trasferimenti: [Trasferimento(madre, salvadanaio, 50, 9, 5)]));
+    }
+
+    [Fact]
+    public void Con_la_cifra_della_banca_che_comprende_i_salvadanai_non_c_e_niente_da_correggere()
+    {
+        var (madre, _, dati) = CentoDisponibiliECinquantaDaParte();
+
+        Assert.Equal(0m, CalcoliCarte.DifferenzaAllineamento(madre.Id, dati, new DateTime(2026, 9, 10), 150, comprendeSezioni: true));
+    }
+
+    [Fact]
+    public void Una_cifra_comprensiva_piu_bassa_toglie_solo_la_differenza_vera()
+    {
+        var (madre, _, dati) = CentoDisponibiliECinquantaDaParte();
+
+        Assert.Equal(-20m, CalcoliCarte.DifferenzaAllineamento(madre.Id, dati, new DateTime(2026, 9, 10), 130, comprendeSezioni: true));
+    }
+
+    [Fact]
+    public void Una_cifra_non_comprensiva_si_confronta_col_solo_disponibile()
+    {
+        var (madre, _, dati) = CentoDisponibiliECinquantaDaParte();
+
+        Assert.Equal(30m, CalcoliCarte.DifferenzaAllineamento(madre.Id, dati, new DateTime(2026, 9, 10), 130, comprendeSezioni: false));
+    }
+
+    [Fact]
+    public void NelleSezioni_conta_salvadanai_e_valore_degli_investimenti_a_quella_data()
+    {
+        var madre = Carta("Madre", iniziale: 1000);
+        var salvadanaio = Carta("Vacanze", tipo: TipoCarta.Risparmio, madre: madre);
+        var segnatoPrima = Carta("Azioni", tipo: TipoCarta.Investimento, madre: madre);
+        segnatoPrima.Valore = 230m;
+        segnatoPrima.ValoreAl = new DateTime(2026, 9, 10);
+        var segnatoDopo = Carta("Obbligazioni", tipo: TipoCarta.Investimento, madre: madre);
+        segnatoDopo.Valore = 180m;
+        segnatoDopo.ValoreAl = new DateTime(2026, 9, 15);
+        var dati = Dati([madre, salvadanaio, segnatoPrima, segnatoDopo], trasferimenti:
+        [
+            Trasferimento(madre, salvadanaio, 30, 9, 5), Trasferimento(madre, salvadanaio, 20, 9, 10), Trasferimento(madre, salvadanaio, 25, 9, 11),
+            Trasferimento(madre, segnatoPrima, 200, 9, 5),
+            Trasferimento(madre, segnatoDopo, 100, 9, 5), Trasferimento(madre, segnatoDopo, 40, 9, 15)
+        ]);
+
+        var nelle = CalcoliCarte.NelleSezioni(madre.Id, dati, new DateTime(2026, 9, 10));
+
+        // Salvadanaio: 30 + 20, il giorno stesso compreso. Investimenti: 230 di valore più 100 di versato.
+        Assert.Equal(((decimal?)50m, (decimal?)330m), nelle);
+    }
+
+    [Fact]
+    public void NelleSezioni_ignora_archiviate_eliminate_e_altre_carte()
+    {
+        var madre = Carta("Madre");
+        var salvadanaio = Carta("Vacanze", iniziale: 50, tipo: TipoCarta.Risparmio, madre: madre);
+        var salvadanaioArchiviato = Carta("Vecchio", iniziale: 70, tipo: TipoCarta.Risparmio, madre: madre, archiviata: true);
+        var salvadanaioEliminato = Carta("Tolto", iniziale: 80, tipo: TipoCarta.Risparmio, madre: madre);
+        salvadanaioEliminato.EliminataIl = new DateTime(2026, 9, 2);
+        var titoli = Carta("Titoli", iniziale: 40, tipo: TipoCarta.Investimento, madre: madre);
+        var titoliArchiviati = Carta("Titoli vecchi", iniziale: 90, tipo: TipoCarta.Investimento, madre: madre, archiviata: true);
+        var titoliEliminati = Carta("Titoli tolti", iniziale: 15, tipo: TipoCarta.Investimento, madre: madre);
+        titoliEliminati.EliminataIl = new DateTime(2026, 9, 2);
+        var altra = Carta("Altra");
+        var salvadanaioAltrui = Carta("Ferie", iniziale: 10, tipo: TipoCarta.Risparmio, madre: altra);
+        var sola = Carta("Sola", iniziale: 500);
+        var dati = Dati([madre, salvadanaio, salvadanaioArchiviato, salvadanaioEliminato, titoli, titoliArchiviati, titoliEliminati,
+            altra, salvadanaioAltrui, sola]);
+        var data = new DateTime(2026, 9, 10);
+
+        Assert.Equal(((decimal?)50m, (decimal?)40m), CalcoliCarte.NelleSezioni(madre.Id, dati, data));
+        Assert.Equal(((decimal?)10m, (decimal?)null), CalcoliCarte.NelleSezioni(altra.Id, dati, data));
+        Assert.Equal(((decimal?)null, (decimal?)null), CalcoliCarte.NelleSezioni(sola.Id, dati, data));
+    }
+
+    [Fact]
+    public void Dopo_aver_allineato_il_salvadanaio_la_carta_toglie_il_saldo_nuovo()
+    {
+        var (madre, salvadanaio, dati) = CentoDisponibiliECinquantaDaParte();
+        var data = new DateTime(2026, 9, 10);
+
+        var trasferimento = CalcoliCarte.TrasferimentoDiAllineamento(Spazio, salvadanaio.Id,
+            CalcoliCarte.DifferenzaAllineamento(salvadanaio.Id, dati, data, 60), data, null, null);
+        var dopo = Dati([madre, salvadanaio], trasferimenti: [.. dati.Trasferimenti, trasferimento]);
+
+        Assert.Equal(10m, trasferimento.Amount);
+        Assert.Equal(0m, CalcoliCarte.DifferenzaAllineamento(madre.Id, dopo, data, 160, comprendeSezioni: true));
+        Assert.Equal(-10m, CalcoliCarte.DifferenzaAllineamento(madre.Id, dopo, data, 150, comprendeSezioni: true));
+    }
+
+    [Fact]
+    public void I_soldi_spostati_dopo_il_valore_segnato_non_diventano_un_movimento_finto()
+    {
+        // Disponibile al 12 settembre: 1000 iniziali, meno 900 versati, più 400 tornati = 500. Investimenti: 1000 meno 400 = 600.
+        var madre = Carta("Madre", iniziale: 1000);
+        var titoli = Carta("Titoli", tipo: TipoCarta.Investimento, madre: madre);
+        titoli.Valore = 1000m;
+        titoli.ValoreAl = new DateTime(2026, 9, 5);
+        var dati = Dati([madre, titoli], trasferimenti: [Trasferimento(madre, titoli, 900, 9, 2), Trasferimento(titoli, madre, 400, 9, 10)]);
+        var data = new DateTime(2026, 9, 12);
+
+        Assert.Equal((decimal?)600m, CalcoliCarte.NelleSezioni(madre.Id, dati, data).Investimenti);
+        Assert.Equal(0m, CalcoliCarte.DifferenzaAllineamento(madre.Id, dati, data, 1100, comprendeSezioni: true));
+        Assert.Equal((decimal?)1000m, CalcoliCarte.NelleSezioni(madre.Id, dati, new DateTime(2026, 9, 7)).Investimenti);
+
+        // Un movimento del giorno del valore è già dentro il valore segnato; uno successivo verso i titoli lo alza.
+        var stessoGiorno = Dati([madre, titoli], trasferimenti: [.. dati.Trasferimenti, Trasferimento(madre, titoli, 50, 9, 5)]);
+        var versatiDopo = Dati([madre, titoli], trasferimenti: [.. dati.Trasferimenti, Trasferimento(madre, titoli, 100, 9, 11)]);
+
+        Assert.Equal((decimal?)600m, CalcoliCarte.NelleSezioni(madre.Id, stessoGiorno, data).Investimenti);
+        Assert.Equal((decimal?)700m, CalcoliCarte.NelleSezioni(madre.Id, versatiDopo, data).Investimenti);
+    }
+
     [Fact]
     public void Allineamento_bloccato_su_carta_fondo_archiviata_o_prima_del_saldo_iniziale()
     {
@@ -559,6 +677,33 @@ public class CalcoliCarteTests
         Assert.NotNull(CalcoliCarte.MotivoAllineamentoBloccato(normale, new DateTime(2026, 9, 9)));
         Assert.Null(CalcoliCarte.MotivoAllineamentoBloccato(normale, new DateTime(2026, 9, 10)));
         Assert.Null(CalcoliCarte.MotivoAllineamentoBloccato(normale, new DateTime(2026, 9, 20)));
+    }
+
+    [Fact]
+    public void Il_totale_non_si_confronta_prima_del_saldo_iniziale_di_una_sezione()
+    {
+        var madre = Carta("Madre");
+        var prima = new DateTime(2026, 9, 10);
+
+        Card Salvadanaio(decimal iniziale = 50, bool archiviata = false) =>
+            Carta("Vacanze", iniziale: iniziale, giornoIniziale: 15, archiviata: archiviata, tipo: TipoCarta.Risparmio, madre: madre);
+        string? Motivo(Card salvadanaio, DateTime giorno) =>
+            CalcoliCarte.MotivoTotaleBloccato(madre.Id, Dati([madre, salvadanaio]), giorno);
+
+        var attivo = Salvadanaio();
+        var motivo = Motivo(attivo, prima);
+        Assert.NotNull(motivo);
+        Assert.Contains("Vacanze", motivo);
+        Assert.Contains("15", motivo);
+        Assert.Null(Motivo(attivo, new DateTime(2026, 9, 15)));
+
+        // Con saldo iniziale 0 non c'è niente da togliere.
+        Assert.Null(Motivo(Salvadanaio(iniziale: 0), prima));
+        Assert.Null(Motivo(Salvadanaio(archiviata: true), prima));
+
+        var eliminato = Salvadanaio();
+        eliminato.EliminataIl = new DateTime(2026, 9, 2);
+        Assert.Null(Motivo(eliminato, prima));
     }
 
     [Fact]
@@ -836,22 +981,26 @@ public class CalcoliCarteTests
     }
 
     [Fact]
-    public void PassiAllineamento_carta_poi_sezioni_senza_fondi_ne_archiviate()
+    public void PassiAllineamento_sezioni_poi_carta_senza_fondi_ne_archiviate()
     {
         var madre = Carta("Madre", principale: true);
         var salvadanaio = Carta("Salvadanaio", tipo: TipoCarta.Risparmio, madre: madre);
         var titoli = Carta("Titoli", tipo: TipoCarta.Investimento, madre: madre);
         var vecchio = Carta("Vecchio", tipo: TipoCarta.Investimento, madre: madre, archiviata: true);
+        var seconda = Carta("Seconda");
+        var ferie = Carta("Ferie", tipo: TipoCarta.Risparmio, madre: seconda);
         var fondoCollegato = Fondo(descrizione: "Buoni pasto");
         var conFondo = Carta("Con fondo", fondo: fondoCollegato.Id);
         var archiviata = Carta("Archiviata", archiviata: true);
         var elenco = CalcoliCarte.Elenco(Spazio,
-            Dati([madre, salvadanaio, titoli, vecchio, conFondo, archiviata], [fondoCollegato, Fondo(descrizione: "Satispay")]), conArchiviate: true);
+            Dati([madre, salvadanaio, titoli, vecchio, seconda, ferie, conFondo, archiviata], [fondoCollegato, Fondo(descrizione: "Satispay")]),
+            conArchiviate: true);
 
         var passi = CalcoliCarte.PassiAllineamento(elenco);
 
         Assert.Equal(
-            [("Madre", TipoCarta.Pagamento), ("Salvadanaio", TipoCarta.Risparmio), ("Titoli", TipoCarta.Investimento)],
+            [("Salvadanaio", TipoCarta.Risparmio), ("Titoli", TipoCarta.Investimento), ("Madre", TipoCarta.Pagamento),
+                ("Ferie", TipoCarta.Risparmio), ("Seconda", TipoCarta.Pagamento)],
             passi.Select(v => (v.Nome, v.Carta!.Kind)).ToArray());
     }
 

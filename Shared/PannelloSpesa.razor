@@ -8,6 +8,7 @@
 @inject SpaceStateService Spazi
 @inject ExpenseCategoryRepository Categorie
 @inject AuthStateService AuthState
+@inject UltimaCarta RicordoCarta
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 
@@ -129,7 +130,12 @@
                     </label>
                     @if (PagataConCorrente != PagataCon.Nessuna && VociSceglibili.FirstOrDefault(v => PagataCon.Valore(v) == PagataConCorrente) is { } scelta)
                     {
-                        <p class="spiega">@(forma == FormaSpesa.ARate ? PagataCon.SpiegaRate(scelta, nuovaData ?? DateTime.Today) : PagataCon.Spiega(scelta, nuovaData))</p>
+                        <p class="spiega">@(forma switch
+                        {
+                            FormaSpesa.ARate => PagataCon.SpiegaRate(scelta, nuovaData ?? DateTime.Today),
+                            FormaSpesa.Ricorrente => PagataCon.SpiegaRicorrente(scelta, nuovaData ?? DateTime.Today),
+                            _ => PagataCon.Spiega(scelta, nuovaData),
+                        })</p>
                         @if (AvvisoFondo(scelta) is { } fraseFondo)
                         {
                             <p class="avvertenza" role="status"><Icona Nome="avviso" /><span>@fraseFondo</span></p>
@@ -137,9 +143,9 @@
                     }
                 }
                 @* Fuori dal campo: senza carte usabili il campo non c'è, ma la frase serve lo stesso. Sparisce da sé quando la persona sceglie a mano. *@
-                @if (FondoLasciatoARate is { } fraseRate)
+                @if (FondoLasciato is { } fraseLasciato)
                 {
-                    <p class="spiega" role="status">@fraseRate</p>
+                    <p class="spiega" role="status">@fraseLasciato</p>
                 }
                 @if (VoceEntrata is { } chiApreEntrata)
                 {
@@ -278,9 +284,11 @@
 
     // Una stringa e non un Guid?: il select lega testo, "" è «Contanti o altro». Si converte in Salva (PagataCon).
     // La scelta fatta a mano; null = la persona non ha ancora toccato il campo. Il valore del select lo decide PagataCon.Corrente
-    // (scelta a mano, chi ha aperto il pannello, carta del budget, carta principale) e non si scrive nel campo: categoria e data
-    // cambiano a mano, e «Nessuna» scelta a mano resta "".
+    // (scelta a mano, chi ha aperto il pannello, carta del budget, ultima carta usata, carta principale) e non si scrive nel campo:
+    // categoria e data cambiano a mano, e «Nessuna» scelta a mano resta "".
     private string? sceltaPagataCon;
+    // L'ultima carta usata su questo dispositivo nello spazio letto (UltimaCarta).
+    private Guid? ultimaCarta;
     // La carta o il fondo di chi ha aperto il pannello (scheda di una carta o di un fondo); null se ha aperto altro.
     private string? daChiApre;
     private IReadOnlyList<CategoryBudget> budgetLetti = [];
@@ -299,11 +307,12 @@
     // Il valore che il select avrebbe se le voci sceglibili fossero queste.
     private string Proposta(IReadOnlyList<VoceCarta> fra)
         => PagataCon.Corrente(sceltaPagataCon, daChiApre, fra,
-            CalcoliBudget.CartaDelBudget(budgetLetti, carteLette, nuovaCategoria, nuovaData ?? DateTime.Today));
+            CalcoliBudget.CartaDelBudget(budgetLetti, carteLette, nuovaCategoria, nuovaData ?? DateTime.Today), ultimaCarta);
 
-    // A rate un fondo non si sceglie: se per una spesa di una volta sola sarebbe stato proposto un fondo, lo si dice (v. PagataCon.FondoLasciato).
-    private string? FondoLasciatoARate => forma == FormaSpesa.ARate && ConPagataCon
-        ? PagataCon.FondoLasciato(PagataCon.Voce(Proposta(voci), voci), PagataCon.Voce(PagataConCorrente, VociSceglibili))
+    // Per una ricorrente e a rate un fondo non si sceglie: se per una spesa di una volta sola sarebbe stato proposto un fondo, lo si dice
+    // (v. PagataCon.FondoLasciato).
+    private string? FondoLasciato => forma != FormaSpesa.UnaVolta && ConPagataCon
+        ? PagataCon.FondoLasciato(PagataCon.Voce(Proposta(voci), voci), PagataCon.Voce(PagataConCorrente, VociSceglibili), forma)
         : null;
 
     // Un'entrata aperta da una carta non scala il suo saldo: la carta resta quella di chi ha aperto, e tornando a Spesa è di nuovo la scelta.
@@ -359,13 +368,11 @@
     // arbitrario apposta.
     private bool DataRagionevole => nuovaData is { } d && d.Year >= 2000 && d.Year <= DateTime.Today.Year + 1;
 
-    // Un fondo o una carta si scelgono per una spesa di una volta sola e per un piano a rate: una regola ricorrente non esce da un fondo né da una carta.
-    private bool ConPagataCon => nuovoTipo == TipoMovimento.Spesa && forma is FormaSpesa.UnaVolta or FormaSpesa.ARate;
+    // «Pagata con» c'è per ogni spesa, in qualunque forma, anche ricorrente; un'entrata non ne ha.
+    private bool ConPagataCon => nuovoTipo == TipoMovimento.Spesa;
 
-    // Un piano a rate si paga solo con una carta usabile: un fondo non lo può pagare (il database non vuole fondo e piano insieme).
-    private IReadOnlyList<VoceCarta> VociSceglibili => forma == FormaSpesa.ARate
-        ? voci.Where(v => v.Carta is { } c && CalcoliRicorrenti.CartaUsabile(c)).ToList()
-        : voci;
+    // Una ricorrente e un piano a rate si pagano solo con una carta usabile (PagataCon.Sceglibili).
+    private IReadOnlyList<VoceCarta> VociSceglibili => PagataCon.Sceglibili(voci, forma);
 
     // Solo un avviso: il saldo si legge a parte (fondiConSaldo) e «Salva» non cambia.
     private string? AvvisoFondo(VoceCarta scelta)
@@ -719,16 +726,19 @@
             budgetLetti = [];
             spazioPagataCon = spazio;
             sceltaPagataCon = null;
+            ultimaCarta = null;
         }
         if (spazio is null) return;
         bool Superata() => numero != letturaNumero || Spazi.Attivo?.Id != spazio;
 
         IReadOnlyList<RecurringExpense> regole;
         IReadOnlyList<Card> carte;
+        Guid? ricordata;
         try
         {
             regole = await Ricorrenti.ElencaAsync(spazio.Value);
             carte = await Carte.ElencaAsync(spazio.Value);
+            ricordata = RicordoCarta.Per(await AuthState.GetUserIdAsync(), spazio.Value);
         }
         catch (Exception ex)
         {
@@ -752,6 +762,7 @@
         carteLette = carte;
         budgetLetti = lettiBudget;
         voci = PagataCon.Opzioni(spazio.Value, carte, regole);
+        ultimaCarta = ricordata;
         pagateConLette = true;
         // Non attesa: l'avviso sul fondo non deve ritardare «Salva» né contare come lettura di «Pagata con».
         if (voci.Any(v => v.Fondo is not null)) _ = LeggiSaldiFondiAsync(spazio.Value, numero);
@@ -778,7 +789,7 @@
         await InvokeAsync(StateHasChanged);
     }
 
-    // Una spesa di una volta sola o a rate aspetta la lettura di carte e fondi: la carta proposta si conosce solo a lettura finita, e senza
+    // Una spesa, in qualunque forma, aspetta la lettura di carte e fondi: la carta proposta si conosce solo a lettura finita, e senza
     // la lettura non si sa se la spesa va su una carta. Se la lettura è fallita (o è di un altro spazio) si riprova qui; se ancora
     // non riesce, la spesa non si segna in silenzio senza carta: si ferma, e «Segna senza carta» è una scelta esplicita.
     // Se il nuovo tentativo riesce ma c'è una carta proposta, si ferma lo stesso: durante il guasto il campo era sostituito
@@ -838,7 +849,8 @@
                 return;
             }
 
-            if (!Guid.TryParse(await AuthState.GetUserIdAsync(), out var pagante))
+            var utenteId = await AuthState.GetUserIdAsync();
+            if (!Guid.TryParse(utenteId, out var pagante))
             {
                 errore = "La sessione non è più valida: esci e rientra.";
                 return;
@@ -847,9 +859,11 @@
             if (ConPagataCon && !senzaCarta && !await PagateConPronteAsync(attivo.Id)) return;
 
             var descrizione = SegnaVeloce.Descrizione(nuovaDescrizione, nuovaCategoria);
-            // Una volta sola e a rate: forma qui è ancora quella scelta (si azzera dopo). Con «Segna senza carta» fondo e carta sono null,
-            // anche se il campo non si vede; un piano non ha mai un fondo (VociSceglibili).
-            var (fondo, carta) = CampoPagataConVisibile && !senzaCarta ? PagataCon.Leggi(PagataConCorrente) : (null, null);
+            // La scelta si legge una volta sola, prima delle scritture: forma qui è ancora quella scelta (si azzera dopo). Con «Segna senza carta»
+            // e per un'entrata fondo, carta e nome sono null; una ricorrente e un piano non hanno mai un fondo (VociSceglibili).
+            var scelta = CampoPagataConVisibile && !senzaCarta ? PagataConCorrente : PagataCon.Nessuna;
+            var (fondo, carta) = PagataCon.Leggi(scelta);
+            var nome = PagataCon.Voce(scelta, voci)?.Nome;
             // DataRagionevole, appena sopra, ha già garantito che nuovaData non è null: CreaAsync
             // vuole un DateTime non annullabile.
             // Con «a rate» e con «ricorrente» non nasce una spesa ma una regola, e la prima occorrenza la scrive la rilettura del mese.
@@ -858,21 +872,28 @@
             {
                 case FormaSpesa.ARate:
                     await Ricorrenti.CreaAsync(attivo.Id, pagante, CalcoliRicorrenti.DatiPiano(importo, numeroRate, descrizione, nuovaCategoria, nuovaData!.Value) with { Carta = carta });
-                    esito = EsitoSegna.Piano(attivo.Id, importo, numeroRate);
+                    esito = EsitoSegna.Piano(attivo.Id, importo, numeroRate, nome);
                     break;
                 case FormaSpesa.Ricorrente:
                     var dal = nuovaData!.Value;
                     // Il 31 vale «ultimo giorno del mese», come in Pages/RicorrenteEdit.razor: Day va bene così.
-                    var dati = new DatiRegola(importo, descrizione, nuovaCategoria, ogniMesi, dal.Day, dal, Kind: nuovoTipo);
+                    var dati = new DatiRegola(importo, descrizione, nuovaCategoria, ogniMesi, dal.Day, dal, Kind: nuovoTipo, Carta: carta);
                     await Ricorrenti.CreaAsync(attivo.Id, pagante, dati);
-                    esito = EsitoSegna.Ricorrente(attivo.Id, nuovoTipo, dati);
+                    esito = EsitoSegna.Ricorrente(attivo.Id, nuovoTipo, dati, nome);
                     break;
                 default:
                     var creata = await Repository.CreaAsync(attivo.Id, pagante, importo, descrizione, nuovaCategoria, nuovaData!.Value, nuovoTipo, fondo, carta);
-                    esito = EsitoSegna.Singola(attivo.Id, creata);
+                    esito = EsitoSegna.Singola(attivo.Id, creata, nome);
                     if (carta is { } cartaPagante && CalcoliCarte.DomandaSpiccioli(cartaPagante, carteLette, creata.Amount) is { } chiesta)
                         domanda = new(esito, pagante, cartaPagante, chiesta.Sezione, chiesta.Importo, creata.SpentOn);
                     break;
+            }
+
+            // Un fondo non si ricorda: toglierebbe la spesa successiva dal mese senza che si veda.
+            if (carta is { } usata)
+            {
+                RicordoCarta.Ricorda(utenteId, attivo.Id, usata);
+                ultimaCarta = usata;
             }
 
             // Importo e descrizione si svuotano, data e categoria restano: chi segna tre spese al

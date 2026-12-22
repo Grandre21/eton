@@ -137,10 +137,41 @@ public static class CalcoliCarte
     public static decimal SaldoAFineDi(Guid cartaId, DatiCarte dati, DateTime data)
         => SaldoPrimaDi(cartaId, dati, data.Date.AddDays(1));
 
+    /// <summary>Quanto c'è nelle sezioni della carta non archiviate e non eliminate alla fine del giorno <paramref name="data"/>:
+    /// i salvadanai col loro saldo; gli investimenti col valore segnato entro quel giorno, più ciò che è entrato o uscito dopo il
+    /// giorno del valore (quello dello stesso giorno è già dentro), o, senza, col versato. Null se la carta non ha sezioni di quel
+    /// tipo. Vale solo per il confronto col totale della banca: le pagine delle carte mostrano il valore segnato com'è.</summary>
+    public static (decimal? Salvadanai, decimal? Investimenti) NelleSezioni(Guid cartaId, DatiCarte dati, DateTime data)
+    {
+        decimal? Somma(string tipo, Func<Card, decimal> quanto)
+        {
+            var sezioni = SezioniCheContano(cartaId, dati).Where(c => c.Kind == tipo).ToList();
+            return sezioni.Count == 0 ? null : sezioni.Sum(quanto);
+        }
+
+        return (Somma(TipoCarta.Risparmio, c => SaldoAFineDi(c.Id, dati, data)),
+            Somma(TipoCarta.Investimento, c => c is { Valore: { } valore, ValoreAl: { } al } && al.Date <= data.Date
+                ? valore + SaldoAFineDi(c.Id, dati, data) - SaldoAFineDi(c.Id, dati, al)
+                : SaldoAFineDi(c.Id, dati, data)));
+    }
+
+    // Le sezioni che fanno parte del totale di una carta.
+    private static IEnumerable<Card> SezioniCheContano(Guid cartaId, DatiCarte dati)
+        => dati.Carte.Where(c => c.ParentId == cartaId && !c.Archived && c.EliminataIl is null);
+
     /// <summary>Quanto manca perché il saldo di Eton alla fine del giorno <paramref name="data"/> sia <paramref name="saldoVero"/>:
-    /// positivo se entra da fuori, negativo se esce verso fuori, 0 se è già giusto.</summary>
-    public static decimal DifferenzaAllineamento(Guid cartaId, DatiCarte dati, DateTime data, decimal saldoVero)
-        => saldoVero - SaldoAFineDi(cartaId, dati, data);
+    /// positivo se entra da fuori, negativo se esce verso fuori, 0 se è già giusto. Con <paramref name="comprendeSezioni"/> la
+    /// cifra vera è il totale della banca, e prima del confronto le si toglie ciò che dà <see cref="NelleSezioni"/>.</summary>
+    public static decimal DifferenzaAllineamento(Guid cartaId, DatiCarte dati, DateTime data, decimal saldoVero, bool comprendeSezioni = false)
+    {
+        if (comprendeSezioni)
+        {
+            var (salvadanai, investimenti) = NelleSezioni(cartaId, dati, data);
+            saldoVero -= (salvadanai ?? 0) + (investimenti ?? 0);
+        }
+
+        return saldoVero - SaldoAFineDi(cartaId, dati, data);
+    }
 
     /// <summary>La regola del saldo iniziale: un movimento con la data prima del giorno in cui la carta comincia a tenere
     /// il conto è già dentro il saldo iniziale, e non si somma una seconda volta.</summary>
@@ -156,6 +187,13 @@ public static class CalcoliCarte
             ? $"Prima del saldo iniziale ({Testi.DataSola(carta.OpeningBalanceOn)}) non si allinea: scegli quel giorno o uno dopo."
             : null;
     }
+
+    /// <summary>La frase che spiega perché a <paramref name="data"/> il totale della banca non si può confrontare, o <c>null</c>:
+    /// una delle sezioni che contano ha un saldo iniziale diverso da zero preso dopo quel giorno.</summary>
+    public static string? MotivoTotaleBloccato(Guid cartaId, DatiCarte dati, DateTime data)
+        => SezioniCheContano(cartaId, dati).FirstOrDefault(c => c.OpeningBalance != 0 && PrimaDelSaldoIniziale(c, data)) is { } sezione
+            ? $"«{sezione.Name}» ha un saldo iniziale del {Testi.DataSola(sezione.OpeningBalanceOn)}: prima di quel giorno il totale non si può confrontare."
+            : null;
 
     /// <summary>Il trasferimento che porta il saldo al valore vero: da fuori verso la carta se <paramref name="differenza"/> è
     /// positiva, dalla carta verso fuori se è negativa. Lancia <see cref="ArgumentException"/> con differenza 0.</summary>
@@ -275,10 +313,11 @@ public static class CalcoliCarte
     public static bool ServePromemoria(int? giorni) => giorni >= GiorniPromemoria;
 
     /// <summary>Le voci dell'allineamento guidato, nell'ordine dell'elenco: le carte che si allineano (quelle di <see cref="Madri"/>), ognuna
-    /// seguita dalle sue sezioni non archiviate. Un investimento chiede il valore di oggi, le altre il saldo vero: lo dice il Kind della voce.
+    /// preceduta dalle sue sezioni non archiviate. Prima le sezioni perché la cifra della carta può comprenderle: si toglie ciò che
+    /// hanno dopo le risposte appena date. Un investimento chiede il valore di oggi, le altre il saldo vero: lo dice il Kind della voce.
     /// I fondi senza carta e le carte con fondo non entrano: il loro saldo è quello del fondo (<see cref="MotivoAllineamentoBloccato"/>).</summary>
     public static IReadOnlyList<VoceCarta> PassiAllineamento(IReadOnlyList<VoceCarta> elenco)
-        => ConSezioni(Madri(elenco, null)).Where(v => !v.Archiviata).ToList();
+        => Madri(elenco, null).SelectMany(v => v.Sezioni.Append(v)).Where(v => !v.Archiviata).ToList();
 
     /// <summary>Ogni voce dell'elenco seguita dalle sue sezioni: tutto ciò che ha un saldo e si può scegliere in un trasferimento.</summary>
     public static IReadOnlyList<VoceCarta> ConSezioni(IEnumerable<VoceCarta> elenco)
@@ -458,6 +497,15 @@ public static class CalcoliCarte
         TipoCarta.Risparmio => "un salvadanaio",
         TipoCarta.Investimento => "un investimento",
         _ => "una carta"
+    };
+
+    /// <summary>Come chiamare i soldi da parte di una carta che ne ha (<see cref="NelleSezioni"/>): nella domanda se la cifra
+    /// della banca li comprende e nelle frasi dei due pannelli di allineamento.</summary>
+    public static string SoldiDaParte((decimal? Salvadanai, decimal? Investimenti) nelle) => nelle switch
+    {
+        (null, _) => "gli investimenti",
+        (_, null) => "i salvadanai",
+        _ => "salvadanai e investimenti"
     };
 
     /// <summary>Il nome da salvare: le parole unite da uno spazio solo (tab e spazi unificatori compresi). Se quello scritto, senza

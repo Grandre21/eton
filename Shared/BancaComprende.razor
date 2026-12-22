@@ -1,0 +1,57 @@
+@* Per una carta con sezioni, in «Allinea saldo» e «Allinea tutto»: cosa c'è in Eton, voce per voce, e se la cifra della banca
+   comprende anche i soldi da parte. Il disponibile è il saldo della carta, da cui le sezioni sono già tolte. *@
+<dl class="allineamento">
+    <div>
+        <dt>Disponibile in Eton</dt>
+        <dd class="num"><Cifra Valore="Disponibile" />&#160;€</dd>
+    </div>
+    @if (Salvadanai is { } salvadanai)
+    {
+        <div>
+            <dt>Nei salvadanai</dt>
+            <dd class="num"><Cifra Valore="salvadanai" />&#160;€</dd>
+        </div>
+    }
+    @if (Investimenti is { } investimenti)
+    {
+        <div>
+            <dt>Negli investimenti</dt>
+            <dd class="num"><Cifra Valore="investimenti" />&#160;€</dd>
+        </div>
+    }
+</dl>
+
+<fieldset class="scelta-forma">
+    <legend class="etichetta-campo">La cifra della banca comprende anche @CalcoliCarte.SoldiDaParte((Salvadanai, Investimenti))?</legend>
+    <label class="scelta">
+        <input type="radio" name="@nome" checked="@(Comprende == true)" @onchange="() => ComprendeChanged.InvokeAsync(true)" />
+        <span class="testi">
+            <span class="titolo">Sì, è il totale</span>
+            <span class="spiega">La banca mostra tutto insieme.</span>
+        </span>
+    </label>
+    <label class="scelta">
+        <input type="radio" name="@nome" checked="@(Comprende == false)" @onchange="() => ComprendeChanged.InvokeAsync(false)" />
+        <span class="testi">
+            <span class="titolo">No, è solo il disponibile</span>
+            <span class="spiega">La banca mostra i soldi da parte altrove.</span>
+        </span>
+    </label>
+</fieldset>
+
+@code {
+    [Parameter] public decimal Disponibile { get; set; }
+
+    /// <summary>Null se la carta non ha salvadanai.</summary>
+    [Parameter] public decimal? Salvadanai { get; set; }
+
+    /// <summary>Null se la carta non ha investimenti.</summary>
+    [Parameter] public decimal? Investimenti { get; set; }
+
+    /// <summary>La risposta: null finché la persona non sceglie.</summary>
+    [Parameter] public bool? Comprende { get; set; }
+    [Parameter] public EventCallback<bool?> ComprendeChanged { get; set; }
+
+    // Un gruppo di radio per istanza: i due pannelli stanno insieme nel DOM.
+    private readonly string nome = "banca-comprende-" + Guid.NewGuid().ToString("N")[..8];
+}

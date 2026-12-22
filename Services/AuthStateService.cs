@@ -14,13 +14,15 @@ public class AuthStateService
     private readonly NavigationManager _navigation;
     private readonly SpaceStateService _spazi;
     private readonly AllineatoreProfilo _profilo;
+    private readonly UltimaCarta _ultimaCarta;
 
-    public AuthStateService(SupabaseService supabase, NavigationManager navigation, SpaceStateService spazi, AllineatoreProfilo profilo)
+    public AuthStateService(SupabaseService supabase, NavigationManager navigation, SpaceStateService spazi, AllineatoreProfilo profilo, UltimaCarta ultimaCarta)
     {
         _supabase = supabase;
         _navigation = navigation;
         _spazi = spazi;
         _profilo = profilo;
+        _ultimaCarta = ultimaCarta;
     }
 
     public async Task<bool> IsLoggedInAsync()
@@ -73,6 +75,7 @@ public class AuthStateService
     /// scrittura dopo questo logout e rimettere l'impronta in <c>localStorage</c>. Vale identico per lo
     /// spazio, il cui contatore di generazione è un campo di istanza e non attraversa le schede: è una
     /// proprietà del modello a più schede, che l'ordine di queste righe non può chiudere.
+    /// <para>Si dimentica anche l'ultima carta usata per spazio (<see cref="UltimaCarta.Dimentica"/>).</para>
     /// </summary>
     /// <returns><c>true</c> se la sessione locale è sparita (lo legge <see cref="EliminaAccountAsync"/>).</returns>
     public async Task<bool> LogoutAsync()
@@ -80,6 +83,7 @@ public class AuthStateService
         var uscito = await _supabase.SignOutAsync();
         _spazi.Dimentica();
         _profilo.Dimentica();
+        _ultimaCarta.Dimentica();
         _navigation.NavigateTo("benvenuto", forceLoad: !uscito, replace: true);
         return uscito;
     }

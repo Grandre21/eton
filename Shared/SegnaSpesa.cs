@@ -121,17 +121,22 @@ public static class PagataCon
     }
 
     /// <summary>Il valore del select «Pagata con». Il primo gradino che c'è e sta fra le <paramref name="voci"/> vince: la scelta a mano
-    /// («Nessuna» compresa), la carta o il fondo di chi ha aperto il pannello, la carta del budget, la carta principale; se nessuno,
-    /// «Nessuna». La principale si propone solo se è una carta usabile: una collegata a un fondo toglierebbe la spesa dal mese senza dirlo.</summary>
-    public static string Corrente(string? aMano, string? daChiApre, IReadOnlyList<VoceCarta> voci, Card? dalBudget)
+    /// («Nessuna» compresa), la carta o il fondo di chi ha aperto il pannello, la carta del budget, l'ultima carta usata, la carta principale;
+    /// se nessuno, «Nessuna». L'ultima usata e la principale si propongono solo se sono carte usabili: una collegata a un fondo toglierebbe
+    /// la spesa dal mese senza dirlo.</summary>
+    public static string Corrente(string? aMano, string? daChiApre, IReadOnlyList<VoceCarta> voci, Card? dalBudget, Guid? ultimaUsata = null)
     {
         if (aMano == Nessuna) return Nessuna;
         return TraLeVoci(aMano, voci)
             ?? TraLeVoci(daChiApre, voci)
             ?? TraLeVoci(Valore(null, dalBudget?.Id), voci)
-            ?? (CalcoliCarte.Principale(voci) is { Carta: { } principale } voce && CalcoliRicorrenti.CartaUsabile(principale) ? Valore(voce) : null)
+            ?? SeUsabile(Voce(Valore(null, ultimaUsata), voci))
+            ?? SeUsabile(CalcoliCarte.Principale(voci))
             ?? Nessuna;
     }
+
+    private static string? SeUsabile(VoceCarta? voce)
+        => voce?.Carta is { } carta && CalcoliRicorrenti.CartaUsabile(carta) ? Valore(voce) : null;
 
     // Il valore di questa scelta come lo scrive il select, se la voce c'è; una carta collegata a un fondo si sceglie come il suo fondo.
     private static string? TraLeVoci(string? scelta, IReadOnlyList<VoceCarta> voci)
@@ -157,6 +162,11 @@ public static class PagataCon
         => CalcoliCarte.Elenco(spazioId, new DatiCarte(carte, regole, [], []), conArchiviate: true)
             .Where(v => !v.Archiviata || v.Fondo is not null).ToList();
 
+    /// <summary>Fra le <paramref name="voci"/>, quelle che questa forma può usare: una volta sola tutte; una ricorrente e un piano a rate
+    /// solo quelle con una carta usabile (un fondo non li può pagare: il database non vuole fondo e piano insieme).</summary>
+    public static IReadOnlyList<VoceCarta> Sceglibili(IReadOnlyList<VoceCarta> voci, FormaSpesa forma)
+        => forma == FormaSpesa.UnaVolta ? voci : voci.Where(v => v.Carta is { } c && CalcoliRicorrenti.CartaUsabile(c)).ToList();
+
     /// <summary>La frase sotto il campo, che dice cosa cambia scegliendo questa voce. Con la <paramref name="data"/> della spesa
     /// dice anche se cade prima del saldo iniziale della carta, dove il saldo non si tocca.</summary>
     public static string Spiega(VoceCarta v, DateTime? data = null)
@@ -171,18 +181,25 @@ public static class PagataCon
     }
 
     /// <summary>Come <see cref="Spiega"/>, per un piano a rate: dice quali rate scalano il saldo, a partire dalla data della prima.</summary>
-    public static string SpiegaRate(VoceCarta v, DateTime primaRata)
-        => v.Fondo is null && v.Carta is { } carta && CalcoliCarte.PrimaDelSaldoIniziale(carta, primaRata)
-            ? $"Ogni rata conta nel suo mese. Le rate con la data prima del {Testi.DataSola(carta.OpeningBalanceOn)}, il giorno da cui la carta tiene il conto, non toccano il saldo di «{v.Nome}»; le altre lo scalano."
-            : $"Ogni rata conta nel suo mese e scala il saldo di «{v.Nome}».";
+    public static string SpiegaRate(VoceCarta v, DateTime primaRata) => SpiegaRipetuta(v, primaRata, "rata", "Le rate");
 
-    /// <summary>Passando a rate un fondo non si può più usare: dice quale era scelto (<paramref name="prima"/>) e cosa c'è al suo posto
-    /// (<paramref name="ora"/>, null per «Contanti o altro»). Null se prima non c'era un fondo.</summary>
-    public static string? FondoLasciato(VoceCarta? prima, VoceCarta? ora)
+    /// <summary>Come <see cref="Spiega"/>, per una ricorrente: dice quali volte scalano il saldo, a partire dalla data della prima.</summary>
+    public static string SpiegaRicorrente(VoceCarta v, DateTime prima) => SpiegaRipetuta(v, prima, "volta", "Quelle");
+
+    // Le due frasi di ciò che si ripete: cambiano solo la parola di ogni uscita e il modo di richiamare quelle di prima.
+    private static string SpiegaRipetuta(VoceCarta v, DateTime prima, string una, string quelle)
+        => v.Fondo is null && v.Carta is { } carta && CalcoliCarte.PrimaDelSaldoIniziale(carta, prima)
+            ? $"Ogni {una} conta nel suo mese. {quelle} con la data prima del {Testi.DataSola(carta.OpeningBalanceOn)}, il giorno da cui la carta tiene il conto, non toccano il saldo di «{v.Nome}»; le altre lo scalano."
+            : $"Ogni {una} conta nel suo mese e scala il saldo di «{v.Nome}».";
+
+    /// <summary>Passando a ricorrente o a rate un fondo non si può più usare: dice quale era scelto (<paramref name="prima"/>) e cosa c'è
+    /// al suo posto (<paramref name="ora"/>, null per «Contanti o altro»). Null se prima non c'era un fondo.</summary>
+    public static string? FondoLasciato(VoceCarta? prima, VoceCarta? ora, FormaSpesa forma = FormaSpesa.ARate)
     {
         if (prima?.Fondo is null) return null;
+        var chi = forma == FormaSpesa.Ricorrente ? "Una spesa ricorrente" : "A rate";
         var alPosto = ora is null ? $"ora è scelto «{TestoNessuna}»" : $"ora è scelta «{ora.Nome}»";
-        return $"A rate si paga solo con una carta, non con un fondo: al posto di «{prima.Nome}» {alPosto}.";
+        return $"{chi} si paga solo con una carta, non con un fondo: al posto di «{prima.Nome}» {alPosto}.";
     }
 
     /// <summary>La frase sotto «Pagata con» per un'entrata: non ha un saldo da scalare.</summary>
@@ -209,16 +226,19 @@ public sealed record EsitoSegna(Guid SpazioId, Expense? Creata, string Tipo, str
     /// <summary>È nata una regola fra le ricorrenti (piano o ricorrente), non una spesa: Creata è null.</summary>
     public bool Regola => Creata is null;
 
-    public static EsitoSegna Singola(Guid spazioId, Expense creata)
-        => new(spazioId, creata, creata.Kind, "Segnata", $"{creata.Description} · {Denaro.Testo(creata.Amount)} €");
+    public static EsitoSegna Singola(Guid spazioId, Expense creata, string? pagataCon = null)
+        => new(spazioId, creata, creata.Kind, "Segnata", $"{creata.Description} · {Denaro.Testo(creata.Amount)} €{Con(pagataCon, " ")}");
 
     /// <summary>Gli spiccioli messi dopo una spesa: stessa spesa e stesso tipo; l'avviso dice sia la spesa sia gli spiccioli.</summary>
     public static EsitoSegna Spiccioli(EsitoSegna spesa, decimal importo, string sezione)
         => spesa with { Dettaglio = $"{spesa.Dettaglio} e {Denaro.Testo(importo)} € di spiccioli in {sezione}" };
 
-    public static EsitoSegna Piano(Guid spazioId, decimal totale, int rate)
-        => new(spazioId, null, TipoMovimento.Spesa, "Piano a rate creato", CalcoliRicorrenti.TestoRate(totale, rate));
+    public static EsitoSegna Piano(Guid spazioId, decimal totale, int rate, string? pagataCon = null)
+        => new(spazioId, null, TipoMovimento.Spesa, "Piano a rate creato", CalcoliRicorrenti.TestoRate(totale, rate) + Con(pagataCon, ", "));
 
-    public static EsitoSegna Ricorrente(Guid spazioId, string tipo, DatiRegola dati)
-        => new(spazioId, null, tipo, "Ricorrente creata", $"{dati.Descrizione.Trim()}, {CalcoliRicorrenti.Cadenza(dati.OgniMesi, dati.Giorno, dati.Inizio)}");
+    public static EsitoSegna Ricorrente(Guid spazioId, string tipo, DatiRegola dati, string? pagataCon = null)
+        => new(spazioId, null, tipo, "Ricorrente creata",
+            $"{dati.Descrizione.Trim()}, {CalcoliRicorrenti.Cadenza(dati.OgniMesi, dati.Giorno, dati.Inizio)}{Con(pagataCon, ", ")}");
+
+    private static string Con(string? pagataCon, string separatore) => pagataCon is null ? "" : $"{separatore}con {pagataCon}";
 }

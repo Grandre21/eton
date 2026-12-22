@@ -19,7 +19,7 @@
     </div>
     <div class="pannello-corpo"><fieldset disabled="@occupato">
         <div class="campi-spesa campi-ricorrente">
-            <p class="spiega">Scrivi il saldo che vedi nella banca o nell'app per @(Voce?.Nome). Eton registra la differenza come un movimento da fuori o verso fuori: non conta nelle spese del mese.</p>
+            <p class="spiega">Scrivi il saldo che vedi nella banca o nell'app per @(Voce?.Nome)@(HaSezioni ? $", poi di' se comprende anche {CalcoliCarte.SoldiDaParte(NelleSezioni(DateTime.Today))}" : null). Eton registra la differenza come un movimento da fuori o verso fuori: non conta nelle spese del mese.</p>
 
             <label class="campo">
                 <span class="etichetta-campo">Saldo vero</span>
@@ -48,8 +48,23 @@
                 <p class="errore-campo">@Motivo</p>
             }
 
+            @if (ChiedeScelta && Voce?.Carta is { } conSezioni && Dati is not null && data is { } giorno)
+            {
+                var nelle = NelleSezioni(giorno);
+                <BancaComprende Disponibile="CalcoliCarte.SaldoAFineDi(conSezioni.Id, Dati, giorno)" Salvadanai="nelle.Salvadanai"
+                                Investimenti="nelle.Investimenti" @bind-Comprende="comprende" />
+                if (MotivoTotale is { } motivoTotale)
+                {
+                    <p class="errore-campo">@motivoTotale</p>
+                }
+            }
+
             <div aria-live="polite">
-                @if (Riepilogo() is { } r)
+                @if (ChiedeScelta && comprende is null && SaldoValido)
+                {
+                    <p class="spiega">Manca solo la scelta: la cifra della banca comprende anche @CalcoliCarte.SoldiDaParte(NelleSezioni(DateTime.Today))?</p>
+                }
+                else if (Riepilogo() is { } r)
                 {
                     var (inEton, differenza) = r;
                     if (differenza == 0)
@@ -60,7 +75,7 @@
                     {
                         <dl class="allineamento">
                             <div>
-                                <dt>In Eton a fine giornata</dt>
+                                <dt>@(comprende == true ? "In Eton a fine giornata, in tutto" : "In Eton a fine giornata")</dt>
                                 <dd class="num">@(inEton < 0 ? "−" : null)<Cifra Valore="Math.Abs(inEton)" />&#160;€</dd>
                             </div>
                             <div>
@@ -111,6 +126,9 @@
     // DateTime? e non DateTime, per lo stesso motivo di Shared/PannelloSpesa.razor: il campo vuoto del browser non deve diventare 0001-01-01.
     private DateTime? data = DateTime.Today;
     private string nota = "Allineamento";
+
+    // Solo per una carta con sezioni: se la cifra della banca le comprende. Null finché la persona non sceglie.
+    private bool? comprende;
     private bool occupato;
     private string? errore;
 
@@ -124,14 +142,29 @@
 
     private string? Motivo => Voce?.Carta is { } carta && data is { } d ? CalcoliCarte.MotivoAllineamentoBloccato(carta, d) : null;
 
-    // Il saldo di Eton alla fine del giorno scelto e quanto manca al saldo vero; null finché la carta, la data o il saldo non vanno bene.
+    // I due null per una carta senza sezioni e per una sezione. La data cambia le cifre, non quali ci sono.
+    private (decimal? Salvadanai, decimal? Investimenti) NelleSezioni(DateTime giorno)
+        => Voce?.Carta is { } carta && Dati is not null ? CalcoliCarte.NelleSezioni(carta.Id, Dati, giorno) : (null, null);
+
+    private bool HaSezioni => NelleSezioni(DateTime.Today) is not (null, null);
+
+    private bool ChiedeScelta => HaSezioni && DataRagionevole && Motivo is null;
+
+    // Solo col totale della banca: a quella data ci sono sezioni che non si possono togliere.
+    private string? MotivoTotale => comprende == true && Voce?.Carta is { } carta && Dati is not null && data is { } d
+        ? CalcoliCarte.MotivoTotaleBloccato(carta.Id, Dati, d)
+        : null;
+
+    // Il saldo di Eton alla fine del giorno scelto (col totale della banca, sezioni comprese) e quanto manca al saldo vero; null finché
+    // la carta, la data o il saldo non vanno bene, e per una carta con sezioni finché non si sa cosa comprende la cifra o se il totale
+    // non si può confrontare a quella data.
     private (decimal InEton, decimal Differenza)? Riepilogo()
     {
         if (Voce?.Carta is not { } carta || Dati is null || data is not { } d || !DataRagionevole || Motivo is not null
-            || !CalcoliCarte.ProvaSaldo(saldo, out var vero))
+            || !CalcoliCarte.ProvaSaldo(saldo, out var vero) || (HaSezioni && comprende is null) || MotivoTotale is not null)
             return null;
 
-        var differenza = CalcoliCarte.DifferenzaAllineamento(carta.Id, Dati, d, vero);
+        var differenza = CalcoliCarte.DifferenzaAllineamento(carta.Id, Dati, d, vero, comprende == true);
         return (vero - differenza, differenza);
     }
 
@@ -146,6 +179,7 @@
         saldo = "";
         data = DateTime.Today;
         nota = "Allineamento";
+        comprende = null;
         mettiFuoco = true;
     }
 
