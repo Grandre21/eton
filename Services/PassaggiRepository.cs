@@ -155,10 +155,7 @@ public class PassaggiRepository
                 // Prima i trasferimenti, poi il watermark: se il watermark fallisce, al giro dopo gli inserimenti si ripetono
                 // e il vincolo unico li ignora. Nessun filtro di versione, come RecurringExpenseRepository.AvanzaWatermarkAsync.
                 var ultimo = gruppo.Last().Periodo;
-                await client.From<CardTransferRule>()
-                    .Where(r => r.Id == gruppo.Key.Id)
-                    .Set(r => r.MaterializedThrough!, ExpenseRepository.PerIlDatabase(ultimo))
-                    .Update();
+                await ScriviWatermarkAsync(client, gruppo.Key.Id, ultimo);
                 gruppo.Key.MaterializedThrough = ultimo;
 
                 scritti.AddRange(righe.Select(r => new CardTransfer
@@ -174,6 +171,23 @@ public class PassaggiRepository
         }
         return scritti;
     }
+
+    /// <summary>Porta avanti il watermark delle regole ferme di <paramref name="cartaId"/> fino all'ultimo periodo trascorso (v.
+    /// <see cref="CalcoliPassaggi.DaSaltare"/>), da chiamare prima di riattivare la carta. Nessun try/catch: se una scrittura
+    /// fallisce l'errore risale e la carta resta archiviata.</summary>
+    public async Task SaltaFermiAsync(Guid spazioId, Guid cartaId, IReadOnlyList<Card> carte, DateTime oggi)
+    {
+        var regole = await ElencaAsync(spazioId);
+        var client = await _supabase.GetClientAsync();
+        foreach (var (regola, periodo) in CalcoliPassaggi.DaSaltare(cartaId, regole, carte, oggi))
+            await ScriviWatermarkAsync(client, regola.Id, periodo);
+    }
+
+    private static Task ScriviWatermarkAsync(SupabaseClient client, Guid regolaId, DateTime periodo)
+        => client.From<CardTransferRule>()
+            .Where(r => r.Id == regolaId)
+            .Set(r => r.MaterializedThrough!, ExpenseRepository.PerIlDatabase(periodo))
+            .Update();
 
     // Due call-site (creazione e salvataggio): il giorno giusto per la cadenza, l'altro null, negli stessi intervalli dei check.
     private static void ControllaCadenza(DatiPassaggio dati)

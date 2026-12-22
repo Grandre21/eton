@@ -113,6 +113,13 @@
             <div class="pannello-staccato">
                 <button type="button" class="btn" @onclick="Archivia" disabled="@(MotivoArchiviazioneBloccata is not null)">@(gestita.Archived ? "Riattiva la carta" : "Archivia la carta")</button>
                 <p class="spiega">@(MotivoArchiviazioneBloccata ?? "Una carta archiviata sparisce dall'elenco e dai moduli, ma i suoi movimenti restano.")</p>
+                @if (MotivoArchiviazioneBloccata is null)
+                {
+                    foreach (var avviso in Avvisi)
+                    {
+                        <p class="spiega">@avviso</p>
+                    }
+                }
             </div>
             @if (gestita.Archived && Eliminazione is not null)
             {
@@ -158,6 +165,9 @@
 
     /// <summary>Perché «Archivia» o «Riattiva» non si può usare (v. <see cref="CalcoliCarte.MotivoArchiviazioneBloccata"/>); null se si può.</summary>
     [Parameter] public string? MotivoArchiviazioneBloccata { get; set; }
+
+    /// <summary>Cosa cambia archiviando o riattivando la carta (v. <see cref="CalcoliPassaggi.AvvisiArchiviazione"/>), una frase per voce.</summary>
+    [Parameter] public IReadOnlyList<string> Avvisi { get; set; } = [];
 
     /// <summary>Cosa farebbe «Elimina la carta» (v. <see cref="CalcoliCarte.Eliminazione"/>); null se la carta non si può eliminare.</summary>
     [Parameter] public EsitoEliminazione? Eliminazione { get; set; }
