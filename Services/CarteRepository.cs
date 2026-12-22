@@ -237,6 +237,24 @@ public class CarteRepository
         return risposta.Models.Count > 0;
     }
 
+    /// <summary>Scrive l'obiettivo di un salvadanaio, la cifra e il giorno entro cui (facoltativo); tutti e due null lo tolgono.
+    /// False se nessuna riga è stata toccata (la carta non c'è più o non è visibile). Il database rifiuta un obiettivo su una
+    /// carta che non è un salvadanaio.</summary>
+    public async Task<bool> AggiornaObiettivoAsync(Guid cartaId, decimal? obiettivo, DateTime? entro)
+    {
+        if (obiettivo <= 0)
+            throw new ArgumentOutOfRangeException(nameof(obiettivo), obiettivo, "Un obiettivo è maggiore di zero.");
+        if (entro is not null && obiettivo is null)
+            throw new ArgumentException("La data di un obiettivo vuole anche la cifra.", nameof(entro));
+        var client = await _supabase.GetClientAsync();
+        // Nessun filtro di versione: l'ultimo obiettivo scritto vince, come il valore di un investimento.
+        var risposta = await client.From<Card>().Where(c => c.Id == cartaId)
+            .Set(c => c.Obiettivo!, obiettivo)
+            .Set(c => c.ObiettivoEntro!, entro is { } giorno ? ExpenseRepository.PerIlDatabase(giorno) : (DateTime?)null)
+            .Update();
+        return risposta.Models.Count > 0;
+    }
+
     /// <summary>Segna che la carta è stata allineata adesso: l'ora la scrive il database, quella mandata è solo il segnale.
     /// False se nessuna riga è stata toccata.</summary>
     public async Task<bool> SegnaAllineataAsync(Guid cartaId)

@@ -320,6 +320,7 @@ public class ExpenseRepository
             SpentOn     = PerIlDatabase(data),
             // Un'entrata non esce da un fondo.
             FundId      = tipo == TipoMovimento.Spesa ? fondo : null,
+            // Il database ora accetta la carta su un'entrata: l'azzeramento si toglie quando i pannelli la chiedono (unità 63).
             CardId      = tipo == TipoMovimento.Spesa ? carta : null
         });
 

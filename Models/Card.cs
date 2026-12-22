@@ -5,7 +5,7 @@ namespace Eton.Models;
 
 /// <summary>
 /// Una carta dello spazio: solo il nome, di proposito nessun numero, IBAN o scadenza. Il saldo non è una colonna: lo
-/// calcola <see cref="Services.CalcoliCarte"/> da saldo iniziale, trasferimenti e spese.
+/// calcola <see cref="Services.CalcoliCarte"/> da saldo iniziale, trasferimenti, spese ed entrate.
 /// </summary>
 [Table("cards")]
 public class Card : BaseModel
@@ -47,6 +47,12 @@ public class Card : BaseModel
     // L'ultima volta che la carta è stata allineata (saldo o valore). L'ora la scrive il database: il client manda un valore
     // qualunque solo per dire «segnala adesso».
     [Column("aligned_at", ignoreOnInsert: true)] public DateTime? AllineataIl { get; set; }
+
+    // La cifra che un salvadanaio vuole raggiungere, e il giorno entro cui; facoltative (null = nessuna) e solo di un salvadanaio.
+    // Solo in update, come Valore: il grant di insert non le comprende.
+    [Column("goal_amount", ignoreOnInsert: true)] public decimal? Obiettivo { get; set; }
+    // DateTime e non DateOnly: v. Expense.SpentOn per la catena di serializzazione e trimming.
+    [Column("goal_on", ignoreOnInsert: true)] public DateTime? ObiettivoEntro { get; set; }
 
     // Eliminata ma con movimenti: la riga resta solo perché i movimenti e i saldi delle altre carte non cambino. La scrive
     // delete_card, mai il client.
