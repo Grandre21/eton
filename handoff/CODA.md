@@ -8,7 +8,7 @@ lancio: tornare col `cd` nella radice e controllare il modello nel transcript.
 
 Unite: dalla 30 alla 48 (SQL e HTTP provati sul Supabase locale il 2026-12-22). In corso: 49-conferme-salvataggio, 50-passaggio-nuovo; ultime prove nel browser.
 
-In fila: nessuna unità; si aprono solo se la prova finale trova errori, anche e dei casi rimasti in fondo a `prove-app-2026-12-22.md`.
+In fila: 51-nomi-e-recensioni (M11, M12 di `prove-app-2026-12-22.md`), da aprire unite 49 e 50, che toccano gli stessi file; poi riprova dei punti corretti, di «elimina elemento e collezione» e, se avanza tempo, e dei casi rimasti in fondo a `prove-app-2026-12-22.md`.
 
 Quota: 2026-12-21 utente (chat): «non preoccuparti della quota, procedi pure». Nessun tetto sui lanci; se la quota si
 esaurisce, si scrive `PROSSIMA AZIONE` e si riparte dalla coda dopo l'azzeramento (24/12 alle 12:00 UTC).
