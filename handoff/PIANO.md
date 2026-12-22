@@ -45,6 +45,9 @@ centro di controllo di gestione»
 
 ## DECISIONI
 
+- 2026-12-22 utente (chat), sui due script della 62 (entrate-su-carta, obiettivi-da-parte) da lanciare in produzione: «lanciati».
+- 2026-12-22 utente (chat): «non ho lo script, non mettermelo negli appunti ma dammelo in chat cosi non capita che lo perdo». Gli script si
+  scrivono per intero in chat.
 - 2026-12-22 utente (chat): «puoi avviare tutte le sessioni mancanti, ho bisogno di finire in fretta». Lettura: 59-66 partono senza
   chiederle una per una, al più due che scrivono insieme, a file disgiunti, in worktree separati.
 - 2026-12-22 `da ratificare` (coordinatore, parere di `tech-advisor`): un'entrata alza il saldo solo se ha una carta, e quelle già scritte
@@ -433,7 +436,10 @@ della 62 e solo dopo si pubblica (il codice della 62 conosce colonne nuove); (4)
 Da ratificare: in «Allinea tutto» prima il saldo, poi la domanda; una casella si spunta toccando la casella, non il testo.
 Da guardare su un telefono vero: «Allinea saldo» con la tastiera aperta, la «Differenza» potrebbe restare coperta.
 I residui lievi di 57 e 58 sono nei mandati della 60 e della 61.
-controllo contesto 2026-12-22 17:12: delegato la ricognizione a `scout` e il parere sulle entrate a `tech-advisor`
+**Punto (3), prima metà fatta (2026-12-22 17:44)**: i due script della 62 lanciati dall'utente in produzione, prima del codice. L'agente non
+ha una connessione di sola struttura alla produzione, quindi le colonne nuove non sono state ricontrollate: si vede dopo la pubblicazione.
+All'unione del ramo della 62, `git mv` dei due file in `storico/docs/sql/`. Resta: chiusura della 59, poi il punto (2).
+controllo contesto 2026-12-22 17:45: nulla
 **Da qui si riparte dopo lo svuotamento della chat**: 2026-12-22 utente (chat), alla domanda «Partiamo con i giri di utilizzo per
 la grafica?»: «Sì, partiamo», poi «no aspetta, prima voglio fare un clear, poi continuiamo». Nessun giro è ancora cominciato.
 Primo giro: (1) `protocollo.md` e `regole/direzione-visiva.md` da leggere per intero; (2) Docker è spento coi file rimasti: l'utente lancia
