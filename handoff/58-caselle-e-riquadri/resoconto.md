@@ -4,7 +4,8 @@ Lavoro in due commit su `main`, non spinti: `1e4b638` (prima parte) e `de69161` 
 dopo la sua prova nel browser, passata su tutti i 17 passi). La resa della seconda parte non è misurata: la riguarda il capo, coi valori attesi in
 SCOSTAMENTI.
 
-⚠️ Da decidere prima di pubblicare: TH2 in FUORI SCOPE. Chi scrive una nota condivisa potrebbe coprire lo schermo di chi la apre.
+TH2 (chi scrive una nota condivisa poteva coprire lo schermo di chi la apre) è corretto in un terzo commit, `b2dacba`, chiesto dal capo: vedi
+«TH2 dopo la chiusura» in fondo. I numeri di TOCCATI e la riga del GATE sono di prima di quel commit.
 
 TOCCATI (le due parti insieme):
 - Eton.Tests/MarkdownRendererTests.cs → +227/−0
@@ -163,13 +164,9 @@ spente come le attive (app.css:1949).
   verificato: risolto — Services/MarkdownRenderer.cs:115
 - conformity CC4: fondato → corretto — i 44px ricopiati quattro volte — `--lato: 44px;`
   verificato: risolto — wwwroot/css/app.css:1932
-- threat-hunter TH2: fuori scope — preesistente (il codice era già così in 7e715f5), aperto da me: le classi dei blocchi di codice vengono dal testo della nota — `return documento.ToHtml(Pipeline);`
+- threat-hunter TH2: fondato → corretto in `b2dacba` — preesistente (il codice era già così in 7e715f5), aperto da me, all'inizio fuori scope: le classi dei blocchi di codice venivano dal testo della nota — `foreach (var blocco in documento.Descendants<FencedCodeBlock>())`
 
 FUORI SCOPE:
-- **TH2, sicurezza, media, c'era già.** In una nota condivisa, un blocco di codice con prima riga ```` ```x&#32;velo-pannello&#32;aperto ```` farebbe
-  uscire `<code class="language-x velo-pannello aperto">`: uno strato fisso a tutto schermo (wwwroot/css/app.css, `.velo-pannello.aperto`) che
-  prende i tocchi di chi apre la nota. Letto nel codice, non eseguito. Correzione proposta: in `InHtml`, accanto a `Bonifica`, togliere le classi
-  dai blocchi di codice, con un test. È piccola e nello stesso file: la consiglio prima di pubblicare.
 - BH8: voce madre senza testo con lista figlia, aree sovrapposte di circa 9×24 px.
 - Residuo di BH9: `- # [ ] titolo`, la riga cresce di circa 11 px.
 - Due caselle a metà riga su righe consecutive della stessa voce hanno le aree in parte sovrapposte: 44 px non stanno in righe da 24.
@@ -232,8 +229,27 @@ Ognuna si annulla con una modifica locale.
 
 SEGNALAZIONI: nessuna
 
-NOTE: note-markdown-la-riga-d-apertura-di-un-b-84f6ea3b (problema aperto TH2; salvata solo su questo PC, da ritirare quando è corretto)
+NOTE: nessuna aperta — note-markdown-la-riga-d-apertura-di-un-b-84f6ea3b (problema TH2) ritirata dopo la correzione
 
-COMMIT: de691615c0f3ceb1d67f9bf3fcfeb5db8d05d8cf (seconda parte), 1e4b6386a5ebdde4e9dfcbb02d3fe791aaad82aa (prima parte)
+TH2 DOPO LA CHIUSURA (`b2dacba`):
+- TH2 corretto: la riga d'apertura di un blocco di codice non può più mettere classi né altri attributi nella pagina (Services/MarkdownRenderer.cs +15/−4, Eton.Tests/MarkdownRendererTests.cs +30/−0). Il threat-hunter non ha trovato altre vie per classi, id o stili. Caselle e numerazione non cambiano.
 
-COMPLETATO de69161
+    review: 13+14 — attributi dei blocchi di codice
+      bug-hunter      RILIEVI: 0
+      conformity      RILIEVI: 0
+      threat-hunter   RILIEVI: 0
+      backend-expert  non lanciato — 2 files changed, 45 insertions(+), 4 deletions(-)
+                      · 0 create mode · 0 dichiarazioni/endpoint
+      test rosso      La_riga_d_apertura_di_un_blocco_di_codice_non_mette_attributi: Assert.Contains() Failure: Sub-string not found (6 campioni su 6)
+      checker         VERDETTI: fondati 0 · infondati 0 · fuori scope 0 · non verificabili 0
+                      ROSSO: confermati 1 · non confermati 0 · non verificabili 0
+
+- Test dopo la correzione: `test: 0 failed, 1133 passed, 0 skipped — 17.6s — root: G:/Sviluppo/Eton` (insieme al ritocco dei pannelli della 57).
+- Limite voluto, segnalato dal threat-hunter fuori conteggio: una nota può contenere immagini da altri siti, e il browser di chi la legge le richiede a quel sito.
+- Non provato nel browser.
+
+COMMIT: b2dacba (TH2), de691615c0f3ceb1d67f9bf3fcfeb5db8d05d8cf (seconda parte), 1e4b6386a5ebdde4e9dfcbb02d3fe791aaad82aa (prima parte)
+
+Il ritocco dei pannelli della 57, chiesto nello stesso giro, è in `d2bc1d5`: resoconto in `handoff/57-soldi-giusti/resoconto.md`.
+
+COMPLETATO b2dacba d2bc1d5

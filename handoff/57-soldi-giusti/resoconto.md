@@ -179,4 +179,62 @@ NOTE: nessuna — i fatti non ovvi sono già scritti nei commenti del codice o i
 
 COMMIT: 25f2c33 (su main, locale, nessun push)
 
-COMPLETATO 25f2c33
+## Ritocco dopo la prova nel browser
+
+Chiesto dal capo il 2026-12-22, fatto dalla sessione dell'unità 58. Commit `d2bc1d5`, su main, locale, nessun push. Calcoli e salvataggi non toccati.
+La resa non è misurata qui: la prova nel browser è del capo.
+
+Toccati:
+- Shared/PannelloAllineaTutto.razor → +14/−10: prima «Saldo vero», poi la domanda sul totale della banca; per un saldo iniziale nel futuro «Il saldo iniziale parte dal {data}: potrai farlo da quel giorno, per ora salta questo passo.»
+- wwwroot/css/app.css → +9/−0: contorno sui radio, spazi attorno all'esito e alla domanda
+- wwwroot/js/pannelli.js → +24/−0: dopo una cifra, una scelta o un cambio di campo il pannello scorre in giù finché l'esito si vede
+- Eton.Tests/PagineEditorTests.cs → +56/−0
+- handoff/57-soldi-giusti/ → brief 8, 9 e 10
+
+    review: 8+9 — test e ritocchi dei pannelli
+      bug-hunter      RILIEVI: 1
+                      NON VERIFICABILE — per live-testing/ui-critic: con la tastiera del telefono aperta, se il contenuto di .pannello-corpo non trabocca (per esempio «Aggiorna il valore» o il passo investimento su uno schermo alto) scrollTop non ha corsa e l'esito può restare coperto; va provato su un dispositivo, iOS compreso.
+      conformity      RILIEVI: 0
+                      NON VERIFICABILE — per live-testing/ui-critic: scorrimento di mostraEsito (anche con la tastiera del telefono), spazi attorno al blocco aria-live e a BancaComprende, anello di fuoco sui radio. Le regole aria-live di app.css:2892-2894 valgono anche per PannelloAllineamento e PannelloValore: vanno guardati anche quelli.
+      threat-hunter   RILIEVI: 0
+      backend-expert  non lanciato — 4 files changed, 102 insertions(+), 10 deletions(-)
+                      · 0 create mode · 0 dichiarazioni/endpoint
+      test rosso      In_Allinea_tutto_un_saldo_iniziale_futuro_dice_di_saltare_il_passo: Assert.True() Failure Expected: True Actual:   False
+      test rosso      In_Allinea_tutto_il_saldo_vero_viene_prima_della_scelta: «Saldo vero» deve venire prima della scelta
+      checker         VERDETTI: fondati 1 · infondati 0 · fuori scope 0 · non verificabili 0 · risolti 1 · non risolti 0
+                      ROSSO: confermati 2 · non confermati 0 · non verificabili 0
+
+    review: 10 — la cima della parte visibile
+      bug-hunter      RILIEVI: 0
+                      NON VERIFICABILE — per live-testing/ui-critic: posizione reale di campo ed esito su Safari iOS con la tastiera aperta e con zoom a due dita.
+      conformity      non lanciato — cumulativo 4 files changed, 102 insertions(+), 10 deletions(-) → 4 files changed, 103 insertions(+), 10 deletions(-)
+      threat-hunter   RILIEVI: 0
+      backend-expert  non lanciato — cumulativo 4 files changed, 102 insertions(+), 10 deletions(-) → 4 files changed, 103 insertions(+), 10 deletions(-)
+                      · 0 create mode · 0 dichiarazioni/endpoint
+
+Adjudica:
+- bug-hunter BH1: fondato → corretto — con la tastiera del telefono aperta lo scorrimento poteva portare il campo in uso sopra la parte visibile — `const cima = Math.max(area.top, vista ? vista.offsetTop : area.top) + stacco;`
+  verificato: risolto — wwwroot/js/pannelli.js:103
+
+Test dopo l'ultima modifica: `mcp__synapse__test` → `test: 0 failed, 1133 passed, 0 skipped — 17.6s — root: G:/Sviluppo/Eton`.
+
+Da guardare nel browser, valori attesi dal codice:
+1. Radio raggiunto col Tab: contorno di 2 px nel colore d'accento, staccato di 2 px. Vale per tutte le `.scelta`: guardare anche il pannello della spesa, quello della carta e la nuova chiave agente.
+2. A 390×844 e a 1280×800, scritta la cifra o toccata la scelta: il bordo inferiore di «Differenza» non supera quello del corpo del pannello; il fuoco resta dov'era e il campo in uso si vede. Se è già in vista, non scorre niente a ogni tasto.
+3. 16 px fra un blocco e l'altro, 8 fra il riepilogo e la frase d'aiuto; l'esito vuoto resta nella pagina senza lasciare spazio; la legenda non ha i 2 px di rientro.
+4. «Allinea tutto», carta con salvadanai o investimenti: «Saldo vero», poi la domanda. Senza, tutto com'era. Con un saldo iniziale futuro compare la frase nuova, solo qui.
+5. «Aggiorna il valore» prende gli stessi spazi e lo stesso scorrimento.
+6. Telefono vero con la tastiera aperta, iPhone compreso: le tre righe NON VERIFICABILE qui sopra.
+
+Scostamenti:
+- `wwwroot/js/pannelli.js` non era nel perimetro nominato: lo scorrimento si può fare solo lì. Non lo copre nessun test né la build: solo revisione e prova nel browser.
+- `Shared/PannelloAllineamento.razor` e il suo `.razor.css` non sono serviti: ordine già giusto, il resto arriva dal CSS comune.
+- Se il campo in uso e l'esito non stanno insieme nella parte visibile, resta visibile il campo.
+- Lo scorrimento non controlla quale campo ha il fuoco: su Safari un radio toccato non lo prende (a memoria, non provato su un dispositivo).
+
+Da ratificare:
+- In «Allinea tutto» prima il saldo e poi la domanda, deciso dal capo. Raccomandazione: tenerlo, è lo stesso ordine di «Allinea saldo». Si annulla rimettendo la domanda sopra il campo.
+
+Note di memoria: mostraesito-su-input-non-controlla-docum-ee87f7e9 (salvata solo su questo PC)
+
+COMPLETATO d2bc1d5
