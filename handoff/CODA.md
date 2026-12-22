@@ -15,5 +15,6 @@ delle due e il push. Insieme, fatto dal coordinatore: prototipo del giro 2 (`han
 
 Quota: 2026-12-21 utente (chat): «non preoccuparti della quota, procedi pure».
 
-Docker: spento il 2026-12-22 a fine giro 1. Prima di riaccenderlo i file rimasti (`dockerInference`, `engine.sock`) li toglie l'utente.
+Docker: spento il 2026-12-22 a fine giro 1. Si accende solo con `Start-ScheduledTask -TaskName 'Avvia Docker (Eton)'`, mai con
+`docker desktop start`: avviato dall'app di Claude lascia file che bloccano l'avvio dopo. Si spegne con `docker desktop stop`. All'utente non si chiedono più comandi.
 Mai `docs/sql/2026-12-14_chiave-assistente…`.

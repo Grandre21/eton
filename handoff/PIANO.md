@@ -45,6 +45,7 @@ centro di controllo di gestione»
 
 ## DECISIONI
 
+- 2026-12-22 utente (chat), alla domanda se creare l'attività di Windows che avvia Docker fuori dall'app di Claude: «Sì, creala».
 - 2026-12-22 utente (chat), alla proposta dopo il giro 1 (correzioni all'app e prototipo del giro 2, con la scheda delle scelte da
   confermare): «Procedi con entrambi». Ratificate con la stessa risposta le sette scelte del 18 e 21/12 segnate sotto.
 - 2026-12-22 utente (chat), sui tre script del 21/12 da lanciare in produzione: «li ho lanciati tutti».
@@ -380,8 +381,8 @@ ciascuno: esito in `handoff/direzione-visiva/prova-utenti/giro-1-2026-12-22.md`,
 `handoff/direzione-visiva/dati-di-prova/`. Ambiente spento: app, Supabase locale, Docker, `.unita/prova-locale` tolta.
 Proposta, già rivista col parere di `tech-advisor`: `handoff/direzione-visiva/proposta-giro-2.md`. Approvata: 2026-12-22 utente (chat):
 «Procedi con entrambi». In corso: side della 57, poi la 58 (mandati pronti, nessun push delle due); intanto il prototipo del giro 2 in
-`handoff/direzione-visiva/candidata-2026-12-22.html`. Dopo la 58: prova nel browser di tutte e due, che richiede Docker (i file rimasti ci
-sono di nuovo: i due comandi li lancia l'utente), poi push. Il prototipo si mostra all'utente prima di portarlo nel codice.
+`handoff/direzione-visiva/candidata-2026-12-22.html`. Dopo la 58: prova nel browser di tutte e due, che richiede Docker (blocco
+risolto il 2026-12-22 con l'attività pianificata «Avvia Docker (Eton)», come si usa in `CODA.md`), poi push. Il prototipo si mostra all'utente prima di portarlo nel codice.
 controllo contesto 2026-12-22 10:46: nulla
 **Da qui si riparte dopo lo svuotamento della chat**: 2026-12-22 utente (chat), alla domanda «Partiamo con i giri di utilizzo per
 la grafica?»: «Sì, partiamo», poi «no aspetta, prima voglio fare un clear, poi continuiamo». Nessun giro è ancora cominciato.
