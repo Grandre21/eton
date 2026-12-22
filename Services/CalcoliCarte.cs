@@ -133,13 +133,17 @@ public static class CalcoliCarte
     public static decimal DifferenzaAllineamento(Guid cartaId, DatiCarte dati, DateTime data, decimal saldoVero)
         => saldoVero - SaldoAFineDi(cartaId, dati, data);
 
+    /// <summary>La regola del saldo iniziale: un movimento con la data prima del giorno in cui la carta comincia a tenere
+    /// il conto è già dentro il saldo iniziale, e non si somma una seconda volta.</summary>
+    public static bool PrimaDelSaldoIniziale(Card carta, DateTime data) => data.Date < carta.OpeningBalanceOn.Date;
+
     /// <summary>La frase che spiega perché la carta non si può allineare a <paramref name="data"/>, o <c>null</c>: ha il saldo del
     /// suo fondo, è archiviata, o la data è prima del saldo iniziale (i trasferimenti di prima non entrano nel saldo).</summary>
     public static string? MotivoAllineamentoBloccato(Card carta, DateTime data)
     {
         if (carta.FundId is not null) return "Questa carta ha il saldo del suo fondo: non si allinea.";
         if (carta.Archived) return "È archiviata: riattivala per allinearla.";
-        return data.Date < carta.OpeningBalanceOn.Date
+        return PrimaDelSaldoIniziale(carta, data)
             ? $"Prima del saldo iniziale ({Testi.DataSola(carta.OpeningBalanceOn)}) non si allinea: scegli quel giorno o uno dopo."
             : null;
     }
@@ -333,13 +337,13 @@ public static class CalcoliCarte
         }
         else
         {
-            foreach (var s in dati.Spese.Where(s => s.CardId == carta!.Id && s.Kind == TipoMovimento.Spesa && s.SpentOn.Date >= carta.OpeningBalanceOn.Date))
+            foreach (var s in dati.Spese.Where(s => s.CardId == carta!.Id && s.Kind == TipoMovimento.Spesa && !PrimaDelSaldoIniziale(carta, s.SpentOn)))
                 movimenti.Add(new(s.Id, s.SpentOn, -s.Amount, TipoMovimentoCarta.Spesa, s.PaidBy, s.Description));
         }
 
         if (carta is not null)
         {
-            foreach (var t in dati.Trasferimenti.Where(t => fondo is not null || t.TransferredOn.Date >= carta.OpeningBalanceOn.Date))
+            foreach (var t in dati.Trasferimenti.Where(t => fondo is not null || !PrimaDelSaldoIniziale(carta, t.TransferredOn)))
             {
                 if (t.ToCardId == carta.Id)
                     movimenti.Add(new(t.Id, t.TransferredOn, t.Amount, TipoMovimentoCarta.TrasferimentoEntrata, t.CreatedBy, t.Note ?? ""));

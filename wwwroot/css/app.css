@@ -2338,6 +2338,17 @@ li:last-child > .riga { border-bottom: none; }
    un'ascissa sola, non una diversa per ogni cifra. */
 .riga-spesa .importo { flex: none; margin-left: auto; text-align: right; }
 
+/* Elenco delle categorie: sul telefono «Rinomina» e «Togli» schiacciavano il nome a pochi
+   caratteri con i puntini. Il nome sta su una riga sua, intero e a capo se serve, e i
+   pulsanti vanno sotto. Stessa specificità di .riga-spesa .descrizione, quindi deve
+   restare dopo di essa. Se la categoria non ha pulsanti la riga resta com'è. */
+.riga-categoria .descrizione {
+    flex: 1 1 100%;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+}
+
 /* --------------------------------------------------------- modulo spesa --- */
 
 /* La scatola che mancava: Pages/Spese.razor avvolge il modulo in <section
@@ -2573,6 +2584,9 @@ button.pastiglia {
     /* Tre parti sulla stessa riga: la meta rientra nel flusso normale invece di
        andare a capo da sola. */
     .riga-spesa .meta { flex-basis: auto; order: 0; }
+
+    /* Largo c'è posto per il nome e i pulsanti sulla stessa riga. */
+    .riga-categoria .descrizione { flex: 1 1 12rem; }
 
     /* Auto-flow avrebbe spinto "Quando" su una riga tutta sua sotto la
        descrizione a tutta larghezza — l'algoritmo di posizionamento sparso non

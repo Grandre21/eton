@@ -60,6 +60,10 @@ else
 
     [Parameter] public string Etichetta { get; set; } = "Elimina";
     [Parameter] public string EtichettaConferma { get; set; } = "Sì, elimina";
+    // Il nome per i lettori di schermo quando la riga vicina già dice a cosa si riferisce il pulsante (es. «Togli» + nome
+    // della categoria): contiene sempre il testo visibile. Null: nessun aria-label, vale l'etichetta.
+    [Parameter] public string? NomeAccessibile { get; set; }
+    [Parameter] public string? NomeAccessibileConferma { get; set; }
     [Parameter] public bool Occupato { get; set; }
     [Parameter] public EventCallback OnConferma { get; set; }
     [Parameter, EditorRequired] public object? Chiave { get; set; }
@@ -80,13 +84,13 @@ else
             }
             @Avvertenza
             <span class="conferma-coppia azione-distruttiva">
-                <button class="btn rosso" @onclick="Conferma" disabled="@Occupato">@EtichettaConferma</button>
+                <button class="btn rosso" aria-label="@NomeAccessibileConferma" @onclick="Conferma" disabled="@Occupato">@EtichettaConferma</button>
                 <button class="btn" @ref="pulsanteAnnulla" @onclick="Annulla" disabled="@Occupato">Annulla</button>
             </span>
         }
         else
         {
-            <button class="btn rosso azione-distruttiva" @ref="pulsanteIniziale" @onclick="Arma" disabled="@Occupato">@Etichetta</button>
+            <button class="btn rosso azione-distruttiva" @ref="pulsanteIniziale" aria-label="@NomeAccessibile" @onclick="Arma" disabled="@Occupato">@Etichetta</button>
         }
     </text>;
 

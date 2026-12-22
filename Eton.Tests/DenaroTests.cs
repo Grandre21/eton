@@ -1,3 +1,4 @@
+using System.Globalization;
 using Eton.Services;
 
 namespace Eton.Tests;
@@ -40,8 +41,7 @@ public class DenaroTests
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("abc")]
-    [InlineData("1.234,50")]          // punto delle migliaia più virgola: due separatori, non uno
-    [InlineData("12,34,56")]          // due virgole: stesso motivo
+    [InlineData("12,34,56")]          // due virgole: due separatori decimali, non uno
     [InlineData("12 , 50")]           // gli spazi ai bordi si tolgono col Trim, quelli in mezzo no:
                                        // in mezzo a un numero uno spazio è un errore di battitura,
                                        // non una formattazione da tollerare
@@ -51,6 +51,44 @@ public class DenaroTests
 
         // Chi chiama può usare l'out senza guardare il valore di ritorno: un residuo diverso da
         // zero qui finirebbe scritto nel database come se fosse un importo valido.
+        Assert.Equal(0m, importo);
+    }
+
+    // Il punto delle migliaia si accetta solo se c'è anche la virgola decimale e i gruppi sono
+    // regolari (da uno a tre cifre in testa, poi gruppi da tre): è la forma che Testo mostra e che
+    // una persona incolla da un estratto conto. Il valore è passato come stringa invariante perché
+    // un decimal non può stare in un attributo.
+    [Theory]
+    [InlineData("1.234,56", "1234.56")]
+    [InlineData("12.345,60", "12345.60")]
+    [InlineData("1.234,5", "1234.5")]
+    [InlineData("1.234.567,89", "1234567.89")]
+    [InlineData("+1.234,56", "1234.56")]
+    [InlineData(" 1.234,56 ", "1234.56")]
+    public void Le_migliaia_col_punto_e_la_virgola_decimale_si_accettano(string testo, string atteso)
+    {
+        Assert.True(Denaro.Prova(testo, out var importo));
+        Assert.Equal(decimal.Parse(atteso, CultureInfo.InvariantCulture), importo);
+        Assert.Equal(EsitoImporto.Valido, Denaro.Verifica(testo, out var viaVerifica));
+        Assert.Equal(importo, viaVerifica);
+    }
+
+    // Caratterizzazione: senza la virgola decimale il punto resta un decimale ("1.234" è a tre
+    // decimali, non milleduecento), e con gruppi irregolari o separatori scambiati non si indovina.
+    [Theory]
+    [InlineData("1.234")]
+    [InlineData("1.234.567")]
+    [InlineData("12.34,56")]
+    [InlineData("1234.567,89")]
+    [InlineData("1,234.56")]
+    [InlineData("0.123,45")]
+    [InlineData("1.234,567")]
+    [InlineData("1.23,4")]
+    [InlineData("1.234,")]
+    [InlineData("12,34,56")]
+    public void Migliaia_irregolari_restano_rifiutate(string testo)
+    {
+        Assert.False(Denaro.Prova(testo, out var importo));
         Assert.Equal(0m, importo);
     }
 
@@ -99,10 +137,14 @@ public class DenaroTests
     // controllo sul valore più sotto nel metodo, non un fallimento di parsing.
     [InlineData("-3", EsitoImporto.NonPositivo)]
     [InlineData("abc", EsitoImporto.NonNumerico)]
-    // Due separatori: non è un numero grande scritto con le migliaia, è una stringa che il
-    // parsing non legge affatto. Per questo NonNumerico, non TroppoGrande.
-    [InlineData("1.234,50", EsitoImporto.NonNumerico)]
+    // Due virgole: non è un numero grande, è una stringa che il parsing non legge affatto. Per
+    // questo NonNumerico, non TroppoGrande.
+    [InlineData("12,34,56", EsitoImporto.NonNumerico)]
     [InlineData("12,505", EsitoImporto.TroppiDecimali)]
+    // Con la sola virgola o un solo gruppo che non è di tre cifre non c'è ambiguità sulle migliaia:
+    // restano decimali di troppo, non MigliaiaAmbigue.
+    [InlineData("1,234", EsitoImporto.TroppiDecimali)]
+    [InlineData("0.123", EsitoImporto.TroppiDecimali)]
     [InlineData("10000000000", EsitoImporto.TroppoGrande)]
     [InlineData(null, EsitoImporto.Vuoto)]
     [InlineData("", EsitoImporto.Vuoto)]
@@ -110,6 +152,19 @@ public class DenaroTests
     [InlineData("12,50", EsitoImporto.Valido)]
     public void Verifica_distingue_il_motivo_del_rifiuto(string? testo, EsitoImporto atteso)
         => Assert.Equal(atteso, Denaro.Verifica(testo, out _));
+
+    // "1.234" può essere milleduecentotrentaquattro (migliaia all'italiana) o uno e 234 millesimi
+    // (punto del tastierino): non si indovina, si chiede di riscriverlo. Il rifiuto è lo stesso di
+    // prima, cambia solo la frase che lo accompagna.
+    [Theory]
+    [InlineData("1.234")]
+    [InlineData("+1.234")]
+    [InlineData("1.234.567")]
+    public void Le_migliaia_senza_decimali_sono_ambigue(string testo)
+    {
+        Assert.Equal(EsitoImporto.MigliaiaAmbigue, Denaro.Verifica(testo, out var importo));
+        Assert.Equal(0m, importo);
+    }
 
     [Fact]
     public void Verifica_di_un_importo_valido_restituisce_anche_il_valore()
@@ -123,7 +178,7 @@ public class DenaroTests
     [InlineData("0,00")]
     [InlineData("-3")]
     [InlineData("abc")]
-    [InlineData("1.234,50")]
+    [InlineData("12,34,56")]
     [InlineData("12,505")]
     [InlineData("10000000000")]
     [InlineData(null)]
@@ -200,19 +255,18 @@ public class DenaroTests
 
     // ---------- andata e ritorno ----------
 
-    // Prova(Testo(x)) NON deve necessariamente ridare x: Testo introduce il separatore delle
-    // migliaia ("1.284,50"), che Prova rifiuta di proposito perché più di un separatore vuol dire
-    // "probabile errore di digitazione", non "migliaia". I due metodi servono due direzioni
-    // diverse — uno legge ciò che una persona digita, l'altro mostra un valore già validato — e
-    // questo test documenta l'asimmetria invece di nasconderla. Il gemello qui sotto mostra
-    // l'altra metà della coppia: quale delle due funzioni si usa davvero per un campo modificabile.
+    // Prova accetta le migliaia all'italiana quando c'è anche la virgola decimale e i gruppi sono
+    // regolari, quindi ciò che Testo mostra ("1.284,50") si può rileggere: chi copia un importo
+    // dalla pagina e lo incolla in un campo lo ritrova uguale. Il gemello qui sotto copre il
+    // campo modificabile, che usa TestoDigitabile e non ha il punto delle migliaia.
     [Fact]
-    public void Testo_e_Prova_non_sono_l_uno_l_inverso_dell_altro_sopra_il_migliaio()
+    public void Testo_e_Prova_sono_l_uno_l_inverso_dell_altro_sopra_il_migliaio()
     {
         var testo = Denaro.Testo(1284.50m);
 
         Assert.Equal("1.284,50", testo);
-        Assert.False(Denaro.Prova(testo, out _));
+        Assert.True(Denaro.Prova(testo, out var importo));
+        Assert.Equal(1284.50m, importo);
     }
 
     [Fact]

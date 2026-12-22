@@ -131,8 +131,8 @@ public static class CalcoliGriglia
     }
 
     /// <summary>Il testo da mettere in un campo modificabile. <c>Denaro.Testo</c> mette il punto delle
-    /// migliaia, che <c>Denaro.Verifica</c> rifiuta in ingresso: qui va <c>TestoDigitabile</c> (v. il
-    /// commento in Services/Denaro.cs). La data è nel formato di un <c>&lt;input type="date"&gt;</c>.
+    /// migliaia, e correggerlo cifra per cifra passa per forme che <c>Denaro.Verifica</c> non legge:
+    /// qui va <c>TestoDigitabile</c> (v. il commento in Services/Denaro.cs). La data è nel formato di un <c>&lt;input type="date"&gt;</c>.
     /// Il numero è esatto, senza arrotondare: ciò che il campo contiene si rilegge e si salva.</summary>
     public static string TestoModificabile(TipoColonna tipo, object? valore)
     {

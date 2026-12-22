@@ -182,6 +182,21 @@ public class ExpenseRepository
         return [.. risposta.Models.Where(e => e.RecurringId is null).Select(e => e.Category)];
     }
 
+    /// <summary>La data del movimento più in avanti dello spazio, o <c>null</c> se non ce n'è nessuno: solo i movimenti già
+    /// segnati, di spesa e di entrata. Non materializza e non aggiunge previste. Serve all'elenco dei mesi del Registro
+    /// (<see cref="CalcoliRegistro.MesiSceglibili"/>) e non entra in nessun totale.</summary>
+    public async Task<DateTime?> UltimaDataAsync(Guid spazioId)
+    {
+        var client = await _supabase.GetClientAsync();
+        var risposta = await client.From<Expense>()
+            .Select("spent_on")
+            .Where(e => e.SpaceId == spazioId)
+            .Order("spent_on", Constants.Ordering.Descending)
+            .Limit(1)
+            .Get();
+        return risposta.Models.Count == 0 ? null : risposta.Models[0].SpentOn;
+    }
+
     /// <summary>I fondi di spesa dello spazio (stesso elenco e ordine di <see cref="CalcoliFondo.Sceglibili"/>) col loro
     /// stato a oggi; Stato è null se la prima ricarica deve ancora arrivare. Una lettura per fondo,
     /// in sequenza: i fondi di uno spazio sono pochi.</summary>

@@ -32,7 +32,7 @@
                             @if (voce is not null)
                             {
                                 <text>@PagataCon.Etichetta(voce)</text>
-                                <span class="spiega">@PagataCon.Spiega(voce)</span>
+                                <span class="spiega">@PagataCon.Spiega(voce, s.SpentOn)</span>
                             }
                             else if (s.FundId is not null)
                             {

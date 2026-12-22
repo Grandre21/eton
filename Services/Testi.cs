@@ -110,6 +110,7 @@ public static class Testi
         EsitoImporto.TroppiDecimali => "Al massimo due decimali.",
         EsitoImporto.NonPositivo => "L'importo deve essere maggiore di zero.",
         EsitoImporto.TroppoGrande => "Importo troppo grande.",
+        EsitoImporto.MigliaiaAmbigue => "Non si capisce se il punto separa le migliaia: scrivi l'importo senza punti, come 1234, oppure con i decimali, come 1.234,00.",
         _ => null,
     };
 }

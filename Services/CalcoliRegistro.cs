@@ -68,12 +68,23 @@ public static class CalcoliRegistro
         return giorno.Year == oggi.Year ? testa : $"{testa} {giorno.Year}";
     }
 
-    public static IReadOnlyList<(int Anno, int Mese)> MesiSceglibili(DateTime oggi, int quanti = 24)
+    /// <summary>I mesi che il filtro del Registro offre, dal più lontano al più vicino: <paramref name="quanti"/> a
+    /// partire da quello di <paramref name="oggi"/> all'indietro, e davanti i mesi futuri fino a quello di
+    /// <paramref name="ultima"/> (una rata, una ricorrente), al massimo <paramref name="quanti"/>: la data nel database non ha limiti.</summary>
+    public static IReadOnlyList<(int Anno, int Mese)> MesiSceglibili(DateTime oggi, int quanti = 24, DateTime? ultima = null)
     {
-        var primo = new DateTime(oggi.Year, oggi.Month, 1);
-        return Enumerable.Range(0, quanti).Select(i => primo.AddMonths(-i)).Select(d => (d.Year, d.Month)).ToList();
+        // Mesi come numero progressivo, non come DateTime: con date estreme AddMonths uscirebbe dal calendario.
+        var corrente = oggi.Year * 12 + oggi.Month - 1;
+        var avanti = ultima is { } u ? Math.Clamp(u.Year * 12 + u.Month - 1 - corrente, 0, quanti) : 0;
+        return Enumerable.Range(0, avanti + quanti)
+            .Select(i => corrente + avanti - i)
+            .Select(n => (n / 12, n % 12 + 1))
+            .ToList();
     }
 
+    /// <summary>Un'uscita pagata dal saldo di un fondo, non dal conto.</summary>
+    public static bool PagataDaFondo(Expense m) => m.FundId is not null && m.Kind != TipoMovimento.Entrata;
+
     private static decimal DalFondo(IEnumerable<Expense> movimenti)
-        => movimenti.Where(m => m.FundId is not null && m.Kind != TipoMovimento.Entrata).Sum(m => m.Amount);
+        => movimenti.Where(PagataDaFondo).Sum(m => m.Amount);
 }

@@ -387,8 +387,9 @@ else
        !Valido e non !Cambiata perché Cambiata è vera appena si scrive qualcosa, anche un importo
        non valido o senza descrizione, e la riga deve restare finché manca qualcosa di valido.
        Su una regola esistente serve invece !Cambiata && Valido, altrimenti il messaggio
-       comparirebbe insieme a un errore-campo sullo stesso campo. *@
-    @if (!occupato && PuoIntervenire && conflitto is null && (Nuova ? !Valido : !Cambiata && Valido))
+       comparirebbe insieme a un errore-campo sullo stesso campo. Né compare con un 'avviso' a
+       schermo, che dice già cosa è appena successo. *@
+    @if (!occupato && PuoIntervenire && conflitto is null && (Nuova ? !Valido : avviso is null && !Cambiata && Valido))
     {
         <p class="testo-tenue">
             @(Nuova

@@ -490,11 +490,41 @@ public class CalcoliCarteTests
         Assert.True(CalcoliCarte.ProvaSaldo("0,00", out var zeroDecimali));
         Assert.Equal(0m, zeroDecimali);
 
-        foreach (var testo in new[] { "1.234,5", "", "--3", "-+3", "abc", "1,234" })
+        foreach (var testo in new[] { "", "--3", "-+3", "abc", "1,234" })
         {
             Assert.False(CalcoliCarte.ProvaSaldo(testo, out var saldo));
             Assert.Equal(0m, saldo);
         }
+    }
+
+    // Le migliaia all'italiana valgono anche per il saldo, col meno davanti: stessa regola di
+    // Denaro.Prova (punto delle migliaia solo con la virgola decimale e gruppi regolari).
+    [Fact]
+    public void Saldo_vero_accetta_le_migliaia_con_la_virgola()
+    {
+        Assert.True(CalcoliCarte.ProvaSaldo("1.234,5", out var positivo));
+        Assert.Equal(1234.5m, positivo);
+        Assert.True(CalcoliCarte.ProvaSaldo("-1.234,56", out var negativo));
+        Assert.Equal(-1234.56m, negativo);
+    }
+
+    // Il confronto è sul giorno, non sull'istante: la carta tiene il conto dal giorno del saldo
+    // iniziale compreso, a qualunque ora. Il saldo calcolato deve seguire la stessa regola,
+    // altrimenti la pagina direbbe una cosa e il saldo ne farebbe un'altra.
+    [Fact]
+    public void Il_giorno_del_saldo_iniziale_non_e_prima()
+    {
+        var carta = Carta(iniziale: 100, giornoIniziale: 10);
+
+        Assert.True(CalcoliCarte.PrimaDelSaldoIniziale(carta, new DateTime(2026, 9, 9)));
+        Assert.False(CalcoliCarte.PrimaDelSaldoIniziale(carta, new DateTime(2026, 9, 10)));
+        Assert.False(CalcoliCarte.PrimaDelSaldoIniziale(carta, new DateTime(2026, 9, 10, 18, 30, 0)));
+        Assert.False(CalcoliCarte.PrimaDelSaldoIniziale(carta, new DateTime(2026, 9, 11)));
+
+        var delGiornoPrima = Spesa(carta, 30, 9, 9);
+        var delGiornoStesso = Spesa(carta, 20, 9, 10);
+        Assert.Equal(100m, Assert.Single(CalcoliCarte.Elenco(Spazio, Dati([carta], spese: [delGiornoPrima]))).Saldo);
+        Assert.Equal(80m, Assert.Single(CalcoliCarte.Elenco(Spazio, Dati([carta], spese: [delGiornoStesso]))).Saldo);
     }
 
     [Fact]
