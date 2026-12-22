@@ -440,8 +440,8 @@ Da guardare su un telefono vero: «Allinea saldo» con la tastiera aperta, la «
 I residui lievi di 57 e 58 sono nei mandati della 60 e della 61.
 **Punto (3), prima metà fatta (2026-12-22 17:44)**: i due script della 62 lanciati dall'utente in produzione, prima del codice. L'agente non
 ha una connessione di sola struttura alla produzione, quindi le colonne nuove non sono state ricontrollate: si vede dopo la pubblicazione.
-**Punto (1) chiuso (2026-12-22 18:05)**: 59 su main (2aca850), 62 unita (7954387), i due script in `storico/docs/sql/`. In corso il punto (2): 60 e 61
-in due worktree dalla punta di main. Alla loro chiusura: unione, test, prova nel browser coi 13 passi del resoconto della 59 più i loro, poi si pubblica.
+**Punto (1) chiuso (2026-12-22 18:05)**: 59 su main (2aca850), 62 unita (7954387), i due script in `storico/docs/sql/`. Punto (2): 60 e 61 proposte all'utente
+come schede, da avviare insieme, in due worktree dalla punta di main (la 62 si archivia quando l'app la libera). Alla loro chiusura: unione, test, prova nel browser coi 13 passi del resoconto della 59 più i loro, poi si pubblica.
 Gli alias vecchi delle variabili li toglie la 63. Lasciati aperti dalla 59: quattro registrazioni di servizi ripetute in `Program.cs` (facoltativo).
 controllo contesto 2026-12-22 17:45: nulla
 **Da qui si riparte dopo lo svuotamento della chat**: 2026-12-22 utente (chat), alla domanda «Partiamo con i giri di utilizzo per
