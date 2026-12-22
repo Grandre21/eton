@@ -6,9 +6,9 @@ Modello delle unità: 5.6, chiesto dall'utente in chat il 2026-12-21. Nel lancio
 virgolette (senza, la guardia lo rifiuta) e prima di `--permission-mode`; l'alias `opus` porta ancora a 5.5. Dopo ogni
 lancio: tornare col `cd` nella radice e controllare il modello nel transcript.
 
-Unite: dalla 30 alla 51 (SQL e HTTP provati sul Supabase locale il 2026-12-22). In corso: 52-ultimi-dettagli (M13-M18).
+Unite: dalla 30 alla 52 (SQL e HTTP provati sul Supabase locale il 2026-12-22). In corso: 53-parole-giuste (M19, M20).
 
-In fila: 53-parole-giuste (M19, M20, mandato pronto; parte unita la 52), poi riprova nel browser di M13-M20 e si smonta l'ambiente di prova.
+In fila: riprova nel browser di M13-M20, poi si smonta l'ambiente di prova.
 
 Quota: 2026-12-21 utente (chat): «non preoccuparti della quota, procedi pure». Nessun tetto sui lanci; se la quota si
 esaurisce, si scrive `PROSSIMA AZIONE` e si riparte dalla coda dopo l'azzeramento (24/12 alle 12:00 UTC).
