@@ -1,13 +1,19 @@
-# Eton · Guida grafica del giro 3 — bozza, NON approvata
+# Eton · Direzione visiva — approvata il 2026-12-22
 
-Stato al 2026-12-22: **bozza, NON approvata**. Descrive `handoff/direzione-visiva/candidata-giro-3.html`, che l'utente non ha ancora
-visto. Quando l'utente sceglie un aspetto, questo file tiene solo le sue colonne, diventa `docs/direzione-visiva.md` e sostituisce
-anche `docs/direzione-visiva-area-spese.md`. Fino ad allora per l'app valgono quelle due.
+Approvata il 2026-12-22 — utente (chat), alla domanda «Quale aspetto scegli per Eton: Luce, Sera o Colori?»: «ma teniamole tutte no».
+I tre aspetti sono **tutti in vigore**, e chi usa l'app sceglie il suo.
 
-- **Da dove vengono i valori:** tutti dalla candidata, col nome della variabile CSS. Cercando il nome in quel file si trova il valore.
+- **Pagina di riferimento:** `docs/direzione-visiva.html`, un file solo, navigabile, con dati finti.
+- **Sostituisce** le due guide del 17 dicembre: `storico/docs/direzione-visiva-2026-12-17.md` e
+  `storico/docs/direzione-visiva-area-spese-2026-12-17.md`.
+- **L'app in produzione ha ancora l'aspetto di prima**, finché le unità di codice non portano questo. Fino ad allora le correzioni
+  all'app di oggi seguono le due guide in `storico/`.
+- **Da dove vengono i valori:** tutti dalla pagina di riferimento, col nome della variabile CSS. Cercando il nome in quel file si trova il valore.
 - **Contrasti:** calcolati dai colori scritti nel file (formula WCAG 2), non misurati sullo schermo.
-- **Resa e uso:** provata da Rosa e Dario, e guardata in un browser, prima di queste ultime correzioni. Dopo, no. Mai provati una tastiera
-  vera del telefono e un lettore di schermo.
+- **Chi ha provato che cosa:** il 2026-12-22 Rosa e Dario, due agenti che recitano persone poco esperte, in un browser a 390 px con la
+  tastiera finta. Le correzioni nate da loro le ha riguardate in parte il coordinatore, a 390 e 1280 px. Le ultime (il tocco che si perdeva con
+  la tastiera aperta, la scelta dell'aspetto nel Profilo) sono provate solo con script, che non vedono la resa.
+- **Mai provati:** una tastiera vera del telefono, un lettore di schermo.
 
 ## 1. Principi
 
@@ -21,6 +27,17 @@ Ognuno si può controllare guardando una schermata.
 6. **Il colore non è mai da solo.** Errore, limite superato e «fatto» hanno sempre anche una parola o un segno.
 7. **Si chiede una cosa alla volta.** Una domanda per schermata, sempre con una via d'uscita, e niente va perso.
 8. **Un elenco resta un elenco.** Le schede affiancate servono solo per cose che si confrontano (carte, note, collezioni).
+
+### I tre aspetti
+
+- **Partenza:** Colori, per chi non ha ancora scelto. *Scelta del coordinatore, da ratificare.*
+- **Dove si cambia:** nel Profilo, blocco «Aspetto». Un tocco cambia subito tutta l'app, senza «Salva». Vale solo su quel dispositivo.
+- **All'apertura** la scelta si applica prima che la pagina si disegni: mai un lampo dell'aspetto sbagliato.
+- **Come è fatto:** l'attributo `data-aspetto` sulla radice della pagina cambia i valori delle variabili del §3; testi, misure e disposizione restano uguali.
+- **Ogni componente usa solo le variabili per ruolo**, mai un colore scritto a mano. Due eccezioni: i disegni
+  hanno tinte proprie per aspetto, e in Colori le icone sopra una scheda tinta hanno il fondo `--scheda`.
+- **Un colore nuovo** entra solo in tutti e tre gli aspetti insieme, col contrasto controllato in ognuno.
+- **Ogni schermata nuova** si guarda in tutti e tre prima di dirla finita.
 
 ## 2. Comune ai tre aspetti
 
@@ -68,7 +85,8 @@ Icone, avatar e segni sono tondi (`50%`).
 
 ### Ombre
 `--ombra` stacca le schede solo in Luce: in Sera e Colori vale `none`, perché le stacca già il fondo. `--ombra-alta` è per ciò che sta
-sopra la pagina: pannelli, avviso, menu a tendina. Nessuna ombra colorata.
+sopra la pagina: pannelli, avviso, menu a tendina. `--ombra-su` (`0 -6px 24px rgba(20,12,24,.10)`), uguale nei tre, è per ciò che sta fisso in basso: la barra
+e il piede dell'intervista. Nessuna ombra colorata.
 
 ### Movimento
 | Variabile | Valore | Uso |
@@ -243,13 +261,14 @@ testo `--testo-tenue`, cursore vietato, `aria-disabled` o `disabled`; toccandolo
 | **Voce di «Ogni mese»** | il giorno è il titolo («Il 14 dicembre»), in `--t-lg`; sotto il nome una cosa sola: la carta, oppure «Rata 3 di 10». La stessa voce ha la stessa icona ovunque | fondo `--premi-tenue` | in ritardo: sta per prima, sotto «Da segnare», con «Doveva uscire il …» |
 | **Come funziona** | una riga di spiegazione, il resto chiuso dietro «Come funziona» | come un pulsante di testo | — |
 | **Carta** | nome in 600, saldo `--t-2xl`, due pulsanti; salvadanai e investimenti in un blocco a parte | come i pulsanti | — |
-| **Pulsante principale** | fondo `--premi`, testo `--su-premi`, pillola; `54px` se è largo quanto il blocco. Uno per schermata | `--premi-su`; premuto si stringe a `scale(.98)` | spento come sopra. Attesa: non c'è, vedi sotto |
+| **Pulsante principale** | fondo `--premi`, testo `--su-premi`, pillola; `54px` se è largo quanto il blocco. Uno per schermata | `--premi-su`; premuto si stringe a `scale(.98)` | spento come sopra. Attesa: spento, con «Salvo…» |
 | **Pulsante secondario** | fondo `--premi-tenue`, testo `--premi-testo` | bordo interno `--premi-testo` | scelto: come il principale, con `aria-pressed` |
 | **Pulsante di testo** | `--premi-testo` sottolineato | sottolineatura più spessa | — |
 | **Pulsante che elimina** | bordo e testo `--errore`; pieno solo dentro la conferma | come gli altri | — |
 | **Campo** | alto almeno `52px`, bordo `1.5px` `--bordo-campo`, `--raggio-m`, nome sopra in 600; «facoltativo» è scritto | fuoco: contorno `3px` `--fuoco` | bordo `--errore` da `2px`, e sotto un segno «!» con la frase che dice come correggere |
 | **Campo dell'importo** | cifra `2.5rem` in 700, «€» accanto | tutto il riquadro porta al campo | come il campo |
 | **Scelta a tessera** | icona e nome, alta almeno `88px`, tre per riga, fondo `--scheda-2`. Se la categoria usa un'altra carta, sotto c'è il segno della carta col nome, `--t-xs` in 600 e `--testo` | fondo `--premi-tenue` | scelta: bordo interno `3px` `--premi` e fondo `--premi-tenue` |
+| **Scelta dell'aspetto** | tre tessere affiancate, ognuna con un'anteprima disegnata coi colori veri del suo aspetto, e il nome. Sono una scelta sola: con la tastiera si passa dall'una all'altra con le frecce | come la scelta a tessera | in uso: come la tessera scelta, e in più il segno di spunta con «In uso» |
 | **Pannello** | dal basso sul telefono, a destra da 900px, largo `480px`; `28px` di raggio, `--ombra-alta`, `--velo` dietro; titolo e X sempre in vista | — | in chiusura non risponde ai tocchi. Esc e X chiudono, il fuoco torna dov'era |
 | **Conferma** | riquadro `--errore-tenue` dentro il pannello, con la domanda, «Sì, elimina» e «Annulla» | come i pulsanti | — |
 | **Avviso in basso** | fondo `--testo`, testo `--sfondo`, `.875rem`; due righe al massimo, con la carta in grassetto; dice che cosa è successo e offre «Annulla» e, dopo una spesa, «Correggi»; annullata una correzione dice che cosa è tornato («Rimessa com'era: Spesa alimentare, 12,50 €.») | resta finché il mouse è sopra | sparisce cambiando pagina, oppure dopo 6 secondi, 10 se c'è «Correggi»; sul telefono sta sopra la barra |
@@ -257,8 +276,10 @@ testo `--testo-tenue`, cursore vietato, `aria-disabled` o `disabled`; toccandolo
 | **Grafici** | una linea `3px` `--barra`, sei punti, il mese di adesso in 700; sotto, le stesse cose in parole. Niente torte | — | senza dati la frase lo dice, e il grafico non si disegna |
 | **Stato vuoto** | una frase su che cosa ci andrà, e un pulsante che risponde proprio alla domanda che pone; un disegno. Sotto un elenco corto: disegno e una frase, senza pulsante | come i pulsanti | — |
 
-**Attesa del salvataggio: da decidere.** Nel prototipo salvare è immediato, quindi l'attesa non è disegnata. Proposta per l'app, da ratificare:
-il pulsante si spegne e la scritta diventa «Salvo…».
+**Attesa del salvataggio.** Il pulsante si spegne e la scritta diventa «Salvo…» finché l'app non ha risposta. Niente rotella. *Scelta del
+coordinatore, da ratificare.* Nella pagina di riferimento salvare è immediato, quindi l'attesa non si vede.
+
+**Manca: l'importazione da Satispay.** Era nella guida dell'area spese e qui non è disegnata. Prima di portarla nell'app va disegnata, nei tre aspetti.
 
 ## 5. Intervista e procedure
 
@@ -305,6 +326,7 @@ Quando si scrive restano circa 400-500 px di altezza: ogni punto in cui si scriv
 - Spariscono barra in basso, testata dello spazio, avviso, disegni, spiegazioni e «Quello che ho capito». Testata e piede si abbassano.
 - La tastiera si apre da sola solo dove scrivere è il primo gesto: importo di una spesa nuova, quanto c'è sul conto. Mai per correggere.
 - Scorrere le categorie o toccarne una la chiude; toccarla salva anche a tastiera aperta.
+- Finché il dito è giù niente si muove: la pagina si ricompone dopo che si è alzato, se no il tocco arriva su un'altra cosa.
 - Il giorno del mese si sceglie da un elenco, non si scrive.
 - Un solo «Avanti» alla volta: nell'intervista, finché c'è un altro campo da scrivere, il pulsante si nasconde e resta il tasto della tastiera.
 - Nella spesa resta una riga corta, «Tocca la categoria per segnarla». Nel saldo resta «In Eton risultano 906,20 €» accanto al campo.
@@ -327,7 +349,7 @@ conferma. La scritta segue `enterkeyhint`: `next` se c'è un altro campo da scri
 **Tipo di tastiera**: `inputmode="decimal"` per i soldi, `inputmode="numeric"` per il numero di rate, lettere per il resto.
 
 **Da verificare su telefoni veri, prima di pubblicare**: `interactive-widget=resizes-content` nel meta viewport (Android), le altezze in
-`100dvh` e `window.visualViewport` (iPhone). La tastiera finta della candidata serve solo a vedere lo spazio, e nell'app non ci sarà.
+`100dvh` e `window.visualViewport` (iPhone). La tastiera finta della pagina di riferimento serve solo a vedere lo spazio, e nell'app non ci sarà.
 
 ## 7. Tono dei testi
 
@@ -361,16 +383,20 @@ Mai il maschile per chi usa l'app: la frase si gira. «Limite superato» è un e
 9. Nessuno scorrimento orizzontale, e nessun testo sotto la barra in basso o un pulsante fisso.
 10. Niente campo in cui si scrive coperto dalla tastiera, e niente tastiera che sale dove basta toccare.
 11. Niente blocco che spegne le animazioni secondo l'impostazione di sistema.
+12. Nessuna regola legata al fuoco di un campo sposta il contenuto, e finché il dito è giù niente si muove. Il fuoco cade prima che il dito si
+    alzi: se la pagina si riordina in quel momento, il tocco si perde senza avviso.
+13. Nessun colore scritto a mano in un componente, e nessun colore che esista in un aspetto solo.
 
-## 9. Che cosa cambia rispetto alla guida di oggi
+## 9. Che cosa cambia rispetto alle guide del 17 dicembre
 
-«G» è `docs/direzione-visiva.md`, «S» è `docs/direzione-visiva-area-spese.md`.
+«G» è `storico/docs/direzione-visiva-2026-12-17.md`, «S» è `storico/docs/direzione-visiva-area-spese-2026-12-17.md`.
 
-| Regola di oggi | Dove | Esito |
+| Regola di prima | Dove | Esito |
 |---|---|---|
-| Fondo nero pieno | G §1 | **cambiata**: `--sfondo` dell'aspetto scelto |
+| Fondo nero pieno | G §1 | **cambiata**: `--sfondo`, diverso in ogni aspetto |
+| Un aspetto solo | G §1 | **cambiata**: tre, tutti in vigore, si sceglie nel Profilo |
 | Tre livelli di testo | G §1 | **cambiata**: due, `--testo` e `--testo-tenue` |
-| Blu si preme, verde constata | G §7.7 | **tenuta** come ruolo; i colori sono quelli dell'aspetto |
+| Blu si preme, verde constata | G §7.7 | **tenuta** come ruolo in tutti e tre; i colori cambiano con l'aspetto |
 | Titoli con le grazie, cifre a spaziatura fissa | G §2 | **tolta**: solo Inter |
 | Scala dei testi e minimo leggibile | G §3, §7.1 | **cambiata**: tutto più grande, minimo `--t-xs` |
 | Etichetta sopra il titolo di pagina e di pannello | G §4 | **tolta**; al suo posto, dove serve, una frase sotto |
@@ -383,7 +409,7 @@ Mai il maschile per chi usa l'app: la frase si gira. «Limite superato» è un e
 | Tasto «+» che galleggia | G §4 | **tolta**: «Segna una spesa» sta in Home e in Spese |
 | Barra in basso a cinque voci, colonna a sinistra da 900px | G §4 | **tenuta** nella posizione, **cambiata** nell'aspetto |
 | Pannello dal basso sul telefono, a destra da 900px | G §4 | **tenuta**; da 900px è staccato dai bordi |
-| Rotella e attesa al salvataggio | G §4 | **da decidere** (§4 qui sopra) |
+| Rotella e attesa al salvataggio | G §4 | **cambiata**: pulsante spento con «Salvo…», niente rotella (da ratificare) |
 | Sfondo neurale, mai sotto le cifre | G §5 | **tenuta**; **cambiato** il disegno: meno nodi, più grandi e lenti |
 | Durate e curve | G §6 | **cambiate** |
 | Animazioni sempre accese | G §6 | **tenuta** |
@@ -401,4 +427,4 @@ Mai il maschile per chi usa l'app: la frase si gira. «Limite superato» è un e
 | Divisore tenue fra le righe | S §2 | **tolta** |
 | Righe in arrivo in corsivo | S §2 | **tolta**: stanno in un blocco «In arrivo» |
 | Dettaglio a destra da 900px, senza velo | S §2 | **tenuta** |
-| Importazione da Satispay | S §2 | **da decidere**: non è disegnata né nel giro 2 né qui |
+| Importazione da Satispay | S §2 | **manca**: non è ancora disegnata (§4 qui sopra) |
