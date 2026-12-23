@@ -14,7 +14,7 @@ finora. I rapporti sono degli agenti `live-testing`; qui restano i difetti, a ch
 | B3 | 63.36, 63.38, passata generale, 64.15 | OK, 3 difetti lievi; movimento dello sfondo non provabile a pannello nascosto |
 | A3 | 63.22-63.32, entrata dopo «Torna: è giusto così» | 13 OK, 2 difetti lievi |
 | A4 | 63.9, 63.20, 63.33-63.35, 63.37 | 6 OK, 4 difetti lievi (uno già corretto) |
-| R1, R2 | riprova delle correzioni: 63.39-63.48; 64 passi a-d | in corso |
+| R1, R2 | riprova delle correzioni: 63.39-63.48; 64 passi a-d | tutto OK su d48568a; un'osservazione lieve nuova (9 qui sotto) |
 
 ## Difetti per la 63 (corretti in b86b4df, uniti in d48568a, da riprovare)
 
@@ -49,5 +49,6 @@ finora. I rapporti sono degli agenti `live-testing`; qui restano i difetti, a ch
 6. Luce: la scheda «I tuoi limiti» non è tinta come negli altri due aspetti (da confrontare con la guida).
 7. Bozza con importo: riapre su «Ogni mese» con 12 senza dire che è una bozza.
 8. «Come ci arrivo»: mancano i tondi da 44 px della pagina approvata.
+9. Home, «Ultime spese», 390: il nome della carta è sempre troncato («con C…»): serve una data più corta o la carta su un'altra riga.
 
 Annotati, non difetti: un salvadanaio non si può eliminare, solo nascondere, anche senza movimenti; «Sposta» non avvisa se l'importo supera il saldo.
