@@ -18,7 +18,9 @@ COSA DEVE ESSERE VERO:
    senza scorrere; «I tuoi limiti» in Luce secondo la guida; una bozza riaperta si riconosce; tondi da 44 px in «Come ci arrivo»; in «Ultime spese» a 390 il nome della carta si legge. Ciò che si
    rivela più grande di un ritocco si lascia e si scrive nel resoconto. Per questo sono tuoi anche i file di quei punti.
    Dalla prova della 65: l'invito dice «Eri a «Ciao!» Quello che hai scritto è al suo posto.» se si torna al saluto senza aver scritto niente;
-   negli errori di eliminazione «il database ha rifiutato la cancellazione» diventa una frase in parole normali.
+   negli errori di eliminazione «il database ha rifiutato la cancellazione» diventa una frase in parole normali;
+   in uno spazio condiviso «Quello che ho capito» mostra la spesa di un altro membro senza dire di chi è, e quella riga non si tocca benché sopra
+   ci sia scritto «Tocca una riga per correggerla».
 7. Lo stipendio detto nell'intervista resta raggiungibile dove la 65 lo ha messo (terzo passo): le due procedure gli si aggiungono, non lo tolgono.
 
 PERIMETRO: componenti nuovi, `Shared/Navigazione*`, i punti d'ingresso in `Pages/Home*`, `Pages/Spese*`, `Pages/Budget*`, `Shared/PannelloTrasferimento.razor`,
