@@ -117,6 +117,7 @@ else
     private bool accetto, inCorso, copiate;
     private string? erroreNome, errorePermessi, erroreAccetto, erroreCreazione, erroreCopia;
     private string? testo;
+    private Guid? creataId;
     private ElementReference pulsanteNuova, avvisoLimite, campoNome, gruppoPermessi, campoAccetto, pulsanteCrea, titoloCreata;
     private bool spostaFuoco;
 
@@ -155,6 +156,15 @@ else
         StateHasChanged();
     }
 
+    // La sezione la chiama quando una chiave risulta revocata: se è quella appena creata, le sue istruzioni non
+    // valgono più. Il fuoco lo sposta la sezione.
+    public void TogliChiave(Guid id)
+    {
+        if (creataId != id) return;
+        Azzera();
+        StateHasChanged();
+    }
+
     private void Apri()
     {
         stato = Stato.Modulo;
@@ -170,6 +180,7 @@ else
         accetto = copiate = false;
         erroreNome = errorePermessi = erroreAccetto = erroreCreazione = erroreCopia = null;
         testo = null;
+        creataId = null;
     }
 
     private void Chiudi()
@@ -204,6 +215,7 @@ else
             var permessi = PermessoAgente.Tutti.Where(p => scelti.Contains(p.Codice)).Select(p => p.Codice).ToArray();
             var creata = await Chiavi.CreaAsync(nome, permessi);
             testo = IstruzioniAgente.Componi(modello, Config["Supabase:Url"]!, Config["Supabase:AnonKey"]!, creata.Key, permessi);
+            creataId = creata.Id;
             stato = Stato.Creata;
         }
         catch (Exception ex) when (modello is null)

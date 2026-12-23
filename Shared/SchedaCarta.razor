@@ -106,7 +106,7 @@
     {
         <div class="bf-riporto"><span>Spostamento di <Cifra Valore="armato.Amount" />&#160;€ del @Testi.DataSola(armato.TransferredOn)</span></div>
         <div class="bf-azioni">
-            <ConfermaAzione Etichetta="Annulla lo spostamento" EtichettaConferma="Sì, annullalo" EtichettaAnnulla="No, lascialo" Occupato="@occupato"
+            <ConfermaAzione Etichetta="Annulla lo spostamento" EtichettaConferma="Sì, annullalo" EtichettaInCorso="Annullo…" EtichettaAnnulla="No, lascialo" Occupato="@occupato"
                             OnConferma="() => Annulla(armato.Id)" Chiave="@armato.Id" />
         </div>
     }

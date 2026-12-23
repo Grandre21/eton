@@ -22,10 +22,8 @@
    una funzione morta. Se un giorno qualcuno prova ad aggiungerlo, questo commento è il motivo per
    cui non va fatto.
 
-   Niente pulsante di chiusura dentro il pannello, per lo stesso motivo speculare: dove popover
-   funziona è superfluo, perché Esc e il tocco fuori sono il gesto che chiunque già conosce; dove
-   non funziona sarebbe una "×" premuta a vuoto, cioè proprio il controllo rotto che il paragrafo
-   sopra vuole evitare.
+   La "×" dentro il pannello c'è perché su un telefono il riquadro può occupare quasi tutto lo
+   schermo, e fuori resta poco da toccare. Dove popover non esiste il CSS la nasconde.
 
    L'id del pannello, qui sotto, è statico, e va bene che lo sia: ogni pagina monta una sola
    testata, e Blazor smonta il componente al cambio di rotta, chiudendo il popover da sé — non
@@ -54,7 +52,11 @@
 </div>
 
 <div id="aiuto-schermata" popover class="aiuto-pannello">
-    @Aiuto
+    <div class="pannello-testa">
+        <div><h2>Come si usa</h2></div>
+        <button type="button" class="btn chiudi-x" popovertarget="aiuto-schermata" popovertargetaction="hide" aria-label="Chiudi"><span aria-hidden="true">×</span></button>
+    </div>
+    <div class="pannello-corpo" tabindex="0" role="group" aria-label="Come si usa">@Aiuto</div>
 </div>
 
 @code {

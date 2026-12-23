@@ -58,6 +58,10 @@ else
 
     [Parameter] public string Etichetta { get; set; } = "Elimina";
     [Parameter] public string EtichettaConferma { get; set; } = "Sì, elimina";
+    [Parameter] public string EtichettaInCorso { get; set; } = "Elimino…";
+    // true quando l'azione confermata comincia, false quando finisce. Non è un @bind: in una pagina con due
+    // ConfermaAzione il testo cambia solo su quello premuto.
+    [Parameter] public EventCallback<bool> OnInCorso { get; set; }
     // Il nome per i lettori di schermo quando la riga vicina già dice a cosa si riferisce il pulsante (es. «Togli» + nome
     // della categoria): contiene sempre il testo visibile. Null: nessun aria-label, vale l'etichetta.
     [Parameter] public string? NomeAccessibile { get; set; }
@@ -69,7 +73,7 @@ else
     [Parameter, EditorRequired] public object? Chiave { get; set; }
     [Parameter] public RenderFragment? Avvertenza { get; set; }
 
-    private bool confermando, spostaFuoco;
+    private bool confermando, spostaFuoco, inCorso;
     private ElementReference pulsanteIniziale, pulsanteAnnulla;
     private object? chiavePrecedente;
     private readonly string idTitolo = "zona-" + Guid.NewGuid().ToString("N")[..8];
@@ -101,8 +105,8 @@ else
     </text>;
 
     private RenderFragment Coppia => @<span class="conferma-coppia azione-distruttiva">
-        <button class="btn rosso" aria-label="@NomeAccessibileConferma" @onclick="Conferma" disabled="@Occupato">@EtichettaConferma</button>
-        <button class="btn" @ref="pulsanteAnnulla" @onclick="Annulla" disabled="@Occupato">@EtichettaAnnulla</button>
+        <button class="btn rosso" aria-label="@(inCorso ? null : NomeAccessibileConferma)" aria-busy="@(inCorso ? "true" : null)" @onclick="Conferma" disabled="@(Occupato || inCorso)">@(inCorso ? EtichettaInCorso : EtichettaConferma)</button>
+        <button class="btn" @ref="pulsanteAnnulla" @onclick="Annulla" disabled="@(Occupato || inCorso)">@EtichettaAnnulla</button>
     </span>;
 
     protected override void OnParametersSet()
@@ -146,7 +150,18 @@ else
 
     private async Task Conferma()
     {
-        try { await OnConferma.InvokeAsync(); }
-        finally { confermando = false; }
+        if (inCorso) return;
+        inCorso = true;
+        try
+        {
+            await OnInCorso.InvokeAsync(true);
+            await OnConferma.InvokeAsync();
+        }
+        finally
+        {
+            inCorso = false;
+            confermando = false;
+            await OnInCorso.InvokeAsync(false);
+        }
     }
 }

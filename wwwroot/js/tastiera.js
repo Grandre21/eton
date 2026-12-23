@@ -21,7 +21,10 @@ function misura() {
     const copre = ridotta > 80;                  // la tastiera sta sopra la finestra
     const stringe = alto - altezza > 120;        // la tastiera ha accorciato la finestra
     const pocoPosto = altezza < 560;             // lo schermo è già basso di suo
-    const su = larghezza < 900 && scrivibile(attivo) && (copre || stringe || pocoPosto);
+    // A schermo basso, passare da un campo a una scelta dello stesso pannello non deve ridargli la misura piena e farlo scorrere.
+    const resta = pocoPosto && document.body.classList.contains("con-tastiera") && !campoTesto(attivo)
+        && !!attivo?.closest(".pannello-spesa.aperto") && !attivo.closest("[inert]");
+    const su = larghezza < 900 && (resta || (scrivibile(attivo) && (copre || stringe || pocoPosto)));
     if (copre) {
         radice.style.setProperty("--tastiera", `${Math.max(0, ridotta - Math.round(vista.offsetTop))}px`);
         radice.style.setProperty("--alto-visibile", `${Math.round(vista.height)}px`);
@@ -31,7 +34,7 @@ function misura() {
     }
     document.body.classList.toggle("con-tastiera", su);
     // Solo all'accensione o cambiando campo; «nearest» non muove niente se il blocco si vede già per intero.
-    if (su && campo !== attivo) (attivo.closest(".campo, .scelta") ?? attivo).scrollIntoView({ block: "nearest" });
+    if (su && campo !== attivo && campoTesto(attivo)) (attivo.closest(".campo, .scelta") ?? attivo).scrollIntoView({ block: "nearest" });
     campo = su ? attivo : null;
 }
 
@@ -82,5 +85,5 @@ window.visualViewport?.addEventListener("scroll", misura);
 
 // Un campo tolto o reso inerte col fuoco dentro non manda sempre focusout.
 new MutationObserver(() => {
-    if (campo && (campo !== document.activeElement || !scrivibile(campo))) poi();
+    if (campo && (campo !== document.activeElement || campo.closest("[inert]"))) poi();
 }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["inert"] });

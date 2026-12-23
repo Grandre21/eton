@@ -405,7 +405,7 @@ else
 
     <div class="azioni">
         <button class="btn primario" @onclick="Salva" disabled="@(occupato || !Cambiata || conflitto is not null || !Valido || !PuoIntervenire)">
-            @(occupato ? "Salvo…" : "Salva")
+            @(occupato && !confermaInCorso ? "Salvo…" : "Salva")
         </button>
         <a class="btn" href="@(occupato ? null : "expenses/recurring")">Chiudi</a>
     </div>
@@ -420,11 +420,12 @@ else
                 : regola!.EndsOn is null;
             @if (attiva)
             {
-                <ConfermaAzione Chiave="@Id" Occupato="@(occupato || conflitto is not null)" OnConferma="Termina"
+                <ConfermaAzione Chiave="@Id" Occupato="@(occupato || conflitto is not null)" OnConferma="Termina" OnInCorso="v => confermaInCorso = v"
                                 Titolo="@(Piano ? "Ferma il piano" : "Falla finire adesso")"
                                 Spiegazione="@($"Da domani non segna più {NomeTipoPlurale}. Le {NomeTipoPlurale} già segnate restano.")"
                                 Etichetta="@(Piano ? "Ferma il piano" : "Falla finire")"
                                 EtichettaConferma="@(Piano ? "Sì, ferma il piano" : "Sì, falla finire")"
+                                EtichettaInCorso="@(Piano ? "Lo fermo…" : "La fermo…")"
                                 Perdita="@(Piano
                                     ? "Fermando il piano, le rate che mancano non verranno più segnate. Non si può riavviare: servirebbe un piano nuovo."
                                     : "Non si può riattivare: per riprendere dovrai crearne una nuova.")" />
@@ -447,7 +448,7 @@ else
         @* Durante un conflitto 'regola' è la versione letta all'apertura e 'conflitto' quella fresca dal server: il watermark si legge dalla più recente. *@
         @if ((conflitto ?? regola)?.MaterializedThrough is null)
         {
-            <ConfermaAzione Chiave="@Id" Occupato="@(occupato || conflitto is not null)" OnConferma="Elimina"
+            <ConfermaAzione Chiave="@Id" Occupato="@(occupato || conflitto is not null)" OnConferma="Elimina" OnInCorso="v => confermaInCorso = v"
                             Titolo="@(Piano ? "Elimina il piano" : "Elimina questa voce")"
                             Spiegazione="@($"Non ha ancora segnato nessuna {NomeTipo}, quindi si può anche eliminare.")"
                             Perdita="Sparisce dall'elenco con tutte le sue impostazioni. Non si può annullare." />
@@ -508,6 +509,7 @@ else
     private static bool DataRagionevole(DateTime? d) => d is not null && d.Value >= DataMinima && d.Value <= DataMassima;
 
     private bool caricato, occupato, sparita;
+    private bool confermaInCorso;
     private string? errore, avviso;
     private int generazione;
 

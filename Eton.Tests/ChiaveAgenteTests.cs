@@ -39,7 +39,8 @@ public class ChiaveAgenteTests
 
         var creata = JsonConvert.DeserializeObject<ChiaveCreata>(json);
 
-        Assert.Equal("chiave-finta", creata!.Key);
+        Assert.Equal(Guid.Parse("0b6f5a52-7d0e-4a39-9a7e-3f1c2d4b5a60"), creata!.Id);
+        Assert.Equal("chiave-finta", creata.Key);
         Assert.Equal(new DateTime(2027, 3, 21, 20, 15, 0, DateTimeKind.Utc), creata.ExpiresAt.ToUniversalTime());
     }
 

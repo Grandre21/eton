@@ -149,7 +149,7 @@ else
                             </span>
                             @if (sonoProprietario && !m.EProprietario)
                             {
-                                <ConfermaAzione Chiave="@m.UtenteId" Etichetta="Rimuovi" EtichettaConferma="Sì, rimuovi"
+                                <ConfermaAzione Chiave="@m.UtenteId" Etichetta="Rimuovi" EtichettaConferma="Sì, rimuovi" EtichettaInCorso="Rimuovo…"
                                                 Occupato="@occupato" OnConferma="() => Rimuovi(m)"
                                                 Perdita="@($"Togliendo {m.Nome} dallo spazio non vedrà più niente di quello che contiene, e il codice invito cambierà. Quello che ha scritto resta.")" />
                             }
@@ -170,7 +170,7 @@ else
                 }
                 else
                 {
-                    <ConfermaAzione Chiave="@Id" Occupato="@occupato" OnConferma="Esci"
+                    <ConfermaAzione Chiave="@Id" Occupato="@occupato" EtichettaInCorso="Esco…" OnConferma="Esci"
                                     Titolo="Esci dallo spazio"
                                     Spiegazione="Smetterai di vederne il contenuto."
                                     Etichetta="Esci dallo spazio" EtichettaConferma="Sì, esci dallo spazio"

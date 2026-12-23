@@ -45,7 +45,7 @@
                             <p class="meta">@string.Join(" · ", c.Scopes.Select(s => PermessoAgente.Tutti.FirstOrDefault(p => p.Codice == s)?.Nome ?? s))</p>
                             <p class="meta">Scade il @Testi.Data(c.ExpiresAt) · @UltimoUso(c)@(c.CallsToday > 0 ? " · " + Testi.Conteggio(c.CallsToday, "voce creata oggi", "voci create oggi") : "")</p>
                             <div class="azioni">
-                                <ConfermaAzione Chiave="@c.Id" Etichetta="Revoca" EtichettaConferma="Sì, revoca"
+                                <ConfermaAzione Chiave="@c.Id" Etichetta="Revoca" EtichettaConferma="Sì, revoca" EtichettaInCorso="Revoco…"
                                                 Perdita="@($"Revocando «{c.Label}» l'agente che la usa smette subito di poter leggere e scrivere. Ciò che ha già segnato resta. Non si può riattivare: se ti serve ancora, crei una chiave nuova.")"
                                                 Occupato="@revocando" OnConferma="() => Revoca(c)" />
                             </div>
@@ -118,9 +118,11 @@
         if (revocando) return;
         revocando = true;
         erroreRevoca = null;
+        var revocata = false;
         try
         {
             await Chiavi.RevocaAsync(chiave.Id);
+            revocata = true;
             // Con una chiave in meno il messaggio sul limite di chiavi attive può essere falso.
             nuovaChiave?.TogliErroreCreazione();
         }
@@ -132,6 +134,9 @@
         }
         finally { revocando = false; }
         await Leggi();
+        // Se la risposta si è persa, che la chiave sia revocata lo dice l'elenco.
+        if (revocata || chiavi?.Any(c => c.Id == chiave.Id && c.RevokedAt is not null) == true)
+            nuovaChiave?.TogliChiave(chiave.Id);
         // La riga revocata sparisce e il fuoco cadrebbe su body: va sul titolo, che c'è sempre (anche se la revoca è fallita).
         spostaFuoco = true;
     }
