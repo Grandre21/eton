@@ -22,14 +22,18 @@ COSA DEVE ESSERE VERO:
 PERIMETRO: `wwwroot/agente/istruzioni.md`, `Pages/Home*`, `Pages/SpesaEdit.razor`, `Pages/RicorrenteEdit.razor`, `Shared/PannelloSpesa.razor`, `Shared/SegnaSpesa.cs`, `Shared/DettaglioSpesa*`,
 componenti nuovi in file propri, `Services/` di spese e ricorrenti, `Eton.Tests/`, `handoff/63-puoi-ancora-spendere/`. Non i pannelli delle carte,
 di passaggi e trasferimenti, né `Pages/Budget*`: sono della 64, che lavora adesso in un altro worktree.
-CONTRATTI: firme dei calcoli e campi in `handoff/62-dati-entrate-obiettivi/resoconto.md`.
+Sono tuoi anche `Pages/Spese.razor*`, `Shared/BloccoLimiti*`, `Shared/InvitoPrimiPassi*` e, per la sola parola «budget», `Pages/Profile.razor`.
+CONTRATTI: firme dei calcoli e campi in `handoff/62-dati-entrate-obiettivi/resoconto.md`; ciò che la 60 ha aggiunto (rotte, `VoceCarta.ValoreOggi`,
+`BloccoLimiti.Rileggi`) in `handoff/60-spese-guida-nuova/resoconto.md`, «CONTRATTI». Dopo la 60 i limiti stanno in cima a Movimenti
+(`Shared/BloccoLimiti.razor`) e `Pages/Budget.razor` è la pagina «Carte»: per i limiti in Home riusa quel componente o i suoi calcoli.
+`Services/CalcoliCarte.cs` lo tocca la 64: se ti serve cambiarlo, chiedi al CAPO.
 NON TOCCARE: `supabase/`, `docs/`, `storico/`, `handoff/PIANO.md`, `handoff/CODA.md`, `Services/MarkdownRenderer.cs`. Nessuna migration, nessuna dipendenza.
 Un file fuori elenco che serve davvero va dichiarato in `SCOSTAMENTI`.
 GUIDA: `docs/direzione-visiva.md`, da leggere per intero, e `docs/direzione-visiva.html`, la pagina approvata: se differiscono valgono i valori
 della pagina. Tono dei testi §7, divieti §8, tastiera §6. Tutto si legge in Luce, Sera e Colori.
 PULIZIA, commit a sé: togliere da `:root` in `wwwroot/css/app.css` gli alias vecchi delle variabili, sostituendo gli ultimi usi (60 e
 61 hanno smesso di usarli; la 64 lascia stare gli alias).
-STATO: da aggiornare al lancio. Lavori in un worktree tuo, sul tuo branch; committi lì, solo i tuoi file. **Nessun push, nessuna unione in
+STATO: main contiene 59, 60, 61 e 62 (b34c58f e successivi) con le correzioni della prova nel browser. Lavori in un worktree tuo, sul tuo branch; committi lì, solo i tuoi file. **Nessun push, nessuna unione in
 main**: le fa il capo.
 
 PROVA NEL BROWSER: la fa il capo con l'app di prova. Non avviare Docker né l'app. In `SCOSTAMENTI` l'elenco esatto dei passi col

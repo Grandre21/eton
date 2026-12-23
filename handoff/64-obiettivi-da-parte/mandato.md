@@ -16,12 +16,15 @@ COSA DEVE ESSERE VERO:
 PERIMETRO: `Pages/Budget*`, `Shared/PannelloCarta.razor`, `PannelloPassaggio.razor`, `PannelloTrasferimento.razor`, `SchedaCarta*`, componenti nuovi in file
 propri, `Services/` delle carte, `Eton.Tests/`, `handoff/64-obiettivi-da-parte/`. Non `Pages/Home*`, `PannelloSpesa`, `SegnaSpesa`, `SpesaEdit`,
 `RicorrenteEdit`, `DettaglioSpesa`: sono della 63, che lavora adesso in un altro worktree.
-CONTRATTI: firme dei calcoli e campi in `handoff/62-dati-entrate-obiettivi/resoconto.md`.
+Non tuoi nemmeno `Pages/Spese.razor*` e `Shared/BloccoLimiti*` (63). `wwwroot/css/app.css` lo riscrive in parte la 63: gli stili nuovi mettili nei
+file dei tuoi componenti.
+CONTRATTI: firme dei calcoli e campi in `handoff/62-dati-entrate-obiettivi/resoconto.md`; ciò che la 60 ha aggiunto (rotte, `VoceCarta.ValoreOggi`)
+in `handoff/60-spese-guida-nuova/resoconto.md`, «CONTRATTI». Dopo la 60 `Pages/Budget.razor` è la pagina «Carte» e i limiti stanno altrove.
 NON TOCCARE: `supabase/`, `docs/`, `storico/`, `handoff/PIANO.md`, `handoff/CODA.md`, `Services/MarkdownRenderer.cs`. Nessuna migration, nessuna dipendenza.
 Un file fuori elenco che serve davvero va dichiarato in `SCOSTAMENTI`.
 GUIDA: `docs/direzione-visiva.md`, da leggere per intero, e `docs/direzione-visiva.html`, la pagina approvata: se differiscono valgono i valori
 della pagina. Tono dei testi §7, divieti §8, tastiera §6. Tutto si legge in Luce, Sera e Colori.
-STATO: da aggiornare al lancio. Lavori in un worktree tuo, sul tuo branch; committi lì, solo i tuoi file. **Nessun push, nessuna unione in
+STATO: main contiene 59, 60, 61 e 62 (b34c58f e successivi) con le correzioni della prova nel browser. Lavori in un worktree tuo, sul tuo branch; committi lì, solo i tuoi file. **Nessun push, nessuna unione in
 main**: le fa il capo.
 
 PROVA NEL BROWSER: la fa il capo con l'app di prova. Non avviare Docker né l'app. In `SCOSTAMENTI` l'elenco esatto dei passi col

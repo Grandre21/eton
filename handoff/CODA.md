@@ -15,9 +15,8 @@ Nuova grafica approvata dall'utente il 2026-12-22 con tutti e tre gli aspetti (`
 Fila approvata: 2026-12-22 utente (chat): «puoi avviare tutte le sessioni mancanti, ho bisogno di finire in fretta». A onde, al più due che
 scrivono insieme, a file disgiunti, ognuna nel suo worktree (la 59 nella cartella principale):
 1. chiuse e unite in main: 59 (tre aspetti) e 62 (dati), non pubblicate;
-2. 61 (altre pagine) chiusa e unita in main; 60 (area spese) con codice salvato sul suo ramo (0d18c09), da unire alla ripresa.
-   Fermi per oggi: 2026-12-22 utente (chat): «per oggi fermiamoci qui»;
-3. unione, prova nel browser, poi la prima pubblicazione (script della 62 già lanciati dall'utente il 2026-12-22);
+2. 60 (area spese) e 61 (altre pagine) chiuse e unite in main (b34c58f); ripresa: 2026-12-23 utente (chat): «riprendi il lavoro»;
+3. in corso: prova nel browser (`handoff/prova-59-62/`), correzioni, poi la prima pubblicazione (script della 62 già lanciati dall'utente il 2026-12-22);
 4. 63 (Home, spesa in due gesti, «Arriva su» per le entrate) e 64 (obiettivi, schermate);
 5. 65 (intervista), poi 66 («Ti aiuto io»).
 Nessun push prima del punto 3.
