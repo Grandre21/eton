@@ -15,6 +15,7 @@ TOCCATI:
 - Shared/PannelloTrasferimento.razor.css → +4/−0 (nuovo)
 - Shared/SchedaCarta.razor → +2/−2
 - handoff/64-obiettivi-da-parte/brief-implementer-1.md, -2.md, -3.md (nuovi)
+- Seguito del 2026-12-23, chiesto dal capo dopo l'unione di 63 e 64 (brief-implementer-4.md, nuovo): Pages/Budget.razor → +15/−3, Pages/Budget.razor.css → +3/−0, Shared/SchedaCarta.razor → +1/−1
 
 REVIEW:
 
@@ -41,6 +42,14 @@ REVIEW:
       backend-expert  non lanciato — 3 files changed, 67 insertions(+), 34 deletions(-)
                       · 0 create mode · 0 dichiarazioni/endpoint
       checker         VERDETTI: risolti 8 · non risolti 0 · non verificabili 0
+
+    review: brief 4 — «Segna una spesa» nel corpo di «Carte» e `data-segna`
+      bug-hunter      RILIEVI: 0
+      threat-hunter   RILIEVI: 0
+      conformity      non lanciato — 3 files changed, 19 insertions(+), 4 deletions(-)
+      backend-expert  non lanciato — 3 files changed, 19 insertions(+), 4 deletions(-)
+                      · 0 create mode · 0 dichiarazioni/endpoint
+      checker         nessuna istruttoria
 
 CONTRATTI:
 - `public async Task<bool> AggiornaObiettivoAsync(Guid cartaId, decimal? obiettivo, DateTime? entro)` — Services/CarteRepository.cs:243 (della 62, invariata, usata dai due pannelli)
@@ -73,7 +82,8 @@ FUORI SCOPE:
 - Se dopo la creazione anche la rilettura delle carte fallisce, in «Sposta soldi» il pulsante resta acceso senza una destinazione visibile (lo spostamento andrebbe comunque al salvadanaio giusto). Servono due guasti di fila.
 - La scheda di un fondo non elenca gli spostamenti automatici che ne partono: si vedono e si modificano dalla scheda della carta di arrivo.
 
-GATE: mcp__synapse__test root=G:\Sviluppo\Eton\.claude\worktrees\62-dati-entrate-obiettivi-7662eb → test: 0 failed, 1206 passed, 0 skipped
+GATE: mcp__synapse__test root=G:\Sviluppo\Eton\.claude\worktrees\62-dati-entrate-obiettivi-7662eb → test: 0 failed, 1222 passed, 0 skipped
+(dopo il brief 4, sul ramo portato a 2552e6c; prima dell'unione erano 1206)
 
 SCOSTAMENTI:
 - Punto 6, «Altro» del fondo (buoni pasto). «Controlla il saldo» manca **per un motivo**: il saldo di quella carta è quello del fondo, e il database rifiuta di allinearlo (`check_card_transfer`, 20261219300000_allinea_saldo.sql; `CalcoliCarte.MotivoAllineamentoBloccato`). Non aggiunto; il motivo è ora nel commento. «Spostamento automatico» mancava **senza motivo**: il database rifiuta un fondo solo come carta di arrivo (20261219100000_passaggi_ricorrenti.sql:134-144). Aggiunto, solo se il fondo ha una carta non archiviata.
@@ -82,9 +92,14 @@ SCOSTAMENTI:
 - `mcp__synapse__diagnostics` e `impact` riportano un «workspace error» di MSBuild su `Microsoft.Extensions.Validation` 10.0.10 (messaggio troncato), presente già prima delle modifiche; build e test passano.
 - `coverage`, `live-testing` e `ui-critic` non lanciati: spettano al capo.
 - Nessuna domanda al capo.
+- Brief 4, in più rispetto alla richiesta: nella pagina senza carte «Segna una spesa» non si mostra, né in testata né nel corpo, perché lì il pulsante pieno è già «Aggiungi una carta o un salvadanaio»; così fa anche la pagina approvata (docs/direzione-visiva.html:1359-1360). Prima in testata c'era, da 900px.
+- Brief 4, `data-segna` anche sui «Segna una spesa» delle schede (carta e fondo), non solo in testata e nel corpo.
+- Brief 4, limite noto: aprendo il pannello durante il caricamento in uno spazio senza carte, a lettura finita il pulsante sparisce e alla chiusura il fuoco non ha dove tornare. Finestra molto stretta, non corretto.
+- Variabili di stile tolte dalla 63 (58e5556): nessun css o razor le usa più. Restano senza definizione nei css solo `--alto-visibile` e `--tastiera`, che non sono fra quelle tolte.
+- `mcp__synapse__diagnostics` ha dato 0 errori su un tag rotto (`<aclass`), poi visto dalla build e corretto: qui fa fede solo la build.
 
 **Passi per la prova nel browser** (dati di prova su uno spazio di sviluppo con un conto principale, un fondo con carta e almeno 200 € sul conto). I passi 1-12 a 390 px, aspetto Colori; poi il passo 13.
-1. «Carte»: c'è un solo pulsante pieno, «Segna una spesa» in testata (il tasto fisso «+ Segna spesa» è della 63). Dentro le schede, «Segna una spesa» e «Sposta soldi» sono secondari. «In <spazio>» ha dietro la striscia di sfondo.
+1. «Carte»: c'è un solo pulsante pieno, «Segna una spesa», a tutta larghezza sotto le voci di navigazione; da 900px sta invece in testata e quello del corpo sparisce. Aprilo e chiudilo con Esc: il fuoco torna lì. In uno spazio senza carte non c'è, e il pulsante pieno è «Aggiungi una carta o un salvadanaio». Dentro le schede, «Segna una spesa» e «Sposta soldi» sono secondari. «In <spazio>» ha dietro la striscia di sfondo.
 2. Nuova carta → «Un salvadanaio»: compaiono «Quanto ti serve» ed «Entro quando», facoltativi. Scegliendo un'altra voce spariscono.
 3. Scrivi `abc` in «Quanto ti serve»: la frase d'errore è sotto quel campo, il pulsante è spento, nome e saldo restano. Svuota il campo e scegli «Giugno 2027»: «Con una data serve anche la cifra: scrivila, oppure scegli «Non lo so» qui sotto.»
 4. Salva «Prova A», saldo 0, 600, Giugno 2027 (**salvataggio di un obiettivo**): la riga dice «di 600,00 €, entro giugno 2027», barra vuota, «Mancano 600,00 €: servirebbero 100,00 € al mese.» (cifra valida fino al 30/12/2026). Ricarica la pagina: è uguale.
@@ -110,5 +125,6 @@ DA RATIFICARE:
 SEGNALAZIONI: nessuna
 
 NOTE: nessuna — ciò che non è ovvio è già scritto nei commenti del codice o nel tuo resoconto.
+NOTE (brief 4): mcp-synapse-diagnostics-pu-dare-0-errori-7229aec0 (solo su questo PC)
 
-COMMIT: 09917e69b71cc2aba2eda77e3a26244ec5a05abc
+COMMIT: 09917e69b71cc2aba2eda77e3a26244ec5a05abc, poi 84fe664f35b1d354adfdf70720dba64d389a2ab3 (brief 4)
