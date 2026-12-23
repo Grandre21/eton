@@ -99,6 +99,10 @@ public static class Testi
         return $"{articolo}{giorno.Day} {CalcoliSpese.NomeMese(giorno.Month)}{anno}";
     }
 
+    /// <summary>Uno o più nomi in fila: «A», «A e B», «A, B e C».</summary>
+    public static string Elenca(IReadOnlyList<string> nomi)
+        => nomi.Count == 1 ? nomi[0] : $"{string.Join(", ", nomi.SkipLast(1))} e {nomi[^1]}";
+
     /// <summary>La frase con l'iniziale maiuscola.</summary>
     public static string Maiuscola(string testo) => testo.Length == 0 ? testo : char.ToUpperInvariant(testo[0]) + testo[1..];
 

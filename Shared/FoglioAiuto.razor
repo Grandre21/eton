@@ -45,7 +45,7 @@
 <CorniceGuidata @ref="cornice" Aperta="InProcedura" NomeAvanzamento="@(guida is null ? "Eton" : $"{guida.Numero} di {guida.Totale}")"
                 Passo="@(guida?.Numero ?? 0)" Passi="@(guida?.Totale ?? 0)" Titolo="@Titolo" Frase="@Frase" Disegno="@(guida?.Disegno)"
                 Occupato="occupato" TestoAvanti="@TestoAvanti" MostraIndietro="guida is not null" OnAvanti="Avanti"
-                OnIndietro="Indietro" OnChiudi="Chiudi" OnIndietroTelefono="IndietroTelefono" Errore="@(guida?.Errore?.Frase)">
+                OnIndietro="Indietro" OnChiudi="Chiudi" OnIndietroTelefono="IndietroTelefono" Errore="@(guida?.FraseErrore)">
     @if (guida is not null)
     {
         <PassoProcedura Guida="guida" OnAvanza="Avanti" OnCambia="Cambia" Fuoco="FuocoSu"
@@ -72,8 +72,7 @@
 
     private string Titolo => leggendo ? "Un momento…" : guida?.Titolo ?? "Non riesco a leggere i tuoi dati";
     private string? Frase => leggendo ? null : guida is null ? guasto : guida.Frase;
-    // Senza un conto il passo ha il suo pulsante, e non c'è niente da mandare avanti.
-    private string? TestoAvanti => leggendo ? null : guida is null ? "Riprova" : guida.SenzaConto ? null : guida.TestoAvanti;
+    private string? TestoAvanti => leggendo ? null : guida is null ? "Riprova" : guida.TestoAvanti;
 
     protected override void OnInitialized()
     {
@@ -161,16 +160,19 @@
         occupato = false;
 
         // Salvato o no, ciò che riguarda uno spazio lasciato non si mostra.
-        var lasciato = Spazi.Attivo?.Id != spazio;
-        if (esito is null && !lasciato)
+        if (Spazi.Attivo?.Id != spazio)
         {
-            if (g.Errore?.Campo is { } campo) cornice?.Fuoco($"[data-campo={campo}]");
+            await Chiudi();
+            return;
+        }
+
+        if (esito is null)
+        {
+            if (g.Selettore is { } campo) cornice?.Fuoco(campo);
             return;
         }
 
         await Chiudi();
-        if (esito is null || lasciato) return;
-
         Pannello.Annuncia(EsitoSegna.DaRileggere(spazio));
         // Il fuoco è già tornato a chi ha aperto il foglio: a pagina riletta andrebbe a chi aveva aperto il pannello della spesa.
         Pannello.ScordaFuoco();
@@ -178,12 +180,7 @@
         {
             Esito = EsitoSegna.DaRileggere(spazio),
             Testo = esito.Conferma,
-            Annullamento = async () =>
-            {
-                if (!await esito.Annulla()) return false;
-                Pannello.Annuncia(EsitoSegna.DaRileggere(spazio));
-                return true;
-            },
+            Annullamento = esito.Annulla,
         });
     }
 
@@ -202,8 +199,6 @@
         if (guida is { } g)
         {
             var giro = apertura;
-            // Tolto l'errore di prima, quello che c'è dopo dice che non è riuscita a tornare indietro: si resta.
-            g.Scritto();
             occupato = true;
             var tornata = await g.IndietroAsync();
             if (giro != apertura) return;
@@ -221,14 +216,7 @@
         return Aiuto.Aperto;
     }
 
-    // Chi chiede il fuoco ridisegna solo sé stesso, e la cornice lo mette al proprio disegno: qui la si ridisegna dopo il
-    // giro di chi l'ha chiesto, quando il campo c'è.
-    private void FuocoSu(string selettore) => _ = InvokeAsync(async () =>
-    {
-        await Task.Yield();
-        cornice?.Fuoco(selettore);
-        StateHasChanged();
-    });
+    private void FuocoSu(string selettore) => cornice?.Fuoco(selettore);
 
     private async Task Chiudi()
     {

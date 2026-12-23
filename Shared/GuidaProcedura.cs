@@ -49,7 +49,7 @@ public sealed class GuidaProcedura(Procedura quale, BozzeProcedura bozze, IArchi
     {
         (Procedura.Meno, 1) => "Tocca una cosa sola. Se non c'è, la scrivi tu.",
         (Procedura.Meno, 2) => "Decidi tu la cifra: si cambia quando vuoi.",
-        (Procedura.Parte, 1) => "Un nome basta: lo ritrovi in Home, in «Messi da parte».",
+        (Procedura.Parte, 1) => "Un nome basta: poi lo ritrovi in «Carte».",
         (Procedura.Parte, 2) => "Se non lo sai, vai avanti: lo scrivi più in là.",
         (Procedura.Parte, 3) => "Anche niente, se per ora vuoi solo tenere il conto.",
         _ => null
@@ -57,18 +57,31 @@ public sealed class GuidaProcedura(Procedura quale, BozzeProcedura bozze, IArchi
 
     public string? Disegno => Numero > 1 ? null : quale == Procedura.Meno ? "limite" : "parte";
 
-    public string TestoAvanti
+    /// <summary>Il pulsante del passo; null se non ce n'è.</summary>
+    public string? TestoAvanti
     {
         get
         {
+            // Senza un conto il passo ha il suo pulsante, e non c'è niente da mandare avanti.
+            if (SenzaConto) return null;
             if (Numero < Totale) return "Avanti";
             if (quale == Procedura.Meno) return "Crea il limite";
             if (Denaro.Prova(Parte.Importo, out _)) return "Mettili da parte";
             if (Parte is { Salvadanaio: not null, Creato: false }) return "Salva";
-            var nome = NomeParte;
-            return $"Crea «{(nome.Length > 24 ? nome[..22].Trim() + "…" : nome)}»";
+            return $"Crea «{AvvisoSegna.Corto(NomeParte)}»";
         }
     }
+
+    /// <summary>La frase d'errore sotto il passo; null per «serve», che CampiObiettivo mostra già accanto al campo.</summary>
+    public string? FraseErrore => Errore is { Campo: "serve" } ? null : Errore?.Frase;
+
+    /// <summary>Il selettore CSS del campo che ha l'errore.</summary>
+    public string? Selettore => Errore?.Campo switch
+    {
+        null => null,
+        "serve" => "[data-campo=serve] [aria-invalid=true]",
+        var campo => $"[data-campo={campo}]"
+    };
 
     public string TestoSalta => Numero < Totale ? "Salta" : quale == Procedura.Meno ? "Non creare il limite" : "Non mettere da parte";
 
@@ -115,7 +128,7 @@ public sealed class GuidaProcedura(Procedura quale, BozzeProcedura bozze, IArchi
             Diagnostica.ErroreGestito($"[Procedure] Salvataggio non riuscito: {ex.Message}");
             Errore = new(quale == Procedura.Meno && ex is PostgrestException rifiuto
                     && CalcoliBudget.RifiutoPerSovrapposizione(rifiuto.StatusCode, rifiuto.Content)
-                ? $"Per «{Procedure.CategoriaVera(Meno.Categoria, dati.Personali)}» c'è già un limite: lo trovi in Home."
+                ? Procedure.LimiteGiaPresente(Procedure.CategoriaVera(Meno.Categoria, dati.Personali))
                 : "Non è stato possibile salvare: riprova fra un momento. Quello che hai scritto è ancora qui.");
             return null;
         }
@@ -124,29 +137,34 @@ public sealed class GuidaProcedura(Procedura quale, BozzeProcedura bozze, IArchi
         {
             await RileggiAsync();
             if (quale == Procedura.Meno) Meno.Passo = manca.Campo == "importo" ? PassoMeno.Quanto : PassoMeno.Categoria;
-            else Parte.Passo = manca.Campo switch { "importo" => PassoParte.Quanto, "serve" => PassoParte.Serve, _ => PassoParte.Nome };
+            else Parte.Passo = manca.Campo switch { "importo" or "da" => PassoParte.Quanto, "serve" => PassoParte.Serve, _ => PassoParte.Nome };
             Errore = manca;
             return null;
         }
 
-        if (quale == Procedura.Meno)
-        {
-            var limite = Meno;
-            var categoria = Procedure.CategoriaVera(limite.Categoria, dati.Personali);
-            Denaro.Prova(limite.Importo, out var massimo);
-            var alMese = TestiSegna.Euro(massimo);
-            bozze.Meno = new();
-            return new(
-                _ => $"Al massimo {AvvisoSegna.InGrassetto(alMese)} al mese per {AvvisoSegna.InGrassetto(categoria)}. Lo vedi in Home e in Spese.",
-                $"Fatto: al massimo {alMese} al mese per {categoria}. Vuoi altro?",
-                async () =>
-                {
-                    if (!await scrittore.AnnullaAsync(spazioId, limite)) return false;
-                    if (bozze.Meno is { Scelta: "", Libera: "", Importo: "" }) bozze.Meno = limite;
-                    return true;
-                });
-        }
+        return quale == Procedura.Meno ? ConcludiMeno(dati) : ConcludiParte();
+    }
 
+    private EsitoProcedura ConcludiMeno(DatiProcedure dati)
+    {
+        var limite = Meno;
+        var categoria = Procedure.CategoriaVera(limite.Categoria, dati.Personali);
+        Denaro.Prova(limite.Importo, out var massimo);
+        var alMese = TestiSegna.Euro(massimo);
+        bozze.Meno = new();
+        return new(
+            _ => $"Al massimo {AvvisoSegna.InGrassetto(alMese)} al mese per {AvvisoSegna.InGrassetto(categoria)}. Lo vedi in Home e in Spese.",
+            $"Fatto: al massimo {alMese} al mese per {categoria}. Vuoi altro?",
+            async () =>
+            {
+                if (!await scrittore.AnnullaAsync(spazioId, limite)) return false;
+                if (bozze.Meno is { Scelta: "", Libera: "", Importo: "" }) bozze.Meno = limite;
+                return true;
+            });
+    }
+
+    private EsitoProcedura ConcludiParte()
+    {
         var parte = Parte;
         var nome = CalcoliCarte.NomeDaSalvare(NomeParte);
         var conCifra = Denaro.Prova(parte.Importo, out var messi);
@@ -155,13 +173,8 @@ public sealed class GuidaProcedura(Procedura quale, BozzeProcedura bozze, IArchi
         bozze.Parte = new();
         return new(
             resta => !conCifra
-                ? $"{inNome} è pronto: lo trovi in «Messi da parte»."
-                : $"Messi {AvvisoSegna.InGrassetto(cifra)} in {inNome}: in banca li sposti tu." + (resta switch
-                {
-                    null => "",
-                    < 0 => $" Ti mancano {AvvisoSegna.InGrassetto(TestiSegna.Euro(-resta.Value))}.",
-                    _ => $" Restano {AvvisoSegna.InGrassetto(TestiSegna.Euro(resta.Value))}."
-                }),
+                ? $"{inNome} è pronto: lo trovi in «Carte»."
+                : $"Messi {AvvisoSegna.InGrassetto(cifra)} in {inNome}: in banca li sposti tu." + TestiSegna.Resta(resta, AvvisoSegna.InGrassetto),
             conCifra ? $"Fatto: {nome}, con {cifra} da parte. Vuoi altro?" : $"Fatto: {nome}. Vuoi altro?",
             async () =>
             {

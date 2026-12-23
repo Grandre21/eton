@@ -51,7 +51,7 @@
                         <span>@PagataCon.Etichetta(v)</span>
                     </label>
                 }
-                <button type="button" class="btn nuova" aria-haspopup="dialog" @onclick="QualcosaDiNuovo"><span aria-hidden="true">+</span> Qualcosa di nuovo</button>
+                <button type="button" class="tessera-altre nuova" aria-haspopup="dialog" @onclick="QualcosaDiNuovo"><Icona Nome="piu" />Qualcosa di nuovo</button>
             </fieldset>
             @if (verso == "")
             {
@@ -202,11 +202,12 @@
         if (!occupato) await OnChiudi.InvokeAsync();
     }
 
-    // Il salvadanaio nuovo nasce in «Ti aiuto io», con la cifra e la carta già scritte qui.
+    // Il salvadanaio nuovo nasce in «Ti aiuto io», con la cifra e la carta già scritte qui. «Da fuori» va detto a parte:
+    // senza una carta la procedura prenderebbe i soldi dalla principale.
     private async Task QualcosaDiNuovo()
     {
         await OnChiudi.InvokeAsync();
-        Aiuto.Apri(Invocante, Procedura.Parte, importo, Guid.TryParse(da, out var origine) ? origine : null);
+        Aiuto.Apri(Invocante, Procedura.Parte, importo, Guid.TryParse(da, out var origine) ? origine : null, daFuori: da == "");
     }
 
     // occupato è ripristinato in un finally, altrimenti un'eccezione lascerebbe i campi disabilitati per sempre.

@@ -75,7 +75,10 @@
 
     /// <summary>Il nome di una carta da mettere in una frase dell'avviso: accorciato se è lungo, e segnato perché esca in grassetto.</summary>
     public static string? InGrassetto(string? nome)
-        => nome is null ? null : $"{Segno}{(nome.Length > 24 ? nome[..22].Trim() + "…" : nome)}{Segno}";
+        => nome is null ? null : $"{Segno}{Corto(nome)}{Segno}";
+
+    /// <summary>Un nome lungo, accorciato perché stia in una frase o su un pulsante.</summary>
+    internal static string Corto(string nome) => nome.Length > 24 ? nome[..22].Trim() + "…" : nome;
 
     /// <summary>La domanda degli spiccioli: la spesa è già segnata; non rispondere vale «No».</summary>
     public sealed record Domanda(Guid Autore, Guid CartaId, Card Sezione, decimal Importo, DateTime Data, decimal Pagati);
@@ -89,8 +92,8 @@
         public Guid? Spesa { get; set; }
         public Guid? Regola { get; set; }
         public Guid? Trasferimento { get; set; }
-        /// <summary>Per ciò che non è una spesa né una regola: toglie il salvataggio e avvisa le pagine; falso se non ci riesce.
-        /// Con questo c'è «Annulla» e non «Correggi».</summary>
+        /// <summary>Per ciò che non è una spesa né una regola: toglie il salvataggio; falso se non ci riesce. Le pagine le avvisa
+        /// l'avviso. Con questo c'è «Annulla» e non «Correggi».</summary>
         public Func<Task<bool>>? Annullamento { get; set; }
         public Domanda? Domanda { get; set; }
         public string? Errore { get; set; }
@@ -312,20 +315,7 @@
         var riuscito = false;
         try
         {
-            if (a.Annullamento is { } indietro)
-            {
-                if (!await indietro())
-                {
-                    a.Errore = NonAnnullato;
-                    return;
-                }
-                riuscito = true;
-                a.Annullamento = null;
-                a.Testo = _ => "Annullato: quello che avevi scritto è ancora lì.";
-                fuocoDentro = false;
-                rendiFuoco = true;
-                return;
-            }
+            var conAnnullamento = a.Annullamento is not null;
             if (a.Trasferimento is { } trasferimento)
             {
                 if (!await Carte.AnnullaTrasferimentoAsync(trasferimento) && await TrasferimentoEsisteAsync(a.Esito.SpazioId, trasferimento))
@@ -336,9 +326,10 @@
                 a.Trasferimento = null;
             }
             // False vale sia «non c'è» sia «rifiutata»: si rilegge.
-            var tolto = a.Regola is { } regola
-                ? await Ricorrenti.EliminaConOccorrenzeAsync(regola) || await Ricorrenti.LeggiAsync(regola) is null
-                : await Repository.EliminaAsync(a.Spesa!.Value) || await Repository.LeggiAsync(a.Spesa!.Value) is null;
+            var tolto = a.Annullamento is { } indietro ? await indietro()
+                : a.Regola is { } regola
+                    ? await Ricorrenti.EliminaConOccorrenzeAsync(regola) || await Ricorrenti.LeggiAsync(regola) is null
+                    : await Repository.EliminaAsync(a.Spesa!.Value) || await Repository.LeggiAsync(a.Spesa!.Value) is null;
             if (!tolto)
             {
                 a.Errore = NonAnnullato;
@@ -346,13 +337,14 @@
             }
             riuscito = true;
             a.Spesa = a.Regola = null;
+            a.Annullamento = null;
             a.Domanda = null;
             a.Resta = null;
-            a.Testo = TestiSegna.ConfermaAnnullata;
+            a.Testo = conAnnullamento ? _ => "Annullato: quello che avevi scritto è ancora lì." : TestiSegna.ConfermaAnnullata;
             fuocoDentro = false;
             rendiFuoco = true;
             Stato.Annuncia(EsitoSegna.Annullata(a.Esito.SpazioId, a.Esito.Tipo));
-            _ = CompletaRestaAsync(a);
+            if (!conAnnullamento) _ = CompletaRestaAsync(a);
         }
         catch (Exception ex)
         {

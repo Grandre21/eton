@@ -118,8 +118,13 @@ public static class TestiSegna
 
     private static string ConCarta(string? carta) => carta is null ? "senza carta" : $"con {carta}";
 
-    private static string Resta(decimal? resta)
-        => resta is not { } cifra ? "" : cifra < 0 ? $" Ti mancano {Euro(-cifra)}." : $" Restano {Euro(cifra)}.";
+    internal static string Resta(decimal? resta, Func<string, string?>? formato = null)
+    {
+        if (resta is not { } cifra) return "";
+        var euro = Euro(Math.Abs(cifra));
+        var scritta = formato is null ? euro : formato(euro);
+        return cifra < 0 ? $" Ti mancano {scritta}." : $" Restano {scritta}.";
+    }
 
     private static string Mese(DateTime data) => CalcoliSpese.NomeMese(data.Month);
 

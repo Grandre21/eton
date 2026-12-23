@@ -1,6 +1,4 @@
 /* Il foglio non ha un piede: lo spazio in fondo allo schermo lo tiene il corpo. */
 .pannello-corpo { padding-bottom: calc(var(--s4) + env(safe-area-inset-bottom)); }
 
-.scelte-grandi { display: grid; gap: var(--s2); }
-
 .rivedi { margin-top: var(--s3); }

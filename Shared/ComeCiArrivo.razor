@@ -32,8 +32,8 @@
             var inDisparte = altre.Where(c => c.Kind != TipoCarta.Pagamento).Select(c => c.Name).ToList();
             var tessere = altre.Where(c => c.Kind == TipoCarta.Pagamento).Select(c => c.Name).ToList();
             var fuori = new List<string>();
-            if (inDisparte.Count > 0) fuori.Add($"quello che c'è in {Elenca(inDisparte)}");
-            if (tessere.Count > 0) fuori.Add($"quello che c'è su {Elenca(tessere)}, che {(tessere.Count == 1 ? "è una tessera" : "sono tessere")}");
+            if (inDisparte.Count > 0) fuori.Add($"quello che c'è in {Testi.Elenca(inDisparte)}");
+            if (tessere.Count > 0) fuori.Add($"quello che c'è su {Testi.Elenca(tessere)}, che {(tessere.Count == 1 ? "è una tessera" : "sono tessere")}");
             fuori.Add("lo stipendio e le altre entrate che devono ancora arrivare");
             if (HaLimiti) fuori.Add("i tuoi limiti, che sono solo un promemoria");
 
@@ -152,10 +152,6 @@
             }
         }
     }
-
-    // «A», «A e B», «A, B e C».
-    private static string Elenca(List<string> nomi)
-        => nomi.Count == 1 ? nomi[0] : $"{string.Join(", ", nomi.SkipLast(1))} e {nomi[^1]}";
 
     private Task Tasto(KeyboardEventArgs e) => e.Key == "Escape" ? OnChiudi.InvokeAsync() : Task.CompletedTask;
 }

@@ -1,5 +1,3 @@
-.g-esito { padding: 22px; border-radius: 28px; background: var(--eroe); }
-.g-esito p { margin: 0; }
 .g-esito .btn { margin-top: var(--s3); }
 .g-cifra { font-size: var(--t-cifra); font-weight: 700; letter-spacing: -.045em; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .g-cifra.neg { color: var(--errore); }

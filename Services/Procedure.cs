@@ -43,6 +43,8 @@ public sealed class BozzaParte
     public int Giorno { get; set; } = 1;
     // La carta di partenza; null = la principale, poi la prima, poi nessuna.
     public Guid? Da { get; set; }
+    // I soldi non vengono da una carta di Eton (contanti, stipendio): Da non conta.
+    public bool DaFuori { get; set; }
     public bool Tentata { get; set; }
     // Gli id nascono prima della scrittura e restano.
     public Guid? Trasferimento { get; set; }
@@ -62,6 +64,9 @@ public static class Procedure
 {
     public const string Altro = "*";
     public static readonly IReadOnlyList<string> NomiParte = ["Vacanze", "Imprevisti", "Un regalo"];
+    public const string ServeUnConto = "Prima dimmi quanti soldi hai: un salvadanaio sta dentro un conto.";
+
+    public static string LimiteGiaPresente(string categoria) => $"Per «{categoria}» c'è già un limite: lo trovi in Home.";
 
     /// <summary>Il nome come lo scrive Eton se la categoria di spesa c'è già (senza badare alle maiuscole), altrimenti quello scritto.</summary>
     public static string CategoriaVera(string scritta, IReadOnlyList<string> personali)
@@ -78,7 +83,7 @@ public static class Procedure
 
             var vera = CategoriaVera(b.Categoria, dati.Personali);
             if (dati.Limiti.Any(l => l.EndsOn is null && l.Id != b.Limite && l.Category == vera))
-                return new($"Per «{vera}» c'è già un limite: lo trovi in Home.", b.Scelta == Altro ? "libera" : "categoria");
+                return new(LimiteGiaPresente(vera), b.Scelta == Altro ? "libera" : "categoria");
             if (!CategorieSpesa.Di(TipoMovimento.Spesa, dati.Personali).Contains(vera)
                 && CategorieSpesa.ErroreNome(vera, dati.Personali) is { } errore)
                 return new(errore, "libera");
@@ -107,7 +112,7 @@ public static class Procedure
             else if (dati.Carte.Carte.All(c => c.Id != b.Salvadanaio))
             {
                 if (CalcoliCarte.Madri(CalcoliCarte.Elenco(spazioId, dati.Carte), null).Count == 0)
-                    return new("Prima dimmi quanti soldi hai: un salvadanaio sta dentro un conto.", "nome");
+                    return new(ServeUnConto, "nome");
                 if (b.Scelto.Length == 0) return new("Tocca un nome.", "nome");
                 if (b.Nome.Length == 0) return new("Scrivi un nome, per esempio Bici nuova.", "libero");
                 if (!CalcoliCarte.NomeValido(b.Nome)) return new("Il nome può avere al massimo 40 caratteri.", "libero");
@@ -129,6 +134,7 @@ public static class Procedure
             var niente = esito == EsitoImporto.Vuoto || (esito == EsitoImporto.NonPositivo && CalcoliCarte.ProvaValore(b.Importo, out _));
             if (niente && b.OgniMese) return new("Per ripeterlo ogni mese serve una cifra, per esempio 50,00.", "importo");
             if (!niente && Testi.MessaggioImporto(esito) is { } frase) return new(frase, "importo");
+            if (b.OgniMese && b.DaFuori) return new("Per ripeterlo ogni mese scegli da quale carta prenderli.", "da");
         }
 
         return null;
@@ -139,9 +145,11 @@ public static class Procedure
         => CalcoliCarte.ConSezioni(CalcoliCarte.Elenco(spazioId, dati))
             .Where(v => v.Carta is { Kind: TipoCarta.Risparmio }).Select(v => v.Carta!).ToList();
 
-    /// <summary>La carta da cui si prendono: b.Da se è ancora sceglibile, poi la principale, poi la prima; null se non ce n'è.</summary>
+    /// <summary>La carta da cui si prendono: null se vengono da fuori; altrimenti b.Da se è ancora sceglibile, poi la
+    /// principale, poi la prima; null se non ce n'è.</summary>
     public static Card? Partenza(BozzaParte b, Guid spazioId, DatiCarte dati)
     {
+        if (b.DaFuori) return null;
         // La principale è già la prima dell'elenco.
         var carte = CalcoliRicorrenti.CarteSceglibili(spazioId, dati.Carte);
         return carte.FirstOrDefault(c => c.Id == b.Da) ?? carte.FirstOrDefault();

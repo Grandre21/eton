@@ -22,18 +22,14 @@
         <button type="button" class="btn chiudi-x" aria-label="Chiudi questa proposta" @onclick="ChiudiProposta"><span aria-hidden="true">×</span></button>
         <div class="azioni">
             <button type="button" class="btn" @ref="riprendi" @onclick="() => Apri(riprendi)">Riprendi</button>
+            <button type="button" class="btn link" aria-haspopup="dialog" @ref="aiuto" @onclick="() => Aiuto.Apri(aiuto)">Ti aiuto io</button>
         </div>
     </section>
 }
 else if (CifraLetta && Spendibile is not null && letto && !chiusaOra && Procedure.ProponiSaldo(Giorni, stato?.SaldoChiusoIl, DateTime.Today))
 {
     var nomi = CalcoliRicorrenti.CarteSceglibili(SpazioId, Carte ?? []).Select(c => c.Name).ToList();
-    var titolo = nomi switch
-    {
-        [var sola] => $"Il saldo di {sola} è fermo da un po'",
-        [var prima, var seconda] => $"I saldi di {prima} e {seconda} sono fermi da un po'",
-        _ => "I tuoi saldi sono fermi da un po'",
-    };
+    var titolo = nomi.Count == 0 ? "Il tuo saldo è fermo da un po'" : $"Il saldo di {Testi.Elenca(nomi)} è fermo da un po'";
 
     <section class="scheda invito-intervista" aria-labelledby="home-invito">
         <div>
@@ -42,7 +38,7 @@ else if (CifraLetta && Spendibile is not null && letto && !chiusaOra && Procedur
         </div>
         <button type="button" class="btn chiudi-x" aria-label="Chiudi questa proposta" @onclick="ChiudiSaldo"><span aria-hidden="true">×</span></button>
         <div class="azioni">
-            <a class="btn" href="expenses/budgets?allinea=true">@(nomi.Count > 1 ? "Controlla i saldi" : "Controlla il saldo")</a>
+            <a class="btn" href="expenses/budgets?allinea=true">Controlla il saldo</a>
         </div>
     </section>
 }
@@ -73,11 +69,12 @@ else if (CifraLetta && Spendibile is not null && letto && !chiusaOra && Procedur
     [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
 
     private Intervista? intervista;
-    private ElementReference riprendi;
+    private ElementReference riprendi, aiuto;
     private StatoIntervista? stato;
     private InvitoHome? proposta;
     private string? utente;
-    private bool calcolato, daAprire, giaDati, smontato;
+    private bool calcolato, daAprire, smontato;
+    private bool? giaDati;
     // 'letto': lo stato è stato letto almeno una volta. 'chiusaOra': in questa visita una proposta è già stata chiusa.
     private bool letto, chiusaOra;
 
@@ -88,7 +85,7 @@ else if (CifraLetta && Spendibile is not null && letto && !chiusaOra && Procedur
 
     protected override void OnInitialized() => Aiuto.ChiediIntervista += SuRichiesta;
 
-    private void SuRichiesta(PassoIntervista? annunciato) => _ = ApriSeChiesta();
+    private void SuRichiesta() => _ = ApriSeChiesta();
 
     // La richiesta si prende in modo sincrono: chi l'ha fatta guarda se è ancora in sospeso appena l'evento torna.
     private Task ApriSeChiesta()
@@ -120,7 +117,8 @@ else if (CifraLetta && Spendibile is not null && letto && !chiusaOra && Procedur
             else if (stato is { Iniziata: true }) nuova = Services.Intervista.HaScritto(stato) ? InvitoHome.Riprendiamo : InvitoHome.Partiamo;
             else
             {
-                var vuoto = stato is null ? await SpazioVuoto() : !giaDati;
+                // Un ricordo può nascere senza che lo spazio sia stato guardato (la proposta del saldo chiusa): allora si legge.
+                var vuoto = stato is null || giaDati is null ? await SpazioVuoto() : !giaDati.Value;
                 if (smontato) return;
                 giaDati = !vuoto;
                 nuova = vuoto ? InvitoHome.Partiamo : InvitoHome.SoloSaldo;
@@ -185,7 +183,7 @@ else if (CifraLetta && Spendibile is not null && letto && !chiusaOra && Procedur
         Pannello.Mostra(new AvvisoSegna.Avviso
         {
             Esito = EsitoSegna.DaRileggere(SpazioId),
-            Testo = _ => "Va bene. Quando vuoi, trovi tutto in «Ti aiuto io».",
+            Testo = _ => "Va bene. Quando vuoi, trovi tutto in «Ti aiuto io», sotto Altro.",
         });
         // La X sparisce con il blocco: il fuoco non resta nel vuoto.
         return PannelloSpesa.FuocoAlSegnaAsync(JS);

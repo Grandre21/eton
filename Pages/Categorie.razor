@@ -158,15 +158,34 @@ else
 
     protected override string NomePlurale => "le categorie";
 
+    [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
+
     private bool PienoDelTetto => categorie.Count >= CategorieSpesa.MassimoPerSpazio;
 
     private bool PuoIntervenire(ExpenseCategory c) => Permessi.PuoIntervenire(mioId, c.CreatedBy, c.SpaceId, Spazi.Elenco);
 
     protected override async Task OnInitializedAsync()
     {
+        // Prima di ogni attesa: un salvataggio che finisce mentre la pagina si apre non deve andare perso.
+        Pannello.Segnata += SuSegnata;
         if (Guid.TryParse(await AuthState.GetUserIdAsync(), out var id)) mioId = id;
         await base.OnInitializedAsync();
     }
+
+    public override void Dispose()
+    {
+        Pannello.Segnata -= SuSegnata;
+        base.Dispose();
+    }
+
+    // Solo l'elenco: una rilettura della pagina cancellerebbe il nome che si sta scrivendo.
+    private void SuSegnata(EsitoSegna esito) => _ = InvokeAsync(async () =>
+    {
+        if (esito.SpazioId != spazioMostrato) return;
+
+        await Rileggi(esito.SpazioId);
+        StateHasChanged();
+    });
 
     protected override async Task Leggi(Space attivo)
     {

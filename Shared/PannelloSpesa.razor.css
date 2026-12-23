@@ -13,28 +13,6 @@
     min-width: 0;
 }
 
-/* La tessera che salva al tocco: un pulsante con l'aspetto della .tessera a scelta. */
-.tessera-tocco {
-    display: grid;
-    justify-items: center;
-    align-content: center;
-    gap: 2px;
-    min-width: 0;
-    min-height: 64px;
-    padding: var(--s2) var(--s1);
-    border: 0;
-    border-radius: 18px;
-    background: var(--scheda-2);
-    box-shadow: inset 0 0 0 1px var(--bordo-campo);
-    color: var(--testo);
-    font: 600 .875rem/1.2 var(--prosa);
-    text-align: center;
-    overflow-wrap: anywhere;
-    cursor: pointer;
-}
-
-.tessera-tocco:hover { background: var(--premi-tenue); }
-
 /* La carta di una categoria, quando non è quella della riga «Pagata con». */
 .carta-tessera {
     display: inline-flex;
