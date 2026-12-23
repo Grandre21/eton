@@ -11,7 +11,7 @@ finora. I rapporti sono degli agenti `live-testing`; qui restano i difetti, a ch
 | B1 | 64.1-64.8 | 8 OK (64.1 completata in B2) |
 | B2 | 64.1, 64.10-64.14 | 5 OK, 1 difetto lieve |
 | A2 | 63.8, 63.11-63.19, 63.21, entrata sulla carta | 12 OK (caso Hype dell'utente: il saldo sale, anche assegnando la carta dopo) |
-| B3 | 63.36, 63.38, passata generale, 64.15 | in corso |
+| B3 | 63.36, 63.38, passata generale, 64.15 | OK, 3 difetti lievi; movimento dello sfondo non provabile a pannello nascosto |
 | A3 | 63.22-63.32, entrata dopo «Torna: è giusto così» | 13 OK, 2 difetti lievi |
 | A4 | 63.9, 63.20, 63.33-63.35, 63.37 | in corso |
 
@@ -36,3 +36,11 @@ finora. I rapporti sono degli agenti `live-testing`; qui restano i difetti, a ch
 2. Dopo il salvataggio riuscito a metà, «Nome», «Quanto c'è adesso?» e «Alla data» sono bloccati ma identici a quando erano liberi.
 3. «Sposta soldi», nome già usato: il campo non ha `aria-invalid`.
 4. «Sposta soldi»: scegliendo in «Prendili da» la carta che è ancora in «Mettili in», esce subito in rosso «Scegli due carte diverse.».
+
+## Difetti della passata generale (dopo la pubblicazione, insieme alla 66)
+
+1. Limiti e Categorie, 390: il collegamento «Impostazioni delle spese» copre i 7 px in alto del «?».
+2. «Sposta soldi», 1280: il pulsante in fondo sporge di 15 px a destra dei campi.
+3. Home: il collegamento «Carte» di «Fondi» si sovrappone di 4 px alla riga sotto (da ricontrollare dopo il ritocco 6 della 63).
+
+Annotati, non difetti: un salvadanaio non si può eliminare, solo nascondere, anche senza movimenti; «Sposta» non avvisa se l'importo supera il saldo.
