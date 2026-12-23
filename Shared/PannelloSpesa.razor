@@ -677,16 +677,9 @@
     // Se la pagina è cambiata da quando il pannello si è aperto, il fuoco va all'h1 della pagina nuova (FuocoAlTitoloAsync).
     private async Task RendiFuocoAsync()
     {
-        try
-        {
-            // L'<aside> di questo pannello è l'unico con questo aria-labelledby (la classe pannello-spesa la usano anche gli altri pannelli).
-            // Alla chiusura il fuoco può essere ancora dentro il pannello: quello non conta come «altrove».
-            if (await JS.InvokeAsync<bool>("document.body.matches", ":has(:focus:not([aria-labelledby='pannello-spesa-titolo'] *))")) return;
-        }
-        catch (JSException)
-        {
-            // Un browser senza :has() rifiuta il selettore: si procede come se il fuoco non fosse altrove.
-        }
+        // L'<aside> di questo pannello è l'unico con questo aria-labelledby (la classe pannello-spesa la usano anche gli altri pannelli).
+        // Alla chiusura il fuoco può essere ancora dentro il pannello: quello non conta come «altrove».
+        if (await FuocoAltroveAsync(JS, "[aria-labelledby='pannello-spesa-titolo'] *")) return;
 
         if (PaginaAttuale != paginaDiApertura && await FuocoAlTitoloAsync()) return;
 
@@ -703,6 +696,20 @@
         }
 
         await FuocoAlSegnaAsync(JS);
+    }
+
+    /// <summary>Vero se il fuoco è su un elemento che non corrisponde al selettore <paramref name="dentro"/>.</summary>
+    internal static async Task<bool> FuocoAltroveAsync(IJSRuntime js, string dentro)
+    {
+        try
+        {
+            return await js.InvokeAsync<bool>("document.body.matches", $":has(:focus:not({dentro}))");
+        }
+        catch (JSException)
+        {
+            // Un browser senza :has() rifiuta il selettore: si procede come se il fuoco non fosse altrove.
+            return false;
+        }
     }
 
     /// <summary>Il fuoco al primo «Segna una spesa» visibile (data-segna); lo usano anche Shared/InvitoIntervista.razor e Shared/Intervista.razor.</summary>

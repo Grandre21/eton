@@ -115,6 +115,52 @@ public class SegnaSpesaTests
     }
 
     [Fact]
+    public void Chi_annuncia_puo_rendere_il_fuoco_da_se()
+    {
+        var stato = new SegnaSpesa();
+        var (sue, delPannello) = (0, 0);
+        stato.FuocoDaRendere += () => delPannello++;
+        stato.Segnata += _ => { };
+        var esito = EsitoSegna.DaRileggere(Guid.NewGuid());
+
+        stato.Annuncia(esito, () => sue++);
+        stato.PaginaPronta();
+        stato.PaginaPronta();
+        Assert.Equal((1, 0), (sue, delPannello));
+
+        stato.Annuncia(esito);
+        stato.PaginaPronta();
+        Assert.Equal((1, 1), (sue, delPannello));
+
+        stato.Annuncia(esito, () => sue++);
+        stato.ScordaFuoco();
+        stato.PaginaPronta();
+        stato.Annuncia(esito, () => sue++);
+        stato.Apri(null);
+        stato.Chiudi();
+        stato.PaginaPronta();
+        Assert.Equal((1, 1), (sue, delPannello));
+    }
+
+    [Fact]
+    public void Se_nessuna_pagina_rilegge_il_fuoco_di_chi_annuncia_non_resta_in_sospeso()
+    {
+        var stato = new SegnaSpesa();
+        var (sue, delPannello) = (0, 0);
+        stato.FuocoDaRendere += () => delPannello++;
+        var esito = EsitoSegna.DaRileggere(Guid.NewGuid());
+
+        stato.Annuncia(esito, () => sue++);
+        stato.PaginaPronta();
+        Assert.Equal((0, 0), (sue, delPannello));
+
+        stato.Segnata += _ => { };
+        stato.Annuncia(esito, () => sue++);
+        stato.PaginaPronta();
+        Assert.Equal((1, 0), (sue, delPannello));
+    }
+
+    [Fact]
     public void Riaprire_o_cambiare_pagina_scorda_il_fuoco()
     {
         var stato = new SegnaSpesa();

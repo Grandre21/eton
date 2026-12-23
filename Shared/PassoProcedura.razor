@@ -15,7 +15,7 @@
     {
         foreach (var r in Risposte(dati).Take(Guida.Numero - 1))
         {
-            <button type="button" class="cambia-riga" @onclick="() => OnCambia.InvokeAsync(r.Passo)">
+            <button type="button" class="cambia-riga" @onclick="() => Cambia(r.Passo)">
                 <span>@r.Domanda <b>@r.Risposta</b></span>
                 <span class="az">Cambia<span class="solo-lettori"> @r.Cosa</span></span>
             </button>
@@ -37,7 +37,7 @@
                             </button>
                         }
                         <button type="button" class="tessera-altre nuova" data-campo="categoria"
-                                aria-expanded="@Premuto(Guida.Meno.Scelta == Procedure.Altro)" @onclick="ScriviCategoria">
+                                aria-expanded="@Premuto(Guida.Meno.Scelta == Procedure.Altro)" @onclick="() => Scegli(Procedure.Altro)">
                             <Icona Nome="piu" />Scrivi una categoria nuova
                         </button>
                     </fieldset>
@@ -49,7 +49,7 @@
                                 <input type="text" data-campo="libera" maxlength="30" placeholder="Medicine, animali…" autocomplete="off"
                                        enterkeyhint="done" aria-invalid="@Invalido("libera")" aria-describedby="@Descritto("libera")"
                                        @bind="Guida.Meno.Libera" @bind:event="oninput" @bind:after="Scritto"
-                                       @onkeydown="@(e => CampoInput.EInvio(e) ? OnAvanza.InvokeAsync() : Task.CompletedTask)" />
+                                       @onkeydown="Invio" />
                             </label>
                             <button type="button" class="btn" @onclick="() => OnAvanza.InvokeAsync()">Usa</button>
                         </div>
@@ -67,7 +67,7 @@
                         <span class="solo-lettori">Al massimo, ogni mese</span>
                         <input type="text" inputmode="decimal" enterkeyhint="done" data-campo="importo" placeholder="0,00" autocomplete="off"
                                aria-invalid="@Invalido("importo")" aria-describedby="@Descritto("importo")"
-                               @bind="Guida.Meno.Importo" @bind:event="oninput" @bind:after="Scritto" />
+                               @bind="Guida.Meno.Importo" @bind:event="oninput" @bind:after="Scritto" @onkeydown="Invio" />
                         <span class="euro" aria-hidden="true">€</span>
                     </label>
                     <p class="spiega">
@@ -95,7 +95,7 @@
                                         aria-pressed="@Premuto(Guida.Parte.Scelto == nome)" @onclick="() => Scegli(nome)">@nome</button>
                             }
                             <button type="button" class="btn" data-campo="nome" aria-pressed="@Premuto(Guida.Parte.Scelto == Procedure.Altro)"
-                                    aria-expanded="@Premuto(Guida.Parte.Scelto == Procedure.Altro)" @onclick="ScriviNome">Altro</button>
+                                    aria-expanded="@Premuto(Guida.Parte.Scelto == Procedure.Altro)" @onclick="() => Scegli(Procedure.Altro)">Altro</button>
                         </div>
                     </fieldset>
                     @if (Guida.Parte.Scelto == Procedure.Altro)
@@ -104,7 +104,7 @@
                             <span class="etichetta-campo">Come lo chiami</span>
                             <input type="text" data-campo="libero" maxlength="40" placeholder="Bici nuova, dentista…" autocomplete="off"
                                    enterkeyhint="done" aria-invalid="@Invalido("libero")" aria-describedby="@Descritto("libero")"
-                                   @bind="Guida.Parte.Libero" @bind:event="oninput" @bind:after="Scritto" />
+                                   @bind="Guida.Parte.Libero" @bind:event="oninput" @bind:after="Scritto" @onkeydown="Invio" />
                         </label>
                     }
                 </section>
@@ -194,6 +194,18 @@
     /// <summary>Si è corretto un campo che aveva un errore: chi ospita si ridisegna e la frase sparisce.</summary>
     [Parameter] public EventCallback OnScritto { get; set; }
 
+    private (GuidaProcedura?, int) passoVisto;
+    private long cambiatoAlle;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // La guida è lo stesso oggetto da un passo all'altro: si confronta col numero visto l'ultima volta.
+        if (passoVisto == (Guida, Guida.Numero)) return;
+        passoVisto = (Guida, Guida.Numero);
+        cambiatoAlle = Environment.TickCount64;
+        if (Guida.CampoDaRiprendere is { } campo) await Fuoco.InvokeAsync(campo);
+    }
+
     // Le risposte già date, nell'ordine dei passi. Pigro: ciò che non serve ancora non si calcola.
     private IEnumerable<(string Domanda, string Risposta, int Passo, string Cosa)> Risposte(DatiProcedure dati)
     {
@@ -230,29 +242,27 @@
         return OnScritto.InvokeAsync();
     }
 
+    // Il secondo tocco di un doppio cade sul passo appena comparso: si scarta prima di toccare la bozza.
+    private bool Scartato => CorniceGuidata.AppenaCambiato(cambiatoAlle);
+
+    private Task Invio(KeyboardEventArgs e) => CampoInput.EInvio(e) ? OnAvanza.InvokeAsync() : Task.CompletedTask;
+
+    private Task Cambia(int passo) => Scartato ? Task.CompletedTask : OnCambia.InvokeAsync(passo);
+
     private Task Scegli(string scelta)
     {
+        if (Scartato) return Task.CompletedTask;
         if (Guida.Quale == Procedura.Meno) Guida.ScegliCategoria(scelta);
         else Guida.ScegliNome(scelta);
-        return OnAvanza.InvokeAsync();
+        // «Altro» apre il campo da scrivere: si va avanti solo dopo averlo compilato.
+        return scelta == Procedure.Altro ? Fuoco.InvokeAsync(Guida.CampoDaRiprendere) : OnAvanza.InvokeAsync();
     }
 
     private Task Scegli(Card salvadanaio)
     {
+        if (Scartato) return Task.CompletedTask;
         Guida.ScegliSalvadanaio(salvadanaio);
         return OnAvanza.InvokeAsync();
-    }
-
-    private Task ScriviCategoria()
-    {
-        Guida.ScegliCategoria(Procedure.Altro);
-        return Fuoco.InvokeAsync("[data-campo=libera]");
-    }
-
-    private Task ScriviNome()
-    {
-        Guida.ScegliNome(Procedure.Altro);
-        return Fuoco.InvokeAsync("[data-campo=libero]");
     }
 
     private Task Ripeti(bool ogniMese)

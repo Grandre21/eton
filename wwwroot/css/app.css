@@ -2795,7 +2795,7 @@ body.con-tastiera .scelta-categoria.tessere > .legenda-categorie {
 .campi-spesa .scelta-categoria.tessere { margin: 0; }
 .scelta-categoria.tessere.due { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .scelta-categoria.tessere > legend { padding: 0 0 var(--s2); }
-.tessere .tessera > span { min-height: 64px; padding: var(--s2) var(--s1); overflow-wrap: anywhere; }
+.tessere .tessera > span { min-height: 64px; padding: var(--s2) 2px; overflow-wrap: anywhere; hyphens: auto; }
 .tessere .tessera small { font-weight: 400; color: var(--testo-tenue); }
 
 .tessera-altre {
@@ -2832,7 +2832,7 @@ body.con-tastiera .scelta-categoria.tessere > .legenda-categorie {
     gap: 2px;
     min-width: 0;
     min-height: 64px;
-    padding: var(--s2) var(--s1);
+    padding: var(--s2) 2px;
     border: 0;
     border-radius: 18px;
     background: var(--scheda-2);
@@ -2841,6 +2841,7 @@ body.con-tastiera .scelta-categoria.tessere > .legenda-categorie {
     font: 600 .875rem/1.2 var(--prosa);
     text-align: center;
     overflow-wrap: anywhere;
+    hyphens: auto;
     cursor: pointer;
 }
 

@@ -1,7 +1,98 @@
 UNITÀ: 66 — ESITO: FATTO
 
-Codice scritto, revisionato, compilato e coi test verdi. **Non ancora visto in un browser**: la prova è del capo, coi passi numerati in
-`SCOSTAMENTI`. Firme condivise: `contratti.md`; disegno dell'interfaccia: `interfaccia.md` (stessa cartella).
+Seconda consegna: le correzioni dopo la prova nel browser del capo sono in «GIRO DI CORREZIONI», qui sotto, coi passi da riprovare. **Le correzioni
+non sono ancora state viste in un browser.** Firme condivise: `contratti.md`; disegno dell'interfaccia: `interfaccia.md` (stessa cartella).
+
+## GIRO DI CORREZIONI (sopra 45cc70b; brief: `brief-correzioni-prova.md`, `-2.md`, `-3.md`)
+
+TOCCATI (14 file, 304 inserzioni e 74 cancellazioni, nessun file nuovo): `Eton.Tests/GuidaProceduraTests.cs` +101/−1 · `Eton.Tests/SegnaSpesaTests.cs` +46/−0 ·
+`Pages/Budget.razor` +3/−1 · `Shared/CorniceGuidata.razor` +4/−1 (.css +1/−0) · `Shared/FoglioAiuto.razor` +29/−6 · `Shared/GuidaProcedura.cs` +35/−1 ·
+`Shared/Intervista.razor` +9/−13 · `Shared/InvitoIntervista.razor` +1/−1 · `Shared/PannelloSpesa.razor` +17/−10 · `Shared/PassoProcedura.razor` +29/−19 ·
+`Shared/SegnaSpesa.cs` +11/−9 · `Shared/TiAiuto.cs` +15/−10 · `wwwroot/css/app.css` +3/−2
+
+### Che cosa è stato corretto
+1. **Fuoco perso chiudendo il foglio** (Esc, X, tocco fuori): era chiesto prima che menu e pagina tornassero attivi. Ora viene dopo il ridisegno
+   (`FoglioAiuto.razor`, `Chiudi`). «Il saldo non è giusto?» aperto da un collegamento non sapeva a chi renderlo: ora va al pulsante di Carte che apre lo stesso pannello.
+2. **Doppio tocco su «Cambia»**: il secondo tocco entro 400 ms si scarta, su «Cambia», tessere e pillole (`CorniceGuidata.AppenaCambiato`).
+3. **Avviso dopo la X della proposta del saldo**: ora «Va bene. Quando vuoi, trovi tutto in «Ti aiuto io», nel menu.», vero a ogni larghezza.
+4. **«Abbigliamento» spezzato a 390**: la parola misura 98 px a 14 px di carattere e 91 a 13, contro 95 disponibili. Ora margine laterale di 2 px,
+   carattere da 13 px nelle finestre guidate sotto i 400 px, e a capo con il trattino se ancora non ci sta.
+5. **Campo della categoria nuova sotto il piede a 1280x800**: tornando al passo il fuoco andava sul titolo, ora va sul campo, che così scorre in vista.
+6. **«Sposta soldi» → «Qualcosa di nuovo» con una procedura a metà.** Su una bozza solo compilata i valori nuovi vincevano già (`TiAiuto.cs:72`). Se però un salvataggio
+   si era fermato a metà, la cifra vecchia vinceva in silenzio: **difetto, corretto con tre test**. Ora la metà scritta si toglie, poi valgono cifra e «Da» nuovi
+   (`GuidaProcedura.cs:112`); se non si riesce a toglierla lo dice, e la cifra vecchia non si salva (`:127`). Se nel pannello la cifra è vuota, resta quella della bozza e si vede al riepilogo.
+7. **Fuoco perso dopo «Mettili da parte» da Carte**: la pagina rilegge e spegne i pulsanti, anche quello appena messo a fuoco. Ora il fuoco si rende di nuovo a rilettura
+   finita, a chi ha aperto il foglio o, se non c'è più, al primo «Segna una spesa» visibile (`SegnaSpesa.cs:64`).
+
+**Non toccato: «Sposta soldi» in Home apre Carte senza il pannello.** È un collegamento semplice a Carte (`RiquadroCifra.razor`, `href="expenses/budgets"`), arrivato con la
+63 (869bab6) e mai cambiato dalla 66: c'era già.
+
+Scelte lasciate a me:
+- **Invio** manda avanti in «Quanto al mese» e in «Come lo chiami», dove il campo è l'unica risposta. Non dove sotto ci sono altre scelte («Quanto metti da parte», «Quanto ti serve»): le salterebbe.
+- **Stipendio non salvato**: «Lo stipendio non è ancora salvato: riprova fra un momento. Quello che hai scritto è ancora qui.» Prima la frase non diceva che cosa mancava.
+
+### Passi da riprovare (nessuno è ancora stato visto in un browser)
+- R1. 390 e 1280: aprire «Ti aiuto io» e chiudere con Esc, con la X e toccando fuori. → Il fuoco torna su chi l'ha aperto. A 390 si apre da «Altro»: se quella voce non è più visibile, va su «Segna una spesa».
+- R2. «Il saldo non è giusto?» dalla Home e dal foglio, anche stando già su Carte, poi Esc. → Il fuoco non si perde.
+- R3. Doppio tocco veloce su «Cambia», su una tessera e su una pillola. → Un passo solo. Un tocco normale, passato mezzo secondo, funziona.
+- R4. La X della proposta del saldo a 390 e 1280. → L'avviso dice «nel menu».
+- R5. «Abbigliamento» a 390, 375 e 360, nel foglio e in «Segna una spesa». → Non si spezza a caso; al più va a capo col trattino. I 2 px valgono anche per le tessere della modifica di una spesa, di «Sposta soldi» e di «La banca comprende…».
+- R6. 1280x800: «Scrivi una categoria nuova», avanti, poi «Cambia» sulla categoria. → Il campo è in vista col fuoco dentro. Lo stesso con «Altro» in «Mettere da parte», e riaprendo una bozza ferma lì.
+- R7. Invio in «Quanto al mese» e in «Come lo chiami». → Avanti di un passo.
+- R8. Senza rete, scrivere lo stipendio e toccare una delle due procedure. → La frase nomina lo stipendio.
+- R9. «Mettere da parte» fino al riepilogo con 50; staccare la rete a salvataggio iniziato, così che si fermi a metà; riattaccarla; «Sposta soldi» con 80 e un altro «Da» → «Qualcosa di nuovo». → Per un attimo
+  «Un momento…», con la X che non chiude; poi 80 e il conto nuovo. Confermando: una sola copia di salvadanaio e movimento.
+- R10. 1280, Carte → «Altro» su un conto → «Sposta soldi» → «Qualcosa di nuovo» → «Mettili da parte». → Il fuoco non finisce su BODY. Lo stesso creando un limite da Home e da Spese.
+
+### Review del giro
+review: E — correzioni dopo la prova
+  bug-hunter      RILIEVI: 0
+                  NON VERIFICABILE — per live-testing/ui-critic: dove finisce il fuoco alla chiusura in un browser vero; campo del passo 1 sopra il piede con tastiera aperta; «Abbigliamento» nella tessera
+  conformity      RILIEVI: 1
+                  NON VERIFICABILE — per live-testing/ui-critic: se «Abbigliamento» sta nella tessera col padding 2px e come va a capo con `hyphens: auto`, anche nelle tessere del pannello della spesa
+  threat-hunter   RILIEVI: 0
+  backend-expert  RILIEVI: 1
+  test rosso      Tornando_a_un_nome_scritto_a_mano_si_riprende_dal_suo_campo: Eton.Tests/GuidaProceduraTests.cs:142:35  error CS1061: 'GuidaProcedura' does not contain a definition for 'CampoDaRiprendere'
+  checker         istruttoria unica con F e G: valgono le righe di G
+
+review: F — rilievi, bozza a metà, fuoco da Carte
+  bug-hunter      RILIEVI: 3
+  conformity      RILIEVI: 0
+  threat-hunter   RILIEVI: 0
+  backend-expert  RILIEVI: 3
+  test rosso      Sposta_soldi_su_una_bozza_scritta_a_meta_la_disfa_e_porta_la_cifra_nuova: Assert.Equal() Failure: Values differ Expected: Tuple ("80", b32147e6-2836-442f-bf29-ab1576ca2404, 4) Actual:   Tuple ("50", null, 4)
+  test rosso      Se_la_meta_scritta_non_si_toglie_la_cifra_vecchia_non_si_salva: Assert.Equal() Failure: Strings differ Expected: "Una parte era già stata scritta e non rie"··· Actual:   null
+  test rosso      Chi_annuncia_puo_rendere_il_fuoco_da_se: Eton.Tests/SegnaSpesaTests.cs:125:15  error CS1501: No overload for method 'Annuncia' takes 2 arguments [Eton.Tests]
+  checker         istruttoria unica con E e G: valgono le righe di G
+
+review: G — rilievi di F
+  bug-hunter      RILIEVI: 0
+  conformity      RILIEVI: 0
+  threat-hunter   RILIEVI: 0
+  backend-expert  non lanciato — 7 files changed, 82 insertions(+), 24 deletions(-)
+                  · 0 create mode · 0 dichiarazioni/endpoint
+  test rosso      Un_secondo_Sposta_soldi_senza_cifra_tiene_quella_in_attesa: Eton.Tests/GuidaProceduraTests.cs:444 Assert.Equal() Failure: Values differ Expected: Tuple ("80", 18dd9df2-be36-43a6-bb1e-f9815ccb73bf) Actual:   Tuple ("50", 18dd9df2-be36-43a6-bb1e-f9815ccb73bf)
+  test rosso      Se_nessuna_pagina_rilegge_il_fuoco_di_chi_annuncia_non_resta_in_sospeso: Eton.Tests/SegnaSpesaTests.cs:154 Assert.Equal() Failure: Values differ Expected: Tuple (0, 0) Actual:   Tuple (1, 0)
+  checker         VERDETTI: risolti 8 · non risolti 0 · non verificabili 0
+                  ROSSO: confermati 6 · non confermati 0 · non verificabili 0
+
+### Adjudica del giro (6 = E, 7 = F; nessun rilievo infondato)
+- conformity CC1-6: fondato → corretto — misura del carattere scritta a mano — verificato: risolto — Shared/CorniceGuidata.razor.css:118
+- backend-expert BE1-6: fondato → corretto — due metodi gemelli — verificato: risolto — Shared/PassoProcedura.razor:258
+- bug-hunter BH1-7: fondato → corretto — un secondo «Sposta soldi» senza cifra perdeva quella in attesa — verificato: risolto — Shared/TiAiuto.cs:67
+- bug-hunter BH2-7: fondato → corretto — il foglio si poteva chiudere mentre toglieva la metà scritta; codice aperto da me — verificato: risolto — Shared/FoglioAiuto.razor:150 (senza test)
+- bug-hunter BH3-7: fondato → corretto — su Note e Raccolte il fuoco restava in sospeso — verificato: risolto — Shared/SegnaSpesa.cs:67
+- backend-expert BE1-7: fondato → corretto — un metodo «Leggi» che scriveva — verificato: risolto — Shared/GuidaProcedura.cs:118
+- backend-expert BE2-7: fondato → corretto — tre campi per un valore solo — verificato: risolto — Shared/TiAiuto.cs:15
+- backend-expert BE3-7: fondato → corretto — due campi da tenere allineati — verificato: risolto — Shared/SegnaSpesa.cs:35
+
+### Fuori scope, visto in questo giro (dedotto dal codice)
+- Il salvataggio diretto di «Sposta soldi», e forse altri pannelli di Carte, rendono il fuoco a un pulsante che la rilettura può spegnere: stesso difetto del punto 7, c'era già.
+- Se non si riesce a **togliere** lo stipendio, la frase resta quella generica.
+- Chiudendo il foglio nell'istante in cui si rinnova la sessione, e riaprendolo subito su una procedura a metà, due annullamenti possono ancora sovrapporsi: finestra molto stretta.
+- `RicorrenteEdit` ascolta le novità ma non dice quando ha finito di rileggere: lì il fuoco in sospeso si perde alla navigazione. Nessun effetto visibile trovato.
+
+Da qui in giù: il resoconto della prima consegna, con le righe di `CONTRATTI`, il `GATE` e il passo 20 aggiornati.
 
 TOCCATI (contro 7447403; 63 file di codice, 3778 inserzioni e 368 cancellazioni):
 - Nuovi, procedure: `Services/Procedure.cs` +257/−0 · `Services/ScrittoreProcedure.cs` +216/−0 · `Services/ArchivioProcedure.cs` +43/−0 ·
@@ -101,12 +192,14 @@ CONTRATTI:
 - `public static (decimal? Prima, decimal? Dopo) Effetto(BozzaParte b, Guid spazioId, DatiProcedure dati, DateTime oggi)` — Services/Procedure.cs:160
 - `public Task<Mancanza?> SalvaAsync(Guid spazioId, Guid autore, BozzaMeno b, DateTime oggi)` — Services/ScrittoreProcedure.cs:33 (per `BozzaParte`: :62)
 - `public Task<bool> AnnullaAsync(Guid spazioId, BozzaMeno b)` — Services/ScrittoreProcedure.cs:110 (per `BozzaParte`: :121)
-- `public async Task<EsitoProcedura?> AvantiAsync(DateTime oggi)` — Shared/GuidaProcedura.cs:95
-- `public void Apri(ElementReference? invocante, Procedura? quale = null, string? importo = null, Guid? da = null, bool daFuori = false)` — Shared/TiAiuto.cs:36
-- `public event Action? ChiediIntervista;` — Shared/TiAiuto.cs:31
+- `public async Task<EsitoProcedura?> AvantiAsync(DateTime oggi)` — Shared/GuidaProcedura.cs:121
+- `public void Apri(ElementReference? invocante, Procedura? quale = null, string? importo = null, Guid? da = null, bool daFuori = false)` — Shared/TiAiuto.cs:34
+- `public event Action? ChiediIntervista;` — Shared/TiAiuto.cs:29
 - `[Parameter] public EventCallback<string> Fuoco { get; set; }` — Shared/PassoProcedura.razor:192
-- `public event Action<AvvisoSegna.Avviso>? DaMostrare;` — Shared/SegnaSpesa.cs:40 · `public static EsitoSegna DaRileggere(Guid spazioId)` — Shared/SegnaSpesa.cs:241
-- La cornice della 65 (`Shared/CorniceGuidata.razor`) non è stata toccata.
+- `public event Action<AvvisoSegna.Avviso>? DaMostrare;` — Shared/SegnaSpesa.cs:41 · `public static EsitoSegna DaRileggere(Guid spazioId)` — Shared/SegnaSpesa.cs:243
+- `public void Annuncia(EsitoSegna esito, Action? rendiFuoco = null)` — Shared/SegnaSpesa.cs:64 (il secondo argomento è nuovo e facoltativo)
+- `public async Task ApriAsync()` — Shared/GuidaProcedura.cs:112 (prima `LeggiAsync`)
+- `internal static bool AppenaCambiato(long alle)` — Shared/CorniceGuidata.razor:206 · `internal static async Task<bool> FuocoAltroveAsync(IJSRuntime js, string dentro)` — Shared/PannelloSpesa.razor:702
 
 ADJUDICA (la cifra dopo il trattino dice il gruppo: 1 = L, 2 = D1 e D2, 3 = U, 4 = I, 5 = C):
 - bug-hunter BH1-1: fondato → corretto — con una risposta persa «Annulla» rispondeva sì senza togliere, e poi nasceva un doppione — verificato: risolto — Services/ScrittoreProcedure.cs:43
@@ -189,7 +282,7 @@ FUORI SCOPE:
 - `ItemEdit.razor:505` può usare `Testi.Elenca` (CC3-5).
 - Su un telefono senza `popover` (iOS 16 o precedenti, a memoria) il foglio «Altro» non si apre: lì «Ti aiuto io» si raggiunge solo da Home e Spese.
 
-GATE: mcp__synapse__test root=G:/Sviluppo/Eton/.claude/worktrees/66-ti-aiuto-io-639828 → test: 0 failed, 1464 passed, 0 skipped (sul codice di 7035257)
+GATE: mcp__synapse__test root=G:/Sviluppo/Eton/.claude/worktrees/66-ti-aiuto-io-639828 → test: 0 failed, 1471 passed, 0 skipped (codice delle correzioni)
 
 SCOSTAMENTI:
 - **Prova rossa lanciata dopo la scrittura del codice**, per istruzione del capo (2026-12-23): build e test erano fermi. Al via libera ho lanciato i test sui
@@ -252,7 +345,7 @@ Intervista e proposte
     basta così». Fatta una procedura si torna lì con «Fatto: … Vuoi altro?». All'ultimo passo «Salta» dice «Non creare il limite» o «Non mettere da parte».
 19. Senza rete, scrivere lo stipendio e toccare una delle due procedure. → Non si apre: resta la frase che dice che lo stipendio non è salvato.
 20. Saldo controllato da almeno 30 giorni, intervista finita. → In Home «Il saldo di A, B e C è fermo da un po'» con «Controlla il saldo», e **una proposta sola** per volta. La X la
-    toglie, l'avviso dice «Va bene. Quando vuoi, trovi tutto in «Ti aiuto io», sotto Altro.» e non torna ricaricando. Con l'intervista a metà c'è solo «Riprendiamo da dove eri?», con
+    toglie, l'avviso dice «Va bene. Quando vuoi, trovi tutto in «Ti aiuto io», nel menu.» e non torna ricaricando. Con l'intervista a metà c'è solo «Riprendiamo da dove eri?», con
     «Riprendi» e «Ti aiuto io». Chiudere la proposta del saldo in uno spazio con dati e ricaricare: non deve comparire «Partiamo insieme?».
 21. Passo finale e «Quello che ho capito». → Uguali a prima, anche a tastiera aperta.
 
@@ -282,5 +375,6 @@ DA RATIFICARE:
 - Soldi «da fuori»: non abbassano nessun conto e non si possono ripetere ogni mese. Raccomandazione: tenere così.
 
 SEGNALAZIONI: nessuna
-NOTE: segnata-annuncia-anche-limiti-salvadanai-019320dc, fuoco-chiesto-da-un-figlio-di-cornicegui-d7e3f6ee
-COMMIT: e9c0cc9 (codice: 7035257)
+NOTE: segnata-annuncia-anche-limiti-salvadanai-019320dc, fuoco-chiesto-da-un-figlio-di-cornicegui-d7e3f6ee (prima consegna)
+NOTE: nessuna — i tre fatti candidati sono già scritti nei commenti del codice (giro di correzioni)
+COMMIT: e9c0cc9 (codice: 7035257) · correzioni: ba17f14, 1d011af, 359bc18, e2bee0a
