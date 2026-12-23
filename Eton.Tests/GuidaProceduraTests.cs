@@ -125,6 +125,35 @@ public class GuidaProceduraTests
         Assert.Equal("50", guida.Parte.Importo);
     }
 
+    [Theory]
+    [InlineData(Procedura.Meno, "[data-campo=libera]")]
+    [InlineData(Procedura.Parte, "[data-campo=libero]")]
+    public async Task Tornando_a_un_nome_scritto_a_mano_si_riprende_dal_suo_campo(Procedura quale, string campo)
+    {
+        var (archivio, _) = ConConto();
+        var guida = await Apri(quale, new(), archivio);
+        void Scegli(string scelta)
+        {
+            if (quale == Procedura.Meno) guida.ScegliCategoria(scelta);
+            else guida.ScegliNome(scelta);
+        }
+
+        Scegli(Procedure.Altro);
+        Assert.Equal(campo, guida.CampoDaRiprendere);
+
+        Scegli(quale == Procedura.Meno ? "Spesa" : "Vacanze");
+        Assert.Null(guida.CampoDaRiprendere);
+
+        Scegli(Procedure.Altro);
+        (guida.Meno.Libera, guida.Parte.Libero) = ("Animali", "Bici nuova");
+        await guida.AvantiAsync(Oggi);
+        Assert.Equal(2, guida.Numero);
+        Assert.Null(guida.CampoDaRiprendere);
+
+        await guida.VaiAAsync(1);
+        Assert.Equal(campo, guida.CampoDaRiprendere);
+    }
+
     [Fact]
     public async Task Con_la_cifra_gia_scritta_la_categoria_porta_a_Fine()
     {
