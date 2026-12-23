@@ -103,8 +103,8 @@ CONTRATTI (per la 66; il resto in `contratti.md`, dove la sezione «Correzioni d
   `Centrata`, `Occupato`, `TestoAvanti`, `MostraIndietro`, `MostraSalta`, `MostraBasta`, `TestoSalta`, `OnAvanti`, `OnIndietro`, `OnSalta`, `OnBasta`,
   `OnChiudi`, `Func<Task<bool>>? OnIndietroTelefono`, `Errore`, `ChildContent`; `IdErrore = "guida-errore"`; metodi `ChiudiAsync()` e `Fuoco(selettore)`.
 - Shared/Intervista.razor:286 — `public Task ApriAsync(ElementReference? invocante, PassoIntervista? passo = null)`
-- Services/Intervista.cs:86 — `public static string Titolo(PassoIntervista passo)`
-- Services/Intervista.cs:62,107 — `record Mancanza(string Frase, string? Campo = null)`; `static Mancanza? ErroreConto(ContoScritto c, Guid? autore, IReadOnlyList<Card> carte)`
+- Services/Intervista.cs:87 — `public static string Titolo(PassoIntervista passo)`
+- Services/Intervista.cs:62,108 — `record Mancanza(string Frase, string? Campo = null)`; `static Mancanza? ErroreConto(ContoScritto c, Guid? autore, IReadOnlyList<Card> carte)`
 - Services/Intervista.cs:145 — `static void Riallinea(StatoIntervista s, Guid spazioId, Guid autore, DatiIntervista dati, DateTime oggi, IReadOnlySet<Guid>? create = null)`
 - Services/Intervista.cs:203 — `static bool SpazioVuoto(DatiIntervista dati, bool haCategorieUsate)`
 - Services/ScrittoreIntervista.cs:27 — `class ScrittoreIntervista(IArchivioIntervista archivio, IEnumerable<Guid> legate)`
