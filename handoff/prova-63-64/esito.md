@@ -13,9 +13,10 @@ finora. I rapporti sono degli agenti `live-testing`; qui restano i difetti, a ch
 | A2 | 63.8, 63.11-63.19, 63.21, entrata sulla carta | 12 OK (caso Hype dell'utente: il saldo sale, anche assegnando la carta dopo) |
 | B3 | 63.36, 63.38, passata generale, 64.15 | OK, 3 difetti lievi; movimento dello sfondo non provabile a pannello nascosto |
 | A3 | 63.22-63.32, entrata dopo «Torna: è giusto così» | 13 OK, 2 difetti lievi |
-| A4 | 63.9, 63.20, 63.33-63.35, 63.37 | in corso |
+| A4 | 63.9, 63.20, 63.33-63.35, 63.37 | 6 OK, 4 difetti lievi (uno già corretto) |
+| R1, R2 | riprova delle correzioni: 63.39-63.48; 64 passi a-d | in corso |
 
-## Difetti per la 63
+## Difetti per la 63 (corretti in b86b4df, uniti in d48568a, da riprovare)
 
 1. «Come ci arrivo», 390: gli € dei totali sono 16 px più a sinistra di quelli delle righe (346,4 contro 362,4). Il margine dei totali compensa una
    freccia che nelle righe non c'è; le righe non sembrano toccabili.
@@ -42,5 +43,11 @@ finora. I rapporti sono degli agenti `live-testing`; qui restano i difetti, a ch
 1. Limiti e Categorie, 390: il collegamento «Impostazioni delle spese» copre i 7 px in alto del «?».
 2. «Sposta soldi», 1280: il pulsante in fondo sporge di 15 px a destra dei campi.
 3. Home: il collegamento «Carte» di «Fondi» si sovrappone di 4 px alla riga sotto (da ricontrollare dopo il ritocco 6 della 63).
+
+4. Cambio spazio senza rete: «Riprova» ricarica solo la parte delle carte; membri, note e collezioni restano in errore finché non si ricarica la pagina.
+5. «Segna una spesa», 390x430 (tastiera aperta), «Una volta»: all'apertura nessuna categoria è visibile senza scorrere; «Pagata con … Cambia» occupa tre righe.
+6. Luce: la scheda «I tuoi limiti» non è tinta come negli altri due aspetti (da confrontare con la guida).
+7. Bozza con importo: riapre su «Ogni mese» con 12 senza dire che è una bozza.
+8. «Come ci arrivo»: mancano i tondi da 44 px della pagina approvata.
 
 Annotati, non difetti: un salvadanaio non si può eliminare, solo nascondere, anche senza movimenti; «Sposta» non avvisa se l'importo supera il saldo.
