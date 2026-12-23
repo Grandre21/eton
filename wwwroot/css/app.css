@@ -2917,6 +2917,9 @@ html:has(.pagina-entra > .campi-ricorrente) .tasto-segna { display: none; }
 /* Il pulsante della testata esiste solo da 900px; sotto c'è il tasto fisso. */
 .segna-largo { display: none; }
 
+/* «In <spazio>» solo da 900px: sotto, lo spazio in uso lo dice già la striscia in cima. */
+.in-spazio { display: none; }
+
 /* La regione resta nel DOM per il lettore di schermo; l'avviso dentro nasce a ogni salvataggio
    (@key) e entra e esce da solo con l'animazione: nessun timer in C#. */
 .avviso-scomparsa {
@@ -2971,6 +2974,7 @@ html:has(.pagina-entra > .campi-ricorrente) .tasto-segna { display: none; }
     .app-layout.con-tasto-segna { padding-bottom: var(--s7); }
     .avviso-scomparsa { bottom: var(--s5); left: calc(50% + var(--nav-larga) / 2); }
     .segna-largo { display: inline-flex; }
+    .in-spazio { display: block; }
 }
 
 /* --- area spese: righe-scheda, rimasto, avvertenza --- */

@@ -46,7 +46,7 @@ else
     {
         <div class="errore" role="alert">@errore</div>
     }
-    <p class="sottotitolo">In <strong>@Spazi.Attivo.Name</strong></p>
+    <p class="sottotitolo in-spazio">In <strong>@Spazi.Attivo.Name</strong></p>
     @if (datiCarte is not null && CalcoliCarte.GiorniDallUltimoAllineamento(datiCarte.Carte, Spazi.Attivo.Id, DateTime.Today) is { } giorni && CalcoliCarte.ServePromemoria(giorni))
     {
         <p class="avvertenza fuori"><Icona Nome="avviso" /><span>Sono passati @giorni giorni dall'ultimo controllo dei saldi.</span> <button type="button" class="btn compatto" @ref="pulsantePromemoria" @onclick="() => ApriAllineaTutto(pulsantePromemoria)" disabled="@rileggendo">Controlla i saldi</button></p>
