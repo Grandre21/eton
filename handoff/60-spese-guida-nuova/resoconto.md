@@ -1,14 +1,12 @@
-UNITÀ: 60 — ESITO: in corso
+UNITÀ: 60 — ESITO: FATTO
 
-Seconda riapertura del 23/12: correzioni scritte, **test non ancora lanciati** (il coordinatore dà il via). La riga qui sotto vale per il codice di prima.
+GATE: mcp__synapse__test root=G:\Sviluppo\Eton\.claude\worktrees\nice-northcutt-29ae04 → test: 0 failed, 1196 passed, 0 skipped (seconda riapertura del 23/12, due residui compresi: stesso codice del commit 309f052)
 
-GATE: mcp__synapse__test root=G:\Sviluppo\Eton\.claude\worktrees\nice-northcutt-29ae04 → test: 0 failed, 1194 passed, 0 skipped (con main dentro e i due ritocchi, stesso codice del commit)
-
-COMMIT (seconda riapertura, senza test): b95a12fa6e27a3885cc8108f36f7331cde710d73 spese · 41bc26345c9fd5aaecc550e82106eda239ee8845 altre pagine. Nessun push.
+COMMIT (seconda riapertura): b95a12fa6e27a3885cc8108f36f7331cde710d73 spese · 41bc26345c9fd5aaecc550e82106eda239ee8845 altre pagine · 309f052a5300adb30898f9f240013c8361b4dceb due residui (conferma di «Elimina», ritorno dai limiti). Nessun push.
 
 COMMIT precedenti, già in main: 612c4cc8760a824abf271e00f4906d1fb92e1ccb su `SYS/nice-northcutt-29ae04`. Il 23/12: 6886877 unione di main (4d0b38b) · 03d17f1 nove scritte · 612c4cc «In <spazio>» solo su schermo largo · 932419d brief. Il 22/12: 0d18c09 area spese, preceduto da efa8232 `app.css` · 9a01378 `Icona.razor` · 3d5ddfd `Richiudibile.razor.css` · e65b695 `SegnaSpesa.cs`. Nessun push.
 
-FATTO per codice e test. **Nessuno ha ancora visto il risultato in un browser**: i passi sono in `SCOSTAMENTI`, «Prova nel browser».
+FATTO per codice e test. **Io non ho visto le correzioni della seconda riapertura in un browser**, la riprova è del coordinatore: i passi sono in `SCOSTAMENTI`, «Prova nel browser».
 
 **Unione con main fatta nel ramo** (main a 4d0b38b; ora main è a 05f2a47, che aggiunge solo file in `handoff/prova-59-62`). In `Shared/Icona.razor` resta una sola icona «indietro», quella della 61 (`:105`), usata anche dai collegamenti di Categorie e Impostazioni delle spese. In `wwwroot/css/app.css` la fascia di fondo vale per `.testa-registro` e `.rich-sezione` (`:785`, `:791`). `PIANO.md` e `CODA.md` sono quelli di main. Nessun'altra regola CSS doppia con valori diversi; gli effetti fra le due unità da guardare a schermo sono i passi 28-32.
 
@@ -27,6 +25,7 @@ Riapertura del 23/12, oltre all'unione. Scritte: `Pages/Home.razor` +2/−2 · `
 
 Seconda riapertura del 23/12, spese: `wwwroot/css/app.css` +65/−10 · `Shared/TestataPagina.razor` +5/−3 · `Shared/Griglia.razor.css` +9/−2 · `Shared/Icona.razor` +1/−2 · `Pages/BudgetEdit.razor` +143/−139 (quasi tutto rientro di riga) · `Pages/Categorie.razor` +1/−5 · `Pages/SpeseImpostazioni.razor` +1/−9 · `Pages/Spese.razor` +2/−4 · `Pages/Spese.razor.css` +0/−34 · `Pages/SpeseTabella.razor` +7/−9 · `Pages/SpeseTabella.razor.css` +0/−34.
 Altre pagine: `wwwroot/js/pannelli.js` · `wwwroot/js/tastiera.js` +14/−0 · `Shared/Navigazione.razor` · `Shared/CampoInput.razor` +8/−4 · `Pages/Spaces.razor` +11/−3 · `Pages/SpaceDetail.razor` +19/−1 · `Pages/Home.razor` +3/−3 · `Pages/Privacy.razor` +4/−1 · `Pages/Privacy.razor.css` +2/−0 · `Pages/NoteEdit.razor` +1/−1 · `Pages/NoteEdit.razor.css` +1/−1 · `Pages/CollectionEdit.razor` +6/−5 · `Pages/ItemEdit.razor` +7/−4 · `Services/MarkdownRenderer.cs` +6/−1 · `Eton.Tests/MarkdownRendererTests.cs` +13/−0.
+Due residui (309f052): `Pages/BudgetEdit.razor` 31 righe · `Pages/SpesaEdit.razor` +2/−1 · `Pages/SpeseTabella.razor` +2/−1 · `Shared/BloccoLimiti.razor` +3/−3.
 
 ## REVIEW
 
@@ -54,10 +53,17 @@ Altre pagine: `wwwroot/js/pannelli.js` · `wwwroot/js/tastiera.js` +14/−0 · `
 
     review: seconda riapertura, spese e altre pagine (brief 12-16)
       revisori        non lanciati: il coordinatore chiede «un solo giro di `checker` su tutto» e nessun altro revisore
-      test rosso      manca: i test erano vietati (vedi SCOSTAMENTI)
+      test rosso      Il_testo_semplice_perde_i_segni_delle_caselle: Assert.DoesNotContain() Failure: Sub-string found ↓ (pos 0) String: "[ ] prima\n[x] seconda\n"
       checker         VERDETTI: risolti 18 · non risolti 1 · non verificabili 0 · claim: fondati 1, infondati 2
                       ROSSO: confermati 0 · non confermati 0 · non verificabili 1
                       (non risolto e claim fondato sono lo stesso difetto: C1 qui sotto. Corretto dopo il giro col brief 16, riletto dall'esecutore e non dal checker)
+                      (la prova rossa, non verificabile in quel giro, è confermata in quello qui sotto)
+
+    review: due residui (brief 17) — 4 files changed, 24 insertions(+), 19 deletions(-)
+      revisori        non lanciati: vale il «Nessun altro revisore» del coordinatore, correzione piccola
+      checker         VERDETTI: risolti 2 · non risolti 1 · non verificabili 0 · claim: infondati 1
+                      ROSSO: confermati 1 · non confermati 0 · non verificabili 0
+                      (non risolto: solo il numero nella domanda della Tabella con spese altrui, R2 in ADJUDICA)
 
 `backend-expert`, `conformity` e `threat-hunter` hanno letto l'intero diff; i due `bug-hunter` se lo sono diviso fra pagine e pannelli.
 
@@ -96,14 +102,16 @@ Nessun rilievo infondato, quindi nessuna riverifica a campione. Due correzioni m
 
 Seconda riapertura, difetto trovato dal `checker` (C1): fondato → corretto — aprendo Spazi, Profilo o Informativa dal foglio «Altro» il fuoco tornava su «Altro» invece di restare sul titolo — `Shared/Navigazione.razor`, `Chiudi()` — verificato: solo a lettura dall'esecutore, il giro di `checker` era uno.
 
+Due residui, rilievo del `checker` (R2): fondato → non corretto, in FUORI SCOPE — in Tabella la domanda conta le righe selezionate, che in uno spazio condiviso possono comprendere spese altrui — `Selezionabile="@(r => r.Stato == StatoSpesa.Registrata)"` — Pages/SpeseTabella.razor:252. La selezione era già così; si può cancellare meno di quanto detto, mai di più, e l'esito dice quante «non erano tue».
+
 I dieci punti delle spese: 1-9 corretti; 10 lasciato com'è, voluto nel codice. I dieci delle altre pagine: 1-9 corretti; 10 non corretto, vedi FUORI SCOPE.
 
 ## FUORI SCOPE
 
 **Seconda riapertura:**
 - **Il tasto fisso «+ Segna spesa» sopra «Vacanze» (altre pagine, punto 10)**: in fondo alla pagina lo spazio sotto l'ultimo elemento c'è già (`wwwroot/css/app.css:2929`), e dopo le carte vengono altri pulsanti. Il tasto copre una riga solo a metà scorrimento, come ogni tasto fisso. Da rimisurare in fondo alla pagina; evitarlo del tutto è una scelta di disegno.
-- **Dopo «Salva» o «Elimina» di un limite si va a Movimenti**, non a Limiti (`Pages/BudgetEdit.razor:370`, `:539`), anche se il collegamento in alto ora porta a Limiti. I limiti si aprono da tutti e due i posti.
-- **«Elimina» senza riquadro né conseguenze scritte** resta in `Pages/SpesaEdit.razor:236` e `Pages/SpeseTabella.razor:224`: stesso difetto del punto 6, non misurato dalla prova.
+- **Tabella in uno spazio condiviso: la domanda può dire un numero più alto del vero.** Si possono spuntare anche le spese degli altri, ma chi non è proprietario dello spazio elimina solo le proprie: «Eliminando 5 movimenti…» e poi ne spariscono 3, con l'esito che lo spiega. Per correggerlo la domanda deve contare solo quelle eliminabili, o la spunta mancare sulle altre (`Pages/SpeseTabella.razor:222`, `:252`).
+- **Indietro del browser dopo «Salva» di un limite** riapre il limite appena salvato (`Pages/BudgetEdit.razor:446`).
 - **«Avanti» sulla tastiera** agisce solo con la tastiera del telefono aperta: su un tablet largo, o da un campo data, Invio salva ancora.
 - **Telefoni con un Safari vecchio** (prima del 17.4, a memoria): `checkVisibility` manca, quindi «Avanti» non passa al campo dopo. Il codice dei pannelli lo usava già.
 
@@ -128,8 +136,9 @@ I dieci punti delle spese: 1-9 corretti; 10 lasciato com'è, voluto nel codice. 
 
 - **Seconda riapertura, 23/12/2026**, due messaggi fra sessioni dal coordinatore `local_60dd27d5-940a-47dc-9bd1-5ab5e7cc403c`: i dieci punti di `handoff/prova-59-62/esito-spese.md` più il ritorno uniforme, poi quelli di `esito-altre-pagine.md`.
 - Fuori dal `PERIMETRO` del mandato, col secondo messaggio: «Dopo le correzioni delle spese fai anche quelle delle altre pagine: la 61 è chiusa e il suo perimetro passa a te per questi punti.» I file sono in TOCCATI, «Altre pagine». Il segnaposto dell'Informativa non è toccato.
-- **Prova rossa mancante** per `Il_testo_semplice_perde_i_segni_delle_caselle`: test e correzione sono stati scritti mentre i test erano vietati. A lettura del `checker` sul codice di prima fallirebbe. Al «via ai test» la lancio su un worktree temporaneo fermo a b95a12f, con il solo file di test nuovo.
-- **Nessuna compilazione e nessun test** sul codice dei due commit nuovi.
+- **Prova rossa fatta dopo la correzione**, al «via ai test»: `Il_testo_semplice_perde_i_segni_delle_caselle` era stato scritto mentre i test erano vietati. Lanciata su un worktree temporaneo fermo a b95a12f, con il solo file di test nuovo: 1 fallito (quello), 78 passati. Il worktree temporaneo è già tolto.
+- **Due residui, 23/12/2026**, altri due messaggi dello stesso coordinatore: «Elimina» di una spesa con lo stesso riquadro dei limiti; dopo «Salva» o «Elimina» di un limite si torna da dove lo si è aperto; poi il via ai test. Suite su 9e28793 lanciata anche da lui: 0 failed, 1196 passed.
+- **La mia segnalazione sui limiti era inesatta**: andava a Movimenti solo salvando un limite nuovo o eliminandolo; salvandone uno esistente si restava nella pagina con «Salvato.». Ho seguito la richiesta alla lettera: ora si torna indietro anche lì (vedi DA RATIFICARE).
 - **Totale in testa a Carte (spese, punto 10): voluto, non cambiato.** `Services/CalcoliCarte.cs:380` dice «per un investimento il versato, non il valore segnato»; lo stesso criterio è nel test `Eton.Tests/CalcoliCarteTests.cs:1369` (che prova l'avviso di archiviazione, non il totale); viene dall'unità 55, commit a267dd6. È una scelta tecnica: non ho trovato una decisione dell'utente. Per cambiarla servono `Pages/Budget.razor:219`, l'avviso di archiviazione e il suo test.
 - **Riaperta il 23/12/2026** dal coordinatore `local_60dd27d5-940a-47dc-9bd1-5ab5e7cc403c` con un messaggio fra sessioni, dopo il FATTO del 22/12: unire main (4d0b38b) nel ramo, correggere le nove scritte, nascondere «In <spazio>» sotto 900px. Durante la riapertura la prima riga di questo file è rimasta `FATTO` invece di tornare `in corso`.
 - Fuori dal `PERIMETRO` del mandato, per quelle sole righe e con lo stesso messaggio («Questi file ora sono nel tuo perimetro per quelle sole righe»): `Pages/Home.razor`, `Pages/SpaceDetail.razor`, `Shared/PannelloPrimiPassi.razor`, `Shared/InvitoPrimiPassi.razor`, `Services/PrimiPassi.cs`, più `Eton.Tests/PrimiPassiTests.cs`. Gli altri file nuovi del ramo arrivano da main con l'unione.
@@ -199,6 +208,8 @@ Riprova dopo la seconda riapertura (oltre ai passi che la prova non ha potuto fa
 40. Telefono vero (o 390x430): collezione ed elemento → «Avanti» porta al campo dopo senza salvare, sull'ultimo «Fatto» salva come prima. Nota: niente fascia vuota a sinistra di «Fatto».
 41. Home «Gestisci questo spazio» e Informativa «Segnala un problema» → alti almeno 44 px. Anteprima di una nota con caselle → nessuna parentesi quadra. Titoli «Nuova nota», «Nuova collezione», «Nuovo elemento».
 42. 390, Carte, in fondo alla pagina → l'ultimo elemento resta sopra il tasto «+ Segna spesa».
+43. «Elimina» di una spesa e di un'entrata nel modulo, poi in Tabella con 1 riga e con 3 → si apre il riquadro con la frase su cosa succede, in Tabella dice quante; «Annulla» non elimina nulla. In Tabella il riquadro sta su una riga sua e non esce dallo schermo, a 640 e a 1280.
+44. Limite aperto da Impostazioni → Limiti: dopo «Salva» (nuovo ed esistente) e dopo «Elimina» si torna a Limiti. Aperto da Movimenti: si torna a Movimenti. Il collegamento in alto dice sempre lo stesso posto in cui si torna (il passo 36 vale aprendo da Impostazioni).
 
 ## DECISIONI DELL'UTENTE QUI
 
@@ -206,6 +217,7 @@ nessuna
 
 ## DA RATIFICARE
 
+- Salvando un limite già esistente si esce dalla pagina e si torna da dove lo si è aperto; «Salvato.» non compare più. Raccomando di tenerlo: è come si comporta un limite nuovo; si annulla rimettendo il caso `Salvata` in `SalvaCon` (`Pages/BudgetEdit.razor`).
 - Sotto 1100 px l'intestazione della tabella non resta più ferma in alto mentre si scorre: è il prezzo del riquadro che scorre da solo. Raccomando di tenerlo; si annulla togliendo una regola in `Shared/Griglia.razor.css`.
 - Nell'elenco Spazi, uno spazio creato da te dice «l'hai creato tu, puoi invitare altri», anche se altri ci sono già: contare le persone chiederebbe una lettura in più. Raccomando di tenerlo; si annulla cambiando una riga in `Pages/Spaces.razor`.
 - «Torna: è giusto così» quando il saldo è già giusto: segna la carta come controllata oggi, senza movimenti. Raccomando di tenerlo (è nella pagina di riferimento); si annulla rimettendo il pulsante spento con differenza 0.
