@@ -1,10 +1,10 @@
 UNITÀ: 63 — ESITO: FATTO
 
-GATE: mcp__synapse__test root=G:\Sviluppo\Eton\.claude\worktrees\mystifying-greider-839fab → test: 0 failed, 1212 passed, 0 skipped (sul commit 58e5556)
+GATE: mcp__synapse__test root=G:\Sviluppo\Eton\.claude\worktrees\mystifying-greider-839fab → test: 0 failed, 1227 passed, 0 skipped (dopo i nove ritocchi, sul contenuto del commit b86b4df)
 
-COMMIT: 869bab6c832c9f74ac24a6fbdf4d3817e4a26a99 lavoro · 58e5556bbc58a766f20835990c8da7a924ddc978 pulizia dei nomi vecchi in `:root`. Ramo `SYS/stoic-nash-fa8d83`. Nessun push, nessuna unione. `git merge-tree` col main locale del 23/12 non segnala conflitti di testo; build e test sull'unione non li ho lanciati.
+COMMIT: b86b4df7be2851f350289d023cbe288c08f4ceb3 ritocchi della riapertura (sopra d1a48d9) · prima, già in main: 869bab6c832c9f74ac24a6fbdf4d3817e4a26a99 lavoro, 58e5556bbc58a766f20835990c8da7a924ddc978 pulizia dei nomi vecchi in `:root`. Ramo `SYS/stoic-nash-fa8d83`. Nessun push, nessuna unione in main.
 
-FATTO per codice e test. **Nessuno ha ancora visto queste schermate in un browser**: i passi sono in `SCOSTAMENTI`, «Prova nel browser».
+FATTO per codice e test. **I nove ritocchi nessuno li ha ancora visti in un browser**: i passi sono in `SCOSTAMENTI`, «Prova nel browser», dal 39 al 48. Nel frattempo main è andato avanti (9ba240d): build e test sull'unione non li ho lanciati.
 
 ## TOCCATI
 
@@ -18,6 +18,11 @@ Lavoro (869bab6: 50 files changed, 2733 insertions(+), 828 deletions(-)):
 - `wwwroot/agente/istruzioni.md` +2/−2 · `wwwroot/css/app.css` +46/−83 · `wwwroot/js/pannelli.js` +12/−2
 
 Pulizia (58e5556): `wwwroot/css/app.css` +0/−23 · `Shared/SfondoNeurale.razor.css` +1/−1
+
+Riapertura (b86b4df: 14 files changed, 164 insertions(+), 107 deletions(-)):
+
+- Test: `Eton.Tests/CalcoliSpendibileTests.cs` +46/−0 · `Eton.Tests/SegnaVeloceTests.cs` +12/−4 · `Eton.Tests/TestiSegnaTests.cs` +11/−2
+- `Pages/Home.razor` +16/−22 · `Pages/Home.razor.css` +7/−1 · `Services/CalcoliSpendibile.cs` +8/−3 · `Services/SegnaVeloce.cs` +4/−4 · `Shared/AvvisoSegna.razor` +21/−4 · `Shared/ComeCiArrivo.razor` +19/−19 · `Shared/ComeCiArrivo.razor.css` +5/−0 · `Shared/PannelloSpesa.razor` +8/−3 · `Shared/RiquadroCifra.razor` +2/−2 · `Shared/TestiSegna.cs` +3/−2 · `wwwroot/css/app.css` +2/−41
 
 ## REVIEW
 
@@ -62,11 +67,32 @@ Pulizia (58e5556): `wwwroot/css/app.css` +0/−23 · `Shared/SfondoNeurale.razor
       test rosso      Stato_conta_l_ultima_rata_di_un_piano_del_31: Assert.Equal() Failure: Values differ Expected: 2 Actual:   1
                       ROSSO: confermati 10 · non confermati 0 · non verificabili 0
 
+    review: ritocchi 1-7 dopo la prova nel browser — 9 files changed, 110 insertions(+), 97 deletions(-)
+      bug-hunter      RILIEVI: 1
+      conformity      RILIEVI: 2
+                      NON VERIFICABILE — per live-testing/ui-critic: a 390 e 1280 l'allineamento del simbolo € fra righe e totali in «Come ci arrivo», e quello dei titoli «Note recenti»/«Collezioni recenti» col testo delle righe.
+      threat-hunter   RILIEVI: 0
+      backend-expert  RILIEVI: 3
+
+    review: ritocchi 8-9 e correzioni dei precedenti — cumulativo 9 files changed, 110 insertions(+), 97 deletions(-) → 14 files changed, 163 insertions(+), 107 deletions(-)
+      bug-hunter      RILIEVI: 0
+      threat-hunter   RILIEVI: 0
+      conformity      non lanciato — i ritocchi 8-9 da soli sono sotto le 30 righe; il diff di un giro da solo non lo stampa nessun comando, i due cumulativi sono qui sopra
+      backend-expert  non lanciato — stesso motivo · 0 create mode · 0 dichiarazioni/endpoint
+      test rosso      Adesso_non_comprende_un_entrata_futura_che_il_saldo_della_carta_conta: Eton.Tests/CalcoliSpendibileTests.cs:453:33  error CS1061: 'Spendibile' does not contain a definition for 'Adesso'
+      test rosso      Adesso_per_carta_somma_a_Saldi_anche_con_spese_e_spostamenti_futuri: Eton.Tests/CalcoliSpendibileTests.cs:467:31  error CS1061: 'Spendibile' does not contain a definition for 'Adesso'
+      test rosso      Adesso_rimette_anche_le_uscite_future_che_la_cifra_tiene_gia_tolte: Eton.Tests/CalcoliSpendibileTests.cs:485:30  error CS1061: 'Spendibile' does not contain a definition for 'AltreUsciteFuture'
+      test rosso      Un_ripetuto_ancora_da_uscire_dice_la_data_del_movimento: Assert.Equal() Failure: Strings differ ↓ (pos 56) Expected: ···"e, con Revolut. Da pagare il 31 dicembre."
+      test rosso      Una_bozza_abbandonata_senza_importo_riparte_da_oggi: Eton.Tests/SegnaVeloceTests.cs:115:40  error CS1501: No overload for method 'DataAllApertura' takes 4 arguments
+      checker         VERDETTI: fondati 3 · infondati 0 · fuori scope 0 · non verificabili 0 — correzioni: risolti 14 · non risolti 0
+                      ROSSO: confermati 5 · non confermati 0 · non verificabili 0
+
 Gli ultimi tre prima di `Stato_conta…` li ho visti rossi a lavoro finito, rimettendo la cartella sul codice di prima (a7e3293) coi soli test nuovi: è una prova fatta dopo, non prima, della modifica. `Stato_conta_l_ultima_rata_di_un_piano_del_31` l'ho visto rosso e poi verde io, il checker non l'ha contato nei 10.
 
 ## CONTRATTI
 
-- `Services/CalcoliSpendibile.cs:29` `public static Spendibile? Calcola(Guid spazioId, DatiCarte dati, DateTime oggi, IReadOnlyList<Expense>? righeMese = null)`; campi nuovi `Carte` (:10), `NonArrivate` (:12), `SpeseFutureRimesse` (:14).
+- `Services/CalcoliSpendibile.cs:29` `public static Spendibile? Calcola(Guid spazioId, DatiCarte dati, DateTime oggi, IReadOnlyList<Expense>? righeMese = null)`; campi nuovi `Carte` (:10), `NonArrivate` (:12), `public IReadOnlyDictionary<Guid, decimal> Adesso { get; init; }` (:14, per carta il saldo di oggi senza i movimenti futuri), `public decimal AltreUsciteFuture => Adesso.Values.Sum() - Saldi;` (:16). `SpeseFutureRimesse` non esiste più.
+- `Services/SegnaVeloce.cs:30` `public static DateTime? DataAllApertura(DateTime? ricordata, DateTime oggi, bool conImporto, bool appenaSegnata)` (era a tre parametri)
 - `Services/CalcoliBudget.cs:24` `public static IReadOnlyList<CategoryBudget> PartonoDopo(IEnumerable<CategoryBudget> budget, DateTime oggi)` · `:120` `public static IReadOnlyList<Expense> UltimeSpese(IEnumerable<Expense> righe, string? categoria = null, int quante = 3)`
 - `Services/SpaceRepository.cs:12` `public static string? Pagante(IEnumerable<Membro> membri, Expense spesa, Guid? mioId)`
 - `Services/ExpenseRepository.cs:255` `public async Task PrimaOccorrenzaAsync(RecurringExpense regola, DateTime periodo, DateTime data)`
@@ -167,9 +193,25 @@ Parte B:
 - backend-expert BE13: fondato → corretto — il markup cercava il giorno dentro il testo — `public static string TestaRipetizione(int giorno)` (Shared/TestiSegna.cs:52)
   verificato: tiene
 
+Riapertura, nove ritocchi:
+- bug-hunter BH3-1: fondato → corretto — «Quanto c'è adesso» lasciava già tolti gli spostamenti futuri verso un salvadanaio e le spese dopo fine mese — `Adesso = voci.ToDictionary(v => v.Carta!.Id, v => CalcoliCarte.SaldoAFineDi(v.Carta!.Id, dati, oggi))`
+  verificato: risolto — Services/CalcoliSpendibile.cs:96 e :16; Shared/ComeCiArrivo.razor:86-89
+- conformity CC20: fondato → corretto — saldo negativo col trattino al posto del meno — `(v.Saldo < 0 ? CalcoliSpese.ConSegno(v.Saldo) : Denaro.Testo(v.Saldo))`
+  verificato: risolto — Shared/ComeCiArrivo.razor:48
+- conformity CC21: fondato → corretto — il saldo di oggi era ricalcolato a mano — `public static decimal SaldoAFineDi(Guid cartaId, DatiCarte dati, DateTime data)`
+  verificato: risolto — Services/CalcoliSpendibile.cs:96
+- backend-expert BE14: fondato → corretto — la cifra d'altro spazio si azzerava in tre punti — `mostrato.Testo(DiAltroSpazio(mostrato) ? null : mostrato.Resta)`
+  verificato: risolto — Shared/AvvisoSegna.razor:17
+- backend-expert BE15: fondato → corretto — stesso punto di CC21 — `Adesso = voci.ToDictionary(…)`
+  verificato: risolto — Services/CalcoliSpendibile.cs:96
+- backend-expert BE16: fondato → corretto — frase composta di condizioni dentro il markup — `@string.Join(". ", frasi)`
+  verificato: risolto — Shared/ComeCiArrivo.razor:47
+- Due note del checker fuori conteggio, corrette e non ripassate da lui: un'asserzione sempre vera in `Adesso_per_carta_somma_a_Saldi…` ora confronta cifre scritte (1100 e 0); nelle «Ultime spese» la categoria, rimasta solo come iniziale nascosta ai lettori di schermo, è di nuovo letta (`solo-lettori`).
+
 ## FUORI SCOPE
 
-- `Pages/Budget.razor:15` (64): sul telefono la pagina «Carte» non ha «Segna una spesa» nel corpo, che la pagina di riferimento ha (`docs/direzione-visiva.html:1363`), e al pulsante manca `data-segna`. Due ritocchi.
+- `Pages/Budget.razor:15`: «Segna una spesa» sul telefono in «Carte» è stato fatto dalla 64 (84fe664).
+- Le righe di «Come ci arrivo» non hanno il tondo da 44px con l'iniziale che la pagina approvata mette in ogni riga (`docs/direzione-visiva.html:1127` e `:1324`; `Uscita.Sigla` esiste già). C'era già prima dei ritocchi, nessuno l'ha chiesto.
 - `agent_create_recurring` (`supabase/migrations/20261221900000_api_agente.sql`, da riga 1031) rifiuta ancora una carta su un'entrata ricorrente. Serve una migration; fino ad allora `wwwroot/agente/istruzioni.md:159` resta com'è, perché è vero.
 - `Shared/PannelloPrimiPassi.razor:137` dice ancora che le entrate «non cambiano il suo saldo: lo correggi tu». Lì è vero, perché la guida iniziale crea lo stipendio senza carta (`Services/PrimiPassi.cs:93`): testo e comportamento vanno cambiati insieme, nella 65. **È l'unico punto dell'app in cui quella frase resta (punto 5 del mandato).**
 - CC17: l'elisione «l'8 / l'11» in più punti.
@@ -205,6 +247,15 @@ Diverso dal mandato o dalla pagina di riferimento:
 - Messaggi del CAPO: «PC libero: parti con build e test» (seguito). Nessuna domanda al capo aperta.
 - Per la prova rossa la cartella è stata qualche minuto su un commit staccato, non raggiungibile da alcun ramo; il ramo non lo contiene.
 
+Riapertura (richiesta del CAPO: sette ritocchi, poi altri due nello stesso giro):
+- Punto 2, la scelta: «Quanto c'è adesso» mostra i soldi che ci sono oggi, senza alcun movimento con una data futura. La pagina «Carte» mostra invece il saldo che li conta già. Non possono coincidere con poche righe, quindi quando sono diversi la riga lo dice: «In «Carte» leggi 524,40 €, che conta già anche i movimenti con una data futura». Le due righe che toglievano e rimettevano importi non ci sono più.
+- Le uscite future che non stanno nell'elenco (spese dopo fine mese, spostamenti futuri verso un salvadanaio) erano già tolte dalla cifra senza dirlo; ora hanno la riga «Altre spese e spostamenti con una data futura». La cifra della Home non cambia.
+- Punto 1: seguendo la pagina approvata le righe hanno la freccia e si toccano; quella della carta porta a «Carte».
+- Punto 7: per stare in una riga sola la categoria non si legge più in testo (resta l'iniziale nel tondo, e la leggono i lettori di schermo); una riga troppo lunga finisce coi puntini.
+- Punto 8: con la data di ieri il tocco su una categoria non salvava da solo (`Subito`, `Shared/PannelloSpesa.razor`), salvava il pulsante; il difetto della data rimasta c'era comunque. Dopo aver segnato una spesa di ieri la data resta ieri per lo scontrino successivo: è la regola della 48, tenuta. Riaprendo una seconda volta senza scrivere niente si riparte da oggi.
+- Punto 9: anche il caso a rate e l'entrata («Da ricevere il 31 dicembre») dicono la data del movimento.
+- `Shared/PannelloSpesa.razor`, `Shared/TestiSegna.cs`, `Services/SegnaVeloce.cs` per i punti 8-9. In `Pages/Spese*` e `Pages/Budget*` non sono entrato.
+
 ### Prova nel browser (la fa il capo)
 
 Dati: uno spazio con una carta principale con saldo iniziale, una seconda carta, un salvadanaio con gli spiccioli accesi, almeno due limiti, una ricorrente con carta e una senza, e uno spazio vuoto senza carte. Il database è quello di prova.
@@ -213,7 +264,7 @@ Home:
 1. 390, Home dello spazio con carte → in alto «Puoi ancora spendere», la cifra, «fino al 31 …», «Saldo di <carta> controllato il …», poi «+ Segna una spesa» come unico pulsante pieno e «Sposta soldi» secondario. Nessun tasto che galleggia.
 2. 390, tocco sulla cifra (e poi su «Come ci arrivo») → si apre la sottrazione: «Quanto c'è adesso», «Deve ancora uscire entro il …», totale uguale alla cifra della Home. Rifare la somma a mano: torna.
 3. 390, stesso pannello → la ricorrente senza carta sta sotto «Non contate, perché non hanno una carta»; toccandola si apre la sua modifica.
-4. 390, segnare un'entrata di 50 € con data di domani sulla carta, riaprire la sottrazione → «50,00 € con una data futura non sono contati: entreranno quel giorno.», e la cifra è quella di prima.
+4. (superato in parte dal 40) 390, segnare un'entrata di 50 € con data di domani sulla carta, riaprire la sottrazione → «50,00 € con una data futura non sono contati: entreranno quel giorno.», e la cifra è quella di prima.
 5. 390, segnare una spesa con carta più grande della cifra → il titolo diventa «Ti mancano» con quanto manca «per arrivare al …». Poi annullarla.
 6. 390, spazio senza carte → nessuna cifra: disegno, «Quanto puoi ancora spendere?», «Partiamo insieme» o «Dimmi quanto hai adesso», «Segna una spesa» secondario.
 7. 390, scorrere la Home → nell'ordine «I tuoi limiti», «Deve ancora uscire», «Ultime spese», poi striscia delle spese, Fondi, Note, Collezioni. «Nuova nota» e «Nuova collezione» sono secondari; Fondi sta in una scheda con barra alta 12px.
@@ -257,6 +308,18 @@ Aspetto:
 37. 390 e 1280, passi 1, 2, 6, 13, 23, 33 e 35 in Luce, Sera e Colori → testi leggibili, scheda dei limiti tinta, disegno della Home senza carte coi colori dell'aspetto, importi della sottrazione allineati a destra.
 38. 1280, lo sfondo animato e i passaggi del mouse in tutte le pagine dopo la pulizia dei nomi → uguali a prima.
 
+Ritocchi della riapertura (serve l'app ricompilata da questo ramo):
+39. 390, «Come ci arrivo» con due carte e una spesa prevista → il simbolo € delle righe, di «In tutto» e di «Puoi ancora spendere» sta sulla stessa verticale; ogni riga ha la freccia e si tocca (la carta apre «Carte»).
+40. 390, saldo 474,40 e un'entrata di 50 € con data di domani → «Quanto c'è adesso» dice 474,40 €, sotto il nome «In «Carte» leggi 524,40 €, che conta già anche i movimenti con una data futura»; in «Carte» si legge 524,40. Nessuna riga «− 50,00 €».
+41. 390, spostamento di 20 € al salvadanaio con data di domani → compare «Altre spese e spostamenti con una data futura −20,00 €», col meno attaccato; il conto rifatto a mano dà la cifra della Home. Poi annullarlo.
+42. 1280, segnare una spesa, tenere il puntatore sull'avviso e cambiare spazio dalla tastiera → l'avviso si chiude subito.
+43. 1280, Tab fino a «Come ci arrivo», Invio, Esc → il fuoco torna su «Come ci arrivo»; aprendo dalla cifra torna sulla cifra.
+44. 390 e 1280, striscia «Questo mese» → «Per categoria…» sta su una riga sua e comincia allo stesso x delle altre.
+45. 390 e 1280, Home → «Fondi», «Note recenti», «Collezioni recenti» hanno lo stesso titolo di «I tuoi limiti».
+46. 390, «Ultime spese» → una sola riga sotto il nome, per esempio «Il 20 dicembre, con <carta>»; se è lunga finisce coi puntini.
+47. 390, «Aggiungi dettagli» → «Ieri», nessun importo, Esc, riapri → data di oggi. Ripetere scrivendo un importo prima di Esc → importo e «Ieri» restano. Segnare una spesa di ieri e riaprire → resta ieri.
+48. 390, «Ogni mese», giorno 5, «No, non ancora», salva → l'avviso dice «Da pagare il 31 dicembre.», come la riga in «Deve ancora uscire». Poi «Annulla».
+
 ## DECISIONI DELL'UTENTE QUI
 
 nessuna
@@ -274,6 +337,6 @@ nessuna
 
 ## NOTE
 
-agent-create-recurring-rifiuta-ancora-la-b89d6e46 (problema aperto, solo su questa macchina: non è nel repository; da ritirare quando cambia `agent_create_recurring`)
+NOTE: agent-create-recurring-rifiuta-ancora-la-b89d6e46, denaro-testo-scrive-i-negativi-col-tratt-8fabe3e7 (solo su questa macchina, non nel repository; la prima è un problema aperto, da ritirare quando cambia `agent_create_recurring`)
 
 Da ricordare prima di pubblicare: l'intestazione di `supabase/migrations/20261222200000_entrate_su_carta.sql` dice che va lanciata sul database di produzione prima di mettere online l'app nuova.
