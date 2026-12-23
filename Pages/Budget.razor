@@ -46,7 +46,7 @@ else
     {
         <div class="errore" role="alert">@errore</div>
     }
-    <p class="sottotitolo in-spazio">In <strong>@Spazi.Attivo.Name</strong></p>
+    <p class="sottotitolo in-spazio fuori">In <strong>@Spazi.Attivo.Name</strong></p>
     @if (datiCarte is not null && CalcoliCarte.GiorniDallUltimoAllineamento(datiCarte.Carte, Spazi.Attivo.Id, DateTime.Today) is { } giorni && CalcoliCarte.ServePromemoria(giorni))
     {
         <p class="avvertenza fuori"><Icona Nome="avviso" /><span>Sono passati @giorni giorni dall'ultimo controllo dei saldi.</span> <button type="button" class="btn compatto" @ref="pulsantePromemoria" @onclick="() => ApriAllineaTutto(pulsantePromemoria)" disabled="@rileggendo">Controlla i saldi</button></p>
@@ -157,6 +157,7 @@ else
                    OnChiudi="ChiudiPannelloCarta" OnSalvata="SuSalvato" OnInvocantePerso="FuocoDopoLaCarta" />
     <PannelloTrasferimento Aperto="@pannelloTrasferimentoAperto" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name" Voci="@vociTrasferibili"
                            Verso="@trasferimentoVerso" Da="@trasferimentoDa" Invocante="@invocante"
+                           CarteDelloSpazio="@(datiCarte?.Carte ?? [])" MioId="@mioId"
                            OnChiudi="ChiudiPannelloTrasferimento" OnSalvato="SuSalvato" />
     <PannelloAllineamento Aperto="@pannelloAllineamentoAperto" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name" Voce="@voceInAllineamento"
                           Dati="@datiCarte" Invocante="@invocante" OnChiudi="ChiudiPannelloAllineamento" OnSalvato="SuSalvato" />
@@ -178,8 +179,8 @@ else
     private IReadOnlySet<Guid> previste = new HashSet<Guid>();
     private IReadOnlyList<(RecurringExpense Fondo, StatoFondo? Stato)> fondi = [];
     private bool fondiNonLetti;
-    // I tre pulsanti della scheda di un fondo, per fondo e per tipo: ognuno riporta il fuoco al proprio pulsante alla chiusura del pannello.
-    private const int PulsanteTrasferisci = 0, PulsanteSegna = 1, PulsanteGestisci = 2;
+    // I pulsanti della scheda di un fondo, per fondo e per tipo: ognuno riporta il fuoco al proprio pulsante alla chiusura del pannello.
+    private const int PulsanteTrasferisci = 0, PulsanteSegna = 1, PulsanteGestisci = 2, PulsantePassaggio = 3;
     private readonly Dictionary<(Guid Fondo, int Pulsante), ElementReference> pulsantiFondo = new();
 
     // Le carte: tutte le voci dello spazio (archiviate comprese) e quello che serve ai pannelli; lo stato di ogni scheda sta in SchedaCarta.
@@ -372,8 +373,15 @@ else
                 <li @key="s.Chiave">
                     <Richiudibile Forma="FormaRichiudibile.Scheda" Livello="3">
                         <Testa>
-                            <span class="t"><b>@s.Nome @Pillole(s)</b><small>@(s.Carta!.Kind == TipoCarta.Risparmio ? "salvadanaio" : "investimento")</small></span>
+                            <span class="t"><b>@s.Nome @Pillole(s)</b><small>@(s.Carta!.Kind == TipoCarta.Risparmio ? CalcoliObiettivo.Traguardo(s.Carta) ?? "salvadanaio" : "investimento")</small></span>
                             <span class="tot"><span class="solo-lettori">@(s.ValoreOggi is null ? "Saldo: " : "Valore: ")</span><span class="rimasto @CalcoliBudget.ClasseRimasto(quanto)"><Cifra Valore="quanto" />&#160;€</span></span>
+                            @if (s.Carta is { Kind: TipoCarta.Risparmio, Obiettivo: { } obiettivo })
+                            {
+                                <span class="obiettivo-c">
+                                    <span class="barra" aria-hidden="true"><span class="riempimento" style="width: @(CalcoliObiettivo.Quota(obiettivo, s.Saldo))%"></span></span>
+                                    <small>@CalcoliObiettivo.AChePunto(s.Carta, s.Saldo, DateTime.Today)</small>
+                                </span>
+                            }
                         </Testa>
                         <ChildContent>
                             <SchedaCarta Voce="s" Dati="datiCarte!" NomeDi="@NomeDi" Condiviso="@spazioCondiviso" Fermo="@rileggendo"
@@ -409,7 +417,8 @@ else
     private RenderFragment Pillole(VoceCarta v) => @<text>@if (v.Principale) { <span class="stato-pill">principale</span> } @if (v.Archiviata) { <span class="stato-pill">@(v.Sezione ? "nascosto" : "nascosta")</span> }</text>;
 
     // La scheda di un fondo: quanto si è speso, l'avviso di soglia, «Segna una spesa» e sotto «Altro» le altre azioni,
-    // il riporto, il periodo e le ultime spese. «Sposta soldi» e «Modifica» solo se il fondo ha una carta.
+    // il riporto, il periodo e le ultime spese. «Sposta soldi», «Spostamento automatico» e «Modifica» solo se il fondo ha una carta.
+    // «Controlla il saldo» non c'è: il saldo è quello del fondo (v. CalcoliCarte.MotivoAllineamentoBloccato).
     private RenderFragment CorpoFondo(VoceCarta voce, RecurringExpense fondo, StatoFondo stato)
     {
         var prossima = CalcoliRicorrenti.Prossima(fondo, DateTime.Today);
@@ -425,7 +434,7 @@ else
                 </p>
             }
             <div class="azioni-c">
-                <button type="button" class="btn compatto primario" @ref="pulsantiFondo[(fondo.Id, PulsanteSegna)]" @onclick="() => SegnaDalFondo(fondo.Id)" disabled="@rileggendo">Segna una spesa</button>
+                <button type="button" class="btn compatto" @ref="pulsantiFondo[(fondo.Id, PulsanteSegna)]" @onclick="() => SegnaDalFondo(fondo.Id)" disabled="@rileggendo">Segna una spesa</button>
                 <button type="button" class="btn compatto" aria-expanded="@(altro ? "true" : "false")" aria-label="@($"Altro su {voce.Nome}")" @onclick="() => { if (!fondiConAltro.Remove(fondo.Id)) fondiConAltro.Add(fondo.Id); }">Altro</button>
             </div>
             @if (altro)
@@ -434,6 +443,7 @@ else
                     @if (voce.Carta is not null && !voce.Archiviata)
                     {
                         <button type="button" class="btn compatto" @ref="pulsantiFondo[(fondo.Id, PulsanteTrasferisci)]" @onclick="() => ApriTrasferimento(voce, pulsantiFondo[(fondo.Id, PulsanteTrasferisci)])" disabled="@rileggendo">Sposta soldi</button>
+                        <button type="button" class="btn compatto" @ref="pulsantiFondo[(fondo.Id, PulsantePassaggio)]" @onclick="() => ApriPassaggio(voce, (null, pulsantiFondo[(fondo.Id, PulsantePassaggio)]))" disabled="@rileggendo">Spostamento automatico</button>
                     }
                     <a class="btn compatto" href="expenses/recurring/@fondo.Id">Vedi tutte</a>
                     @if (voce.Carta is not null)

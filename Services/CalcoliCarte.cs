@@ -344,6 +344,17 @@ public static class CalcoliCarte
     public static IReadOnlyList<VoceCarta> Madri(IReadOnlyList<VoceCarta> elenco, Guid? esclusa)
         => elenco.Where(v => v.Carta is { } c && v.Fondo is null && !c.Archived && !v.Sezione && c.Id != esclusa).ToList();
 
+    /// <summary>La madre di un salvadanaio creato mentre si spostano soldi da <paramref name="da"/>: quella carta, o la madre di
+    /// quella sezione; se non può farlo, la principale, altrimenti la prima possibile. <c>null</c> se nessuna può.
+    /// <paramref name="voci"/> comprende le sezioni (v. <see cref="ConSezioni"/>).</summary>
+    public static VoceCarta? MadrePerNuovo(IReadOnlyList<VoceCarta> voci, Guid? da)
+    {
+        var madri = Madri(voci, null);
+        var partenza = voci.FirstOrDefault(v => v.Chiave == da);
+        var cercata = partenza is { Sezione: true } ? partenza.Carta!.ParentId : da;
+        return madri.FirstOrDefault(v => v.Chiave == cercata) ?? Principale(madri) ?? madri.FirstOrDefault();
+    }
+
     /// <summary>Una carta di pagamento diventa sezione solo se è vuota: senza fondo, non principale, senza sezioni e senza spese. Una
     /// sezione della carta, anche archiviata o eliminata, la fa restare madre: il database la conta ancora.</summary>
     public static bool PuoDiventareSezione(Card carta, DatiCarte dati)
@@ -530,6 +541,8 @@ public static class CalcoliCarte
     /// con spazi doppi non cambia da sé.</summary>
     public static string NomeDaSalvare(string scritto, string? salvato = null)
         => scritto.Trim() == salvato ? salvato! : string.Join(' ', scritto.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    public static bool NomeValido(string nome) => nome.Trim().Length is > 0 and <= 40;
 
     // 23503 è il codice dei rifiuti dei trigger delle carte (check_card_section, check_expense_card) e delle chiavi esterne:
     // il testo del database non va mai all'utente.
