@@ -14,7 +14,7 @@
     <div class="azioni-c">
         @if (!Voce.Archiviata)
         {
-            <button type="button" class="btn compatto" @ref="pulsanteSegna" @onclick="() => OnSegna.InvokeAsync(pulsanteSegna)" disabled="@Fermo">Segna una spesa</button>
+            <button type="button" class="btn compatto" data-segna @ref="pulsanteSegna" @onclick="() => OnSegna.InvokeAsync(pulsanteSegna)" disabled="@Fermo">Segna una spesa</button>
         }
         <button type="button" class="btn compatto" aria-expanded="@(altro ? "true" : "false")" aria-label="@($"Altro su {Voce.Nome}")" @onclick="() => altro = !altro">Altro</button>
     </div>

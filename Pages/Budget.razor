@@ -10,9 +10,13 @@
 <PageTitle>Carte — Eton</PageTitle>
 <TestataPagina Titolo="Carte">
     <Azione>
+        @* Da 900px il pannello si apre da qui; sotto, dal pulsante in cima al corpo della pagina. *@
         @if (Spazi.Attivo is not null)
         {
-            <button type="button" class="btn primario compatto segna-largo" @ref="pulsanteSegna" @onclick="() => Pannello.Apri(pulsanteSegna)"><span aria-hidden="true">+</span> Segna una spesa</button>
+            if (!NessunaCarta)
+            {
+                <button type="button" class="btn primario compatto segna-largo" data-segna @ref="pulsanteSegna" @onclick="() => Pannello.Apri(pulsanteSegna)"><span aria-hidden="true">+</span> Segna una spesa</button>
+            }
             <a class="btn compatto" href="expenses/settings"><Icona Nome="ingranaggio" /> Impostazioni</a>
         }
     </Azione>
@@ -24,6 +28,11 @@
     </Aiuto>
 </TestataPagina>
 <NavigazioneSpese Attiva="expenses/budgets" />
+
+@if (Spazi.Attivo is not null && !NessunaCarta)
+{
+    <button type="button" class="btn primario pieno solo-stretto segna-corpo" data-segna @ref="pulsanteSegnaCorpo" @onclick="() => Pannello.Apri(pulsanteSegnaCorpo)"><span aria-hidden="true">+</span> Segna una spesa</button>
+}
 
 @if (!caricato)
 {
@@ -192,7 +201,7 @@ else
     private bool spazioCondiviso;
     private Guid? mioId;
     private bool mostraArchiviate;
-    private ElementReference pulsanteSegna, pulsanteNuova, pulsanteArchiviate, pulsanteAllineaTutto, pulsantePromemoria, pulsantePrimiPassi;
+    private ElementReference pulsanteSegna, pulsanteSegnaCorpo, pulsanteNuova, pulsanteArchiviate, pulsanteAllineaTutto, pulsantePromemoria, pulsantePrimiPassi;
 
     // Dalla Home: /expenses/budgets?allinea=true apre la procedura «Allinea tutto» una volta sola, appena le carte sono lette.
     [SupplyParameterFromQuery(Name = "allinea")] public bool? Allinea { get; set; }
@@ -248,6 +257,9 @@ else
     private IReadOnlyList<VoceCarta> SchedeVisibili => carteNonLette
         ? fondi.Select(f => new VoceCarta(null, f.Fondo, f.Stato?.Rimasto ?? 0)).ToList()
         : voci.Where(v => mostraArchiviate || !v.Archiviata).ToList();
+
+    // La pagina mostra il ramo senza carte, che ha già il suo pulsante pieno: lì «Segna una spesa» non c'è.
+    private bool NessunaCarta => caricato && !datiNonLetti && !carteNonLette && SchedeVisibili.Count == 0;
 
     protected override async Task OnInitializedAsync()
     {
@@ -434,7 +446,7 @@ else
                 </p>
             }
             <div class="azioni-c">
-                <button type="button" class="btn compatto" @ref="pulsantiFondo[(fondo.Id, PulsanteSegna)]" @onclick="() => SegnaDalFondo(fondo.Id)" disabled="@rileggendo">Segna una spesa</button>
+                <button type="button" class="btn compatto" data-segna @ref="pulsantiFondo[(fondo.Id, PulsanteSegna)]" @onclick="() => SegnaDalFondo(fondo.Id)" disabled="@rileggendo">Segna una spesa</button>
                 <button type="button" class="btn compatto" aria-expanded="@(altro ? "true" : "false")" aria-label="@($"Altro su {voce.Nome}")" @onclick="() => { if (!fondiConAltro.Remove(fondo.Id)) fondiConAltro.Add(fondo.Id); }">Altro</button>
             </div>
             @if (altro)
