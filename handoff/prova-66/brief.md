@@ -27,3 +27,18 @@ testo tagliato, pulsanti fuori dai bordi. Dopo ogni «Annulla» o doppio tocco c
 La tastiera del telefono non si apre qui: si imita con un'altezza di 430 px, e lo si dice.
 
 Consegna: esito per passo (OK, KO, parziale, non provato), cifre lette, difetti con come rifarli e gravità. Non modificare file.
+
+## Riprova delle correzioni (main 2c198ae)
+
+Passi R1-R10 in cima a `handoff/66-ti-aiuto-io/resoconto.md` («GIRO DI CORREZIONI»), più i passi 8 e 10 a 1280. La semina è stata rilanciata: gli spazi
+«Aiuto …» sono di nuovo come nella tabella dei dati. Ricarica la pagina: l'app è aggiornata. Valgono indirizzi e account di sopra.
+
+| Giro | Indirizzo | Account | Larghezza | Passi | Spazi |
+|---|---|---|---|---|---|
+| RA | `http://localhost:5077` | `a` | 390 | R1, R2, R3, R4, R5 (anche 375 e 360), R7 | «Aiuto 1», «Aiuto fermo» |
+| RB | `http://127.0.0.1:5077` | `b` | 1280x800 | R1, R2, R4, R6, R10, 8, 10 | «Aiuto 1», «Aiuto fermo» |
+| RC | `http://c.localhost:5077` | `a` | 390 | R8, R9, poi in breve: limite e «Annulla» (passo 5), «Ogni mese» e «Annulla» (passo 11) | «Aiuto 2», «Vuoto 14» |
+
+La proposta del saldo chiusa resta chiusa sul dispositivo: se in «Aiuto fermo» non compare, usa la chiave che l'ha salvata nel localStorage e dillo.
+Per il fuoco leggi `document.activeElement` ad animazione finita, con Esc e click veri: il pannello nascosto falsa i tempi, quindi se il fuoco risulta
+perso ripeti con la scheda in primo piano prima di chiamarlo difetto. In R9 scrivi le cifre prima e dopo e ogni scrittura.
