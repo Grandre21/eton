@@ -45,6 +45,10 @@ centro di controllo di gestione»
 
 ## DECISIONI
 
+- 2026-12-23 `da ratificare` (unità 60): «Torna: è giusto così» segna la carta come controllata oggi; dopo una spesa segnata da un limite si
+  resta in Movimenti; su schermo largo niente tasto fisso dove c'è già «Segna una spesa»; due note in più nel riepilogo fino alla 63; «N in corso»
+  dei limiti chiuso all'apertura; sotto 1100 px l'intestazione della Tabella non resta ferma mentre si scorre; uno spazio creato da te dice «puoi
+  invitare altri» anche se altri ci sono già. Raccomandazione: tenerle tutte. Si annullano con poche righe, indicate nel suo resoconto.
 - 2026-12-22 `da ratificare` (unità 61): la scheda per chi riceve un codice si chiama «Entra con un codice»; con la tastiera aperta sparisce
   «Scrivi / Vedi la nota»; i pulsanti «Elimina» dicono che cosa eliminano. Raccomandazione: tenerle tutte. Si annullano con poche righe.
 - 2026-12-22 `da ratificare` (unità 59): un carattere solo in tutta l'app, anche mentre si scrive una nota e nei blocchi di codice, che prima
@@ -451,7 +455,12 @@ ramo `SYS/nice-northcutt-29ae04`, non unita: 27 passi per il browser, cinque sce
 nei mandati 63 e 65, «In <spazio>» sul telefono fra i residui; (b) unirla: `Shared/Icona.razor` ha `case "indietro"` in tutti e due i rami, git non lo
 segnala ma non compila, si tiene quella della 61; conflitti attesi nel commento di `Nome` e in `app.css` (fascia di fondo: tenere sia
 `.rich-sezione` sia `.testa-registro`); (c) test, prova nel browser, pubblicazione di 59-62; (d) 63 e 64. Docker e app di prova sono spenti.
-controllo contesto 2026-12-22 18:58: nulla
+**Ripresa**: 2026-12-23 utente (chat): «riprendi il lavoro». Punti (a) e (b) fatti, 60 unita (b34c58f). Prima prova nel browser fatta: tre difetti
+seri e una ventina lievi (`handoff/prova-59-62/`). Correzioni scritte dalla 60 riaperta sul suo ramo (b95a12f, 41bc263), NON ancora compilate né
+provate né unite; sta chiudendo due residui (conferma di «Elimina» di una spesa, ritorno a Limiti). Poi, quando il PC è libero (accordo con l'altro
+coordinatore): test sul suo worktree, unione, test su main, riprova nel browser coi passi 33 e seguenti del suo resoconto e i non provati dei
+due esiti, un solo push per 59-62, archiviare la 60. Poi 63 e 64 insieme (mandati pronti).
+controllo contesto 2026-12-23 10:22: nulla
 **Da qui si riparte dopo lo svuotamento della chat**: 2026-12-22 utente (chat), alla domanda «Partiamo con i giri di utilizzo per
 la grafica?»: «Sì, partiamo», poi «no aspetta, prima voglio fare un clear, poi continuiamo». Nessun giro è ancora cominciato.
 Primo giro: (1) `protocollo.md` e `regole/direzione-visiva.md` da leggere per intero; (2) Docker è spento coi file rimasti: l'utente lancia
