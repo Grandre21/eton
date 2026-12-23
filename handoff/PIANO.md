@@ -465,7 +465,9 @@ due esiti, un solo push per 59-62, archiviare la 60. Poi 63 e 64 insieme (mandat
 sull'Informativa. Le pagine coi dati in produzione le guarda l'utente: è la prova che gli script della 62 sono a posto. Ambiente di prova spento,
 `.unita/prova-locale` tenuta per 63 e 64. Il push di main in modalità automatica può essere negato: chiederlo in chat. ADESSO: 63 e 64 avviate
 dall'utente il 2026-12-23, da main; poi unione, prova nel browser, pubblicazione; poi 65 (col mandato aggiornato coi difetti lievi) e 66.
-controllo contesto 2026-12-23 10:22: nulla
+Confermato in produzione: 2026-12-23 utente (chat), alla domanda «Home, Spese e Carte si aprono con i tuoi dati?»: «Sì, tutto bene». Gli script
+della 62 sono quindi a posto. La risposta riguarda le pagine: le voci `da ratificare` restano aperte, e la prova dal telefono non è ancora riferita.
+controllo contesto 2026-12-23 11:30: nulla
 **Da qui si riparte dopo lo svuotamento della chat**: 2026-12-22 utente (chat), alla domanda «Partiamo con i giri di utilizzo per
 la grafica?»: «Sì, partiamo», poi «no aspetta, prima voglio fare un clear, poi continuiamo». Nessun giro è ancora cominciato.
 Primo giro: (1) `protocollo.md` e `regole/direzione-visiva.md` da leggere per intero; (2) Docker è spento coi file rimasti: l'utente lancia
