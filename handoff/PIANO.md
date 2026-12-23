@@ -489,10 +489,10 @@ controllo contesto 2026-12-23 14:38: nulla
 `handoff/prova-67/esito.md`), nessun difetto serio. **Pubblicate** (e949505): 2026-12-23 utente (chat): «Sì, pubblica»; deploy riuscito, sito 200. App di prova e Supabase locale spenti.
 Turni del PC: prima la suite del coordinatore di Synapse, poi «puoi» a quello della configurazione per Qwen (glielo scrive il coordinatore di Synapse). **66 avviata** (local_af46e050): solo lettura e scrittura finché non le mando «via libera ai build»,
 che tocca gli stessi file dell'intervista e per questo parte dopo le correzioni. Chiarito all'utente: l'entrata su Hype segnata prima della
-pubblicazione va collegata a mano alla carta («Arriva su»), manca la sua conferma.
+pubblicazione va collegata a mano alla carta («Arriva su»): fatto, 2026-12-23 utente (chat): «ok ho sistemato perfetto».
 **Prova nel browser di 63 e 64 conclusa (2026-12-23)**: tutti i passi e le correzioni verdi, nessun difetto serio (`handoff/prova-63-64/esito.md`);
 correzioni unite in e3f5466 (64) e d48568a (63), 1227 test. **Pubblicate** (f68902a): 2026-12-23 utente (chat): «Sì, pubblica»; deploy riuscito, sito aggiornato;
-nessuno script sul database serve. Aspetta la conferma dell'utente sulle pagine coi suoi dati e sull'entrata di Hype, poi archiviare 63 e 64
+nessuno script sul database serve. Confermata dall’utente l’entrata di Hype (2026-12-23); 63 e 64 si archiviano
 (la versione online la salva senza carta). **65 in corso**: 2026-12-23 utente (chat): «Sì, avviala»; poi unione, prova con l'app già accesa (il
 «riprendi da dove eri» a mano: i suoi test non lo dimostrano), poi 66 (mandato pronto, coi nove ritocchi rimasti). App di prova e Supabase locale
 accesi: da spegnere dopo la prova della 65, poi «puoi» all'altro coordinatore per Qwen. Prima della ripresa si diceva: unione, test, prova nel browser (15 passi in `handoff/64-obiettivi-da-parte/resoconto.md` più quelli della
