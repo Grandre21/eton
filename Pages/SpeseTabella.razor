@@ -221,7 +221,8 @@
                     @* Chiave = impronta della selezione: una conferma armata su 3 righe non deve sopravvivere a un cambio di selezione. *@
                     <ConfermaAzione Chiave="@impronta" Etichetta="Elimina"
                                     EtichettaConferma="@($"Sì, elimina {Testi.Conteggio(selezione.Count, "movimento", "movimenti")}")"
-                                    Occupato="@rileggo" OnConferma="EliminaSelezionate" />
+                                    Occupato="@rileggo" OnConferma="EliminaSelezionate"
+                                    Perdita="@($"Eliminando {Testi.Conteggio(selezione.Count, "movimento", "movimenti")} dalla tabella {(selezione.Count == 1 ? "lo" : "li")} togli per tutti quelli dello spazio. Non si può annullare.")" />
                 }
             </div>
         }

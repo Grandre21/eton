@@ -8,9 +8,10 @@
 @inject CarteRepository Carte
 @inject SpaceStateService Spazi
 @inject AuthStateService AuthState
+@inject NavigationManager Navigazione
 
 <PageTitle>@(Nuova ? "Nuovo limite" : "Limite") — Eton</PageTitle>
-<TestataPagina Titolo="@(Nuova ? "Nuovo limite" : "Limite")" Indietro="expenses/settings/limits" IndietroTesto="Limiti">
+<TestataPagina Titolo="@(Nuova ? "Nuovo limite" : "Limite")" Indietro="@Ritorno" IndietroTesto="@RitornoTesto">
     <Aiuto>
         <p>Il limite riparte pieno ogni mese: il residuo non si riporta.</p>
         <p>Ogni spesa della sua categoria consuma il limite, da qualunque pagina la segni. Puoi indicare la carta con cui paghi di solito: la trovi già scelta quando segni, e il suo saldo scende. Le entrate non lo toccano.</p>
@@ -27,14 +28,14 @@ else if (sparita)
 {
     <div class="vuoto">
         <p>Questo limite non c'è più: l'ha cancellato qualcuno, oppure non fai più parte dello spazio.</p>
-        <a class="btn" href="expenses">Torna a Movimenti</a>
+        <a class="btn" href="@Ritorno">Torna a @RitornoTesto</a>
     </div>
 }
 else if (aperturaFallita || (budget is null && !Nuova))
 {
     <div class="vuoto">
         <div class="errore" role="alert">@errore</div>
-        <a class="btn" href="expenses">Torna a Movimenti</a>
+        <a class="btn" href="@Ritorno">Torna a @RitornoTesto</a>
     </div>
 }
 else
@@ -72,7 +73,7 @@ else
                     @for (var i = 0; i < aperti.Count; i++)
                     {
                         if (i > 0) { <text> · </text> }
-                        <a href="expenses/budgets/@aperti[i].Id">Modifica il limite di @aperti[i].Category</a>
+                        <a href="@($"expenses/budgets/{aperti[i].Id}{(daMovimenti ? "?da=movimenti" : "")}")">Modifica il limite di @aperti[i].Category</a>
                     }
                 </p>
             }
@@ -197,7 +198,7 @@ else
             <div class="errore" role="alert">@errore</div>
             @if (esistenteId is { } eid)
             {
-                <div class="azioni"><a class="btn compatto" href="expenses/budgets/@eid">Modificalo</a></div>
+                <div class="azioni"><a class="btn compatto" href="@($"expenses/budgets/{eid}{(daMovimenti ? "?da=movimenti" : "")}")">Modificalo</a></div>
             }
         }
         @if (avviso is not null)
@@ -213,7 +214,7 @@ else
             {
                 <button class="btn primario" @onclick="Salva" disabled="@(occupato || !Cambiata || conflitto is not null || !Valido)">@(occupato ? "Salvo…" : "Salva")</button>
             }
-            <a class="btn" href="@(occupato ? null : "expenses")">Torna a Movimenti</a>
+            <a class="btn" href="@(occupato ? null : Ritorno)">Torna a @RitornoTesto</a>
         </div>
     </div>
     @if (!Nuova && PuoIntervenire)
@@ -254,6 +255,9 @@ else
     private IReadOnlyList<Card> carte = [];
     private bool carteNonLette;
     private Guid? carta;
+    private bool daMovimenti;
+    private string Ritorno => daMovimenti ? "expenses" : "expenses/settings/limits";
+    private string RitornoTesto => daMovimenti ? "Movimenti" : "Limiti";
     private bool Nuova => Id is null;
     private bool PuoIntervenire => Nuova || (budget is not null && Permessi.PuoIntervenire(mioId, budget.CreatedBy, budget.SpaceId, Spazi.Elenco));
     private bool Valido => Denaro.Prova(importoTesto, out _) && (!Nuova || disponibili.Contains(categoria, StringComparer.Ordinal));
@@ -278,6 +282,9 @@ else
         ? !string.IsNullOrWhiteSpace(importoTesto) || !string.IsNullOrWhiteSpace(descrizione)
         : budget is not null && (importoTesto != Denaro.TestoDigitabile(budget.Amount) || descrizione.Trim() != budget.Description
             || (!carteNonLette && carta != budget.CardId));
+
+    // Non SupplyParameterFromQuery: uscendo il parametro cambierebbe e rilancerebbe OnParametersSetAsync sulla pagina che si lascia.
+    protected override void OnInitialized() => daMovimenti = new Uri(Navigazione.Uri).Query == "?da=movimenti";
 
     // Blazor riusa l'editor: la generazione scarta risposte di un precedente cambio di rotta,
     // come in RicorrenteEdit.razor. Anche il fallimento della lista in creazione blocca l'editor.
@@ -367,7 +374,7 @@ else
                 { errore = "La sessione non è più valida: esci e rientra."; return; }
                 await Repository.CreaAsync(attivo.Id, autore, categoria, importo, descrizione, Inizio, UltimoMese, CartaDaSalvare);
                 // Disarma la guardia e non lascia /new nella cronologia, come RicorrenteEdit.
-                Esci("expenses", replace: true);
+                Esci(Ritorno, replace: true);
                 return;
             }
             await SalvaCon(budget!.Version, importo, CartaDaSalvare);
@@ -377,7 +384,7 @@ else
             Diagnostica.ErroreGestito($"[Budget] Rifiutato per sovrapposizione: {ex.Message}");
             esistenteId = await CercaEsistenteAsync();
             errore = esistenteId is null
-                ? "C'è già un limite per questa categoria in quei mesi: forse l'ha appena creato qualcun altro. Torna a Movimenti per vedere com'è adesso."
+                ? $"C'è già un limite per questa categoria in quei mesi: forse l'ha appena creato qualcun altro. Torna a {RitornoTesto} per vedere com'è adesso."
                 : $"C'è già un limite per {categoria} in quei mesi: forse l'ha appena creato qualcun altro.";
         }
         catch (PostgrestException ex) when (CalcoliCarte.RifiutoDelleRegole(ex.Content))
@@ -436,11 +443,7 @@ else
         switch (esito.Esito)
         {
             case EsitoSalvataggio.Salvata:
-                budget = esito.Aggiornata;
-                importoTesto = Denaro.TestoDigitabile(budget!.Amount);
-                descrizione = budget.Description;
-                carta = budget.CardId;
-                avviso = "Salvato.";
+                Esci(Ritorno);
                 break;
             case EsitoSalvataggio.Conflitto:
                 conflitto = esito.Aggiornata;
@@ -536,7 +539,7 @@ else
         occupato = true; errore = null;
         try
         {
-            if (await Repository.EliminaAsync(Id!.Value)) { Esci("expenses"); return; }
+            if (await Repository.EliminaAsync(Id!.Value)) { Esci(Ritorno); return; }
             errore = "Non è stato possibile eliminare il limite: può eliminarlo solo chi l'ha creato, o chi possiede lo spazio. Può anche darsi che qualcun altro l'abbia già eliminato: ricarica la pagina per vedere com'è adesso.";
         }
         catch (Exception ex)
