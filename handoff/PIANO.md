@@ -49,6 +49,9 @@ centro di controllo di gestione»
   ombra dei revisori del coordinatore della configurazione, su diff e brief; mai configurazioni locali, chiavi o account. Non apre correzioni qui.
 - 2026-12-23 utente (chat), alla domanda «Faccio mostrare in «Carte» il saldo di oggi?»: «Sì, saldo di oggi». Unità 67, prima della 66: il saldo
   mostrava anche i movimenti con data futura, diverso da «Hai adesso» e da «Controlla il saldo».
+- 2026-12-23 `da ratificare` (unità 66): cinque scelte in `handoff/66-ti-aiuto-io/resoconto.md` («DA RATIFICARE»): le risposte a metà si perdono
+  ricaricando; ciò che si crea nell'intervista non sta in «Quello che ho capito»; nessuna proposta in una Home senza spese; il salvadanaio si ritrova in
+  «Carte»; i soldi «da fuori» non abbassano nessun conto e non si ripetono ogni mese. Raccomandazione: tenerle tutte.
 - 2026-12-23 `da ratificare` (unità 67): sei scelte in `handoff/67-saldo-di-oggi/resoconto.md`: anche obiettivi, investimenti e avviso di chi archivia
   contano fino a oggi; i fondi no.
 - 2026-12-23 `da ratificare` (unità 65, dopo la prova): chiudendo l'intervista (Esc, X, «Salta», indietro) una risposta completa si salva davvero, una incompleta resta
@@ -410,7 +413,7 @@ centro di controllo di gestione»
 | **64-obiettivi-da-parte** | schermate di quanto serve ed entro quando per ciò che si mette da parte | side session, worktree suo, insieme alla 63 | 60, 61, 62 | FATTO — unita in main (9d733d8, ritocchi d1a48d9 ed e3f5466), provata nel browser, pubblicata (f68902a); verifica: mcp__synapse__test → test: 0 failed, 1222 passed, 0 skipped |
 | **65-intervista** | benvenuto, tre domande salvate una per una, «Ecco da dove parti», cornice delle procedure | side session, worktree suo | 63, 64 | FATTO — unita in main (d75d686, correzioni 749928e), provata nel browser, pubblicata (e949505); verifica: grep -n "Prova A, 390" G:/Sviluppo/Eton/handoff/prova-65/esito.md → 10:- Prova A, 390 px, Colori: 65.12, 65.33-65.36 e percorso intero 65.1-65.11, 16 su 16. (difetti lievi alla 66) |
 | **67-saldo-di-oggi** (23/12) | in «Carte» e «Spese» il saldo di una carta è quello di oggi, i movimenti futuri in una riga sotto | side session, worktree suo, insieme alle correzioni della 65 | 65 | FATTO — 2fdff9c, unita in main (7ffdb48), provata nel browser, pubblicata (e949505); verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 1319 passed, 0 skipped (prova: `handoff/prova-67/esito.md`; difetti lievi alla 66) |
-| **66-ti-aiuto-io** | tre procedure guidate e il loro ingresso | side session, worktree suo (local_af46e050) | 65, 67 | IN CORSO |
+| **66-ti-aiuto-io** | tre procedure guidate e il loro ingresso | side session, worktree suo (local_af46e050) | 65, 67 | PARZIALE — codice unito in main (41ca123), 1464 test verdi; mancano la prova nel browser (coordinatore) e la pubblicazione |
 | **analisi semplicità** (notte 21/12) | analisi dell'area spese, carte nel profilo: proposta, non implementazione | coordinatore, tech-advisor | — | PARZIALE — `handoff/analisi-2026-12-21/semplicita.md`: parere sul codice, non provato con persone; quattro scelte aspettano l'utente |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
@@ -484,7 +487,10 @@ sull'Informativa. Le pagine coi dati in produzione le guarda l'utente: è la pro
 dall'utente il 2026-12-23, da main; poi unione, prova nel browser, pubblicazione; poi 65 (col mandato aggiornato coi difetti lievi) e 66.
 Confermato in produzione: 2026-12-23 utente (chat), alla domanda «Home, Spese e Carte si aprono con i tuoi dati?»: «Sì, tutto bene». Gli script
 della 62 sono quindi a posto. La risposta riguarda le pagine: le voci `da ratificare` restano aperte, e la prova dal telefono non è ancora riferita.
-controllo contesto 2026-12-23 14:38: nulla
+controllo contesto 2026-12-23 16:42: nulla
+**ADESSO (2026-12-23 16:42)**: 66 unita in main (41ca123, 1464 test verdi), non spinta. Prova nel browser in corso in quattro giri paralleli
+(`handoff/prova-66/brief.md`); poi correzioni nella side local_af46e050, `handoff/prova-66/esito.md`, il sì dell'utente e la pubblicazione. A prove finite: spegnere app
+di prova e Supabase locale (non Docker Desktop, serve ad altri) e scrivere «ho finito» ai coordinatori di Synapse e della configurazione.
 **ADESSO (2026-12-23 15:17)**: 65 e 67 unite in main (7ffdb48, 1319 test verdi) e provate nel browser (`handoff/prova-65/esito.md`,
 `handoff/prova-67/esito.md`), nessun difetto serio. **Pubblicate** (e949505): 2026-12-23 utente (chat): «Sì, pubblica»; deploy riuscito, sito 200. App di prova e Supabase locale spenti.
 Turni del PC: prima la suite del coordinatore di Synapse, poi «puoi» a quello della configurazione per Qwen (glielo scrive il coordinatore di Synapse). **66 avviata** (local_af46e050): solo lettura e scrittura finché non le mando «via libera ai build»,
