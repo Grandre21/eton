@@ -45,6 +45,8 @@ centro di controllo di gestione»
 
 ## DECISIONI
 
+- 2026-12-23 utente (chat), alla domanda «Il codice di Eton può essere mandato ad Antigravity per la prova?»: «Sì, può andare». Vale per la prova in
+  ombra dei revisori del coordinatore della configurazione, su diff e brief; mai configurazioni locali, chiavi o account. Non apre correzioni qui.
 - 2026-12-23 `da ratificare` (unità 64): «Entro quando» si sceglie per mese, fino a 36 mesi avanti, e vale la fine del mese; «Qualcosa di nuovo» in
   «Sposta soldi» crea sempre un salvadanaio, dentro la carta da cui si prendono i soldi, senza chiedere dove; il salvadanaio nuovo parte da zero alla
   data dello spostamento. Raccomandazione: tenerle tutte. Si annullano con poche righe, indicate nel suo resoconto.
