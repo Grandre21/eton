@@ -47,6 +47,8 @@ centro di controllo di gestione»
 
 - 2026-12-23 utente (chat), alla domanda «Il codice di Eton può essere mandato ad Antigravity per la prova?»: «Sì, può andare». Vale per la prova in
   ombra dei revisori del coordinatore della configurazione, su diff e brief; mai configurazioni locali, chiavi o account. Non apre correzioni qui.
+- 2026-12-23 `da ratificare` (unità 65): dieci scelte dell'intervista, in `handoff/65-intervista/resoconto.md` («DA RATIFICARE»); le più visibili:
+  si apre da sola una volta sola e solo su uno spazio vuoto, lo stipendio sta nel terzo passo, l'indietro del telefono torna alla domanda prima.
 - 2026-12-23 `da ratificare` (unità 63): «No, non ancora» segna il pagamento di questo mese a fine mese, così la cifra lo toglie subito; «Correggi» apre
   la pagina di modifica; gli spiccioli si chiedono dopo il salvataggio e senza risposta vale «No»; i centesimi che avanzano dalle rate vanno
   nell'ultima. Raccomandazione: tenerle tutte. Si annullano con poche righe, indicate nel suo resoconto.
@@ -400,7 +402,7 @@ centro di controllo di gestione»
 | **62-dati-entrate-obiettivi** | soli dati e calcoli: un'entrata con carta ne alza il saldo, cifra «Puoi ancora spendere», quanto serve ed entro quando | side session, worktree suo, insieme alla 59 | 58 | FATTO — a5b5da5, ramo `SYS/62-dati-entrate-obiettivi-7662eb` (punta f70d56b), da unire quando la 59 ha committato; verifica: mcp__synapse__test root=G:\Sviluppo\Eton\.claude\worktrees\62-dati-entrate-obiettivi-7662eb → test: 0 failed, 1182 passed, 0 skipped — 16.4s — root: G:/Sviluppo/Eton/.claude/worktrees/62-dati-entrate-obiettivi-7662eb (script uguali alle migration, consegnati all'utente il 2026-12-22, da lanciare prima di pubblicare; mai provati l'app nel browser coi vincoli tolti e la scrittura di un obiettivo sul database; 6 scelte da ratificare nel resoconto) |
 | **63-puoi-ancora-spendere** | Home con la cifra, i limiti, cosa deve uscire; spesa in due gesti; «Arriva su X · Cambia» per le entrate | side session, worktree suo, insieme alla 64 | 60, 61, 62 | FATTO — unita in main (2552e6c, ritocchi d48568a), provata nel browser, pubblicata (f68902a); verifica: mcp__synapse__test → test: 0 failed, 1227 passed, 0 skipped |
 | **64-obiettivi-da-parte** | schermate di quanto serve ed entro quando per ciò che si mette da parte | side session, worktree suo, insieme alla 63 | 60, 61, 62 | FATTO — unita in main (9d733d8, ritocchi d1a48d9 ed e3f5466), provata nel browser, pubblicata (f68902a); verifica: mcp__synapse__test → test: 0 failed, 1222 passed, 0 skipped |
-| **65-intervista** | benvenuto, tre domande salvate una per una, «Ecco da dove parti», cornice delle procedure | side session, worktree suo | 63, 64 | IN CORSO — ramo `SYS/amazing-cerf-3d3e14` |
+| **65-intervista** | benvenuto, tre domande salvate una per una, «Ecco da dove parti», cornice delle procedure | side session, worktree suo | 63, 64 | IN CORSO — codice unito in main (d75d686), prova nel browser in corso; ramo `SYS/amazing-cerf-3d3e14` |
 | **66-ti-aiuto-io** | tre procedure guidate e il loro ingresso | side session | 65 | PIANIFICATA |
 | **analisi semplicità** (notte 21/12) | analisi dell'area spese, carte nel profilo: proposta, non implementazione | coordinatore, tech-advisor | — | PARZIALE — `handoff/analisi-2026-12-21/semplicita.md`: parere sul codice, non provato con persone; quattro scelte aspettano l'utente |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
@@ -475,7 +477,12 @@ sull'Informativa. Le pagine coi dati in produzione le guarda l'utente: è la pro
 dall'utente il 2026-12-23, da main; poi unione, prova nel browser, pubblicazione; poi 65 (col mandato aggiornato coi difetti lievi) e 66.
 Confermato in produzione: 2026-12-23 utente (chat), alla domanda «Home, Spese e Carte si aprono con i tuoi dati?»: «Sì, tutto bene». Gli script
 della 62 sono quindi a posto. La risposta riguarda le pagine: le voci `da ratificare` restano aperte, e la prova dal telefono non è ancora riferita.
-controllo contesto 2026-12-23 13:27: nulla
+controllo contesto 2026-12-23 13:56: nulla
+**ADESSO (2026-12-23 13:56)**: 65 chiusa e unita in main (d75d686, 1314 test verdi su main), NON pubblicata; prova nel browser in corso
+(`handoff/prova-65/brief.md`: percorso A, interruzioni B; utenti finti di `prepara_65.py`). Le correzioni le fa la sua sessione sul suo ramo. Poi:
+sì dell'utente per pubblicare; app di prova e Supabase locale spenti; «puoi» all'altro coordinatore per Qwen, poi a quello di Synapse; infine la 66,
+che tocca gli stessi file dell'intervista e per questo parte dopo le correzioni. Chiarito all'utente: l'entrata su Hype segnata prima della
+pubblicazione va collegata a mano alla carta («Arriva su»), manca la sua conferma.
 **Prova nel browser di 63 e 64 conclusa (2026-12-23)**: tutti i passi e le correzioni verdi, nessun difetto serio (`handoff/prova-63-64/esito.md`);
 correzioni unite in e3f5466 (64) e d48568a (63), 1227 test. **Pubblicate** (f68902a): 2026-12-23 utente (chat): «Sì, pubblica»; deploy riuscito, sito aggiornato;
 nessuno script sul database serve. Aspetta la conferma dell'utente sulle pagine coi suoi dati e sull'entrata di Hype, poi archiviare 63 e 64
