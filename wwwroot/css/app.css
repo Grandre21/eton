@@ -1197,6 +1197,7 @@ label.campo + .azioni, label.campo + .testo-tenue { margin-top: var(--s4); }
     border-radius: var(--raggio-pieno);
     background: transparent;
     color: var(--testo-tenue);
+    font: inherit;
     cursor: pointer;
     touch-action: manipulation;
     transition: color var(--breve);
@@ -1222,12 +1223,26 @@ label.campo + .azioni, label.campo + .testo-tenue { margin-top: var(--s4); }
    vestizione sarebbe un rettangolo bianco di sistema. */
 .aiuto-pannello {
     width: min(90vw, 32rem);
+    max-height: calc(100vh - 2 * var(--s4));
+    /* Con la barra degli indirizzi a vista 100vh supera lo schermo. */
+    max-height: calc(100dvh - 2 * var(--s4));
     background: var(--scheda);
     color: var(--testo);
     border: 0;
     border-radius: var(--raggio);
-    padding: var(--s5);
+    /* In basso basta poco: .pannello-corpo ha già il suo --s4. */
+    padding: var(--s5) var(--s5) var(--s2);
     box-shadow: var(--ombra-alta);
+}
+
+/* La colonna solo da aperto: un display sulla regola base vincerebbe sul display: none del browser. */
+.aiuto-pannello:popover-open { display: flex; flex-direction: column; }
+
+@media (min-width: 900px) {
+    .aiuto-pannello {
+        max-height: calc(100vh - 2 * var(--s6));
+        max-height: calc(100dvh - 2 * var(--s6));
+    }
 }
 
 .aiuto-pannello p {
@@ -1250,7 +1265,8 @@ label.campo + .azioni, label.campo + .testo-tenue { margin-top: var(--s4); }
    dove il browser lo centra da sé in position:fixed, lo stesso margine
    romperebbe il centraggio. */
 @supports not selector(:popover-open) {
-    .aiuto-pannello { margin-bottom: var(--s5); }
+    .aiuto-pannello { max-height: none; margin-bottom: var(--s5); }
+    .aiuto-pannello .chiudi-x { display: none; }
 }
 
 /* ---------------------------------------------------------- pastiglie --- */

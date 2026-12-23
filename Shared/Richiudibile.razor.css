@@ -67,7 +67,10 @@
 .rich-sezione + .rich-sezione { margin-top: var(--s5); }
 
 .rich-sezione > .rich-h > .testa-rich {
-    padding: 10px 0;
+    /* Il fondo al passaggio sporge di --s2 per lato; freccia e testo restano allineati al contenuto. */
+    width: calc(100% + 2 * var(--s2));
+    margin-inline: calc(-1 * var(--s2));
+    padding: 10px var(--s2);
     border-radius: var(--raggio-m);
 }
 

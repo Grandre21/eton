@@ -1,8 +1,10 @@
 UNITÀ: 60 — ESITO: FATTO
 
-GATE: mcp__synapse__test root=G:\Sviluppo\Eton\.claude\worktrees\nice-northcutt-29ae04 → test: 0 failed, 1196 passed, 0 skipped (seconda riapertura del 23/12, due residui compresi: stesso codice del commit 309f052)
+GATE: mcp__synapse__test root=G:\Sviluppo\Eton\.claude\worktrees\nice-northcutt-29ae04 → test: 0 failed, 1196 passed, 0 skipped (terza riapertura del 23/12: stesso codice del commit ea02086)
 
-COMMIT (seconda riapertura): b95a12fa6e27a3885cc8108f36f7331cde710d73 spese · 41bc26345c9fd5aaecc550e82106eda239ee8845 altre pagine · 309f052a5300adb30898f9f240013c8361b4dceb due residui (conferma di «Elimina», ritorno dai limiti). Nessun push.
+COMMIT (terza riapertura, sette punti): ea0208667a45af9a9c0036a7d106b434647f4f9b. Nessun push. Passi di riprova: da 45 a 51.
+
+COMMIT (seconda riapertura, già in main con e015bd5): b95a12fa6e27a3885cc8108f36f7331cde710d73 spese · 41bc26345c9fd5aaecc550e82106eda239ee8845 altre pagine · 309f052a5300adb30898f9f240013c8361b4dceb due residui (conferma di «Elimina», ritorno dai limiti). Nessun push.
 
 COMMIT precedenti, già in main: 612c4cc8760a824abf271e00f4906d1fb92e1ccb su `SYS/nice-northcutt-29ae04`. Il 23/12: 6886877 unione di main (4d0b38b) · 03d17f1 nove scritte · 612c4cc «In <spazio>» solo su schermo largo · 932419d brief. Il 22/12: 0d18c09 area spese, preceduto da efa8232 `app.css` · 9a01378 `Icona.razor` · 3d5ddfd `Richiudibile.razor.css` · e65b695 `SegnaSpesa.cs`. Nessun push.
 
@@ -26,6 +28,7 @@ Riapertura del 23/12, oltre all'unione. Scritte: `Pages/Home.razor` +2/−2 · `
 Seconda riapertura del 23/12, spese: `wwwroot/css/app.css` +65/−10 · `Shared/TestataPagina.razor` +5/−3 · `Shared/Griglia.razor.css` +9/−2 · `Shared/Icona.razor` +1/−2 · `Pages/BudgetEdit.razor` +143/−139 (quasi tutto rientro di riga) · `Pages/Categorie.razor` +1/−5 · `Pages/SpeseImpostazioni.razor` +1/−9 · `Pages/Spese.razor` +2/−4 · `Pages/Spese.razor.css` +0/−34 · `Pages/SpeseTabella.razor` +7/−9 · `Pages/SpeseTabella.razor.css` +0/−34.
 Altre pagine: `wwwroot/js/pannelli.js` · `wwwroot/js/tastiera.js` +14/−0 · `Shared/Navigazione.razor` · `Shared/CampoInput.razor` +8/−4 · `Pages/Spaces.razor` +11/−3 · `Pages/SpaceDetail.razor` +19/−1 · `Pages/Home.razor` +3/−3 · `Pages/Privacy.razor` +4/−1 · `Pages/Privacy.razor.css` +2/−0 · `Pages/NoteEdit.razor` +1/−1 · `Pages/NoteEdit.razor.css` +1/−1 · `Pages/CollectionEdit.razor` +6/−5 · `Pages/ItemEdit.razor` +7/−4 · `Services/MarkdownRenderer.cs` +6/−1 · `Eton.Tests/MarkdownRendererTests.cs` +13/−0.
 Due residui (309f052): `Pages/BudgetEdit.razor` 31 righe · `Pages/SpesaEdit.razor` +2/−1 · `Pages/SpeseTabella.razor` +2/−1 · `Shared/BloccoLimiti.razor` +3/−3.
+Terza riapertura (ea02086, 23 file, 119 insertions(+), 48 deletions(-)), righe cambiate: `Shared/ConfermaAzione.razor` 25 · `wwwroot/css/app.css` 20 · `Shared/NuovaChiaveAgente.razor` 12 · `Shared/TestataPagina.razor` 12 · `Pages/Categorie.razor` 9 · `wwwroot/js/tastiera.js` 9 · `Pages/RicorrenteEdit.razor` 8 · `Pages/BudgetEdit.razor`, `Pages/NoteEdit.razor`, `Shared/PannelloCarta.razor`, `Shared/PannelloPassaggio.razor`, `Shared/SezioneAgenti.razor` 7 ciascuno · `Pages/CollectionEdit.razor`, `Pages/ItemEdit.razor`, `Pages/SpesaEdit.razor`, `Shared/RecensioniElemento.razor`, `Shared/Richiudibile.razor.css` 5 ciascuno · `Pages/SpaceDetail.razor` 4 · `Eton.Tests/ChiaveAgenteTests.cs` 3 · `Shared/SchedaCarta.razor` 2 · `Models/ChiaveAgente.cs`, `Pages/Benvenuto.razor.css`, `Pages/Categorie.razor.css` (nuovo) 1 ciascuno.
 
 ## REVIEW
 
@@ -64,6 +67,13 @@ Due residui (309f052): `Pages/BudgetEdit.razor` 31 righe · `Pages/SpesaEdit.raz
       checker         VERDETTI: risolti 2 · non risolti 1 · non verificabili 0 · claim: infondati 1
                       ROSSO: confermati 1 · non confermati 0 · non verificabili 0
                       (non risolto: solo il numero nella domanda della Tabella con spese altrui, R2 in ADJUDICA)
+
+    review: terza riapertura, sette punti (brief 18 e 19) — file e righe in TOCCATI · 1 create mode (Pages/Categorie.razor.css, una regola)
+      revisori        non lanciati: vale il «Nessun altro revisore» del coordinatore
+      test rosso      La_chiave_creata_si_legge_dalla_risposta: Eton.Tests/ChiaveAgenteTests.cs:42:82  error CS1061: 'ChiaveCreata' does not contain a definition for 'Id' and no accessible extension method 'Id' accepting a first argument of type 'ChiaveCreata' could be found (are you missing a using directive or an assembly reference?) [Eton.Tests]
+      checker         VERDETTI: risolti 6 · non risolti 1 · non verificabili 0 · claim: fondati 0, infondati 1
+                      ROSSO: confermati 1 · non confermati 0 · non verificabili 0
+                      (non risolto: «Salva» della rinomina in Categorie, F5 in ADJUDICA; corretto dopo il giro, riletto dall'esecutore e non dal checker)
 
 `backend-expert`, `conformity` e `threat-hunter` hanno letto l'intero diff; i due `bug-hunter` se lo sono diviso fra pagine e pannelli.
 
@@ -104,6 +114,8 @@ Seconda riapertura, difetto trovato dal `checker` (C1): fondato → corretto —
 
 Due residui, rilievo del `checker` (R2): fondato → non corretto, in FUORI SCOPE — in Tabella la domanda conta le righe selezionate, che in uno spazio condiviso possono comprendere spese altrui — `Selezionabile="@(r => r.Stato == StatoSpesa.Registrata)"` — Pages/SpeseTabella.razor:252. La selezione era già così; si può cancellare meno di quanto detto, mai di più, e l'esito dice quante «non erano tue».
 
+Terza riapertura, rilievi del `checker`: F5 fondato → corretto — in Categorie, togliendone una mentre se ne rinomina un'altra, era «Salva» a dire «Salvo…» (il mio brief l'aveva escluso a torto) — `Pages/Categorie.razor:107` — riletto dall'esecutore. EXTRA fondato → corretto — revocando una chiave, «Annulla» tornava premibile durante la rilettura dell'elenco — `Shared/ConfermaAzione.razor`, `Coppia` — riletto dall'esecutore.
+
 I dieci punti delle spese: 1-9 corretti; 10 lasciato com'è, voluto nel codice. I dieci delle altre pagine: 1-9 corretti; 10 non corretto, vedi FUORI SCOPE.
 
 ## FUORI SCOPE
@@ -134,6 +146,11 @@ I dieci punti delle spese: 1-9 corretti; 10 lasciato com'è, voluto nel codice. 
 
 ## SCOSTAMENTI
 
+- **Terza riapertura, 23/12/2026**, due messaggi fra sessioni dello stesso coordinatore: quattro difetti delle altre pagine (guida del «?», chiave revocata, carattere di «Entra con Google», margini di «Non più attive»), poi tre delle spese (attività sul tasto premuto, stacco in Categorie, scorrimento di «Prendili da»).
+- **Attività sul tasto premuto: 309f052 non l'aveva risolto.** La correzione sta nel pulsante di conferma comune, quindi vale in tutta l'app e non solo per spesa, limite e Tabella. Per questo il diff tocca anche note, collezioni, elementi, spazi, recensioni, ogni mese e due pannelli: senza, lì si sarebbe letto «Elimino…» e «Salvo…» insieme.
+- **«Prendili da» a 390x430: la causa è dedotta dal codice, non vista in un browser.** Non risulta essere lo scorrimento di `pannelli.js`, che col puntatore non parte (`if (premuto) return;`, `:84`), ma `tastiera.js`: sotto 560 px di altezza il campo «Quanto» col fuoco tiene il pannello in forma compatta; passando alla tendina, che non è un campo di testo, la forma compatta si spegneva e testata e piede crescevano. Torna con «solo il primo clic» e «a 1280 no». Ora resta compatta finché il fuoco è nello stesso pannello. Il passo 51 è la prova.
+- Limite dello stesso punto: su un telefono vero, quando la tastiera si chiude lo schermo torna alto e il pannello riprende comunque la misura piena. E su iPhone il tocco su una tessera o un pulsante di solito non prende il fuoco (a memoria), quindi lì vale il comportamento di prima.
+- La guida del «?» ora si può raggiungere con Tab (`tabindex="0"`), così si scorre anche da tastiera: contiene solo testo.
 - **Seconda riapertura, 23/12/2026**, due messaggi fra sessioni dal coordinatore `local_60dd27d5-940a-47dc-9bd1-5ab5e7cc403c`: i dieci punti di `handoff/prova-59-62/esito-spese.md` più il ritorno uniforme, poi quelli di `esito-altre-pagine.md`.
 - Fuori dal `PERIMETRO` del mandato, col secondo messaggio: «Dopo le correzioni delle spese fai anche quelle delle altre pagine: la 61 è chiusa e il suo perimetro passa a te per questi punti.» I file sono in TOCCATI, «Altre pagine». Il segnaposto dell'Informativa non è toccato.
 - **Prova rossa fatta dopo la correzione**, al «via ai test»: `Il_testo_semplice_perde_i_segni_delle_caselle` era stato scritto mentre i test erano vietati. Lanciata su un worktree temporaneo fermo a b95a12f, con il solo file di test nuovo: 1 fallito (quello), 78 passati. Il worktree temporaneo è già tolto.
@@ -210,6 +227,15 @@ Riprova dopo la seconda riapertura (oltre ai passi che la prova non ha potuto fa
 42. 390, Carte, in fondo alla pagina → l'ultimo elemento resta sopra il tasto «+ Segna spesa».
 43. «Elimina» di una spesa e di un'entrata nel modulo, poi in Tabella con 1 riga e con 3 → si apre il riquadro con la frase su cosa succede, in Tabella dice quante; «Annulla» non elimina nulla. In Tabella il riquadro sta su una riga sua e non esce dallo schermo, a 640 e a 1280.
 44. Limite aperto da Impostazioni → Limiti: dopo «Salva» (nuovo ed esistente) e dopo «Elimina» si torna a Limiti. Aperto da Movimenti: si torna a Movimenti. Il collegamento in alto dice sempre lo stesso posto in cui si torna (il passo 36 vale aprendo da Impostazioni).
+
+Riprova dopo la terza riapertura
+45. Guida del «?» in Movimenti, Profilo e nella pagina di uno spazio, a 390x844, 375x667, 390x430 e 1280x800 → sta tutta nello schermo coi margini, si legge dalla prima frase, scorre al suo interno (dito, rotella, Tab e frecce). La «×» si vede sempre, è almeno 44 px e chiude; chiudono anche Esc e il tocco fuori.
+46. Profilo, chiavi degli agenti: crea una chiave e, con «Copia adesso le istruzioni» aperto, revocane un'altra → il blocco resta. Revoca quella appena creata → il blocco sparisce.
+47. Benvenuto «Entra con Google» e il pulsante «?» → carattere Inter.
+48. «Non più attive» (Profilo) e «N in corso» (limiti) col puntatore sopra → il fondo ha 8 px di margine per lato, la freccia non tocca il bordo, testo e freccia non si spostano, nessuno scorrimento laterale a 390.
+49. Elimina una spesa, un limite, poi righe in Tabella (con la rete rallentata) → il tasto rosso dice «Elimino…» e «Salva» resta «Salva». «Chiudi a fine mese» di un limite → «Chiudo…», e «Elimina» accanto non cambia testo.
+50. Categorie → 24 px fra «Aggiungi» e «Categorie tue e dello spazio». Togline una mentre ne rinomini un'altra → «Tolgo…» sul tasto premuto, «Salva» non cambia.
+51. 390x430, «Sposta soldi»: «Quanto» col fuoco, poi primo clic vero su «Prendili da» → il pannello non cambia misura e non scorre, la tendina resta aperta; anche al secondo clic. Chiudi il pannello → la barra in basso torna. Su un telefono vero lo stesso giro: la tendina non si richiude.
 
 ## DECISIONI DELL'UTENTE QUI
 

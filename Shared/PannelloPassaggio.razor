@@ -152,7 +152,7 @@
         {
             <div class="pannello-staccato">
                 <ConfermaAzione Etichetta="Elimina questo spostamento automatico" EtichettaConferma="Sì, eliminalo" Occupato="@occupato"
-                                OnConferma="Elimina" Chiave="@aperture" />
+                                OnConferma="Elimina" OnInCorso="v => confermaInCorso = v" Chiave="@aperture" />
                 <p class="spiega">Quelli già fatti restano.</p>
             </div>
         }
@@ -162,9 +162,9 @@
         {
             <div class="errore" role="alert">@errore</div>
         }
-        <button type="button" class="btn primario pieno @(occupato ? "occupato" : null)" aria-busy="@(occupato ? "true" : null)"
+        <button type="button" class="btn primario pieno @(occupato && !confermaInCorso ? "occupato" : null)" aria-busy="@(occupato && !confermaInCorso ? "true" : null)"
                 @onclick="Salva" disabled="@(occupato || !ModuloValido)">
-            @(occupato ? "Salvo…" : corrente is null ? "Crea lo spostamento" : "Salva")
+            @(occupato && !confermaInCorso ? "Salvo…" : corrente is null ? "Crea lo spostamento" : "Salva")
         </button>
     </div>
 </aside>
@@ -225,6 +225,7 @@
     // La regola com'è adesso: quella del parametro all'apertura, poi quella che il database restituisce dopo un conflitto.
     private CardTransferRule? corrente;
     private bool occupato;
+    private bool confermaInCorso;
     private string? errore;
 
     // Il pannello era aperto al render precedente: distingue l'apertura e la chiusura dallo stato fermo.

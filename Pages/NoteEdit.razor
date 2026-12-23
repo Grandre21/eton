@@ -65,7 +65,7 @@ else
            commento sul pulsante Salva in Pages/ItemEdit.razor. *@
         <div class="nota-su">
             <button type="button" class="btn compatto" @onclick="Fatto" @onmousedown:preventDefault="true" disabled="@occupato">
-                @(occupato ? "Salvo…" : "Fatto")
+                @(occupato && !confermaInCorso ? "Salvo…" : "Fatto")
             </button>
         </div>
 
@@ -186,7 +186,7 @@ else
         {
             @* @onmousedown:preventDefault: v. il commento sul pulsante Salva in Pages/ItemEdit.razor. *@
             <button class="btn primario" @onclick="Salva" @onmousedown:preventDefault="true" disabled="@(!Salvabile)">
-                @(occupato ? "Salvo…" : "Salva")
+                @(occupato && !confermaInCorso ? "Salvo…" : "Salva")
             </button>
         }
         <a class="btn" href="@(occupato ? null : "notes")">Chiudi</a>
@@ -197,7 +197,7 @@ else
        nessuna parte (v. il commento su PuoIntervenire più sotto). *@
     @if (!Nuova && PuoIntervenire && persa is null)
     {
-        <ConfermaAzione Chiave="@Id" Occupato="@occupato" OnConferma="Elimina"
+        <ConfermaAzione Chiave="@Id" Occupato="@occupato" OnConferma="Elimina" OnInCorso="v => confermaInCorso = v"
                         Titolo="Elimina la nota"
                         Spiegazione="Sparisce per tutti i membri dello spazio."
                         Etichetta="Elimina la nota" EtichettaConferma="Sì, elimina la nota"
@@ -213,6 +213,7 @@ else
     private string titolo = "";
     private string corpo = "";
     private bool caricato, occupato, anteprima, sparita;
+    private bool confermaInCorso;
     private string? errore, avviso;
 
     // Il testo che l'ultima copia ha davvero portato negli appunti: «Copiato» vale solo finché titolo

@@ -127,7 +127,7 @@
             </div>
             @if (gestita.Archived && Eliminazione is not null)
             {
-                <ConfermaAzione Chiave="@gestita.Id" Occupato="@occupato" OnConferma="Elimina"
+                <ConfermaAzione Chiave="@gestita.Id" Occupato="@occupato" OnConferma="Elimina" OnInCorso="v => confermaInCorso = v"
                                 Titolo="@("Elimina " + CalcoliCarte.ConArticolo(TipoSalvato))"
                                 Spiegazione="Se non ti serve più: sparisce per tutti i membri dello spazio."
                                 Etichetta="@("Elimina " + CalcoliCarte.ConArticolo(TipoSalvato))" EtichettaConferma="@("Sì, elimina " + CalcoliCarte.ConArticolo(TipoSalvato))"
@@ -140,9 +140,9 @@
         {
             <div class="errore" role="alert">@errore</div>
         }
-        <button type="button" class="btn primario pieno @(occupato ? "occupato" : null)" aria-busy="@(occupato ? "true" : null)"
+        <button type="button" class="btn primario pieno @(occupato && !confermaInCorso ? "occupato" : null)" aria-busy="@(occupato && !confermaInCorso ? "true" : null)"
                 @onclick="Salva" disabled="@(occupato || !ModuloValido)">
-            @(occupato ? "Salvo…" : TestoSalva)
+            @(occupato && !confermaInCorso ? "Salvo…" : TestoSalva)
         </button>
     </div>
 </aside>
@@ -213,6 +213,7 @@
     // solo archiviata), e scriverlo senza che la persona l'abbia scelto la cancellerebbe.
     private string spiccioliCaricato = "";
     private bool occupato;
+    private bool confermaInCorso;
     private string? errore;
 
     // La carta com'è dopo l'ultima scrittura riuscita: una rinomina riuscita seguita da un errore sulla principale

@@ -84,12 +84,12 @@
             <div class="azioni">
                 @* @onmousedown:preventDefault: v. il commento sul pulsante Salva in Pages/ItemEdit.razor. *@
                 <button class="btn" @onclick="Salva" @onmousedown:preventDefault="true" disabled="@(occupato || !Cambiata || ElementoSparito)">
-                    @(occupato ? "Salvo…" : "Salva recensione")
+                    @(occupato && !confermaInCorso ? "Salvo…" : "Salva recensione")
                 </button>
 
                 @if (mia is not null)
                 {
-                    <ConfermaAzione Etichetta="Togli la mia recensione" EtichettaConferma="Sì, togli" Chiave="@ElementoId" Occupato="@(occupato || ElementoSparito)" OnConferma="Elimina" />
+                    <ConfermaAzione Etichetta="Togli la mia recensione" EtichettaConferma="Sì, togli" Chiave="@ElementoId" Occupato="@(occupato || ElementoSparito)" EtichettaInCorso="Tolgo…" OnConferma="Elimina" OnInCorso="v => confermaInCorso = v" />
                 }
             </div>
         </div>
@@ -210,6 +210,7 @@
     private bool altreNonLette;
 
     private bool caricato, occupato;
+    private bool confermaInCorso;
 
     // Distingue "questo elemento non ha ancora recensioni" da "le recensioni non sono riuscito a
     // leggerle": in entrambi i casi la lista è vuota, ma solo nel secondo va mostrato un errore

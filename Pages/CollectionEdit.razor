@@ -288,7 +288,7 @@ else
         {
             @* @onmousedown:preventDefault: v. il commento sul pulsante Salva in Pages/ItemEdit.razor. *@
             <button class="btn primario" @onclick="Salva" @onmousedown:preventDefault="true" disabled="@(occupato || !Cambiata || conflitto is not null || !PuoIntervenire)">
-                @(occupato ? "Salvo…" : "Salva")
+                @(occupato && !confermaInCorso ? "Salvo…" : "Salva")
             </button>
         }
         <a class="btn" href="@(occupato ? null : "collections")">Chiudi</a>
@@ -299,7 +299,7 @@ else
        starebbe da nessuna parte (v. il commento su PuoIntervenire più sotto). *@
     @if (!Nuova && PuoIntervenire && persa is null)
     {
-        <ConfermaAzione Chiave="@Id" Occupato="@occupato" OnConferma="Elimina"
+        <ConfermaAzione Chiave="@Id" Occupato="@occupato" OnConferma="Elimina" OnInCorso="v => confermaInCorso = v"
                         Titolo="Elimina la collezione"
                         Etichetta="Elimina la collezione" EtichettaConferma="Sì, elimina la collezione">
             <Avvertenza><span class="testo-tenue">Eliminando la collezione spariscono anche tutti i suoi elementi.</span></Avvertenza>
@@ -319,6 +319,7 @@ else
     private List<CampoDefinizione> campi = [];
     private IReadOnlyList<string> erroriValidazione = [];
     private bool caricato, occupato, sparita;
+    private bool confermaInCorso;
     private string? errore, avviso;
     private int generazione;
 

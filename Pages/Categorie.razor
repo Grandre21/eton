@@ -48,7 +48,7 @@ else
     }
     else
     {
-        <form @onsubmit="Aggiungi">
+        <form class="nuova-categoria" @onsubmit="Aggiungi">
             <label class="campo">
                 <span class="etichetta-campo">Nuova categoria</span>
                 <input type="text" maxlength="@CategorieSpesa.NomeMassimo" autocomplete="off"
@@ -104,7 +104,7 @@ else
                                             <p class="errore-campo" role="alert">@erroreRinomina</p>
                                         }
                                         <div class="azioni">
-                                            <button type="submit" class="btn primario compatto" disabled="@occupato">@(occupato ? "Salvo…" : "Salva")</button>
+                                            <button type="submit" class="btn primario compatto" disabled="@occupato">@(occupato && !confermaInCorso ? "Salvo…" : "Salva")</button>
                                             <button type="button" class="btn compatto" @onclick="AnnullaRinomina" disabled="@occupato">Annulla</button>
                                         </div>
                                     </form>
@@ -115,9 +115,9 @@ else
                                     @if (PuoIntervenire(c))
                                     {
                                         <button type="button" class="btn compatto" aria-label="Rinomina @c.Name" @onclick="() => ApriRinomina(c)" disabled="@occupato">Rinomina</button>
-                                        <ConfermaAzione Chiave="@c.Id" Etichetta="Togli" EtichettaConferma="Sì, togli" NomeAccessibile="@($"Togli {c.Name}")" NomeAccessibileConferma="@($"Sì, togli {c.Name}")" Occupato="@occupato"
+                                        <ConfermaAzione Chiave="@c.Id" Etichetta="Togli" EtichettaConferma="Sì, togli" EtichettaInCorso="Tolgo…" NomeAccessibile="@($"Togli {c.Name}")" NomeAccessibileConferma="@($"Sì, togli {c.Name}")" Occupato="@occupato"
                                                         Perdita="Le spese, le voci di ogni mese e i limiti già segnati con questa categoria restano come sono; non potrai più sceglierla per quelli nuovi."
-                                                        OnConferma="() => Togli(c)" />
+                                                        OnConferma="() => Togli(c)" OnInCorso="v => confermaInCorso = v" />
                                     }
                                 }
                             </div>
@@ -150,6 +150,7 @@ else
     private IReadOnlyList<ExpenseCategory> categorie = [];
     private Guid? mioId;
     private bool occupato;
+    private bool confermaInCorso;
     private string nuovoNome = "";
     private string nomeRinomina = "";
     private Guid? inRinomina;

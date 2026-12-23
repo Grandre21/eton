@@ -224,7 +224,7 @@ else
            con la versione vecchia — stesso conflitto, altro giro a vuoto — e scavalcherebbe in
            silenzio la scelta fra Ricarica e Sovrascrivi, che è l'unico modo di uscirne. *@
         <button class="btn primario" @onclick="Salva" disabled="@(occupato || !Cambiata || conflitto is not null || !ImportoValido || !PuoIntervenire)">
-            @(occupato ? "Salvo…" : "Salva")
+            @(occupato && !confermaInCorso ? "Salvo…" : "Salva")
         </button>
         <a class="btn" href="@(occupato ? null : "expenses")">Chiudi</a>
 
@@ -233,7 +233,7 @@ else
            comunque a chiedersi il motivo, e qui la risposta non starebbe da nessuna parte. *@
         @if (PuoIntervenire)
         {
-            <ConfermaAzione Chiave="@Id" Occupato="@occupato" OnConferma="Elimina"
+            <ConfermaAzione Chiave="@Id" Occupato="@occupato" OnConferma="Elimina" OnInCorso="v => confermaInCorso = v"
                             Perdita="@($"Eliminando {(Tipo == TipoMovimento.Entrata ? "questa entrata" : "questa spesa")} la togli per tutti quelli dello spazio. Non si può annullare.")" />
         }
     </div>
@@ -304,6 +304,7 @@ else
     private static bool DataRagionevole(DateTime? d) => d is not null && d.Value >= DataMinima && d.Value <= DataMassima;
 
     private bool caricato, occupato, sparita;
+    private bool confermaInCorso;
     private string? errore, avviso;
     private int generazione;
 

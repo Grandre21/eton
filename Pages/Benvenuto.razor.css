@@ -239,6 +239,7 @@ footer.piede {
     padding: 0 var(--s6);
     border: none;
     border-radius: var(--raggio-pieno);
+    font: inherit;
     font-size: var(--t-md);
     cursor: pointer;
     /* Toglie il ritardo di 300ms che i browser mobili si tengono per capire se

@@ -28,6 +28,7 @@ public sealed class ChiaveAgente
 /// <summary>La risposta di <c>agent_create_key</c>: il segreto compare qui e mai più.</summary>
 public sealed class ChiaveCreata
 {
+    [JsonProperty("id")]         public Guid Id { get; set; }
     [JsonProperty("key")]        public string Key { get; set; } = "";
     [JsonProperty("expires_at")] public DateTime ExpiresAt { get; set; }
 }

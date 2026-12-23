@@ -205,7 +205,7 @@ else
         @if (!SolaLettura && persa is null)
         {
             <button class="btn primario" @onclick="Salva" @onmousedown:preventDefault="true" disabled="@(!PuoSalvare)">
-                @(occupato ? "Salvo…" : "Salva")
+                @(occupato && !confermaInCorso ? "Salvo…" : "Salva")
             </button>
         }
         <a class="btn" href="@(occupato ? null : $"collections/{Id}")" @onmousedown:preventDefault="true">Chiudi</a>
@@ -217,7 +217,7 @@ else
        'persa' PuoIntervenire è vera, quindi serve la condizione a parte: l'elemento non c'è più. *@
     @if (!Nuovo && PuoIntervenire && persa is null)
     {
-        <ConfermaAzione Chiave="@ItemId" Occupato="@occupato" Perdita="@PerditaRecensioni" OnConferma="Elimina"
+        <ConfermaAzione Chiave="@ItemId" Occupato="@occupato" Perdita="@PerditaRecensioni" OnConferma="Elimina" OnInCorso="v => confermaInCorso = v"
                         Titolo="Elimina l'elemento"
                         Etichetta="Elimina l'elemento" EtichettaConferma="Sì, elimina l'elemento" />
     }
@@ -250,6 +250,7 @@ else
     private Dictionary<string, string> valoriIniziali = new();
     private IReadOnlyList<CampoDefinizione> campi = [];
     private bool caricato, occupato, sparito;
+    private bool confermaInCorso;
     private string? errore, avviso;
     private int generazione;
 

@@ -212,7 +212,7 @@ else
         <div class="azioni">
             @if (PuoIntervenire)
             {
-                <button class="btn primario" @onclick="Salva" disabled="@(occupato || !Cambiata || conflitto is not null || !Valido)">@(occupato ? "Salvo…" : "Salva")</button>
+                <button class="btn primario" @onclick="Salva" disabled="@(occupato || !Cambiata || conflitto is not null || !Valido)">@(occupato && !confermaInCorso ? "Salvo…" : "Salva")</button>
             }
             <a class="btn" href="@(occupato ? null : Ritorno)">Torna a @RitornoTesto</a>
         </div>
@@ -224,13 +224,13 @@ else
             {
                 <p class="testo-tenue">Chiudendolo vale fino alla fine di questo mese, poi non più.</p>
                 <div class="azioni">
-                    <ConfermaAzione Chiave="@Id" Etichetta="Chiudi a fine mese" EtichettaConferma="Sì, chiudi" Occupato="@(occupato || conflitto is not null)" OnConferma="Chiudi"
+                    <ConfermaAzione Chiave="@Id" Etichetta="Chiudi a fine mese" EtichettaConferma="Sì, chiudi" Occupato="@(occupato || conflitto is not null)" EtichettaInCorso="Chiudo…" OnConferma="Chiudi" OnInCorso="v => confermaInCorso = v"
                                     Perdita="Dal mese prossimo questo limite non vale più. Per averlo di nuovo dovrai crearne uno nuovo." />
                 </div>
             }
             <p class="testo-tenue">Eliminandolo sparisce anche dai mesi passati.</p>
             <div class="azioni">
-                <ConfermaAzione Chiave="@Id" Etichetta="Elimina" EtichettaConferma="Sì, elimina" Occupato="@(occupato || conflitto is not null)" OnConferma="Elimina"
+                <ConfermaAzione Chiave="@Id" Etichetta="Elimina" EtichettaConferma="Sì, elimina" Occupato="@(occupato || conflitto is not null)" OnConferma="Elimina" OnInCorso="v => confermaInCorso = v"
                                 Perdita="@($"Eliminando il limite di {budget!.Category} lo togli anche dai mesi passati, per tutti quelli dello spazio. Le spese restano. Non si può annullare.")" />
             </div>
         </section>
@@ -246,6 +246,7 @@ else
     // 0 = ogni mese, finché non lo chiudo; 1..24 = per N mesi. Vale solo in creazione.
     private int mesi;
     private bool caricato, occupato, sparita, aperturaFallita;
+    private bool confermaInCorso;
     private bool conflittoDaChiusura;
     private string? errore, avviso;
     private int generazione;
