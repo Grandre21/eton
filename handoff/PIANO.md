@@ -45,6 +45,9 @@ centro di controllo di gestione»
 
 ## DECISIONI
 
+- 2026-12-23 utente (chat), sui passi «unisco le correzioni e rilancio i test; riprovo i punti corretti; ti chiedo il sì per pubblicare»: «ok hai il mio
+  permesso a fare tutto cosi non me lo devi chiedere di nuovo. procedi fino al punto 3». Lettura: la 66 si pubblica senza un altro sì, se test e riprova
+  sono verdi. Vale per questa pubblicazione.
 - 2026-12-23 utente (chat), alla domanda «Il codice di Eton può essere mandato ad Antigravity per la prova?»: «Sì, può andare». Vale per la prova in
   ombra dei revisori del coordinatore della configurazione, su diff e brief; mai configurazioni locali, chiavi o account. Non apre correzioni qui.
 - 2026-12-23 utente (chat), alla domanda «Faccio mostrare in «Carte» il saldo di oggi?»: «Sì, saldo di oggi». Unità 67, prima della 66: il saldo
