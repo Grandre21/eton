@@ -12,8 +12,8 @@ finora. I rapporti sono degli agenti `live-testing`; qui restano i difetti, a ch
 | B2 | 64.1, 64.10-64.14 | 5 OK, 1 difetto lieve |
 | A2 | 63.8, 63.11-63.19, 63.21, entrata sulla carta | 12 OK (caso Hype dell'utente: il saldo sale, anche assegnando la carta dopo) |
 | B3 | 63.36, 63.38, passata generale, 64.15 | in corso |
-| A3 | 63.22-63.32, entrata dopo «Torna: è giusto così» | in corso |
-| A4 | 63.9, 63.20, 63.33-63.35, 63.37 | da fare |
+| A3 | 63.22-63.32, entrata dopo «Torna: è giusto così» | 13 OK, 2 difetti lievi |
+| A4 | 63.9, 63.20, 63.33-63.35, 63.37 | in corso |
 
 ## Difetti per la 63
 
@@ -27,7 +27,10 @@ finora. I rapporti sono degli agenti `live-testing`; qui restano i difetti, a ch
 6. Home: «Fondi», «Note recenti», «Collezioni recenti» sono etichette grigie da 13 px, le altre sezioni titoli da 20 px.
 7. «Ultime spese», 390: la seconda riga va su 2-3 righe con «20/12/2026», mentre sopra si legge «Il 27 dicembre».
 
-## Difetti per la 64
+8. «Segna una spesa»: la data «Ieri» di una bozza chiusa senza importo resta alla riapertura, e il tocco sulla categoria salverebbe col giorno sbagliato.
+9. «No, non ancora»: l'avviso dice «Da pagare dal 5 dicembre», la riga in «Deve ancora uscire» dice «Il 31 dicembre».
+
+## Difetti per la 64 (corretti in 2f59a38, uniti in e3f5466, da riprovare)
 
 1. «Nuova carta o salvadanaio», 390: il menu «Che cos'è» taglia «Un conto, una carta o contanti: ci pago» (312 px di testo in 296).
 2. Dopo il salvataggio riuscito a metà, «Nome», «Quanto c'è adesso?» e «Alla data» sono bloccati ma identici a quando erano liberi.
