@@ -989,6 +989,9 @@ label.campo > :is(span, .etichetta-campo, .etichetta-piccola):first-child {
     padding: calc(var(--s3) - .5px) calc(var(--s4) - .5px);
 }
 
+/* Il browser sbiadisce da sé solo i select: senza, i campi bloccati insieme avrebbero aspetti diversi. */
+.bloccato { background: var(--spento); color: var(--testo-tenue); opacity: 1; cursor: not-allowed; }
+
 input:focus, textarea:focus, select:focus {
     outline: 3px solid var(--fuoco);
     outline-offset: 1px;
