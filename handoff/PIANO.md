@@ -460,6 +460,10 @@ seri e una ventina lievi (`handoff/prova-59-62/`). Correzioni scritte dalla 60 r
 provate né unite; sta chiudendo due residui (conferma di «Elimina» di una spesa, ritorno a Limiti). Poi, quando il PC è libero (accordo con l'altro
 coordinatore): test sul suo worktree, unione, test su main, riprova nel browser coi passi 33 e seguenti del suo resoconto e i non provati dei
 due esiti, un solo push per 59-62, archiviare la 60. Poi 63 e 64 insieme (mandati pronti).
+**Prove di 59-62 concluse (2026-12-23)**: tutte le correzioni unite (ebc60ad), test su main verdi, nessun difetto grave a schermo
+(`handoff/prova-59-62/esito-riprova.md`). ASPETTA L'UTENTE: il push è stato negato dal controllo automatico, serve il suo sì in chat. Dopo il push:
+controllare la pagina online, spegnere app, Supabase locale, togliere `.unita/prova-locale`, archiviare la 60, scrivere «Eton ha finito» all'altro
+coordinatore. 63 e 64 partono da main locale, non dipendono dal push. I difetti lievi segnati nell'esito vanno nel mandato della 65.
 controllo contesto 2026-12-23 10:22: nulla
 **Da qui si riparte dopo lo svuotamento della chat**: 2026-12-22 utente (chat), alla domanda «Partiamo con i giri di utilizzo per
 la grafica?»: «Sì, partiamo», poi «no aspetta, prima voglio fare un clear, poi continuiamo». Nessun giro è ancora cominciato.

@@ -26,3 +26,17 @@ Difetti nuovi, mandati alla 60:
 
 Non è un difetto: nel modulo della collezione Invio sull'ultimo campo non salva, e non salvava nemmeno prima.
 Mai provati: tastiera vera del telefono, riapertura vera dall'icona, contrasto elevato di Windows, lettore di schermo, «Fa da fondo» (59.11).
+
+## Ultimo giro (commit ebc60ad): passi 43-51 e giudizio sull'aspetto
+
+Tutti i passi a posto, a 390 e 1280 dove detto; nessun difetto grave, nessuna chiamata fallita. Il «?» sta nello schermo a tutte le misure. Eliminazioni
+di spesa, entrata, limite, nota, collezione, elemento, spazio: testo sul tasto premuto, «Annulla» senza richieste, tasto usabile dopo un errore di rete.
+
+Lievi, passati alla 63: guida del «?» che riapre dove si era scorsi, Tab che esce dal pannello. Rilievi di aspetto (6): nei mandati 63 e 64.
+Lievi, da portare alla 65:
+- elemento di una collezione senza campi: «ancora campi.Aggiungine.», manca lo spazio;
+- elemento: dopo un'eliminazione fallita resta sotto il vecchio «Salvato.»;
+- dopo un'eliminazione fallita (nota, elemento, collezione, spazio) il fuoco va su `body`;
+- la conferma della collezione non dice «Non si può annullare», le altre sì;
+- la guida di Movimenti dice «Segna una spesa», il tasto sul telefono «Segna spesa».
+Non provati: tendina nativa aperta, dito e tastiera veri, lettore di schermo.

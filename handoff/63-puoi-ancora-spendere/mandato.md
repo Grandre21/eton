@@ -27,6 +27,8 @@ COSA DEVE ESSERE VERO:
    d. In Home il blocco «Fondi» sta sul disegno dello sfondo senza scheda, con barra da 8px: scheda e barra da 12px. Le righe «In <spazio>» sotto il
       titolo e la spiegazione di «Ogni mese» vogliono la striscia di sfondo che ha già `.riepilogo-nota` (guida §2). `Pages/Ricorrenti.razor` e
       `Pages/SpeseImpostazioni.razor` sono tuoi per questo; in `Pages/Budget.razor` lo fa la 64.
+   e. La guida del «?» (il pannello `.aiuto-pannello`, tuo per questo), riaperta, riparte da dove si era scorsi invece che dalla prima frase; e col
+      Tab, a guida aperta, il fuoco va sui controlli coperti dietro. Atteso: riparte dall'inizio, e il Tab non esce dal pannello.
 
 PERIMETRO: `wwwroot/agente/istruzioni.md`, `Pages/Home*`, `Pages/SpesaEdit.razor`, `Pages/RicorrenteEdit.razor`, `Shared/PannelloSpesa.razor`, `Shared/SegnaSpesa.cs`, `Shared/DettaglioSpesa*`,
 componenti nuovi in file propri, `Services/` di spese e ricorrenti, `Eton.Tests/`, `handoff/63-puoi-ancora-spendere/`. Non i pannelli delle carte,
