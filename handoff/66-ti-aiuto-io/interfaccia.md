@@ -46,7 +46,7 @@ public sealed class GuidaProcedura(Procedura quale, BozzeProcedura bozze, IArchi
     public string TestoSalta { get; }       // «Salta»; all'ultimo «Non creare il limite» / «Non mettere da parte»
     public bool SenzaConto { get; }         // Parte senza una carta che lo contenga: al posto del passo c'è la frase col pulsante
 
-    public Task LeggiAsync();               // le eccezioni risalgono: chi ospita mostra «Riprova»
+    public Task ApriAsync();                // le eccezioni risalgono: chi ospita mostra «Riprova»
     public Task<EsitoProcedura?> AvantiAsync(DateTime oggi);  // passo dopo, oppure salva; non null = finita. Non lancia: l'errore va in Errore
     // Indietro e VaiA: v. Precisazioni
     public void Scritto();                  // un campo è cambiato: toglie l'errore
