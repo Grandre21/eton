@@ -24,8 +24,8 @@ begin
     (s,u,30,'Spesa di oggi','Spesa',current_date,conto,'expense'),
     (s,u,1100,'Rimborso in arrivo','Altro',poi,conto,'income'),
     (s,u,200,'Bolletta di fine mese','Casa',poi,conto,'expense');
-  insert into public.expenses(space_id,paid_by,amount,description,category,spent_on,card_id,fund_id,kind)
-    values (s,u,10,'Pranzo di fine mese','Spesa',poi,mensa,f,'expense');
+  insert into public.expenses(space_id,paid_by,amount,description,category,spent_on,fund_id,kind)
+    values (s,u,10,'Pranzo di fine mese','Spesa',poi,f,'expense');
   insert into public.card_transfers(space_id,from_card_id,to_card_id,amount,transferred_on,note,created_by) values
     (s,conto,vac,50,poi,'Per le vacanze',u),(s,conto,inv,40,poi,'Versamento',u);
 end $$;
