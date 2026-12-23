@@ -63,7 +63,7 @@ else
         {
             <label class="campo">
                 <span class="etichetta-campo">Nome</span>
-                <input class="titolo-grande" type="text" placeholder="Nome dell'elemento" maxlength="200" enterkeyhint="done"
+                <input class="titolo-grande" type="text" placeholder="Nome dell'elemento" maxlength="200" enterkeyhint="next"
                        @bind="nome" @bind:event="oninput" @onkeydown="TastoInvio" disabled="@Disabilitati" />
             </label>
         }
@@ -86,7 +86,7 @@ else
         {
             <label class="campo">
                 <span class="etichetta-campo">Immagine (indirizzo)</span>
-                <input type="url" maxlength="2000" enterkeyhint="done" @bind="immagine" @bind:event="oninput" @onkeydown="TastoInvio" disabled="@Disabilitati" />
+                <input type="url" maxlength="2000" enterkeyhint="@(campi.Any(Scrivibile) ? "next" : "done")" @bind="immagine" @bind:event="oninput" @onkeydown="TastoInvio" disabled="@Disabilitati" />
             </label>
         }
 
@@ -120,7 +120,7 @@ else
                             Valore="@valori.GetValueOrDefault(campo.Key, "")"
                             ValoreChanged="@(v => { valori[campo.Key] = v; dateAMeta.Remove(indice); })"
                             ControllaData="@(() => ControllaDataAsync(indice))" Invio="InvioSalva"
-                            Disabilitato="@Disabilitati" SolaLettura="@SolaLettura"
+                            Disabilitato="@Disabilitati" SolaLettura="@SolaLettura" AltroDopo="@campi.Skip(indice + 1).Any(Scrivibile)"
                             Errore="@(tentato && persa is null ? ErroreCampo(indice) : null)" />
             }
         }
@@ -322,7 +322,10 @@ else
 
     private Task TastoInvio(KeyboardEventArgs e) => CampoInput.EInvio(e) ? InvioSalva() : Task.CompletedTask;
 
-    private string TitoloSchermata => string.IsNullOrWhiteSpace(nome) ? "Elemento" : nome;
+    // Un campo in cui si scrive: i menu non contano.
+    private static bool Scrivibile(CampoDefinizione campo) => campo.Type is not ("bool" or "select");
+
+    private string TitoloSchermata => !string.IsNullOrWhiteSpace(nome) ? nome : Nuovo ? "Nuovo elemento" : "Elemento";
 
     // La regola è comune a quattro entità (note, collezioni, elementi di collezione, spese): v.
     // Services/Permessi.cs per il perché di ogni scelta — perché non è un controllo di sicurezza,

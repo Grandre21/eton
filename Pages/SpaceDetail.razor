@@ -72,7 +72,7 @@ else
         <div class="azioni">
             @if (daPassare)
             {
-                <button type="button" class="btn" @onclick="() => Spazi.Imposta(Id)" disabled="@occupato">Passa a questo</button>
+                <button type="button" class="btn" @onclick="Passa" disabled="@occupato">Passa a questo</button>
             }
             @if (gestisco)
             {
@@ -210,6 +210,24 @@ else
     protected override void OnInitialized() => Spazi.Cambiato += Ridisegna;
 
     private void Ridisegna() => _ = InvokeAsync(StateHasChanged);
+
+    // «Passa a questo» sparisce al tocco: il fuoco va al titolo della pagina, che resta.
+    private async Task Passa()
+    {
+        Spazi.Imposta(Id);
+        try
+        {
+            await using var titolo = await JS.InvokeAsync<IJSObjectReference?>("document.querySelector", "h1");
+            if (titolo is null) return;
+            // Un h1 non prende il fuoco senza tabindex.
+            await titolo.InvokeVoidAsync("setAttribute", "tabindex", "-1");
+            await titolo.InvokeVoidAsync("focus", new { preventScroll = true });
+        }
+        catch (JSException)
+        {
+            // Lo spazio è già cambiato: resta solo il fuoco dove capita.
+        }
+    }
 
     // OnParametersSetAsync e non OnInitializedAsync: navigando da uno spazio all'altro Blazor
     // riusa la stessa istanza del componente e cambia solo il parametro.

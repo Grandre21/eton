@@ -62,6 +62,20 @@ document.addEventListener("pointercancel", (e) => { if (e.pointerType !== "touch
 
 document.addEventListener("focusin", (e) => { if (campoTesto(e.target)) misura(); else poi(); });
 document.addEventListener("focusout", poi);
+
+// «Avanti» passa al campo dopo: in cattura e fermando l'evento, o Blazor (su document, in risalita) salverebbe.
+document.addEventListener("keydown", (e) => {
+    if (!document.body.classList.contains("con-tastiera") || e.key !== "Enter" || e.repeat || e.isComposing) return;
+    if (!e.target.matches("input") || e.target.enterKeyHint !== "next") return;
+    const prossimo = [...e.target.closest("main")?.querySelectorAll("input, textarea") ?? []].find((x) =>
+        e.target.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING
+        && x.type !== "checkbox" && x.type !== "radio" && !x.matches(":disabled") && x.checkVisibility());
+    if (!prossimo) return;
+    e.preventDefault();
+    e.stopPropagation();
+    prossimo.focus();
+}, true);
+
 window.addEventListener("resize", misura);
 window.visualViewport?.addEventListener("resize", misura);
 window.visualViewport?.addEventListener("scroll", misura);

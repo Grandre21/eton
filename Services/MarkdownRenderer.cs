@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.RegularExpressions;
 using Markdig;
 using Markdig.Extensions.TaskLists;
 using Markdig.Renderers.Html;
@@ -34,6 +35,10 @@ public sealed class MarkdownRenderer
         // Spunta riscrive il testo alla posizione della casella: deve essere quella vera.
         .UsePreciseSourceLocation()
         .Build();
+
+    // Il testo semplice di una lista da spuntare tiene «[ ]» e «[x]», che nell'estratto sono solo rumore.
+    private static readonly Regex SegniCaselle =
+        new(@"^\[[ xX]\] ?", RegexOptions.Multiline);
 
     /// <summary>Il Markdown reso in HTML, già bonificato: il risultato si può inserire con
     /// <c>MarkupString</c> senza ulteriori passaggi. Con <paramref name="caselleAttive"/> le caselle
@@ -220,7 +225,7 @@ public sealed class MarkdownRenderer
 
         try
         {
-            return Markdown.ToPlainText(markdown, Pipeline);
+            return SegniCaselle.Replace(Markdown.ToPlainText(markdown, Pipeline), "");
         }
         catch (Exception ex)
         {
