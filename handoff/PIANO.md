@@ -47,6 +47,9 @@ centro di controllo di gestione»
 
 - 2026-12-23 utente (chat), alla domanda «Il codice di Eton può essere mandato ad Antigravity per la prova?»: «Sì, può andare». Vale per la prova in
   ombra dei revisori del coordinatore della configurazione, su diff e brief; mai configurazioni locali, chiavi o account. Non apre correzioni qui.
+- 2026-12-23 `da ratificare` (unità 63): «No, non ancora» segna il pagamento di questo mese a fine mese, così la cifra lo toglie subito; «Correggi» apre
+  la pagina di modifica; gli spiccioli si chiedono dopo il salvataggio e senza risposta vale «No»; i centesimi che avanzano dalle rate vanno
+  nell'ultima. Raccomandazione: tenerle tutte. Si annullano con poche righe, indicate nel suo resoconto.
 - 2026-12-23 `da ratificare` (unità 64): «Entro quando» si sceglie per mese, fino a 36 mesi avanti, e vale la fine del mese; «Qualcosa di nuovo» in
   «Sposta soldi» crea sempre un salvadanaio, dentro la carta da cui si prendono i soldi, senza chiedere dove; il salvadanaio nuovo parte da zero alla
   data dello spostamento. Raccomandazione: tenerle tutte. Si annullano con poche righe, indicate nel suo resoconto.
@@ -395,7 +398,7 @@ centro di controllo di gestione»
 | **60-spese-guida-nuova** | area spese (movimenti, carte, ogni mese, limiti, pannelli) alla guida nuova, tastiera compresa | side session, worktree suo, insieme alla 61 | 59 | FATTO — b9887e3, unita in main (b34c58f); verifica: mcp__synapse__test → test: 0 failed, 1194 passed, 0 skipped (su main unito; correzioni dopo le prove unite in ebc60ad, pubblicate con a7e3293) |
 | **61-altre-pagine** | note, collezioni, spazi, profilo, benvenuto e resto alla guida nuova | side session, worktree suo, insieme alla 60 | 59 | FATTO — 8a53210, unita in main (6be84c5); verifica: mcp__synapse__test → test: 0 failed, 1193 passed, 0 skipped (su main unito; mai vista in un browser, 16 passi nel resoconto). Dopo la 60, il capo prova nei tre aspetti e pubblica 59-62 insieme |
 | **62-dati-entrate-obiettivi** | soli dati e calcoli: un'entrata con carta ne alza il saldo, cifra «Puoi ancora spendere», quanto serve ed entro quando | side session, worktree suo, insieme alla 59 | 58 | FATTO — a5b5da5, ramo `SYS/62-dati-entrate-obiettivi-7662eb` (punta f70d56b), da unire quando la 59 ha committato; verifica: mcp__synapse__test root=G:\Sviluppo\Eton\.claude\worktrees\62-dati-entrate-obiettivi-7662eb → test: 0 failed, 1182 passed, 0 skipped — 16.4s — root: G:/Sviluppo/Eton/.claude/worktrees/62-dati-entrate-obiettivi-7662eb (script uguali alle migration, consegnati all'utente il 2026-12-22, da lanciare prima di pubblicare; mai provati l'app nel browser coi vincoli tolti e la scrittura di un obiettivo sul database; 6 scelte da ratificare nel resoconto) |
-| **63-puoi-ancora-spendere** | Home con la cifra, i limiti, cosa deve uscire; spesa in due gesti; «Arriva su X · Cambia» per le entrate | side session, worktree suo, insieme alla 64 | 60, 61, 62 | IN CORSO — `local_f71c6941-310a-44e9-8d93-6859f9a36e06`, ramo `SYS/stoic-nash-fa8d83` |
+| **63-puoi-ancora-spendere** | Home con la cifra, i limiti, cosa deve uscire; spesa in due gesti; «Arriva su X · Cambia» per le entrate | side session, worktree suo, insieme alla 64 | 60, 61, 62 | FATTO — unita in main (2552e6c), da provare nel browser e pubblicare con la 64; verifica: `mcp__synapse__test root=G:\Sviluppo\Eton` → `test: 0 failed, 1222 passed, 0 skipped` |
 | **64-obiettivi-da-parte** | schermate di quanto serve ed entro quando per ciò che si mette da parte | side session, worktree suo, insieme alla 63 | 60, 61, 62 | FATTO — unita in main (9d733d8), da provare nel browser e pubblicare con la 63; verifica: `mcp__synapse__test root=G:\Sviluppo\Eton` → `test: 0 failed, 1206 passed, 0 skipped` |
 | **65-intervista** | benvenuto, tre domande salvate una per una, «Ecco da dove parti», cornice delle procedure | side session | 63, 64 | PIANIFICATA |
 | **66-ti-aiuto-io** | tre procedure guidate e il loro ingresso | side session | 65 | PIANIFICATA |
@@ -474,7 +477,10 @@ Confermato in produzione: 2026-12-23 utente (chat), alla domanda «Home, Spese e
 della 62 sono quindi a posto. La risposta riguarda le pagine: le voci `da ratificare` restano aperte, e la prova dal telefono non è ancora riferita.
 controllo contesto 2026-12-23 11:30: nulla
 **64 chiusa e unita (2026-12-23)**: solo in locale, test verdi, mai vista in un browser. La sua sessione resta aperta fino alla prova, per eventuali
-correzioni. ADESSO: si aspetta la 63; poi unione, test, prova nel browser (15 passi in `handoff/64-obiettivi-da-parte/resoconto.md` più quelli della
+correzioni. **63 chiusa e unita (2026-12-23)**, resta aperta anche lei; script della 62 già lanciati in produzione, nessun altro serve. ADESSO: prova
+nel browser in corso (`handoff/prova-63-64/brief.md`; app di prova e Supabase locale accesi: da spegnere alla fine e poi «puoi» all'altro
+coordinatore per Qwen); la 64 fa due ritocchi a «Carte». Per la 65: `PannelloPrimiPassi.razor:137` e `PrimiPassi.cs:93` vanno cambiati insieme
+(lo stipendio della guida nasce senza carta). Prima della ripresa si diceva: unione, test, prova nel browser (15 passi in `handoff/64-obiettivi-da-parte/resoconto.md` più quelli della
 63; prima scrivere all'altro coordinatore per il turno del PC), pubblicazione. A 63 chiusa: `EtichettaMese` di `Pages/Spese.razor` va in
 `CalcoliSpese` (oggi copiata). Facoltativo: creare salvadanaio e obiettivo in una scrittura sola chiede uno script sul database.
 **Da qui si riparte dopo lo svuotamento della chat**: 2026-12-22 utente (chat), alla domanda «Partiamo con i giri di utilizzo per

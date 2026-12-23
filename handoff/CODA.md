@@ -17,7 +17,7 @@ scrivono insieme, a file disgiunti, ognuna nel suo worktree (la 59 nella cartell
 1. chiuse e unite in main: 59 (tre aspetti) e 62 (dati), non pubblicate;
 2. 60 (area spese) e 61 (altre pagine) chiuse e unite in main (b34c58f); ripresa: 2026-12-23 utente (chat): «riprendi il lavoro»;
 3. chiusa: prova nel browser (`handoff/prova-59-62/`), correzioni, prima pubblicazione di 59-62 (a7e3293, 2026-12-23);
-4. 63 (Home, spesa in due gesti, «Arriva su» per le entrate) in corso dal 2026-12-23; 64 (obiettivi) chiusa e unita in main, non pubblicata;
+4. 63 (Home, spesa in due gesti, «Arriva su» per le entrate) e 64 (obiettivi) chiuse e unite in main, in prova nel browser, non pubblicate;
 5. 65 (intervista), poi 66 («Ti aiuto io»).
 Prossima pubblicazione dopo la prova nel browser di 63 e 64.
 
