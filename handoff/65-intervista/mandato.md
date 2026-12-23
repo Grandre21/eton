@@ -15,6 +15,8 @@ COSA DEVE ESSERE VERO:
    un account a un altro. Chi ha già dei dati non si vede comparire l'intervista: al più l'invito chiudibile.
 6. Sostituisce i primi passi di oggi: niente due partenze guidate insieme.
 7. La cornice è un componente a sé, che la 66 riusa così com'è. L'informativa cita ciò che resta in questo browser.
+   Lo stipendio detto nell'intervista nasce con la carta («Arriva su …») e alza il saldo: oggi `Services/PrimiPassi.cs:93` lo crea senza carta e
+   `Shared/PannelloPrimiPassi.razor:137` dice che le entrate non cambiano il saldo. Testo e comportamento si cambiano insieme.
 
 8. Commit a sé, difetti lievi dalla prova del 23/12: in un elemento di una collezione senza campi manca lo spazio in «ancora campi.Aggiungine.»; dopo
    un'eliminazione fallita (nota, elemento, collezione, spazio) il fuoco va su `body` e nell'elemento resta il vecchio «Salvato.»; la conferma
@@ -28,7 +30,9 @@ NON TOCCARE: `supabase/`, `docs/`, `storico/`, `handoff/PIANO.md`, `handoff/CODA
 Un file fuori elenco che serve davvero va dichiarato in `SCOSTAMENTI`.
 GUIDA: `docs/direzione-visiva.md`, da leggere per intero, e `docs/direzione-visiva.html`, la pagina approvata: se differiscono valgono i valori
 della pagina. Tono dei testi §7, divieti §8, tastiera §6. Tutto si legge in Luce, Sera e Colori.
-STATO: da aggiornare al lancio. Lavori in un worktree tuo, sul tuo branch; committi lì, solo i tuoi file. **Nessun push, nessuna unione in
+STATO (2026-12-23): 59-64 unite in main in locale (test 1222 verdi); 63 e 64 sono in prova nel browser e possono ricevere piccole correzioni in
+`Pages/Home*`, `Shared/PannelloSpesa*`, `Shared/AvvisoSegna*`, `Pages/Budget*`: lì tocca solo l'invito. Lavori in un worktree tuo, sul tuo branch; committi
+lì, solo i tuoi file. **Nessun push, nessuna unione in
 main**: le fa il capo.
 
 PROVA NEL BROWSER: la fa il capo con l'app di prova. Non avviare Docker né l'app. In `SCOSTAMENTI` l'elenco esatto dei passi col
