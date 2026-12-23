@@ -2822,6 +2822,8 @@ body.con-tastiera .scelta-categoria.tessere > .legenda-categorie {
 
 .tessera-altre.nuova svg { width: 26px; height: 26px; }
 
+.tessera-altre:hover { background: var(--premi-tenue); }
+
 /* La tessera che salva al tocco: un pulsante con l'aspetto della .tessera a scelta. */
 .tessera-tocco {
     display: grid;

@@ -150,14 +150,14 @@
                             </select>
                         </label>
                     }
-                    @if (partenze.Count > 1 || Guida.Parte.DaFuori)
+                    @if (partenze.Count > 1 || Guida.Parte.DaFuori || Guida.Parte.Da is not null)
                     {
                         <label class="campo">
                             <span class="etichetta-campo">Da dove li prendi</span>
                             <select data-campo="da" aria-invalid="@Invalido("da")" aria-describedby="@Descritto("da")"
                                     @bind:get="Procedure.Partenza(Guida.Parte, Guida.SpazioId, dati.Carte)?.Id.ToString() ?? string.Empty"
                                     @bind:set="CambiaPartenza">
-                                <option value="">Da fuori (stipendio, contanti…)</option>
+                                <option value="">@Testi.DaFuori</option>
                                 @foreach (var carta in partenze)
                                 {
                                     <option value="@carta.Id">@carta.Name</option>

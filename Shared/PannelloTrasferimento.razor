@@ -33,7 +33,7 @@
             <label class="campo">
                 <span class="etichetta-campo">Prendili da</span>
                 <select @bind="da" @bind:after="LasciaLaDestinazione">
-                    <option value="">Da fuori (stipendio, contanti…)</option>
+                    <option value="">@Testi.DaFuori</option>
                     @foreach (var v in Voci)
                     {
                         <option value="@v.Chiave">@PagataCon.Etichetta(v)</option>

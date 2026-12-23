@@ -18,6 +18,9 @@ namespace Eton.Services;
 /// </summary>
 public static class Testi
 {
+    /// <summary>La voce dei soldi che non vengono da una carta, nelle tendine «da dove».</summary>
+    public const string DaFuori = "Da fuori (stipendio, contanti…)";
+
     /// <summary>Un conteggio accordato: «0 note», «1 nota», «5 note».
     /// <para>
     /// Singolare e plurale arrivano da fuori invece di essere dedotti dalla parola, e non per pigrizia:
