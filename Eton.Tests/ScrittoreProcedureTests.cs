@@ -11,7 +11,7 @@ public class ScrittoreProcedureTests
     private static readonly Guid Autore = Guid.NewGuid();
 
     // Il database in memoria. Ogni chiamata cede il controllo, così due scritture insieme si accavallano davvero.
-    private sealed class ArchivioFinto : IArchivioProcedure
+    internal sealed class ArchivioFinto : IArchivioProcedure
     {
         public List<Card> Carte { get; } = [];
         public List<CardTransfer> Trasferimenti { get; } = [];
@@ -582,6 +582,8 @@ public class ScrittoreProcedureTests
     [InlineData(nameof(IArchivioProcedure.CreaSalvadanaioAsync), false)]
     [InlineData(nameof(IArchivioProcedure.TrasferisciAsync), false)]
     [InlineData(nameof(IArchivioProcedure.CreaPassaggioAsync), false)]
+    [InlineData(nameof(IArchivioProcedure.TrasferisciAsync), true)]
+    [InlineData(nameof(IArchivioProcedure.SalvaObiettivoAsync), true)]
     public async Task Annullare_Parte_interrotta_toglie_cio_che_e_scritto_e_pulisce_la_bozza(string operazione, bool rispostaPersa)
     {
         var (archivio, conto) = ConConto();
