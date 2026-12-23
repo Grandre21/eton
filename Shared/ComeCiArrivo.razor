@@ -44,14 +44,11 @@
                 @foreach (var v in s.Carte)
                 {
                     var ora = s.Adesso[v.Carta!.Id];
-                    var frasi = new List<string> { $"Saldo controllato {Testi.IlGiorno(CalcoliSpendibile.ControllatoIl(v.Carta!))}" };
-                    if (ora != v.Saldo) frasi.Add($"In «Carte» leggi {(v.Saldo < 0 ? CalcoliSpese.ConSegno(v.Saldo) : Denaro.Testo(v.Saldo))}\u00a0€, che conta già anche i movimenti con una data futura");
-                    if (ora < 0) frasi.Add("È sotto zero: se vuoi, dagli un'occhiata");
                     <li>
                         <a class="riga-s" href="expenses/budgets">
                             <span class="voce">
                                 <span class="n">@v.Nome</span>
-                                <span class="sotto">@string.Join(". ", frasi)</span>
+                                <span class="sotto">Saldo controllato @Testi.IlGiorno(CalcoliSpendibile.ControllatoIl(v.Carta!))@(ora < 0 ? ". È sotto zero: se vuoi, dagli un'occhiata" : null)</span>
                             </span>
                             <span class="importo num"><span><Cifra Valore="ora" />&#160;€</span><Icona Nome="avanti" /></span>
                         </a>

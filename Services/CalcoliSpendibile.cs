@@ -6,9 +6,9 @@ namespace Eton.Services;
 public sealed record Spendibile(decimal Saldi, IReadOnlyList<Expense> Fisse, IReadOnlyList<PassaggioDovuto> Passaggi,
     IReadOnlyList<Expense> NonContate, DateTime FinoAl, DateTime SaldoControllatoIl)
 {
-    /// <summary>Le carte contate, con il saldo come lo mostrano le carte.</summary>
+    /// <summary>Le carte contate; il loro <see cref="VoceCarta.Saldo"/> comprende anche i movimenti con una data futura.</summary>
     public IReadOnlyList<VoceCarta> Carte { get; init; } = [];
-    /// <summary>Soldi con una data futura: sono nel saldo delle carte ma non nella cifra.</summary>
+    /// <summary>Soldi con una data futura: sono in <see cref="VoceCarta.Saldo"/> ma non nella cifra.</summary>
     public decimal NonArrivate { get; init; }
     /// <summary>Per carta contata, quello che c'è oggi: il saldo senza i movimenti con una data futura.</summary>
     public IReadOnlyDictionary<Guid, decimal> Adesso { get; init; } = new Dictionary<Guid, decimal>();

@@ -23,8 +23,8 @@
 {
     @if (Voce is { ValoreOggi: { } oggi, Carta: { Valore: { } segnato, ValoreAl: { } al } })
     {
-        var (euro, percentuale) = CalcoliCarte.Guadagno(Voce.Saldo, oggi);
-        <p class="bf-vuoto">Oggi vale <Cifra Valore="oggi" />&#160;€: versato <Cifra Valore="Voce.Saldo" />&#160;€, guadagno <Guadagno Euro="euro" Percentuale="percentuale" />. Valore al @Testi.DataSola(al): <Cifra Valore="segnato" />&#160;€.</p>
+        var (euro, percentuale) = CalcoliCarte.Guadagno(Voce.SaldoOggi, oggi);
+        <p class="bf-vuoto">Oggi vale <Cifra Valore="oggi" />&#160;€: versato <Cifra Valore="Voce.SaldoOggi" />&#160;€, guadagno <Guadagno Euro="euro" Percentuale="percentuale" />. Valore al @Testi.DataSola(al): <Cifra Valore="segnato" />&#160;€.</p>
     }
     <div class="bf-azioni">
         @if (!Voce.Archiviata)
@@ -73,7 +73,7 @@
         @if (Condiviso)
         {
             <ul class="carta-persone">
-                @foreach (var p in CalcoliCarte.PerPersona(tutti))
+                @foreach (var p in CalcoliCarte.PerPersona(tutti.Where(m => m.Data.Date <= DateTime.Today)))
                 {
                     <li><span>@(NomeDi(p.Chi) ?? "altri")</span><span class="num"><Cifra Valore="-p.Uscite" /> · @(p.Entrate > 0 ? "+" : null)<Cifra Valore="p.Entrate" />&#160;€</span></li>
                 }
@@ -200,11 +200,18 @@
 
     // Una riga di movimento: la voce (testo e data, e chi) e l'importo con segno.
     private RenderFragment RigaMovimento(MovimentoCarta mov, string? chi) => @<text>
-        <span class="voce"><span class="n">@TestoMovimento(mov)</span><span class="sotto"><span>@Testi.DataSola(mov.Data)@(mov.FuoriSaldo ? " · prima dell'inizio, non cambia il saldo" : null)</span>@if (chi is not null) { <span>· @chi</span> }</span></span>
+        <span class="voce"><span class="n">@TestoMovimento(mov)</span><span class="sotto"><span>@Testi.DataSola(mov.Data)@NotaMovimento(mov)</span>@if (chi is not null) { <span>· @chi</span> }</span></span>
         <span class="importo num @(mov.Importo > 0 ? "verde" : null)">@(mov.Importo > 0 ? "+" : "−")<Cifra Valore="Math.Abs(mov.Importo)" />&#160;€</span>
     </text>;
 
     private string NomeCarta(Guid? id) => Dati.Carte.FirstOrDefault(c => c.Id == id)?.Name ?? "un'altra carta";
+
+    // La nota dopo la data, per un movimento che non è nella cifra di oggi.
+    private static string? NotaMovimento(MovimentoCarta mov)
+    {
+        if (mov.FuoriSaldo) return " · prima dell'inizio, non cambia il saldo";
+        return mov.Data.Date > DateTime.Today ? " · per dopo, non ancora contato" : null;
+    }
 
     private string TestoMovimento(MovimentoCarta mov)
     {

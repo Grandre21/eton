@@ -1427,4 +1427,106 @@ public class CalcoliCarteTests
 
         Assert.Null(CalcoliCarte.MadrePerNuovo(nessunaPossibile, null));
     }
+
+    [Fact]
+    public void Il_saldo_di_oggi_lascia_fuori_i_movimenti_con_una_data_futura()
+    {
+        var conto = Carta("Conto", iniziale: 900);
+        var stipendio = Spesa(conto, 1100, 9, 27);
+        stipendio.Kind = TipoMovimento.Entrata;
+        var dati = Dati([conto], spese: [Spesa(conto, 200, 9, 30), stipendio]);
+
+        var voce = Assert.Single(CalcoliCarte.Elenco(Spazio, dati, oggi: Oggi));
+
+        Assert.Equal(1800m, voce.Saldo);
+        Assert.Equal(900m, voce.SaldoOggi);
+        Assert.Equal(900m, voce.Dopo);
+        Assert.Equal(CalcoliCarte.SaldoAFineDi(conto.Id, dati, Oggi), voce.SaldoOggi);
+
+        // Il movimento di oggi conta già; il trasferimento di domani no, da tutte e due le parti.
+        var da = Carta("Da", iniziale: 500);
+        var a = Carta("Verso", iniziale: 100);
+        var conTrasferimento = Dati([da, a], trasferimenti: [Trasferimento(da, a, 60, 9, 21)], spese: [Spesa(da, 40, 9, 20)]);
+
+        var elenco = CalcoliCarte.Elenco(Spazio, conTrasferimento, oggi: Oggi);
+        var voceDa = elenco.Single(v => v.Chiave == da.Id);
+        var voceA = elenco.Single(v => v.Chiave == a.Id);
+
+        Assert.Equal((400m, 460m, -60m), (voceDa.Saldo, voceDa.SaldoOggi, voceDa.Dopo));
+        Assert.Equal((160m, 100m, 60m), (voceA.Saldo, voceA.SaldoOggi, voceA.Dopo));
+    }
+
+    [Fact]
+    public void Per_un_fondo_il_saldo_di_oggi_e_quello_che_resta_futuri_compresi()
+    {
+        var senzaCarta = Fondo(descrizione: "Regali");
+        var conCarta = Fondo();
+        var carta = Carta("Hype", fondo: conCarta.Id);
+        var dati = Dati([carta], regole: [senzaCarta, conCarta],
+            spese: [Ricarica(senzaCarta, 9), DalFondo(senzaCarta, 20, 9, 30), Ricarica(conCarta, 9), DalFondo(conCarta, 15, 9, 30)]);
+
+        var elenco = CalcoliCarte.Elenco(Spazio, dati, oggi: Oggi);
+        var voceFondo = elenco.Single(v => v.Chiave == senzaCarta.Id);
+        var voceCarta = elenco.Single(v => v.Chiave == carta.Id);
+
+        Assert.Equal((30m, 30m, 0m), (voceFondo.Saldo, voceFondo.SaldoOggi, voceFondo.Dopo));
+        Assert.Equal((35m, 35m, 0m), (voceCarta.Saldo, voceCarta.SaldoOggi, voceCarta.Dopo));
+    }
+
+    [Fact]
+    public void Nelle_sezioni_il_saldo_di_oggi_vale_per_totali_e_valore()
+    {
+        var madre = Carta("Madre", iniziale: 1000);
+        var salvadanaio = Carta("Vacanze", tipo: TipoCarta.Risparmio, madre: madre);
+        var titoli = Carta("Titoli", tipo: TipoCarta.Investimento, madre: madre);
+        titoli.Valore = 230m;
+        titoli.ValoreAl = new DateTime(2026, 9, 10);
+        var dati = Dati([madre, salvadanaio, titoli], trasferimenti:
+        [
+            Trasferimento(madre, salvadanaio, 30, 9, 5), Trasferimento(madre, salvadanaio, 70, 9, 25),
+            Trasferimento(madre, titoli, 200, 9, 5), Trasferimento(madre, titoli, 40, 9, 12), Trasferimento(madre, titoli, 500, 9, 28)
+        ]);
+
+        var voce = Assert.Single(CalcoliCarte.Elenco(Spazio, dati, oggi: Oggi));
+        var voceTitoli = voce.Sezioni.Single(s => s.Chiave == titoli.Id);
+        var totali = CalcoliCarte.InvestimentiDi(voce.Sezioni);
+
+        Assert.Equal(730m, voce.SaldoOggi);
+        Assert.Equal(30m, voce.Salvadanai);
+        Assert.Equal(240m, voce.Investimenti);
+        Assert.Equal((decimal?)270m, voceTitoli.ValoreOggi);
+        Assert.Equal((240m, 270m, 30m), (totali.Versato, totali.Valore, totali.Guadagno));
+    }
+
+    [Fact]
+    public void Archiviando_l_avviso_dice_il_saldo_di_oggi()
+    {
+        var conto = Carta("Conto", iniziale: 900);
+        var altra = Carta("Altra");
+        var dati = Dati([conto, altra], spese: [Spesa(conto, 200, 9, 30)]);
+
+        Assert.Equal(
+            "Il saldo è di 900,00 €: se la nascondi, non si conta più nel saldo totale finché resta nascosta. Se vuoi continuare a contarlo, spostalo prima in un'altra carta.",
+            CalcoliCarte.AvvisoSaldoArchiviando(conto.Id, CalcoliCarte.Elenco(Spazio, dati, conArchiviate: true, oggi: Oggi)));
+    }
+
+    [Fact]
+    public void Un_trasferimento_futuro_con_una_carta_del_fondo_non_cambia_il_totale_di_oggi()
+    {
+        var conto = Carta("Conto", iniziale: 1000);
+        var fondo = Fondo();
+        var hype = Carta("Hype", fondo: fondo.Id);
+        var dati = Dati([conto, hype], regole: [fondo], trasferimenti: [Trasferimento(conto, hype, 100, 9, 25)],
+            spese: [Ricarica(fondo, 9), DalFondo(fondo, 15, 9, 30)]);
+
+        var elenco = CalcoliCarte.Elenco(Spazio, dati, oggi: Oggi);
+        var voceConto = elenco.Single(v => v.Chiave == conto.Id);
+        var voceHype = elenco.Single(v => v.Chiave == hype.Id);
+
+        Assert.Equal((900m, 1000m, -100m), (voceConto.Saldo, voceConto.SaldoOggi, voceConto.Dopo));
+        // La spesa futura del fondo resta contata, lo spostamento no.
+        Assert.Equal((135m, 35m, 100m), (voceHype.Saldo, voceHype.SaldoOggi, voceHype.Dopo));
+        Assert.Equal(0m, elenco.Sum(v => v.Dopo));
+        Assert.Equal((1035m, 1035m), (elenco.Sum(v => v.SaldoOggi), elenco.Sum(v => v.Saldo)));
+    }
 }
