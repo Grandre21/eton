@@ -173,6 +173,18 @@ public class ProcedureTests
     }
 
     [Theory]
+    [InlineData(PassoParte.Nome)]
+    [InlineData(PassoParte.Fine)]
+    public void Un_salvadanaio_scelto_che_non_c_e_piu_va_riscelto(PassoParte passo)
+    {
+        var b = Parte("", passo: passo);
+        b.Salvadanaio = Guid.NewGuid();
+
+        Assert.Equal(new Mancanza("Quel salvadanaio non c'è più: scegline un altro.", "nome"),
+            Procedure.Manca(b, Spazio, Autore, ConConto()));
+    }
+
+    [Theory]
     [InlineData("", false)]
     [InlineData("1200,00", true)]
     [InlineData("abc", false)]
@@ -315,6 +327,29 @@ public class ProcedureTests
     public void Senza_importo_la_cifra_non_cambia()
         => Assert.Equal(((decimal?)1000m, (decimal?)1000m),
             Procedure.Effetto(Parte(), Spazio, Dati([Carta("Conto", 1000, principale: true)]), Oggi));
+
+    [Fact]
+    public void Un_trasferimento_gia_scritto_non_si_conta_due_volte()
+    {
+        var conto = Carta("Conto", 1000, principale: true);
+        var bici = Carta("Bici", tipo: TipoCarta.Risparmio, madre: conto);
+        var b = Parte("", "50");
+        b.Salvadanaio = bici.Id;
+        b.Trasferimento = Guid.NewGuid();
+        var scritto = new CardTransfer
+        {
+            Id = b.Trasferimento.Value, SpaceId = Spazio, FromCardId = conto.Id, ToCardId = bici.Id, Amount = 50, TransferredOn = Oggi
+        };
+        var dati = new DatiProcedure(new DatiCarte([conto, bici], [], [scritto], []), [], [], []);
+
+        Assert.Equal(((decimal?)950m, (decimal?)950m), Procedure.Effetto(b, Spazio, dati, Oggi));
+        Assert.Equal(new[]
+        {
+            "Bici: da parte ci sono 50,00\u00a0€.",
+            "La cifra della Home non cambia: resta 950,00\u00a0€.",
+            "In banca questi soldi li sposti tu: Eton li segna soltanto."
+        }, Procedure.Riepilogo(b, Spazio, dati, Oggi));
+    }
 
     // Nessun conto in uso, quindi la Home non ha una cifra: resta solo il salvadanaio che c'era, scelto dalla bozza.
     private static (BozzaParte, DatiProcedure) SenzaContiInUso()

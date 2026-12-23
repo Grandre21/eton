@@ -41,30 +41,30 @@ public class ScrittoreProcedureTests
                 return true;
             });
 
-        public Task<CategoryBudget> CreaLimiteAsync(Guid spazioId, Guid autore, string categoria, decimal importo, DateTime inizio)
+        public Task CreaLimiteAsync(Guid spazioId, Guid autore, string categoria, decimal importo, DateTime inizio, Guid id)
             => Scrivi(nameof(CreaLimiteAsync), () =>
             {
-                var limite = new CategoryBudget
+                if (Limiti.Any(l => l.Id == id)) throw new InvalidOperationException("limite doppio");
+                Limiti.Add(new CategoryBudget
                 {
-                    Id = Guid.NewGuid(), SpaceId = spazioId, CreatedBy = autore, Category = categoria, Amount = importo, StartsOn = inizio
-                };
-                Limiti.Add(limite);
-                return limite;
+                    Id = id, SpaceId = spazioId, CreatedBy = autore, Category = categoria, Amount = importo, StartsOn = inizio
+                });
+                return true;
             });
 
         public Task<bool> TogliLimiteAsync(Guid limiteId)
             => Scrivi(nameof(TogliLimiteAsync), () => Limiti.RemoveAll(l => l.Id == limiteId) > 0);
 
-        public Task<Card> CreaSalvadanaioAsync(Guid spazioId, Guid autore, string nome, DateTime oggi, Guid madre)
+        public Task CreaSalvadanaioAsync(Guid spazioId, Guid autore, string nome, DateTime oggi, Guid madre, Guid id)
             => Scrivi(nameof(CreaSalvadanaioAsync), () =>
             {
-                var carta = new Card
+                if (Carte.Any(c => c.Id == id)) throw new InvalidOperationException("carta doppia");
+                Carte.Add(new Card
                 {
-                    Id = Guid.NewGuid(), SpaceId = spazioId, CreatedBy = autore, Name = nome, OpeningBalanceOn = oggi,
+                    Id = id, SpaceId = spazioId, CreatedBy = autore, Name = nome, OpeningBalanceOn = oggi,
                     Kind = TipoCarta.Risparmio, ParentId = madre
-                };
-                Carte.Add(carta);
-                return Copia(carta);
+                });
+                return true;
             });
 
         public Task<bool> SalvaObiettivoAsync(Guid cartaId, decimal? obiettivo, DateTime? entro)
@@ -90,17 +90,17 @@ public class ScrittoreProcedureTests
         public Task<bool> AnnullaTrasferimentoAsync(Guid id)
             => Scrivi(nameof(AnnullaTrasferimentoAsync), () => Trasferimenti.RemoveAll(t => t.Id == id) > 0);
 
-        public Task<CardTransferRule> CreaPassaggioAsync(Guid spazioId, Guid autore, Guid da, Guid a, DatiPassaggio dati)
+        public Task CreaPassaggioAsync(Guid spazioId, Guid autore, Guid da, Guid a, DatiPassaggio dati, Guid id)
             => Scrivi(nameof(CreaPassaggioAsync), () =>
             {
-                var regola = new CardTransferRule
+                if (Passaggi.Any(p => p.Id == id)) throw new InvalidOperationException("regola doppia");
+                Passaggi.Add(new CardTransferRule
                 {
-                    Id = Guid.NewGuid(), SpaceId = spazioId, CreatedBy = autore, FromCardId = da, ToCardId = a, Mode = dati.Modo,
+                    Id = id, SpaceId = spazioId, CreatedBy = autore, FromCardId = da, ToCardId = a, Mode = dati.Modo,
                     Amount = dati.Importo, Cadence = dati.Cadenza, DayOfMonth = dati.Giorno, Weekday = dati.GiornoSettimana,
                     IntervalWeeks = dati.Settimane, StartsOn = dati.Inizio, Note = dati.Nota
-                };
-                Passaggi.Add(regola);
-                return regola;
+                });
+                return true;
             });
 
         public Task<bool> TogliPassaggioAsync(Guid id)
@@ -181,6 +181,7 @@ public class ScrittoreProcedureTests
         Assert.Equal((Spazio, Autore, "Spesa", 60m), (limite.SpaceId, limite.CreatedBy, limite.Category, limite.Amount));
         Assert.Equal(new DateTime(2026, 9, 1), limite.StartsOn);
         Assert.Equal(limite.Id, b.Limite);
+        Assert.True(b.Finita);
         Assert.Equal(new[] { nameof(IArchivioProcedure.CreaLimiteAsync) }, archivio.Scritture);
     }
 
@@ -259,13 +260,46 @@ public class ScrittoreProcedureTests
         var b = Meno(Procedure.Altro, "Medicine");
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => scrittore.SalvaAsync(Spazio, Autore, b, Oggi));
-        Assert.Null(b.Limite);
+        Assert.False(b.Finita);
         Assert.True(b.Tentata);
 
         Assert.Null(await scrittore.SalvaAsync(Spazio, Autore, b, Oggi));
 
         Assert.Equal("Medicine", Assert.Single(archivio.Personali));
         Assert.Equal(Assert.Single(archivio.Limiti).Id, b.Limite);
+        Assert.True(b.Finita);
+    }
+
+    [Fact]
+    public async Task Annullare_Meno_dopo_una_risposta_persa_toglie_il_limite()
+    {
+        var archivio = new ArchivioFinto { Guasto = (nameof(IArchivioProcedure.CreaLimiteAsync), true) };
+        var scrittore = new ScrittoreProcedure(archivio);
+        var b = Meno();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => scrittore.SalvaAsync(Spazio, Autore, b, Oggi));
+
+        Assert.True(await scrittore.AnnullaAsync(Spazio, b));
+
+        Assert.Empty(archivio.Limiti);
+        Assert.Null(b.Limite);
+    }
+
+    [Theory]
+    [InlineData(nameof(IArchivioProcedure.CreaCategoriaAsync))]
+    [InlineData(nameof(IArchivioProcedure.CreaLimiteAsync))]
+    public async Task Annullare_Meno_dopo_un_guasto_prima_di_scrivere_pulisce_la_bozza(string operazione)
+    {
+        var archivio = new ArchivioFinto { Guasto = (operazione, false) };
+        var scrittore = new ScrittoreProcedure(archivio);
+        var b = Meno(Procedure.Altro, "Medicine");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => scrittore.SalvaAsync(Spazio, Autore, b, Oggi));
+
+        Assert.True(await scrittore.AnnullaAsync(Spazio, b));
+
+        Assert.Empty(archivio.Limiti);
+        Assert.Null(b.Limite);
+        Assert.False(b.Tentata);
+        Assert.False(b.Finita);
     }
 
     [Fact]
@@ -279,6 +313,7 @@ public class ScrittoreProcedureTests
         Assert.True(await scrittore.AnnullaAsync(Spazio, b));
         Assert.Empty(archivio.Limiti);
         Assert.Null(b.Limite);
+        Assert.False(b.Finita);
 
         Assert.Null(await scrittore.SalvaAsync(Spazio, Autore, b, Oggi));
         Assert.Equal(Assert.Single(archivio.Limiti).Id, b.Limite);
@@ -539,5 +574,81 @@ public class ScrittoreProcedureTests
         Assert.Equal(0, archivio.Quante(nameof(IArchivioProcedure.TogliSalvadanaioAsync)));
         // Restano solo le righe che la bozza non ha scritto.
         Assert.Equal(new[] { altro }, archivio.Trasferimenti.Select(t => t.Id).Concat(archivio.Passaggi.Select(p => p.Id)));
+    }
+
+    [Theory]
+    [InlineData(nameof(IArchivioProcedure.CreaSalvadanaioAsync), true)]
+    [InlineData(nameof(IArchivioProcedure.CreaPassaggioAsync), true)]
+    [InlineData(nameof(IArchivioProcedure.CreaSalvadanaioAsync), false)]
+    [InlineData(nameof(IArchivioProcedure.TrasferisciAsync), false)]
+    [InlineData(nameof(IArchivioProcedure.CreaPassaggioAsync), false)]
+    public async Task Annullare_Parte_interrotta_toglie_cio_che_e_scritto_e_pulisce_la_bozza(string operazione, bool rispostaPersa)
+    {
+        var (archivio, conto) = ConConto();
+        archivio.Guasto = (operazione, rispostaPersa);
+        var scrittore = new ScrittoreProcedure(archivio);
+        var b = Parte(ogniMese: true);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => scrittore.SalvaAsync(Spazio, Autore, b, Oggi));
+
+        Assert.True(await scrittore.AnnullaAsync(Spazio, b));
+
+        Assert.Equal(conto.Id, Assert.Single(archivio.Carte).Id);
+        Assert.Empty(archivio.Trasferimenti);
+        Assert.Empty(archivio.Passaggi);
+        Assert.Null(b.Salvadanaio);
+        Assert.Null(b.Trasferimento);
+        Assert.Null(b.Passaggio);
+        Assert.False(b.Creato);
+        Assert.False(b.Tentata);
+        Assert.False(b.Finita);
+    }
+
+    [Fact]
+    public async Task Una_regola_con_la_risposta_persa_non_si_ripete_riprovando_il_mese_dopo()
+    {
+        var (archivio, _) = ConConto();
+        archivio.Guasto = (nameof(IArchivioProcedure.CreaPassaggioAsync), true);
+        var scrittore = new ScrittoreProcedure(archivio);
+        var b = Parte(ogniMese: true);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => scrittore.SalvaAsync(Spazio, Autore, b, Oggi));
+
+        Assert.Null(await scrittore.SalvaAsync(Spazio, Autore, b, Oggi.AddMonths(1)));
+
+        Assert.Equal(Assert.Single(archivio.Passaggi).Id, b.Passaggio);
+        Assert.True(b.Finita);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Un_salvadanaio_scelto_e_poi_sparito_ferma_la_scrittura(bool archiviato)
+    {
+        var (archivio, conto) = ConConto();
+        var salvadanaio = SalvadanaioInUso(archivio, conto);
+        var b = SuQuello(salvadanaio, ogniMese: true);
+        if (archiviato) salvadanaio.Archived = true;
+        else archivio.Carte.Remove(salvadanaio);
+
+        var mancanza = await new ScrittoreProcedure(archivio).SalvaAsync(Spazio, Autore, b, Oggi);
+
+        Assert.Equal(new Mancanza("Quel salvadanaio non c'è più: scegline un altro.", "nome"), mancanza);
+        Assert.Empty(archivio.Scritture);
+    }
+
+    [Fact]
+    public async Task Un_salvadanaio_non_ancora_scritto_ricontrolla_il_nome()
+    {
+        var (archivio, conto) = ConConto();
+        archivio.Guasto = (nameof(IArchivioProcedure.CreaSalvadanaioAsync), false);
+        var scrittore = new ScrittoreProcedure(archivio);
+        var b = Parte();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => scrittore.SalvaAsync(Spazio, Autore, b, Oggi));
+        SalvadanaioInUso(archivio, conto);
+        archivio.Scritture.Clear();
+
+        var mancanza = await scrittore.SalvaAsync(Spazio, Autore, b, Oggi);
+
+        Assert.Equal(new Mancanza("«Vacanze» c'è già: sceglilo qui sopra, oppure scrivi un altro nome.", "nome"), mancanza);
+        Assert.Empty(archivio.Scritture);
     }
 }
