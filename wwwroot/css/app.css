@@ -55,10 +55,8 @@
     --raggio-pieno: 999px;
     --nav-h: 72px;
     --nav-larga: 264px;
-    /* Le distanze dal fondo dello schermo: la barra in basso, e il tasto «segna» appoggiato sopra. */
-    --tasto-alto: 56px;
+    /* La distanza dal fondo dello schermo: la barra in basso. */
     --sopra-nav: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
-    --sopra-tasto: calc(var(--sopra-nav) + var(--s3) + var(--tasto-alto));
     --raggio-pannello: 28px;
     --durata-pannello: .34s;
     --moto: cubic-bezier(.22, .8, .3, 1);
@@ -160,9 +158,11 @@
     --neurale-impulso: #5FAF82;
     --neurale-intensita: .42;
     --dis-a: #FFDF94;
+    --dis-b: #BFD6FB;
     --dis-c: #BFE6CD;
     --dis-d: #8FB2EE;
     --dis-e: #C9DCFB;
+    --dis-f: #FFFFFF;
     --dis-l: #1D57D0;
     --dis-m: #FFFFFF;
     --dis-tratto: 2.5;
@@ -208,9 +208,11 @@
     --neurale-impulso: #F2A98C;
     --neurale-intensita: .38;
     --dis-a: #C7884A;
+    --dis-b: #B96E58;
     --dis-c: #5F8C66;
     --dis-d: #6F5E8E;
     --dis-e: #A3617C;
+    --dis-f: #4A3A50;
     --dis-l: #F8EEE9;
     --dis-m: #FFFFFF;
     --dis-tratto: 3;
@@ -256,9 +258,11 @@
     --neurale-impulso: #E58A6A;
     --neurale-intensita: .42;
     --dis-a: #FFC93F;
+    --dis-b: #FF9E75;
     --dis-c: #7ED3A0;
     --dis-d: #8CC4F0;
     --dis-e: #F7A8C6;
+    --dis-f: #FFFFFF;
     --dis-l: #2C2140;
     --dis-m: #FFFFFF;
     --dis-tratto: 4;
@@ -307,9 +311,8 @@ body { background: transparent; }
    Non toglie niente al telefono: la proprietà non ha alcun effetto con le overlay
    scrollbar, che sono il default di sistema su iOS, iPadOS e macOS. */
 html { scrollbar-gutter: stable; }
-/* Un elemento raggiunto col Tab non resta sotto la barra fissa in basso (e sotto il tasto «segna», quando c'è). */
+/* Un elemento raggiunto col Tab non resta sotto la barra fissa in basso. */
 html { scroll-padding-bottom: calc(var(--sopra-nav) + var(--s4)); }
-html:has(.tasto-segna) { scroll-padding-bottom: calc(var(--sopra-tasto) + var(--s4)); }
 
 /* Il contenuto lo scrivono gli utenti: un URL nudo o una parola lunghissima
    non deve poter allargare la pagina e farla scorrere in orizzontale. */
@@ -496,6 +499,13 @@ label.campo > :is(span, .etichetta-campo, .etichetta-piccola):first-child {
     padding-bottom: calc(var(--sopra-nav) + var(--s5));
 }
 
+/* Con l'avviso dopo una spesa (Shared/AvvisoSegna.razor) il fondo si allunga, o l'avviso copre le ultime righe; con la domanda
+   sugli spiccioli di più. Battono .app-layout anche dalle media query più sotto; la seconda vince sulla prima perché viene dopo. */
+@media (max-width: 899.98px) {
+    body:has(.avviso-segna) .app-layout { padding-bottom: calc(var(--sopra-nav) + 230px); }
+    body:has(.avviso-scelte) .app-layout { padding-bottom: calc(var(--sopra-nav) + 360px); }
+}
+
 /* Il testo di attesa pulsa piano invece di stare fermo: un'attesa immobile su una connessione
    lenta è indistinguibile da una pagina piantata. Nessun elemento in più nel markup — l'animazione
    sta sul testo che c'era già. */
@@ -536,10 +546,9 @@ label.campo > :is(span, .etichetta-campo, .etichetta-piccola):first-child {
 .scheletro-riga:nth-child(3) { width: 92%; animation-delay: 240ms; }
 .scheletro-riga:nth-child(4) { width: 78%; animation-delay: 360ms; }
 
-/* L'avviso in basso, a fondo rovesciato: il crash di Blazor, la versione nuova e l'esito di un salvataggio. */
+/* L'avviso in basso, a fondo rovesciato: il crash di Blazor e la versione nuova. */
 #blazor-error-ui,
-#aggiornamento-pwa,
-.avviso-scomparsa {
+#aggiornamento-pwa {
     padding: var(--s3) var(--s4);
     border-radius: var(--raggio);
     background: var(--testo);
@@ -718,6 +727,10 @@ label.campo > :is(span, .etichetta-campo, .etichetta-piccola):first-child {
     margin: 0 0 var(--s4);
 }
 
+/* Il titolo di una scheda con la sua azione accanto. Dopo .scheda h2, per azzerarne il margine. */
+.capo-riga { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s3); margin-bottom: var(--s2); }
+.capo-riga h2 { margin: 0; }
+
 /* Un'etichetta sola per blocco: se sopra il titolo del blocco c'è
    un'etichetta, il titolo basta e l'etichetta non si mostra: display:none la toglie
    anche ai lettori di schermo, ed è giusto, perché ripeterebbe ciò che il titolo dice. */
@@ -785,13 +798,13 @@ label.campo > :is(span, .etichetta-campo, .etichetta-piccola):first-child {
 }
 
 /* Il testo che sta fuori dalle schede ha dietro il fondo di pagina sfumato, sopra la rete. */
-.testata, .barra-elenco, .testa-registro, .vuoto, .rich-sezione {
+.testata, .barra-elenco, .testa-registro, .vuoto, .rich-sezione, .in-spazio, .introduzione {
     background: var(--sfondo);
     box-shadow: 0 0 10px 10px var(--sfondo);
-    border-radius: 8px;
+    border-radius: var(--s2);
 }
 
-:is(.scheda, .registro) :is(.testata, .barra-elenco, .testa-registro, .vuoto, .rich-sezione) { background: none; box-shadow: none; }
+:is(.scheda, .registro) :is(.testata, .barra-elenco, .testa-registro, .vuoto, .rich-sezione, .in-spazio) { background: none; box-shadow: none; }
 
 .vuoto p { margin: 0; }
 .vuoto .btn { margin-top: var(--s4); }
@@ -910,6 +923,21 @@ label.campo > :is(span, .etichetta-campo, .etichetta-piccola):first-child {
 }
 
 .btn.pieno { width: 100%; min-height: 54px; }
+
+/* Un pulsante che si legge come un collegamento. */
+.btn.link,
+.btn.link:hover {
+    justify-content: flex-start;
+    padding: var(--s2) 0;
+    background: none;
+    box-shadow: none;
+    font-size: var(--t-sm);
+    text-align: left;
+    text-decoration: underline;
+    text-underline-offset: 5px;
+}
+
+.btn.link:hover { text-decoration-thickness: 2px; }
 
 /* Spento, anche mentre salva («Salvo…»). a:not([href]) accanto a :disabled, e non al suo posto:
    i quattro editor spengono «Chiudi» durante un salvataggio togliendogli l'href (v. Pages/NoteEdit.razor,
@@ -2918,70 +2946,14 @@ button.pastiglia {
 .scelta .titolo { display: block; font-weight: 600; }
 .scelta .spiega { display: block; margin-top: 2px; }
 
-/* Il tasto fisso, solo sotto 900px: da lì il pannello si apre dalla testata. Con la scritta e non
-   solo l'icona, quindi largo quanto serve. */
-.tasto-segna {
-    position: fixed;
-    z-index: 21;
-    right: var(--s4);
-    bottom: calc(var(--sopra-nav) + var(--s3));
-    min-height: var(--tasto-alto);
-    padding: 0 var(--s5);
-    display: inline-flex;
-    align-items: center;
-    gap: var(--s2);
-    border: 0;
-    border-radius: var(--raggio-pieno);
-    background: var(--premi);
-    color: var(--su-premi);
-    font: 600 var(--t-md)/1 var(--prosa);
-    box-shadow: var(--ombra-alta);
-    cursor: pointer;
-}
-
-.tasto-segna span { font-size: 24px; line-height: 1; }
-
-/* Spazio in fondo perché il tasto non copra l'ultima riga. */
-.app-layout.con-tasto-segna { padding-bottom: calc(var(--sopra-tasto) + var(--s5)); }
-
-/* Nel modulo «ogni mese» il tasto fisso coprirebbe i campi (anche a 900px, «Dal»), quindi lì non c'è a nessuna larghezza.
-   Figlio diretto perché il pannello «Segna spesa», sempre nel DOM, ha la stessa classe. */
-html:has(.pagina-entra > .campi-ricorrente) .tasto-segna { display: none; }
-
-@media (max-width: 899.98px) {
-    html:has(.pagina-entra > .campi-ricorrente) { scroll-padding-bottom: calc(var(--sopra-nav) + var(--s4)); }
-    .app-layout.con-tasto-segna:has(.pagina-entra > .campi-ricorrente) { padding-bottom: calc(var(--sopra-nav) + var(--s5)); }
-}
-
-/* Il pulsante della testata esiste solo da 900px; sotto c'è il tasto fisso. */
+/* Il pulsante della testata esiste solo da 900px; sotto, dove serve, è nel corpo della pagina. */
 .segna-largo { display: none; }
 
 /* «In <spazio>» solo da 900px: sotto, lo spazio in uso lo dice già la striscia in cima. */
-.in-spazio { display: none; }
-
-/* La regione resta nel DOM per il lettore di schermo; l'avviso dentro nasce a ogni salvataggio
-   (@key) e entra e esce da solo con l'animazione: nessun timer in C#. */
-.avviso-scomparsa {
-    position: fixed;
-    z-index: 50;
-    left: 50%;
-    bottom: calc(var(--sopra-tasto) + var(--s3));
-    max-width: min(560px, calc(100vw - 32px));
-    pointer-events: none;
-    animation: avviso-entra var(--calmo) var(--moto) both,
-               avviso-esce var(--breve) linear 2800ms forwards;
+.in-spazio {
+    display: none;
+    position: relative;
 }
-
-@keyframes avviso-entra {
-    from { opacity: 0; transform: translate(-50%, 12px); }
-    to   { opacity: 1; transform: translate(-50%, 0); }
-}
-
-@keyframes avviso-esce {
-    to { opacity: 0; transform: translate(-50%, 12px); }
-}
-
-.avviso-scomparsa b { font-weight: 700; }
 
 /* Pannello aperto sul telefono: la pagina dietro non scorre. overscroll-behavior non basta, perché testa,
    piede e velo non scorrono e il gesto passerebbe alla pagina. Soglia complementare alla media query min-width: 900px che segue. */
@@ -3004,14 +2976,8 @@ html:has(.pagina-entra > .campi-ricorrente) .tasto-segna { display: none; }
 
     .pannello-spesa .maniglia { display: none; }
     .pannello-piede { padding-bottom: var(--s5); }
-    .tasto-segna { display: none; }
-    /* Dove la testata ha già «Segna una spesa», il tasto largo non si ripete. */
-    html:has(.testata .segna-largo) .tasto-segna { display: none; }
-    /* Da qui la barra sta a sinistra: in basso resta solo il tasto largo, se c'è. */
-    html, html:has(.tasto-segna) { scroll-padding-bottom: auto; }
-    html:has(.tasto-segna.anche-largo) { scroll-padding-bottom: calc(var(--tasto-alto) + var(--s5) + var(--s4)); }
-    .app-layout.con-tasto-segna { padding-bottom: var(--s7); }
-    .avviso-scomparsa { bottom: var(--s5); left: calc(50% + var(--nav-larga) / 2); }
+    /* Da qui la barra sta a sinistra: in basso non c'è niente di fisso. */
+    html { scroll-padding-bottom: auto; }
     .segna-largo { display: inline-flex; }
     .in-spazio { display: block; }
 }
@@ -3160,8 +3126,6 @@ a.riga-s:focus-visible, button.riga-s:focus-visible { outline-offset: -3px; }
 /* ------------------------------------------------------ tastiera aperta --- */
 
 /* La classe su body e le variabili --tastiera e --alto-visibile (su html) le mette js, solo a tastiera aperta. */
-body.con-tastiera .tasto-segna,
-body.con-tastiera .avviso-scomparsa,
 body.con-tastiera #aggiornamento-pwa,
 body.con-tastiera .icona-vuoto,
 body.con-tastiera .disegno,
@@ -3193,5 +3157,4 @@ body.con-tastiera .intestazione.solo-stretto { display: none; }
 
 /* Sul contenitore e non su .app-layout, che ha già i suoi padding di fondo con specificità diverse. */
 body.con-tastiera .area-contenuto { padding-bottom: var(--tastiera, 0px); }
-/* La classe doppia: deve battere gli altri html:has(…) che fissano lo stesso margine. */
-html:has(body.con-tastiera.con-tastiera) { scroll-padding-bottom: calc(var(--tastiera, 0px) + var(--s4)); }
+html:has(body.con-tastiera) { scroll-padding-bottom: calc(var(--tastiera, 0px) + var(--s4)); }

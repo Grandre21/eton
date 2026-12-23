@@ -69,7 +69,7 @@ public class RecurringExpenseRepository
             EveryMonths          = dati.OgniMesi,
             DayOfMonth           = dati.Giorno,
             StartsOn             = ExpenseRepository.PerIlDatabase(dati.Inizio),
-            EndsOn               = dati.Rate is int n ? ExpenseRepository.PerIlDatabase(CalcoliRicorrenti.FinePiano(dati.Inizio, n)) : null,
+            EndsOn               = dati.Rate is int n ? ExpenseRepository.PerIlDatabase(CalcoliRicorrenti.FinePiano(dati.Inizio, n, dati.Giorno)) : null,
             Installments         = dati.Rate,
             PlanTotal            = dati.TotalePiano,
             IsFund               = dati.Fondo,
@@ -102,7 +102,7 @@ public class RecurringExpenseRepository
         if (dati.Rate is int n)
             query = query.Set(r => r.Installments!, n)
                 .Set(r => r.PlanTotal!, dati.TotalePiano!.Value)
-                .Set(r => r.EndsOn!, ExpenseRepository.PerIlDatabase(CalcoliRicorrenti.FinePiano(dati.Inizio, n)));
+                .Set(r => r.EndsOn!, ExpenseRepository.PerIlDatabase(CalcoliRicorrenti.FinePiano(dati.Inizio, n, dati.Giorno)));
 
         var risposta = await query.Update();
 
@@ -164,6 +164,15 @@ public class RecurringExpenseRepository
 
         var dopo = await client.From<RecurringExpense>().Where(r => r.Id == regolaId).Get();
         return dopo.Models.Count == 0;
+    }
+
+    /// <summary>Elimina prima le spese nate dalla regola e poi la regola: serve ad annullare ciò che si è appena segnato, dove
+    /// <see cref="EliminaAsync"/> si fermerebbe sulla chiave esterna. False se la RLS ha rifiutato.</summary>
+    public async Task<bool> EliminaConOccorrenzeAsync(Guid regolaId)
+    {
+        var client = await _supabase.GetClientAsync();
+        await client.From<Expense>().Filter("recurring_id", Constants.Operator.Equals, regolaId.ToString()).Delete();
+        return await EliminaAsync(regolaId);
     }
 
     /// <summary>Avanza il watermark dopo che la materializzazione ha scritto le occorrenze del

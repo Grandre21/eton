@@ -5,9 +5,8 @@
    Il pannello si apre con l'API Popover nativa (popovertarget qui, [popover] sul <div> sotto) e
    non con uno stato booleano gestito a mano: chiusura con Esc, chiusura al tocco fuori,
    aria-expanded sull'invocante, ritorno del fuoco al pulsante alla chiusura, rendering nel
-   top-layer sopra la barra di navigazione — tutto gratis, zero righe di JavaScript. Il progetto
-   non ha un file .js proprio (v. il commento in Shared/Icona.razor sul perché) e un pannello
-   d'aiuto non è certo il motivo per cui aprirne uno.
+   top-layer sopra la barra di navigazione — tutto gratis. Le due cose che il browser non fa
+   (ripartire dall'inizio alla riapertura, tenere il Tab dentro) le aggiunge wwwroot/js/pannelli.js.
 
    Il <div popover> sta subito dopo .testata e non in fondo al file: dove l'API non c'è (iOS 16 e
    precedenti — iPhone che non possono aggiornarsi, non un caso raro da ignorare) l'attributo

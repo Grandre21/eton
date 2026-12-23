@@ -1,0 +1,82 @@
+/* Sotto il velo dei pannelli (z-index 40), sopra la pagina e la barra. */
+.avviso-segna {
+    position: fixed;
+    z-index: 39;
+    left: var(--s2);
+    right: var(--s2);
+    bottom: calc(var(--nav-h) + var(--s3) + env(safe-area-inset-bottom));
+    max-width: 560px;
+    margin: 0 auto;
+    padding: var(--s3) var(--s4) var(--s1);
+    border-radius: var(--raggio);
+    background: var(--testo);
+    color: var(--sfondo);
+    box-shadow: var(--ombra-alta);
+    font-size: .875rem;
+    line-height: 1.45;
+    animation: avviso-segna-entra var(--calmo) var(--moto) both;
+}
+
+@keyframes avviso-segna-entra {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: none; }
+}
+
+/* A destra resta il posto della «×». */
+.avviso-testo {
+    margin: 0;
+    padding: 0 var(--tocco) var(--s2) 0;
+}
+
+.avviso-scelte {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    padding-bottom: var(--s2);
+}
+
+.avviso-scelte .btn { background: var(--sfondo); color: var(--testo); }
+
+.avviso-azioni { display: flex; gap: var(--s5); }
+
+.avviso-azioni button {
+    min-width: var(--tocco);
+    min-height: var(--tocco);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.avviso-x {
+    position: absolute;
+    top: var(--s1);
+    right: var(--s1);
+    width: var(--tocco);
+    height: var(--tocco);
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.avviso-azioni button:disabled,
+.avviso-x:disabled { cursor: not-allowed; }
+
+/* Sul fondo scuro dell'avviso il contorno del fuoco prende il colore del testo. */
+.avviso-segna button:focus-visible { outline: 3px solid var(--sfondo); outline-offset: 2px; }
+
+body.con-tastiera .avviso-segna { display: none; }
+
+@media (min-width: 900px) {
+    .avviso-segna {
+        left: calc(var(--nav-larga) + var(--s2));
+        bottom: var(--s5);
+    }
+}

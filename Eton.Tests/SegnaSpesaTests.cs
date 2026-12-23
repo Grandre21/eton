@@ -7,6 +7,24 @@ namespace Eton.Tests;
 public class SegnaSpesaTests
 {
     [Fact]
+    public void L_annullamento_non_e_una_regola()
+    {
+        var spazio = Guid.NewGuid();
+
+        var esito = EsitoSegna.Annullata(spazio, TipoMovimento.Entrata);
+
+        Assert.True(esito.Annullamento);
+        Assert.False(esito.Regola);
+        Assert.Null(esito.Creata);
+        Assert.Equal(spazio, esito.SpazioId);
+        Assert.Equal(TipoMovimento.Entrata, esito.Tipo);
+
+        var piano = EsitoSegna.Piano(spazio, 100m, 3);
+        Assert.True(piano.Regola);
+        Assert.False(piano.Annullamento);
+    }
+
+    [Fact]
     public void Apri_porta_il_pannello_ad_aperto_e_avvisa_una_volta_sola()
     {
         var stato = new SegnaSpesa();
@@ -48,40 +66,6 @@ public class SegnaSpesaTests
         stato.Chiudi();
         stato.Apri(null);
         Assert.Null(stato.Carta);
-    }
-
-    [Theory]
-    [InlineData("", true)]
-    [InlineData("expenses", true)]
-    [InlineData("expenses/recurring", true)]
-    [InlineData("expenses/recurring/new", true)]
-    [InlineData("expenses/budgets", true)]
-    [InlineData("expenses/categories", true)]
-    [InlineData("expenses/table", true)]
-    [InlineData("expenses/00000000-0000-0000-0000-000000000001", true)]
-    [InlineData("notes", false)]
-    [InlineData("spaces", false)]
-    [InlineData("collections", false)]
-    [InlineData("profile", false)]
-    [InlineData("expensesx", false)]
-    public void Il_tasto_fisso_c_e_in_Home_e_in_tutta_l_area_spese(string percorso, bool atteso)
-        => Assert.Equal(atteso, SegnaSpesa.TastoIn(percorso));
-
-    [Fact]
-    public void Il_fondo_della_pagina_vale_solo_sulla_sua_pagina()
-    {
-        var stato = new SegnaSpesa();
-        var fondo = Guid.NewGuid();
-        var altro = Guid.NewGuid();
-
-        Assert.Null(stato.FondoIn($"expenses/recurring/{fondo}"));
-
-        stato.FondoDellaPagina = fondo;
-
-        Assert.Equal(fondo, stato.FondoIn($"expenses/recurring/{fondo}"));
-        Assert.Null(stato.FondoIn("expenses/recurring"));
-        Assert.Null(stato.FondoIn($"expenses/recurring/{altro}"));
-        Assert.Null(stato.FondoIn(""));
     }
 
     [Fact]
@@ -162,20 +146,6 @@ public class SegnaSpesaTests
     }
 
     [Fact]
-    public void EsitoSegna_spiccioli_dice_la_spesa_e_gli_spiccioli()
-    {
-        var spesa = EsitoSegna.Singola(Guid.NewGuid(), new Expense { Description = "Pane", Amount = 3.1m, Kind = TipoMovimento.Spesa });
-
-        var esito = EsitoSegna.Spiccioli(spesa, 0.90m, "Investimenti");
-
-        Assert.Equal("Segnata", esito.Titolo);
-        Assert.Equal("Pane · 3,10 € e 0,90 € di spiccioli in Investimenti", esito.Dettaglio);
-        Assert.Same(spesa.Creata, esito.Creata);
-        Assert.Equal(spesa.Tipo, esito.Tipo);
-        Assert.Equal(spesa.SpazioId, esito.SpazioId);
-    }
-
-    [Fact]
     public void L_esito_di_un_piano_dice_quante_rate_e_di_quanto()
     {
         var esito = EsitoSegna.Piano(Guid.NewGuid(), 100m, 3);
@@ -207,13 +177,10 @@ public class SegnaSpesaTests
         var singola = EsitoSegna.Singola(spazio, new Expense { Description = "Pane", Amount = 3.5m, Kind = TipoMovimento.Spesa }, "Satispay");
         var piano = EsitoSegna.Piano(spazio, 100m, 3, "Revolut");
         var ricorrente = EsitoSegna.Ricorrente(spazio, TipoMovimento.Spesa, dati, "Revolut");
-        var spiccioli = EsitoSegna.Spiccioli(
-            EsitoSegna.Singola(spazio, new Expense { Description = "Pane", Amount = 3.1m, Kind = TipoMovimento.Spesa }, "Revolut"), 0.90m, "Investimenti");
 
         Assert.Equal("Pane · 3,50\u00a0€ con Satispay", singola.Dettaglio);
         Assert.Equal("3 rate da 33,33\u00a0€, l'ultima da 33,34\u00a0€, con Revolut", piano.Dettaglio);
         Assert.Equal("Affitto, ogni mese, il 5, con Revolut", ricorrente.Dettaglio);
-        Assert.Equal("Pane · 3,10\u00a0€ con Revolut e 0,90\u00a0€ di spiccioli in Investimenti", spiccioli.Dettaglio);
     }
 }
 
@@ -335,8 +302,45 @@ public class PagataConTests
     }
 
     [Fact]
-    public void Un_entrata_dice_che_il_saldo_non_cambia()
-        => Assert.Equal("L'entrata conta nel mese, ma non cambia il saldo di «Revolut».", PagataCon.SpiegaEntrata(Revolut()));
+    public void L_entrata_alza_il_saldo_della_carta()
+    {
+        var revolut = RevolutDalDieciSettembre();
+        var prima = new DateTime(2026, 9, 9);
+        var dopo = new DateTime(2026, 9, 10);
+
+        Assert.Equal("Arriva su", PagataCon.Titolo(entrata: true));
+        Assert.Equal("Pagata con", PagataCon.Titolo(entrata: false));
+        Assert.Equal("Conta nel mese come sempre, e alza il saldo di «Revolut».", PagataCon.Spiega(revolut, dopo, entrata: true));
+        Assert.Equal(PagataCon.Spiega(revolut, prima), PagataCon.Spiega(revolut, prima, entrata: true));
+        var eliminata = RevolutDalDieciSettembre(new DateTime(2026, 9, 12));
+        Assert.Equal(PagataCon.Spiega(eliminata, dopo), PagataCon.Spiega(eliminata, dopo, entrata: true));
+
+        Assert.Equal("Ogni volta conta nel suo mese e alza il saldo di «Revolut».",
+            PagataCon.SpiegaRicorrente(revolut, dopo, entrata: true));
+        Assert.Equal("Ogni volta conta nel suo mese. Quelle con la data prima del 10/09/2026, il giorno da cui la carta tiene il conto, non toccano il saldo di «Revolut»; le altre lo alzano.",
+            PagataCon.SpiegaRicorrente(revolut, prima, entrata: true));
+    }
+
+    [Fact]
+    public void Per_un_entrata_si_sceglie_solo_una_carta_usabile()
+    {
+        var fondo = Fondo();
+        var archiviata = Carta();
+        archiviata.Archived = true;
+        var usabile = new VoceCarta(Carta(), null, 0);
+        var principale = new VoceCarta(Carta(principale: true), null, 0);
+        var voci = new[]
+        {
+            principale, usabile, new VoceCarta(archiviata, null, 0), new VoceCarta(Carta(fondo: fondo.Id), fondo, 0), new VoceCarta(null, Fondo(), 0)
+        };
+
+        foreach (var forma in new[] { FormaSpesa.UnaVolta, FormaSpesa.Ricorrente, FormaSpesa.ARate })
+            Assert.Equal([principale, usabile], PagataCon.Sceglibili(voci, forma, entrata: true));
+
+        Assert.Equal("Nessuna carta", PagataCon.TestoNessunaEntrata);
+        Assert.Equal(PagataCon.TestoNessunaEntrata, PagataCon.TestoDiNessuna(entrata: true));
+        Assert.Equal(PagataCon.TestoNessuna, PagataCon.TestoDiNessuna(entrata: false));
+    }
 
     [Fact]
     public void Etichetta_di_una_carta_eliminata_dice_eliminata_e_non_archiviata()

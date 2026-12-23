@@ -26,15 +26,15 @@
             <dl class="campi-dtt">
                 <div><dt>Categoria</dt><dd>@s.Category</dd></div>
                 <div><dt>Data</dt><dd>@Testi.DataSola(s.SpentOn)</dd></div>
-                @if (!entrata)
+                @if (!entrata || s.CardId is not null)
                 {
                     <div>
-                        <dt>Pagata con</dt>
+                        <dt>@PagataCon.Titolo(entrata)</dt>
                         <dd>
                             @if (voce is not null)
                             {
                                 <text>@PagataCon.Etichetta(voce)</text>
-                                <span class="spiega">@PagataCon.Spiega(voce, s.SpentOn)</span>
+                                <span class="spiega">@PagataCon.Spiega(voce, s.SpentOn, entrata)</span>
                             }
                             else if (s.FundId is not null)
                             {

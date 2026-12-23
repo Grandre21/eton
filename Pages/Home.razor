@@ -6,6 +6,7 @@
 @inject NoteRepository NoteRepository
 @inject CollectionRepository CollectionRepository
 @inject ExpenseRepository ExpenseRepository
+@inject BudgetRepository BudgetRepository
 @inject CarteRepository Carte
 @inject NavigationManager Navigation
 @implements IDisposable
@@ -24,13 +25,6 @@
    garantiva non nullo, Spazi.Attivo può ancora essere null, e TitoloSchermata è il ripiego che
    evita il NullReferenceException. *@
 <TestataPagina Titolo="@TitoloSchermata" Frase="@FraseSpazio">
-    <Azione>
-        @* Da 900px il pannello si apre da qui; sotto, dal tasto fisso del layout (v. Layout/MainLayout.razor). *@
-        @if (Spazi.Attivo is not null)
-        {
-            <button type="button" class="btn primario compatto segna-largo" @ref="pulsanteSegna" @onclick="() => Pannello.Apri(pulsanteSegna)"><span aria-hidden="true">+</span> Segna spesa</button>
-        }
-    </Azione>
     <Aiuto>
         <p>Ogni cosa in Eton sta dentro uno spazio: note, collezioni e spese appartengono a quello attivo, e cambiandolo cambia tutto quello che vedi.</p>
         <p>Lo spazio personale lo vedi solo tu. Gli altri si condividono con un codice invito, e chi entra vede tutto quello che contengono.</p>
@@ -40,6 +34,12 @@
 @if (!caricato)
 {
     <p class="avvio">Caricamento…</p>
+
+    @* Come la testata di prima: c'è appena si sa lo spazio, senza aspettare i dettagli. *@
+    if (Spazi.Attivo is not null)
+    {
+        @TastoSegna()
+    }
 }
 else if (Spazi.Attivo is null && errore is not null)
 {
@@ -61,6 +61,141 @@ else
     {
         <div class="errore" role="alert">@errore</div>
     }
+
+    @* La prima vista: a sinistra la cifra, l'invito e i limiti; a destra ciò che deve uscire e le ultime spese. Sotto
+       i 1100px una colonna sola, in quest'ordine. *@
+    <div class="home">
+        <div class="home-su">
+            <div class="home-col">
+                @* In attesa e in errore il riquadro non c'è, ma una spesa si deve poter segnare lo stesso. *@
+                @if (erroreCifra is not null || dati is null)
+                {
+                    @if (erroreCifra is not null)
+                    {
+                        <ErroreRiprova Messaggio="@erroreCifra" OnRiprova="RiprovaCifra" />
+                    }
+                    else
+                    {
+                        <Scheletro Righe="4" />
+                    }
+                    @TastoSegna()
+                }
+                else
+                {
+                    <RiquadroCifra Spendibile="spendibile" GuidaOfferta="guidaOfferta" OnGuida="ApriGuida" OnComeCiArrivo="ApriCome" />
+                }
+
+                @* Fuori dai rami qui sopra: la procedura deve restare aperta anche quando la cifra compare. Senza cifra il
+                   suo pulsante è quello del riquadro. *@
+                <InvitoPrimiPassi @key="Spazi.Attivo.Id" @ref="invito" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name"
+                                  Vuoto="@(dati is not null && (spendibile is null || riepilogoSpese is { Totale: 0m, Entrate: 0m }))"
+                                  SenzaRiquadro="@(spendibile is null)" Secondario="true" OnOfferta="o => guidaOfferta = o" OnSalvato="RileggiSpese" />
+
+                @if (spendibile is not null || limiti is { Count: > 0 } || partonoDopo > 0)
+                {
+                    <section class="scheda limiti" aria-labelledby="home-limiti">
+                        <div class="capo-riga">
+                            <h2 id="home-limiti">I tuoi limiti</h2>
+                            <a class="btn link" href="expenses/budgets/new">Aggiungi un limite</a>
+                        </div>
+
+                        @if (limiti is null)
+                        {
+                            <p class="spiega">Non riesco a leggere i limiti. <button type="button" class="btn compatto" @onclick="RileggiSpese">Riprova</button></p>
+                        }
+                        else if (limiti.Count == 0 && partonoDopo == 0)
+                        {
+                            <Disegno Nome="limite" />
+                            <p class="spiega">Un limite è il massimo che vuoi spendere al mese per una cosa, per esempio il bar.</p>
+                        }
+                        else
+                        {
+                            var mostrati = limiti.Take(5).ToList();
+                            var tutti = limiti.Count + partonoDopo;
+                            if (mostrati.Count == 0)
+                            {
+                                <p class="spiega">Questo mese nessuno è in corso.</p>
+                            }
+                            else
+                            {
+                                <p class="spiega">Toccane uno per segnare una spesa da lì.</p>
+                                <ul class="lista-limiti">
+                                    @foreach (var s in mostrati)
+                                    {
+                                        <li @key="s.Budget.Id">@Mattone(s)</li>
+                                    }
+                                </ul>
+                            }
+                            <a class="btn link" href="expenses/settings/limits">@(tutti > mostrati.Count ? $"Vedi tutti ({tutti})" : "Cambia i limiti")</a>
+                        }
+                    </section>
+                }
+            </div>
+
+            <div class="home-col">
+                @if (spendibile is { } sp)
+                {
+                    var oggi = DateTime.Today;
+                    var uscite = sp.Fisse.Select(e => Uscita.Di(e, oggi))
+                        .Concat(sp.NonContate.Select(e => Uscita.Di(e, oggi, nonContata: true)))
+                        .Concat(sp.Passaggi.Select(p => Uscita.Di(p, dati!.Carte)))
+                        .OrderBy(u => u.Data)
+                        .ToList();
+
+                    <section class="scheda" aria-labelledby="home-uscite">
+                        <h2 id="home-uscite">Deve ancora uscire</h2>
+                        @if (uscite.Count == 0)
+                        {
+                            <Disegno Nome="mese" />
+                            <p class="spiega">Fino al @sp.FinoAl.Day non deve uscire altro.</p>
+                            <a class="btn link" href="expenses/recurring/new">Aggiungi un affitto o un abbonamento</a>
+                        }
+                        else
+                        {
+                            <ul class="righe-s">
+                                @foreach (var u in uscite)
+                                {
+                                    <li>
+                                        <a class="riga-s con-icona" href="@u.Href">
+                                            <span class="ico-cat" aria-hidden="true">@u.Sigla</span>
+                                            <span class="voce"><span class="n">@u.Nome</span><span class="sotto">@u.Sotto</span></span>
+                                            <span class="importo num"><Cifra Valore="u.Importo" />&#160;€</span>
+                                        </a>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </section>
+                }
+
+                @if (spendibile is not null || ultime is { Count: > 0 })
+                {
+                    <section class="scheda" aria-labelledby="home-ultime">
+                        <h2 id="home-ultime">Ultime spese</h2>
+                        @if (ultime is null)
+                        {
+                            <p class="spiega">Non riesco a leggere le spese. <button type="button" class="btn compatto" @onclick="RileggiSpese">Riprova</button></p>
+                        }
+                        else if (ultime.Count == 0)
+                        {
+                            <Disegno Nome="spesa" />
+                            <p class="spiega">Quando segni una spesa la trovi qui.</p>
+                        }
+                        else
+                        {
+                            <ul class="righe-s">
+                                @foreach (var s in ultime)
+                                {
+                                    <li @key="s.Id">@RigaSpesa(s)</li>
+                                }
+                            </ul>
+                        }
+                        <a class="btn link" href="expenses">Tutti i movimenti</a>
+                    </section>
+                }
+            </div>
+        </div>
+    </div>
 
     @* Riga sola e non una terza <section> dentro griglia-due: quella griglia è a due colonne su
        schermo largo (v. la media query in fondo a app.css), e una terza sezione ci finirebbe da
@@ -132,28 +267,26 @@ else
         </a>
     }
 
-    <InvitoPrimiPassi @key="Spazi.Attivo.Id" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name"
-                      Vuoto="@(riepilogoSpese is { Totale: 0m, Entrate: 0m })" OnSalvato="RileggiSpese" />
-
-    @if (CalcoliCarte.ServePromemoria(giorniAllineamento))
+    @* Con la cifra il giorno dell'ultimo controllo sta già nel riquadro. *@
+    @if (spendibile is null && CalcoliCarte.ServePromemoria(giorniAllineamento))
     {
         <p class="avvertenza"><Icona Nome="avviso" /><span>Sono passati @giorniAllineamento giorni dall'ultimo controllo dei saldi.</span> <a class="btn compatto" href="expenses/budgets?allinea=true">Controlla i saldi</a></p>
     }
 
     @* La scheda dei fondi (guida dell'area spese, §6): solo i fondi che hanno già uno stato e che non
-       sono quelli di una carta archiviata. fondiHome è null finché non sono letti e resta null se la lettura (dei fondi o delle
-       carte) fallisce: in entrambi i casi la scheda non c'è. *@
-    @if (fondiHome?.Where(f => f.Stato is not null).ToList() is { Count: > 0 } conStato)
+       sono quelli di una carta archiviata. L'elenco è vuoto finché le carte non sono lette e se la lettura fallisce:
+       in entrambi i casi la scheda non c'è. *@
+    @if (fondi.Count > 0)
     {
-        <section class="fondi-home-blocco">
+        <section class="scheda fondi-home-blocco">
             <div class="testa-registro"><span>Fondi</span><a href="expenses/budgets">Carte</a></div>
             <ul class="fondi-home">
-                @foreach (var (fondo, stato) in conStato)
+                @foreach (var (fondo, stato) in fondi)
                 {
                     var prossima = CalcoliRicorrenti.Prossima(fondo, DateTime.Today);
                     <li>
                         <a class="fondo-voce" href="expenses/recurring/@fondo.Id">
-                            <span class="su-riga"><span class="nome">@fondo.Description</span><span class="val rimasto @CalcoliBudget.ClasseRimasto(stato!.Rimasto)"><Cifra Valore="stato.Rimasto" />&#160;€</span></span>
+                            <span class="su-riga"><span class="nome">@fondo.Description</span><span class="val rimasto @CalcoliBudget.ClasseRimasto(stato.Rimasto)"><Cifra Valore="stato.Rimasto" />&#160;€</span></span>
                             <span class="barra"><span class="riempimento @(stato.Rimasto < 0 ? "oltre" : null)" style="width: @(stato.Quota)%"></span></span>
                             <span class="di">rimasti di <Cifra Valore="stato.Disponibile" />&#160;€ · speso @(stato.Quota)%</span>
                             @if (stato.SottoSoglia)
@@ -214,7 +347,7 @@ else
             }
 
             <div class="azioni">
-                <a class="btn primario" href="notes/new">Nuova nota</a>
+                <a class="btn" href="notes/new">Nuova nota</a>
             </div>
         </section>
 
@@ -254,7 +387,7 @@ else
             }
 
             <div class="azioni">
-                <a class="btn primario" href="collections/new">Nuova collezione</a>
+                <a class="btn" href="collections/new">Nuova collezione</a>
             </div>
         </section>
     </div>
@@ -279,27 +412,61 @@ else
             <a class="btn compatto" href="spaces/@Spazi.Attivo.Id">Gestisci questo spazio</a>
         </div>
     }
+
+    var sd = spesaDelDettaglio;
+    var fondoSd = sd?.FundId is { } idFondo ? dati?.Regole.FirstOrDefault(x => x.Id == idFondo) : null;
+    var cartaSd = sd?.CardId is { } idCarta ? dati?.Carte.FirstOrDefault(x => x.Id == idCarta) : null;
+
+    <DettaglioSpesa Spesa="sd" PagataConVoce="@(fondoSd is null && cartaSd is null ? null : new VoceCarta(cartaSd, fondoSd, 0))" Pagante="@(sd is null ? null : Membro.Pagante(membri, sd, mioId))"
+                    PuoModificare="@(sd is not null && Permessi.PuoIntervenire(mioId, sd.PaidBy, sd.SpaceId, Spazi.Elenco))" OnChiudi="ChiudiDettaglio" />
+
+    <ComeCiArrivo Aperto="comeAperto" Spendibile="spendibile" Dati="dati" HaLimiti="@(limiti is { Count: > 0 })" Invocante="cifraInvocante" OnChiudi="() => comeAperto = false" />
 }
 
 @code {
     private bool caricato;
-    private int membri;
+    private IReadOnlyList<Membro> membri = [];
     private IReadOnlyList<Note> note = [];
     private IReadOnlyList<Collection> collezioni = [];
     private RiepilogoMese? riepilogoSpese;
     private string? errore;
     private int generazione;
 
-    // Contatore della sola lettura del totale del mese: v. il commento su SuSegnata.
-    private int generazioneStriscia;
+    // Il mese in corso, con quello prima: le righe, le ultime spese e i limiti. Null finché non sono letti.
+    private IReadOnlyList<Expense>? righeMese, ultime;
+    private IReadOnlyList<StatoBudget>? limiti;
+    private int partonoDopo;
 
-    // I fondi con il loro stato per la scheda «Fondi»: null finché non sono letti o se la lettura fallisce
-    // (la scheda non c'è). Contatore a parte, come per la striscia: vince l'ultima lettura partita.
-    private IReadOnlyList<(RecurringExpense Fondo, StatoFondo? Stato)>? fondiHome;
-    private int generazioneFondi;
+    // Le carte e la cifra. 'dati' null è «non ancora lette» o, con erroreCifra, «lettura fallita»: la cifra non si inventa.
+    private DatiCarte? dati;
+    private Spendibile? spendibile;
+    private string? erroreCifra;
+
+    // Contatori delle sole letture del mese e delle carte: v. il commento su SuSegnata.
+    private int generazioneMese, generazioneCarte;
+
+    // I fondi con il loro stato per la scheda «Fondi».
+    private IReadOnlyList<(RecurringExpense Fondo, StatoFondo Stato)> fondi = [];
 
     // Da quanti giorni non si allineano le carte, per il promemoria: null finché non è letto, se la lettura fallisce o se non si è mai allineato.
     private int? giorniAllineamento;
+
+    // Se la procedura dei primi passi si offre: lo dice l'invito, quando lo sa.
+    private bool? guidaOfferta;
+    private InvitoPrimiPassi? invito;
+
+    private bool comeAperto;
+    private ElementReference? cifraInvocante;
+
+    // Il pulsante di TastoSegna: riceve indietro il fuoco.
+    private ElementReference segna;
+
+    private Guid? mioId;
+    private Expense? spesaDelDettaglio;
+    private Guid? fuocoSuRiga;
+
+    // I pulsanti dei limiti e delle ultime spese, per id: ricevono indietro il fuoco.
+    private readonly Dictionary<Guid, ElementReference> mattoni = new(), righe = new();
 
     // Vero quando i dettagli non si sono potuti leggere. Serve al markup per non affermare cose
     // che non sa: azzerare membri/note prima di leggere evita di mostrare quelli dello spazio
@@ -330,18 +497,18 @@ else
         { IsPersonal: true } => "Il tuo spazio personale: quello che ci metti lo vedi solo tu.",
         _ when !caricato => null,
         _ when dettagliMancanti => "Membri non disponibili.",
-        _ => membri switch { 0 => null, 1 => "Per ora lo vedi solo tu.", _ => $"Lo vedete in {membri}." },
+        _ => membri.Count switch { 0 => null, 1 => "Per ora lo vedi solo tu.", _ => $"Lo vedete in {membri.Count}." },
     };
 
     // Il pannello «Segna una spesa» è uno solo e sta nel layout (Shared/PannelloSpesa.razor): qui si
     // apre e si ascolta l'esito.
     [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
-    private ElementReference pulsanteSegna;
 
     protected override async Task OnInitializedAsync()
     {
         Spazi.Cambiato += SpazioCambiato;
         Pannello.Segnata += SuSegnata;
+        if (Guid.TryParse(await AuthState.GetUserIdAsync(), out var id)) mioId = id;
         await Carica();
     }
 
@@ -408,12 +575,23 @@ else
         // Azzerati PRIMA di leggere, e non dopo. Se la lettura fallisce, mostrare le note dello
         // spazio precedente sotto il nome di quello nuovo sarebbe peggio che non mostrarne nessuna:
         // sembrerebbero note di questo spazio, e non c'è niente a schermo che smentisca.
-        membri = 0;
+        membri = [];
         note = [];
         collezioni = [];
         riepilogoSpese = null;
-        fondiHome = null;
+        righeMese = ultime = null;
+        limiti = null;
+        partonoDopo = 0;
+        dati = null;
+        spendibile = null;
+        erroreCifra = null;
+        fondi = [];
         giorniAllineamento = null;
+        guidaOfferta = null;
+        comeAperto = false;
+        spesaDelDettaglio = null;
+        mattoni.Clear();
+        righe.Clear();
         dettagliMancanti = false;
 
         // Lo spazio si cattura UNA volta sola, prima di ogni await. Rileggere Spazi.Attivo dopo un await
@@ -438,7 +616,7 @@ else
         {
             try
             {
-                var quantiMembri = spazio.IsPersonal ? 0 : (await Repository.MembriAsync(spazio.Id)).Count;
+                IReadOnlyList<Membro> persone = spazio.IsPersonal ? [] : await Repository.MembriAsync(spazio.Id);
                 if (mia != generazione) return;
 
                 // Solo le tre più recenti: la Home è un riepilogo, l'elenco completo sta in /notes.
@@ -451,7 +629,7 @@ else
 
                 // Scritte insieme e solo alla fine: assegnarle man mano lascerebbe a schermo, per tutta
                 // la durata della seconda lettura, il conteggio nuovo accanto alle note vecchie.
-                membri = quantiMembri;
+                membri = persone;
                 note = ultime;
                 collezioni = ultimeCollezioni;
             }
@@ -467,25 +645,10 @@ else
                 dettagliMancanti = true;
             }
 
-            // Try separato, come i membri in Notes.razor:190: le spese sono un dettaglio a sé, e
-            // metterle nello stesso catch di sopra farebbe sì che un guasto qui dichiari illeggibili
-            // note e collezioni lette benissimo. Un fallimento fa solo sparire la striscia — non è un
-            // errore da mostrare — ma va detto in console, altrimenti resta invisibile.
-            try
-            {
-                var miaStriscia = ++generazioneStriscia;
-                var riepilogo = await LeggiRiepilogo(spazio.Id);
-                // Il return passa dal finally qui sotto, che alza 'caricato' se questa lettura è ancora la corrente.
-                if (mia != generazione) return;
-
-                // Sorpassata da una rilettura dopo un salvataggio (v. SuSegnata): il suo totale è più fresco, ma i fondi si leggono lo stesso.
-                if (miaStriscia == generazioneStriscia) riepilogoSpese = riepilogo;
-            }
-            catch (Exception ex)
-            {
-                if (mia != generazione) return;
-                Diagnostica.ErroreGestito($"[Home] Spese non disponibili: {ex.Message}");
-            }
+            // Fuori dal try di sopra: le spese si gestiscono l'errore da sé, e un guasto qui non deve dichiarare
+            // illeggibili note e collezioni lette benissimo. Il return passa dal finally, che alza 'caricato'.
+            await LeggiMese(spazio.Id, mia);
+            if (mia != generazione) return;
         }
         finally
         {
@@ -497,93 +660,198 @@ else
             if (mia == generazione) caricato = true;
         }
 
-        // Dopo il finally: la Home si mostra senza aspettare i fondi, che sono un dettaglio a sé e arrivano dopo.
+        // Dopo il finally: la Home si mostra senza aspettare le carte, e al posto della cifra c'è lo scheletro.
         // Qui la lettura è ancora la corrente: ogni ramo sorpassato è uscito con return.
         StateHasChanged();
-        await LeggiFondiEAllineamento(spazio.Id, mia, "letti");
+        await LeggiCarte(spazio.Id, mia);
         StateHasChanged();
     }
 
-    // Il promemoria dell'allineamento e i fondi della scheda «Fondi» (senza quelli di una carta archiviata: con la carta spariscono
-    // dalla vista), dalla stessa lettura delle carte. Un guasto delle carte li lascia fuori entrambi, uno dei fondi lascia il
-    // promemoria già scritto. Il promemoria vale se lo spazio non è cambiato (generazione); i fondi vincono se la lettura è
-    // partita per ultima (generazioneFondi).
-    private async Task LeggiFondiEAllineamento(Guid spazioId, int mia, string quando)
+    // Le spese del mese in corso con quello prima (striscia, ultime spese) e i limiti che ne dipendono. Vince la lettura
+    // partita per ultima; una rilettura fallita lascia quello che c'era. Va prima di LeggiCarte: scrive le scadute.
+    private async Task LeggiMese(Guid spazioId, int mia)
     {
-        var miaFondi = ++generazioneFondi;
+        // Una rilettura dello spazio di prima non deve avanzare il contatore: scarterebbe la lettura di quello nuovo.
+        if (mia != generazione) return;
+        var mio = ++generazioneMese;
+        bool Sorpassata() => mia != generazione || mio != generazioneMese;
+
+        var oggi = DateTime.Today;
+        var primoDelMese = CalcoliBudget.PrimoDelMese(oggi);
         try
         {
-            var carte = await Carte.ElencaAsync(spazioId);
-            var giorni = CalcoliCarte.GiorniDallUltimoAllineamento(carte, spazioId, DateTime.Today);
-            if (mia == generazione)
-                giorniAllineamento = giorni;
+            // Percorso unico di lettura (v. ExpenseRepository.ElencaConPrevisteAsync), le previste scadute contano nel totale.
+            // Si leggono due mesi, da quello prima: PerMese ne ricava il confronto col mese scorso allo stesso giorno di oggi.
+            var periodo = await ExpenseRepository.ElencaConPrevisteAsync(spazioId, primoDelMese.AddMonths(-1), primoDelMese.AddMonths(1).AddDays(-1));
+            if (Sorpassata()) return;
+            var riepilogo = CalcoliSpese.PerMese(periodo.Righe, oggi.Year, oggi.Month, oggi.Day);
+            riepilogoSpese = riepilogo;
+            righeMese = periodo.Righe;
+            ultime = CalcoliBudget.UltimeSpese(periodo.Righe.Where(e => !periodo.Previste.Contains(e.Id) && e.SpentOn.Date <= oggi), quante: 5);
 
-            var letti = await ExpenseRepository.StatiDeiFondiAsync(spazioId);
-            var inVista = letti.Where(f => CalcoliCarte.FondoInVista(f.Fondo.Id, carte)).ToList();
-            if (mia == generazione && miaFondi == generazioneFondi)
-                fondiHome = inVista;
+            var budget = await BudgetRepository.ElencaAsync(spazioId);
+            if (Sorpassata()) return;
+            limiti = CalcoliBudget.DelMese(budget, riepilogo, oggi.Year, oggi.Month);
+            partonoDopo = CalcoliBudget.PartonoDopo(budget, oggi).Count;
         }
         catch (Exception ex)
         {
-            Diagnostica.ErroreGestito($"[Home] Fondi e allineamento non {quando}: {ex.Message}");
+            if (Sorpassata()) return;
+            Diagnostica.ErroreGestito($"[Home] Spese o limiti non disponibili: {ex.Message}");
         }
     }
 
-    // Le spese del mese in corso con quello prima, per la striscia. Estratta perché la leggono due
-    // percorsi: la lettura completa dei dettagli e la rilettura dopo che il pannello ha segnato una spesa.
-    private async Task<RiepilogoMese> LeggiRiepilogo(Guid spazioId)
+    // La cifra, il promemoria dell'allineamento e i fondi della scheda «Fondi» (senza quelli di una carta archiviata: con la
+    // carta spariscono dalla vista), da una lettura sola. Se fallisce al loro posto c'è l'errore, non un numero vecchio.
+    private async Task LeggiCarte(Guid spazioId, int mia)
     {
-        var oggi = DateTime.Today;
-        var primoDelMese = new DateTime(oggi.Year, oggi.Month, 1);
-        var ultimoDelMese = primoDelMese.AddMonths(1).AddDays(-1);
+        if (mia != generazione) return;
+        var mio = ++generazioneCarte;
+        try
+        {
+            var letti = await Carte.LeggiDatiAsync(spazioId);
+            if (mia != generazione || mio != generazioneCarte) return;
 
-        // Percorso unico di lettura (v. ExpenseRepository.ElencaConPrevisteAsync), le previste scadute contano nel totale.
-        // Si leggono due mesi, da quello prima: PerMese ne ricava il confronto col mese scorso allo stesso giorno di oggi.
-        var speseDelMese = (await ExpenseRepository.ElencaConPrevisteAsync(spazioId, primoDelMese.AddMonths(-1), ultimoDelMese)).Righe;
-        return CalcoliSpese.PerMese(speseDelMese, oggi.Year, oggi.Month, oggi.Day);
+            var oggi = DateTime.Today;
+            spendibile = CalcoliSpendibile.Calcola(spazioId, letti, oggi, righeMese);
+            dati = letti;
+            erroreCifra = null;
+            giorniAllineamento = CalcoliCarte.GiorniDallUltimoAllineamento(letti.Carte, spazioId, oggi);
+            fondi = CalcoliFondo.Sceglibili(letti.Regole, null)
+                .Where(f => CalcoliCarte.FondoInVista(f.Id, letti.Carte))
+                .Select(f => (Fondo: f, Stato: CalcoliFondo.Stato(f, letti.Spese, oggi)))
+                .Where(f => f.Stato is not null)
+                .Select(f => (f.Fondo, f.Stato!))
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Home] Carte non lette: {ex.Message}");
+            if (mia != generazione || mio != generazioneCarte) return;
+            dati = null;
+            spendibile = null;
+            fondi = [];
+            giorniAllineamento = null;
+            erroreCifra = "Non è stato possibile leggere le tue carte, quindi la cifra non c'è: può essere la connessione. Riprova fra un momento.";
+        }
     }
 
-    // Il pannello ha segnato qualcosa: si rilegge solo la striscia, non note e collezioni. Non
-    // incrementa 'generazione': annullerebbe un CaricaDettagli in volo, il cui finally alza
-    // 'caricato' solo se mia == generazione, e la Home resterebbe su «Caricamento…». Per la striscia
-    // c'è un contatore suo: vince la lettura del totale partita per ultima, qualunque sia il percorso
-    // (questo o CaricaDettagli), perché ha letto dopo che la spesa esisteva.
+    // Il pannello ha segnato o annullato qualcosa: si rileggono spese, limiti e carte, non note e collezioni. Non
+    // incrementa 'generazione': annullerebbe un CaricaDettagli in volo, il cui finally alza 'caricato' solo se
+    // mia == generazione, e la Home resterebbe su «Caricamento…». Mese e carte hanno un contatore proprio.
     private void SuSegnata(EsitoSegna esito) => _ = InvokeAsync(async () =>
     {
         var spazio = Spazi.Attivo;
         if (spazio is null || spazio.Id != spazioMostrato || esito.SpazioId != spazio.Id) return;
 
-        // Una spesa pagata da un fondo cambia anche la sua scheda, e la rilettura non dipende dalla striscia.
-        await RileggiTotaleEFondi(spazio.Id, esito.Creata?.FundId is not null);
+        await Rileggi(spazio.Id);
+        Pannello.PaginaPronta();
     });
 
-    // La procedura «Primi passi» ha scritto qualcosa (carte, ricorrenti, budget): totale, fondi e promemoria si rileggono.
+    // La procedura «Primi passi» ha scritto qualcosa (carte, ricorrenti, budget).
     private Task RileggiSpese() => InvokeAsync(async () =>
     {
         var spazio = Spazi.Attivo;
         if (spazio is null || spazio.Id != spazioMostrato) return;
-        await RileggiTotaleEFondi(spazio.Id, true);
+        await Rileggi(spazio.Id);
     });
 
-    // La rilettura di SuSegnata e quella dell'invito: stessi contatori di generazione, un posto solo.
-    private async Task RileggiTotaleEFondi(Guid spazioId, bool conFondi)
+    private async Task RiprovaCifra()
+    {
+        erroreCifra = null;
+        await RileggiSpese();
+    }
+
+    private async Task Rileggi(Guid spazioId)
     {
         var mia = generazione;
-        var miaStriscia = ++generazioneStriscia;
+        await LeggiMese(spazioId, mia);
+        await LeggiCarte(spazioId, mia);
+        StateHasChanged();
+    }
+
+    private void ApriGuida(ElementReference da) => invito?.ApriDa(da);
+
+    private void ApriCome(ElementReference da)
+    {
+        cifraInvocante = da;
+        comeAperto = true;
+    }
+
+    private void ChiudiDettaglio()
+    {
+        fuocoSuRiga = spesaDelDettaglio?.Id;
+        spesaDelDettaglio = null;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (fuocoSuRiga is not { } id) return;
+        fuocoSuRiga = null;
+        if (!righe.TryGetValue(id, out var riga)) return;
+
+        // La riga può non esserci più: il fuoco resta dov'è, e non è un errore da mostrare.
         try
         {
-            var riepilogo = await LeggiRiepilogo(spazioId);
-            if (mia == generazione && miaStriscia == generazioneStriscia)
-                riepilogoSpese = riepilogo;
+            await riga.FocusAsync();
         }
-        catch (Exception ex)
+        catch (JSException)
         {
-            Diagnostica.ErroreGestito($"[Home] Totale del mese non riletto: {ex.Message}");
         }
+    }
 
-        if (conFondi)
-            await LeggiFondiEAllineamento(spazioId, mia, "riletti");
-        StateHasChanged();
+    // «Segna una spesa» quando il riquadro non c'è: in caricamento, in attesa delle carte e in errore.
+    private RenderFragment TastoSegna()
+    {
+        return @<text>
+            <button type="button" class="btn primario pieno" data-segna @ref="segna" @onclick="() => Pannello.Apri(segna)"><span aria-hidden="true">+</span> Segna una spesa</button>
+        </text>;
+    }
+
+    // Il mattone di un limite: il tocco segna una spesa di quella categoria.
+    private RenderFragment Mattone(StatoBudget s)
+    {
+        var id = s.Budget.Id;
+        var categoria = s.Budget.Category;
+        var oltre = s.Residuo < 0;
+        var verbo = oltre ? "oltre di" : "restano";
+        var di = oltre ? null : $" di {Denaro.Testo(s.Budget.Amount)}\u00a0€";
+        return @<text>
+            <button type="button" class="mattone" @ref="mattoni[id]"
+                    aria-label="@($"Limite {categoria}, {verbo} {Denaro.Testo(Math.Abs(s.Residuo))}\u00a0€{di}. Segna una spesa")"
+                    @onclick="() => Pannello.Apri(mattoni.TryGetValue(id, out var r) ? r : null, categoria)">
+                <span class="ico-cat" aria-hidden="true">@CategorieSpesa.Iniziale(categoria)</span>
+                <span class="dentro">
+                    <span class="n">@categoria</span>
+                    <span class="v @(oltre ? "neg" : null)">@verbo <b><Cifra Valore="Math.Abs(s.Residuo)" /></b>&#160;€@di</span>
+                    <span class="barra"><span class="riempimento @(oltre ? "oltre" : null)" style="width: @(s.Quota)%"></span></span>
+                </span>
+            </button>
+        </text>;
+    }
+
+    private RenderFragment RigaSpesa(Expense s)
+    {
+        var nomeCarta = dati?.Carte.FirstOrDefault(x => x.Id == s.CardId)?.Name;
+        var nomeFondo = dati?.Regole.FirstOrDefault(x => x.Id == s.FundId)?.Description;
+        var parti = new[]
+        {
+            Testi.DataSola(s.SpentOn),
+            nomeCarta is null ? null : $"con {nomeCarta}",
+            Membro.Pagante(membri, s, mioId),
+            s.FundId is null ? null : $"dal fondo {nomeFondo}".TrimEnd(),
+            s.Category,
+        };
+        return @<text>
+            <button type="button" class="riga-s con-icona" @ref="righe[s.Id]" @onclick="() => spesaDelDettaglio = s">
+                <span class="ico-cat" aria-hidden="true">@CategorieSpesa.Iniziale(s.Category)</span>
+                <span class="voce">
+                    <span class="n">@s.Description</span>
+                    <span class="sotto">@string.Join(", ", parti.Where(p => !string.IsNullOrEmpty(p)))</span>
+                </span>
+                <span class="importo num @(s.FundId is null ? null : "dal-fondo")">−<Cifra Valore="s.Amount" />&#160;€</span>
+            </button>
+        </text>;
     }
 
     private static string NomeMesePrima() => CalcoliSpese.NomeMese(DateTime.Today.AddMonths(-1).Month);

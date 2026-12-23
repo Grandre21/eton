@@ -1,5 +1,4 @@
 @using Eton.Models
-@using Supabase.Postgrest.Exceptions
 @implements IDisposable
 @inject ExpenseRepository Repository
 @inject RecurringExpenseRepository Ricorrenti
@@ -21,109 +20,94 @@
     <div class="maniglia" aria-hidden="true"></div>
     <div class="pannello-testa">
         <div>
-            <h2 id="pannello-spesa-titolo">@(domanda is not null ? "Spiccioli" : nuovoTipo == TipoMovimento.Entrata ? "Segna un'entrata" : "Segna una spesa")</h2>
+            <h2 id="pannello-spesa-titolo">@(nuovoTipo == TipoMovimento.Entrata ? "Segna un'entrata" : "Segna una spesa")</h2>
             <p class="pannello-etichetta">@(Spazi.Attivo is { } s ? $"In {s.Name}" : "Nuova voce")</p>
         </div>
         <button type="button" class="btn chiudi-x" aria-label="Chiudi" @onclick="ChiudiSeLibero" disabled="@occupato"><span aria-hidden="true">×</span></button>
     </div>
-    @* Dopo una spesa di una volta sola con una carta che ha «Spiccioli verso», il pannello resta aperto e chiede se metterli: il form sta nel ramo else. *@
-    @if (domanda is { } chiesta)
-    {
-        <div class="pannello-corpo">
-            <p id="spiccioli-domanda">Metti <span class="dato">@Denaro.Testo(chiesta.Importo)&#160;€</span> di spiccioli in @chiesta.Sezione.Name?</p>
-            <p id="spiccioli-spiega" class="spiega">La spesa è segnata. Gli spiccioli arrotondano la spesa all'euro e passano dalla carta a @chiesta.Sezione.Name. Non contano come spesa; in banca li sposti tu.</p>
-        </div>
-    }
-    else
-    {
-        <div class="pannello-corpo"><fieldset disabled="@occupato">
-            @* Colonna unica a ogni larghezza (campi-ricorrente, app.css): il pannello è stretto anche su schermo largo, e la griglia a due colonne di .campi-spesa non ci sta. *@
-            <div class="campi-spesa campi-ricorrente">
-                <label class="campo">
-                    <span class="etichetta-campo">@(forma == FormaSpesa.ARate ? "Totale" : "Quanto")</span>
-                    <span class="quanto">
-                        @* Niente autofocus: il fuoco lo mette il codice all'apertura (OnAfterRenderAsync), perché il pannello è sempre nel DOM e autofocus scatterebbe una volta sola, al caricamento della pagina. *@
-                        <input class="importo-spesa dato" type="text" inputmode="decimal"
-                               placeholder="0,00" @bind="nuovoImporto" @bind:event="oninput" @ref="campoImporto" @onkeydown="TastoInvio" />
-                        <span class="euro" aria-hidden="true">€</span>
-                    </span>
-                </label>
-                @if (Testi.MessaggioImporto(Denaro.Verifica(nuovoImporto, out _)) is string erroreImporto)
-                {
-                    <p class="errore-campo">@erroreImporto</p>
-                }
+    <div class="pannello-corpo"><fieldset disabled="@occupato">
+        @* Colonna unica a ogni larghezza (campi-ricorrente, app.css): il pannello è stretto anche su schermo largo, e la griglia a due colonne di .campi-spesa non ci sta. *@
+        <div class="campi-spesa campi-ricorrente">
+            <label class="campo">
+                <span class="etichetta-campo">@(forma == FormaSpesa.ARate ? "Totale" : "Quanto")</span>
+                <span class="quanto">
+                    @* Niente autofocus: il fuoco lo mette il codice all'apertura (OnAfterRenderAsync), perché il pannello è sempre nel DOM e autofocus scatterebbe una volta sola, al caricamento della pagina. *@
+                    <input class="importo-spesa dato" type="text" inputmode="decimal"
+                           placeholder="0,00" @bind="nuovoImporto" @bind:event="oninput" @bind:after="() => erroreImporto = null" @ref="campoImporto" @onkeydown="TastoInvio" />
+                    <span class="euro" aria-hidden="true">€</span>
+                </span>
+            </label>
+            @if (Testi.MessaggioImporto(Denaro.Verifica(nuovoImporto, out _)) is string erroreScritto)
+            {
+                <p class="errore-campo">@erroreScritto</p>
+            }
+            else if (erroreImporto is not null)
+            {
+                <p class="errore-campo" role="alert">@erroreImporto</p>
+            }
 
-                @if (ConPagataCon && pagateConLette == false)
+            @if (pagateConLette == false)
+            {
+                <p class="spiega" role="status">Non sono riuscito a leggere le tue carte e i tuoi fondi. «Segna» prova a rileggerli.</p>
+            }
+            else if (CampoPagataConVisibile)
+            {
+                var corrente = PagataConCorrente;
+                var scelta = PagataCon.Voce(corrente, VociSceglibili);
+                var entrataRiga = nuovoTipo == TipoMovimento.Entrata;
+                <button type="button" class="cambia-riga" aria-expanded="@(cambiaCarta ? "true" : "false")" @onclick="() => cambiaCarta = !cambiaCarta">
+                    <span>@PagataCon.Titolo(entrataRiga) <b>@(scelta is null ? PagataCon.TestoDiNessuna(entrataRiga) : PagataCon.Etichetta(scelta))</b>@(LimiteDellaCarta is { } limite ? $", la carta del limite {limite}" : "")@(CarteSulleCategorie ? ", o con la carta scritta sulla categoria" : "")</span>
+                    <span class="az">Cambia</span>
+                </button>
+                @if (cambiaCarta)
                 {
-                    <p class="spiega" role="status">Non sono riuscito a leggere le tue carte e i tuoi fondi. «Segna» prova a rileggerli.</p>
+                    @* aria-pressed vuole la stringa "true"/"false": un bool verrebbe reso come attributo vuoto o assente, e il lettore di schermo non direbbe quale pastiglia è scelta. *@
+                    <div class="scelte-riga" role="group" aria-label="@PagataCon.Titolo(entrataRiga)">
+                        <button type="button" class="pastiglia"
+                                aria-pressed="@(corrente == PagataCon.Nessuna ? "true" : "false")" @onclick="() => PagataConCorrente = PagataCon.Nessuna">@PagataCon.TestoDiNessuna(entrataRiga)</button>
+                        @foreach (var v in VociSceglibili)
+                        {
+                            var valore = PagataCon.Valore(v);
+                            <button type="button" class="pastiglia"
+                                    aria-pressed="@(valore == corrente ? "true" : "false")" @onclick="() => PagataConCorrente = valore">@PagataCon.Etichetta(v)</button>
+                        }
+                    </div>
                 }
-                else if (CampoPagataConVisibile)
+                @* La spiegazione serve mentre si sceglie, e quando il saldo non va come ci si aspetta: un fondo, o una data prima del saldo iniziale. *@
+                @if (scelta is not null)
                 {
-                    var corrente = PagataConCorrente;
-                    var scelta = PagataCon.Voce(corrente, VociSceglibili);
-                    <button type="button" class="cambia-riga" aria-expanded="@(cambiaCarta ? "true" : "false")" @onclick="() => cambiaCarta = !cambiaCarta">
-                        <span>Pagata con <b>@(scelta is null ? PagataCon.TestoNessuna : PagataCon.Etichetta(scelta))</b></span>
-                        <span class="az">Cambia</span>
-                    </button>
-                    @if (cambiaCarta)
-                    {
-                        @* aria-pressed vuole la stringa "true"/"false": un bool verrebbe reso come attributo vuoto o assente, e il lettore di schermo non direbbe quale pastiglia è scelta. *@
-                        <div class="scelte-riga" role="group" aria-label="Pagata con">
-                            <button type="button" class="pastiglia @(corrente == PagataCon.Nessuna ? "accesa" : "")"
-                                    aria-pressed="@(corrente == PagataCon.Nessuna ? "true" : "false")" @onclick="() => PagataConCorrente = PagataCon.Nessuna">@PagataCon.TestoNessuna</button>
-                            @foreach (var v in VociSceglibili)
-                            {
-                                var valore = PagataCon.Valore(v);
-                                <button type="button" class="pastiglia @(valore == corrente ? "accesa" : "")"
-                                        aria-pressed="@(valore == corrente ? "true" : "false")" @onclick="() => PagataConCorrente = valore">@PagataCon.Etichetta(v)</button>
-                            }
-                        </div>
-                    }
-                    @if (corrente != PagataCon.Nessuna && scelta is not null)
+                    if (cambiaCarta || scelta.Fondo is not null || (scelta.Carta is { } tenuta && CalcoliCarte.PrimaDelSaldoIniziale(tenuta, DataScelta)))
                     {
                         <p class="spiega">@(forma switch
                         {
-                            FormaSpesa.ARate => PagataCon.SpiegaRate(scelta, nuovaData ?? DateTime.Today),
-                            FormaSpesa.Ricorrente => PagataCon.SpiegaRicorrente(scelta, nuovaData ?? DateTime.Today),
-                            _ => PagataCon.Spiega(scelta, nuovaData),
+                            FormaSpesa.ARate => PagataCon.SpiegaRate(scelta, DataScelta),
+                            FormaSpesa.Ricorrente => PagataCon.SpiegaRicorrente(scelta, DataScelta, entrataRiga),
+                            _ => PagataCon.Spiega(scelta, nuovaData, entrataRiga),
                         })</p>
-                        @if (AvvisoFondo(scelta) is { } fraseFondo)
-                        {
-                            <p class="avvertenza" role="status"><Icona Nome="avviso" /><span>@fraseFondo</span></p>
-                        }
                     }
-                }
-                @* Fuori dal campo: senza carte usabili il campo non c'è, ma la frase serve lo stesso. Sparisce da sé quando la persona sceglie a mano. *@
-                @if (FondoLasciato is { } fraseLasciato)
-                {
-                    <p class="spiega" role="status">@fraseLasciato</p>
-                }
-                @if (VoceEntrata is { } chiApreEntrata)
-                {
-                    <p class="spiega" role="status">@PagataCon.SpiegaEntrata(chiApreEntrata)</p>
-                }
-
-                <div class="segmenti" role="group" aria-label="Quante volte">
-                    <button type="button" aria-pressed="@(forma == FormaSpesa.UnaVolta ? "true" : "false")" @onclick="() => ScegliForma(FormaSpesa.UnaVolta)">Una volta</button>
-                    <button type="button" aria-pressed="@(forma == FormaSpesa.Ricorrente ? "true" : "false")" @onclick="() => ScegliForma(FormaSpesa.Ricorrente)">Ogni mese</button>
-                    @if (nuovoTipo == TipoMovimento.Spesa)
+                    if (AvvisoFondo(scelta) is { } fraseFondo)
                     {
-                        <button type="button" aria-pressed="@(forma == FormaSpesa.ARate ? "true" : "false")" @onclick="() => ScegliForma(FormaSpesa.ARate)">A rate</button>
+                        <p class="avvertenza" role="status"><Icona Nome="avviso" /><span>@fraseFondo</span></p>
                     }
-                </div>
-                @if (forma == FormaSpesa.Ricorrente)
-                {
-                    <label class="campo">
-                        <span class="etichetta-campo">Ogni quanto</span>
-                        <select @bind="ogniMesi">
-                            <option value="1">ogni mese</option>
-                            <option value="2">ogni 2 mesi</option>
-                            <option value="3">ogni 3 mesi</option>
-                            <option value="6">ogni 6 mesi</option>
-                            <option value="12">ogni anno</option>
-                        </select>
-                    </label>
                 }
+            }
+            @* Fuori dal campo: senza carte usabili il campo non c'è, ma la frase serve lo stesso. Sparisce da sé quando la persona sceglie a mano. *@
+            @if (FondoLasciato is { } fraseLasciato)
+            {
+                <p class="spiega" role="status">@fraseLasciato</p>
+            }
+
+            <div class="segmenti" role="group" aria-label="Quante volte">
+                <button type="button" aria-pressed="@(forma == FormaSpesa.UnaVolta ? "true" : "false")" @onclick="() => ScegliForma(FormaSpesa.UnaVolta)">Una volta</button>
+                <button type="button" aria-pressed="@(forma == FormaSpesa.Ricorrente ? "true" : "false")" @onclick="() => ScegliForma(FormaSpesa.Ricorrente)">Ogni mese</button>
+                @if (nuovoTipo == TipoMovimento.Spesa)
+                {
+                    <button type="button" aria-pressed="@(forma == FormaSpesa.ARate ? "true" : "false")" @onclick="() => ScegliForma(FormaSpesa.ARate)">A rate</button>
+                }
+            </div>
+
+            @if (forma != FormaSpesa.UnaVolta)
+            {
                 @if (forma == FormaSpesa.ARate)
                 {
                     <label class="campo">
@@ -136,50 +120,126 @@
                         </select>
                     </label>
                 }
-                @if (forma != FormaSpesa.UnaVolta)
+                <label class="campo">
+                    <span class="etichetta-campo">Che giorno del mese</span>
+                    <select @bind="giorno" @bind:after="CambiatoGiorno">
+                        @for (var n = 1; n <= 31; n++)
+                        {
+                            <option value="@n">@(TestiSegna.Il(n) + (n == DateTime.Today.Day ? ", oggi" : ""))</option>
+                        }
+                    </select>
+                </label>
+                @if (forma == FormaSpesa.ARate)
                 {
-                    <label class="campo">
-                        <span class="etichetta-campo">@(forma == FormaSpesa.ARate ? "Prima rata" : "Dal")</span>
-                        @CampoData(null)
-                    </label>
-                    @if (forma == FormaSpesa.Ricorrente && DataRagionevole)
+                    @if (Importo is { } totale && !CalcoliRicorrenti.RataValida(totale, numeroRate))
                     {
-                        <p class="spiega">@CalcoliRicorrenti.Cadenza(ogniMesi, nuovaData!.Value.Day, nuovaData.Value)</p>
+                        <p class="errore-campo">Diviso in @numeroRate rate fa meno di un centesimo a rata.</p>
                     }
-                    @if (forma == FormaSpesa.ARate && Denaro.Prova(nuovoImporto, out var totale))
+                    else
                     {
-                        @if (!CalcoliRicorrenti.RataValida(totale, numeroRate))
-                        {
-                            <p class="errore-campo">Diviso in @numeroRate rate fa meno di un centesimo a rata.</p>
-                        }
-                        else
-                        {
-                            <p class="spiega">@CalcoliRicorrenti.TestoRate(totale, numeroRate)</p>
-                        }
-                    }
-                    @if (nuovaData is { } d && d.Date < DateTime.Today)
-                    {
-                        <p class="spiega">La data è già passata: i mesi trascorsi si segnano da soli. Controlla che sia quella giusta.</p>
+                        <p class="spiega" role="status">@TestiSegna.FraseRate(Importo, numeroRate)</p>
                     }
                 }
+                var frase = TestiSegna.FraseRipetizione(giorno, Prima, DateTime.Today, nuovoTipo == TipoMovimento.Entrata, forma == FormaSpesa.ARate);
+                var testa = TestiSegna.TestaRipetizione(giorno);
+                <p class="spiega" role="status"><b>@testa</b>@(frase[testa.Length..])</p>
+                @if (PrimaVolta.ChiedeSeGiaUscito(giorno, DateTime.Today))
+                {
+                    var arriva = nuovoTipo == TipoMovimento.Entrata;
+                    <fieldset class="domanda-volte" tabindex="-1" @ref="zonaUscita">
+                        <legend class="etichetta-campo">Questo mese è già @(arriva ? "arrivato?" : "uscito?")</legend>
+                        <label class="scelta">
+                            <input type="radio" name="gia-uscito" checked="@(giaUscito == true)" @onchange="() => Rispondi(true)" />
+                            <span>Sì, già @(arriva ? "arrivato" : "uscito")</span>
+                        </label>
+                        <label class="scelta">
+                            <input type="radio" name="gia-uscito" checked="@(giaUscito == false)" @onchange="() => Rispondi(false)" />
+                            <span>No, non ancora</span>
+                        </label>
+                        @if (erroreUscita is not null)
+                        {
+                            <p class="errore-campo" role="alert">@erroreUscita</p>
+                        }
+                    </fieldset>
+                }
+                <label class="campo">
+                    <span class="etichetta-campo">Come si chiama <small>facoltativo</small></span>
+                    <input class="descrizione-spesa" type="text" maxlength="@(forma == FormaSpesa.ARate ? CalcoliRicorrenti.DescrizioneMassimaPiano : 200)" placeholder="@(nuovaCategoria ?? "Affitto, palestra…")"
+                           @bind="nuovaDescrizione" @bind:event="oninput" @onkeydown="TastoInvio" />
+                </label>
+            }
+            else
+            {
+                var cifra = Importo;
+                var guida = TestiSegna.Guida(cifra, Subito, Pulsante, nuovoTipo == TipoMovimento.Entrata, DalLimite);
+                if (!Subito && nuovaData is { } altra && altra.Date != DateTime.Today)
+                {
+                    guida += $" Data: {TestiSegna.Quando(altra, DateTime.Today)}.";
+                }
+                <p class="come-salva" id="segna-guida">
+                    @if (Subito && cifra is { } detta)
+                    {
+                        var pezzi = guida.Split(TestiSegna.Euro(detta), 2);
+                        <text>@(pezzi[0])<b>@TestiSegna.Euro(detta)</b>@(pezzi[^1])</text>
+                    }
+                    else
+                    {
+                        @guida
+                    }
+                </p>
+            }
 
-                <fieldset class="scelta-categoria tessere">
+            @if (DalLimite)
+            {
+                <button type="button" class="cambia-riga" @onclick="() => categoriaDaBudget = null">
+                    <span>Categoria <b>@nuovaCategoria</b>, dal limite che hai toccato</span>
+                    <span class="az">Cambia</span>
+                </button>
+            }
+            else
+            {
+                <fieldset class="scelta-categoria tessere" tabindex="-1" @ref="zonaCategorie"
+                          aria-describedby="@(forma == FormaSpesa.UnaVolta ? "segna-guida" : null)">
                     <legend class="etichetta-campo">Categoria</legend>
                     @* Le più usate in testa, le altre dietro «Altre»; la scelta fuori dalla testa resta visibile (SegnaVeloce.Categorie). *@
                     @{ var vista = SegnaVeloce.Categorie(CategorieSpesa.Di(nuovoTipo, personali), usate); }
-                    @foreach (var c in vista.Mostrate(nuovaCategoria, tutteLeCategorie))
+                    @foreach (var c in vista.Mostrate(nuovaCategoria ?? "", tutteLeCategorie))
                     {
-                        <label class="tessera" @key="c">
-                            <input type="radio" name="categoria-spesa" checked="@(c == nuovaCategoria)" @onchange="() => nuovaCategoria = c" />
-                            <span>@c</span>
-                        </label>
+                        @if (Subito)
+                        {
+                            <button type="button" class="tessera-tocco" @key="c" @onclick="() => Salva(c)">
+                                @SegnoCategoria(c)
+                                <span>@c</span>
+                                @if (CartaDiversa(c) is { } sua)
+                                {
+                                    @SegnoCarta(sua)
+                                }
+                            </button>
+                        }
+                        else
+                        {
+                            <label class="tessera" @key="c">
+                                <input type="radio" name="categoria-spesa" checked="@(c == nuovaCategoria)" @onchange="() => ScegliCategoria(c)" />
+                                <span>
+                                    @SegnoCategoria(c)
+                                    <span>@c</span>
+                                    @if (CartaDiversa(c) is { } sua)
+                                    {
+                                        @SegnoCarta(sua)
+                                    }
+                                </span>
+                            </label>
+                        }
                     }
-                    @* Una categoria arrivata da un budget e non (o non ancora) fra quelle dello spazio resta visibile e accesa: v. Pages/SpesaEdit.razor. *@
-                    @if (!CategorieSpesa.Conosciuta(nuovaCategoria, nuovoTipo, personali))
+                    @* Una categoria non (o non ancora) fra quelle dello spazio resta visibile e accesa: v. Pages/SpesaEdit.razor. *@
+                    @if (nuovaCategoria is { } fuori && !CategorieSpesa.Conosciuta(fuori, nuovoTipo, personali))
                     {
                         <label class="tessera">
                             <input type="radio" name="categoria-spesa" checked />
-                            <span>@nuovaCategoria</span>
+                            <span>
+                                @SegnoCategoria(fuori)
+                                <span>@fuori</span>
+                            </span>
                         </label>
                     }
                     @if (vista.Altre.Count > 0)
@@ -188,91 +248,89 @@
                                 @onclick="() => tutteLeCategorie = !tutteLeCategorie">@(tutteLeCategorie ? "Mostra meno" : "Altre")</button>
                     }
                 </fieldset>
+                @if (erroreCategoria is not null)
+                {
+                    <p class="errore-campo" role="alert">@erroreCategoria</p>
+                }
                 @if (nuovoTipo == TipoMovimento.Spesa)
                 {
                     <p class="spiega"><a href="expenses/categories">Aggiungi una categoria tua</a></p>
                 }
+            }
 
-                <details class="piu-dettagli" open="@apriDettagli">
-                    @* La data scelta si legge anche a riga chiusa: resta per chi segna più scontrini di seguito. *@
-                    <summary>Aggiungi dettagli <small>@(forma == FormaSpesa.UnaVolta && nuovaData is { } g && g.Date != DateTime.Today ? $"data: {Testi.DataSola(g)}" : "facoltativo")</small></summary>
-                    <div>
-                        @if (forma == FormaSpesa.UnaVolta)
-                        {
-                            <fieldset class="scelta-categoria">
-                                <legend class="etichetta-campo">Quando</legend>
-                                <button type="button" class="pastiglia @(nuovaData?.Date == DateTime.Today ? "accesa" : "")"
-                                        aria-pressed="@(nuovaData?.Date == DateTime.Today ? "true" : "false")" @onclick="() => nuovaData = DateTime.Today">Oggi</button>
-                                <button type="button" class="pastiglia @(nuovaData?.Date == DateTime.Today.AddDays(-1) ? "accesa" : "")"
-                                        aria-pressed="@(nuovaData?.Date == DateTime.Today.AddDays(-1) ? "true" : "false")" @onclick="() => nuovaData = DateTime.Today.AddDays(-1)">Ieri</button>
-                                @CampoData("Un altro giorno")
-                            </fieldset>
-                        }
+            <details class="piu-dettagli" open="@apriDettagli">
+                @* La riga si apre da qui e non da sola: con i dettagli aperti il tocco su una categoria non salva più. La data scelta si legge
+                   anche a riga chiusa: resta per chi segna più scontrini di seguito. *@
+                <summary @onclick="() => apriDettagli = !apriDettagli" @onclick:preventDefault>Aggiungi dettagli <small>@(forma == FormaSpesa.UnaVolta && nuovaData is { } g && g.Date != DateTime.Today ? $"data: {Testi.DataSola(g)}" : "facoltativo")</small></summary>
+                <div>
+                    @if (forma == FormaSpesa.UnaVolta)
+                    {
+                        <fieldset class="scelta-categoria">
+                            <legend class="etichetta-campo">Quando</legend>
+                            <button type="button" class="pastiglia"
+                                    aria-pressed="@(nuovaData?.Date == DateTime.Today ? "true" : "false")" @onclick="() => nuovaData = DateTime.Today">Oggi</button>
+                            <button type="button" class="pastiglia"
+                                    aria-pressed="@(nuovaData?.Date == DateTime.Today.AddDays(-1) ? "true" : "false")" @onclick="() => nuovaData = DateTime.Today.AddDays(-1)">Ieri</button>
+                            @CampoData("Un altro giorno")
+                        </fieldset>
                         <label class="campo">
                             <span class="etichetta-campo">Descrizione <small>facoltativo</small></span>
-                            <input class="descrizione-spesa" type="text" maxlength="@(forma == FormaSpesa.ARate ? CalcoliRicorrenti.DescrizioneMassimaPiano : 200)" placeholder="Se la lasci vuota vale la categoria"
+                            <input class="descrizione-spesa" type="text" maxlength="200" placeholder="Se la lasci vuota vale la categoria"
                                    @bind="nuovaDescrizione" @bind:event="oninput" @onkeydown="TastoInvio" />
                         </label>
-                        <div>
-                            <span class="etichetta-campo">Cos'è</span>
-                            <div class="segmenti" role="group" aria-label="Cos'è">
-                                @foreach (var tipo in new[] { TipoMovimento.Spesa, TipoMovimento.Entrata })
-                                {
-                                    <button type="button" aria-pressed="@(tipo == nuovoTipo ? "true" : "false")" @onclick="() => ScegliTipo(tipo)">@TipoMovimento.Testo(tipo)</button>
-                                }
-                            </div>
+                    }
+                    <div>
+                        <span class="etichetta-campo">Cos'è</span>
+                        <div class="segmenti" role="group" aria-label="Cos'è">
+                            @foreach (var tipo in new[] { TipoMovimento.Spesa, TipoMovimento.Entrata })
+                            {
+                                <button type="button" aria-pressed="@(tipo == nuovoTipo ? "true" : "false")" @onclick="() => ScegliTipo(tipo)">@TipoMovimento.Testo(tipo)</button>
+                            }
                         </div>
                     </div>
-                </details>
-                @* Gli errori stanno fuori dalla riga dei dettagli: «Segna» spento deve dire perché anche a riga chiusa. *@
-                @if (nuovaData is null)
+                </div>
+            </details>
+            @* Gli errori stanno fuori dalla riga dei dettagli: «Segna» deve dire perché anche a riga chiusa. *@
+            @if (forma == FormaSpesa.UnaVolta)
+            {
+                if (nuovaData is null)
                 {
-                    <p class="errore-campo">Manca la data della spesa.</p>
+                    <p class="errore-campo">Manca la data.</p>
                 }
                 else if (!DataRagionevole)
                 {
                     <p class="errore-campo">L'anno non è verosimile: dev'essere fra il 2000 e l'anno prossimo.</p>
                 }
-                @if (forma == FormaSpesa.ARate && nuovaDescrizione.Trim().Length > CalcoliRicorrenti.DescrizioneMassimaPiano)
-                {
-                    <p class="errore-campo">Per un piano la descrizione sta in @CalcoliRicorrenti.DescrizioneMassimaPiano caratteri: il resto serve a «rata k/N».</p>
-                }
-            </div>
-        </fieldset></div>
-    }
+            }
+            @if (forma == FormaSpesa.ARate && nuovaDescrizione.Trim().Length > CalcoliRicorrenti.DescrizioneMassimaPiano)
+            {
+                <p class="errore-campo">Per un piano la descrizione sta in @CalcoliRicorrenti.DescrizioneMassimaPiano caratteri: il resto serve a «rata k/N».</p>
+            }
+        </div>
+    </fieldset></div>
     <div class="pannello-piede">
         @if (errore is not null)
         {
             <div class="errore" role="alert">@errore</div>
         }
-        @if (domanda is not null)
+        @if (!Subito)
         {
             <button type="button" class="btn primario pieno @(occupato ? "occupato" : null)" aria-busy="@(occupato ? "true" : null)"
-                    aria-describedby="spiccioli-domanda spiccioli-spiega"
-                    @onclick="MettiSpiccioli" disabled="@occupato" @ref="pulsanteSi">
-                @(occupato ? "Metto…" : "Sì, mettili")
+                    aria-disabled="@(Pronto ? null : "true")" @onclick="() => Salva()" disabled="@occupato">
+                @(occupato ? "Salvo…" : Pulsante)
             </button>
-            <button type="button" class="btn pieno" @onclick="ChiudiSeLibero" disabled="@occupato">No</button>
         }
-        else
+        else if (occupato)
         {
-            <button type="button" class="btn primario pieno @(occupato ? "occupato" : null)" aria-busy="@(occupato ? "true" : null)"
-                    @onclick="() => Salva()" disabled="@(occupato || !ModuloValido)">
-                @(occupato ? "Salvo…" : TestoSegna())
-            </button>
-            @if (ConPagataCon && pagateConLette == false)
-            {
-                <button type="button" class="btn pieno" @onclick="() => Salva(senzaCarta: true)" disabled="@(occupato || !ModuloValido)">Segna senza carta</button>
-            }
+            <p class="spiega" role="status">Salvo…</p>
+        }
+        @if (pagateConLette == false)
+        {
+            <button type="button" class="btn pieno" @onclick="() => Salva(senzaCarta: true)" disabled="@occupato">Segna senza carta</button>
         }
     </div>
 </aside>
-<div class="regione-avviso" role="status" aria-live="polite">
-    @if (avviso is not null)
-    {
-        <div class="avviso-scomparsa" @key="avvisoNumero"><b>@avviso.Titolo</b>: @avviso.Dettaglio</div>
-    }
-</div>
+<AvvisoSegna @ref="avvisi" Stato="Stato" Inerte="@Stato.Aperto" RendiFuoco="RendiSeChiusoAsync" />
 
 @code {
     /// <summary>Lo stato condiviso con chi apre il pannello: lo crea MainLayout e lo passa alle pagine come CascadingValue.</summary>
@@ -280,7 +338,8 @@
 
     private string nuovoImporto = "";
     private string nuovaDescrizione = "";
-    private string nuovaCategoria = CategorieSpesa.Elenco[0];
+    // Null finché nessuno ha scelto: all'apertura non c'è una categoria già scelta, tranne arrivando da un limite.
+    private string? nuovaCategoria;
     private IReadOnlyList<string> personali = [];
     private Guid? spazioPersonali;
     // Le categorie delle ultime spese dello spazio, una voce per spesa, per mettere in testa le più usate; spazioUsate è lo spazio di cui sono già lette.
@@ -296,9 +355,9 @@
     private IReadOnlyList<Card> carteLette = [];
     private Guid? spazioPagataCon;
 
-    // Una stringa e non un Guid?: il select lega testo, "" è «Contanti o altro». Si converte in Salva (PagataCon).
-    // La scelta fatta a mano; null = la persona non ha ancora toccato il campo. Il valore del select lo decide PagataCon.Corrente
-    // (scelta a mano, chi ha aperto il pannello, carta del budget, ultima carta usata, carta principale) e non si scrive nel campo:
+    // Una stringa e non un Guid?: "" è «nessuna carta». Si converte in Salva (PagataCon).
+    // La scelta fatta a mano; null = la persona non ha ancora toccato il campo. Il valore lo decide PagataCon.Corrente
+    // (scelta a mano, chi ha aperto il pannello, carta del limite, ultima carta usata, carta principale) e non si scrive nel campo:
     // categoria e data cambiano a mano, e «Nessuna» scelta a mano resta "".
     private string? sceltaPagataCon;
     // L'ultima carta usata su questo dispositivo nello spazio letto (UltimaCarta).
@@ -312,58 +371,41 @@
     private bool? pagateConLette;
     private int letturaNumero;
 
-    private string PagataConCorrente
-    {
-        get => Proposta(VociSceglibili);
-        set => sceltaPagataCon = value;
-    }
-
-    // Il valore che il select avrebbe se le voci sceglibili fossero queste.
-    private string Proposta(IReadOnlyList<VoceCarta> fra)
-        => PagataCon.Corrente(sceltaPagataCon, daChiApre, fra,
-            CalcoliBudget.CartaDelBudget(budgetLetti, carteLette, nuovaCategoria, nuovaData ?? DateTime.Today), ultimaCarta);
-
-    // Per una ricorrente e a rate un fondo non si sceglie: se per una spesa di una volta sola sarebbe stato proposto un fondo, lo si dice
-    // (v. PagataCon.FondoLasciato).
-    private string? FondoLasciato => forma != FormaSpesa.UnaVolta && ConPagataCon
-        ? PagataCon.FondoLasciato(PagataCon.Voce(Proposta(voci), voci), PagataCon.Voce(PagataConCorrente, VociSceglibili), forma)
-        : null;
-
-    // Un'entrata aperta da una carta non scala il suo saldo: la carta resta quella di chi ha aperto, e tornando a Spesa è di nuovo la scelta.
-    private VoceCarta? VoceEntrata => nuovoTipo == TipoMovimento.Entrata ? PagataCon.Voce(daChiApre, voci) : null;
     private string nuovoTipo = TipoMovimento.Spesa;
     private FormaSpesa forma = FormaSpesa.UnaVolta;
     private int numeroRate = 3;
-    private int ogniMesi = 1;
+    // Di ciò che si ripete: il giorno del mese e, se quel giorno è passato, la risposta a «È già uscito?».
+    private int giorno = DateTime.Today.Day;
+    private bool? giaUscito;
     private bool occupato;
     private string? errore;
+    private string? erroreImporto;
+    private string? erroreCategoria;
+    private string? erroreUscita;
 
-    // La categoria con cui si è arrivati da un budget (/expenses?categoria=X), o null. Serve a ScegliTipo:
-    // tornando a Spesa da Entrata si riprende quella, non la prima dell'elenco.
+    // La categoria con cui si è arrivati da un limite (/expenses?categoria=X), o null. Serve a ScegliTipo:
+    // tornando a Spesa da Entrata si riprende quella.
     private string? categoriaDaBudget;
 
     // Il pannello era aperto al render precedente: distingue l'apertura e la chiusura dallo stato fermo.
     private bool eraAperto;
+    private long apertoA;
 
     // La pagina (senza query: un filtro nell'indirizzo non è un cambio di pagina) su cui il pannello si è aperto.
     private string paginaDiApertura = "";
     private string PaginaAttuale => new Uri(Navigation.Uri).AbsolutePath;
 
-    // L'apertura precedente aveva un budget, una carta o un fondo.
+    // L'apertura precedente aveva un limite, una carta o un fondo.
     private bool conContesto;
 
     // Il fuoco si mette dopo il render e non in SuCambiato: a quel punto il pannello è ancora inerte e
     // nascosto, e FocusAsync non farebbe nulla.
     private bool mettiFuoco;
     private ElementReference campoImporto;
+    private ElementReference zonaCategorie;
+    private ElementReference zonaUscita;
 
-    // La domanda degli spiccioli: la spesa è già segnata, il pannello resta aperto finché non si risponde. Il fuoco va sul «Sì» come sopra.
-    private sealed record Domanda(EsitoSegna Spesa, Guid Autore, Guid CartaId, Card Sezione, decimal Importo, DateTime Data);
-    private Domanda? domanda;
-    private ElementReference pulsanteSi;
-
-    private EsitoSegna? avviso;
-    private int avvisoNumero;
+    private AvvisoSegna avvisi = default!;
 
     // DateTime? e non DateTime: con un tipo non annullabile lo stato "vuoto" non è rappresentabile,
     // e il binder di Blazor lo contrabbanda dentro un valore legale. Verificato decompilando
@@ -382,41 +424,95 @@
     // arbitrario apposta.
     private bool DataRagionevole => nuovaData is { } d && d.Year >= 2000 && d.Year <= DateTime.Today.Year + 1;
 
-    // «Pagata con» c'è per ogni spesa, in qualunque forma, anche ricorrente; un'entrata non ne ha.
-    private bool ConPagataCon => nuovoTipo == TipoMovimento.Spesa;
+    private decimal? Importo => Denaro.Prova(nuovoImporto, out var letto) ? letto : null;
 
-    // Una ricorrente e un piano a rate si pagano solo con una carta usabile (PagataCon.Sceglibili).
-    private IReadOnlyList<VoceCarta> VociSceglibili => PagataCon.Sceglibili(voci, forma);
+    private PrimaVolta? Prima => PrimaVolta.Di(giorno, DateTime.Today, giaUscito);
+
+    // La data del movimento che si sta segnando: quella scelta, o il giorno di questo mese per ciò che si ripete.
+    private DateTime DataScelta => forma == FormaSpesa.UnaVolta ? nuovaData ?? DateTime.Today : PrimaVolta.DataDelMese(giorno, DateTime.Today);
+
+    // Il caso di tutti i giorni: non c'è niente da decidere oltre a quanto e in che cosa, e il tocco sulla categoria salva.
+    private bool Subito => forma == FormaSpesa.UnaVolta && nuovoTipo == TipoMovimento.Spesa && nuovaCategoria is null && !apriDettagli
+        && nuovaData?.Date == DateTime.Today && string.IsNullOrWhiteSpace(nuovaDescrizione);
+
+    private bool DalLimite => nuovoTipo == TipoMovimento.Spesa && categoriaDaBudget is not null && nuovaCategoria == categoriaDaBudget;
+
+    // Il pulsante dice che cosa succede toccandolo.
+    private string Pulsante => TestiSegna.Pulsante(Importo, forma, nuovoTipo == TipoMovimento.Entrata,
+        forma == FormaSpesa.UnaVolta ? null : Prima, forma == FormaSpesa.ARate ? numeroRate : 0);
+
+    private bool Pronto => Importo is { } importo && nuovaCategoria is not null
+        && (forma == FormaSpesa.UnaVolta ? DataRagionevole : Prima is not null)
+        && RateValide(importo);
+
+    private string PagataConCorrente
+    {
+        get => Proposta(VociSceglibili, nuovaCategoria);
+        set => sceltaPagataCon = value;
+    }
+
+    // La scelta che varrebbe se le voci sceglibili fossero queste e la categoria questa. La carta di un limite e l'ultima usata
+    // sono cose delle spese: un'entrata propone la principale.
+    private string Proposta(IReadOnlyList<VoceCarta> fra, string? categoria)
+    {
+        var spesa = nuovoTipo == TipoMovimento.Spesa;
+        return PagataCon.Corrente(sceltaPagataCon, daChiApre, fra,
+            spesa ? CalcoliBudget.CartaDelBudget(budgetLetti, carteLette, categoria ?? "", DataScelta) : null,
+            spesa ? ultimaCarta : null);
+    }
+
+    // La carta di una categoria, quando non è quella scritta nella riga: si deve vedere sulla tessera, prima di toccarla.
+    private string? CartaDiversa(string categoria)
+    {
+        if (!CampoPagataConVisibile) return null;
+        var sua = Proposta(VociSceglibili, categoria);
+        return sua == PagataConCorrente ? null : PagataCon.Voce(sua, VociSceglibili)?.Nome;
+    }
+
+    // Il progetto non ha icone per categoria: il segno è quello delle righe di Home e dei limiti (.ico-cat), l'iniziale.
+    private RenderFragment SegnoCategoria(string categoria) => @<span class="ico-cat" aria-hidden="true">@CategorieSpesa.Iniziale(categoria)</span>;
+
+    private RenderFragment SegnoCarta(string nome) => @<span class="carta-tessera"><Icona Nome="spese" /><span><span class="vh">con </span>@nome</span></span>;
+
+    // La categoria del limite che ha proposto la carta della riga; null se la carta viene da altro.
+    private string? LimiteDellaCarta
+    {
+        get
+        {
+            if (nuovoTipo != TipoMovimento.Spesa || sceltaPagataCon is not null || nuovaCategoria is not { } categoria) return null;
+            if (PagataCon.Voce(daChiApre, VociSceglibili) is not null) return null;
+            var proposta = PagataCon.Voce(PagataConCorrente, VociSceglibili)?.Carta;
+            var delLimite = CalcoliBudget.CartaDelBudget(budgetLetti, carteLette, categoria, DataScelta);
+            return delLimite is not null && proposta?.Id == delLimite.Id ? categoria : null;
+        }
+    }
+
+    private bool CarteSulleCategorie => Subito
+        && CategorieSpesa.Di(nuovoTipo, personali).Any(c => CartaDiversa(c) is not null);
+
+    // Per una ricorrente e a rate un fondo non si sceglie: se per una spesa di una volta sola sarebbe stato proposto un fondo, lo si dice
+    // (v. PagataCon.FondoLasciato).
+    private string? FondoLasciato => forma != FormaSpesa.UnaVolta && nuovoTipo == TipoMovimento.Spesa
+        ? PagataCon.FondoLasciato(PagataCon.Voce(Proposta(voci, nuovaCategoria), voci), PagataCon.Voce(PagataConCorrente, VociSceglibili), forma)
+        : null;
+
+    // Una ricorrente, un piano a rate e un'entrata vogliono una carta usabile (PagataCon.Sceglibili).
+    private IReadOnlyList<VoceCarta> VociSceglibili => PagataCon.Sceglibili(voci, forma, nuovoTipo == TipoMovimento.Entrata);
 
     // Solo un avviso: il saldo si legge a parte (fondiConSaldo) e «Salva» non cambia.
     private string? AvvisoFondo(VoceCarta scelta)
     {
-        if (scelta.Fondo is not { } fondo || !Denaro.Prova(nuovoImporto, out var importo)) return null;
+        if (scelta.Fondo is not { } fondo || Importo is not { } importo) return null;
         var letto = fondiConSaldo.FirstOrDefault(v => v.Fondo?.Id == fondo.Id);
         return letto is null ? null : PagataCon.SuperaFondo(letto, importo);
     }
 
-    private bool CampoPagataConVisibile => ConPagataCon && VociSceglibili.Count > 0;
-
-    // La descrizione è facoltativa: vuota diventa la categoria (SegnaVeloce.Descrizione). Il limite del piano resta.
-    private bool ModuloValido => Denaro.Prova(nuovoImporto, out var importo) && DataRagionevole
-        && (forma != FormaSpesa.ARate || CalcoliRicorrenti.RataValida(importo, numeroRate))
-        && (forma != FormaSpesa.ARate || nuovaDescrizione.Trim().Length <= CalcoliRicorrenti.DescrizioneMassimaPiano);
+    private bool CampoPagataConVisibile => VociSceglibili.Count > 0;
 
     // min/max sono solo un aiuto del browser: né Blazor né il browser li fanno rispettare in tutti i percorsi (si può digitare a
     // mano nei segmenti dell'anno). La guardia vera è DataRagionevole.
     private RenderFragment CampoData(string? nome) => @<input class="data-spesa dato" type="date" aria-label="@nome"
         min="2000-01-01" max="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")" @bind="nuovaData" />;
-
-    // Il pulsante dice che cosa succede toccandolo. Lo spazio prima di «€» è unificatore.
-    private string TestoSegna()
-    {
-        if (!ModuloValido || !Denaro.Prova(nuovoImporto, out var importo) || nuovaData is not { } quando) return "Segna";
-        if (forma != FormaSpesa.UnaVolta && quando.Date > DateTime.Today) return $"Comincia dal {Testi.DataSola(quando)}";
-        if (forma == FormaSpesa.ARate) return $"Segna la prima rata, {Denaro.Testo(CalcoliRicorrenti.ImportoRata(importo, numeroRate))}\u00a0€";
-        var cifra = $"Segna {Denaro.Testo(importo)}\u00a0€";
-        return forma == FormaSpesa.Ricorrente ? $"{cifra}, e poi {(ogniMesi == 1 ? "ogni mese" : "si ripete")}" : cifra;
-    }
 
     protected override void OnInitialized()
     {
@@ -442,63 +538,65 @@
         letturaPagataCon = LeggiPagateConAsync();
     }
 
-    // Lo spazio attivo è cambiato mentre il modulo era aperto: le letture si rifanno sul nuovo spazio, così categorie e «Pagata con»
-    // si riallineano, e la spesa non si segna finché la persona non ha controllato dove va. Importo e descrizione restano scritti.
+    // Lo spazio attivo è cambiato mentre il modulo era aperto: le letture si rifanno sul nuovo spazio, così categorie e carte
+    // si riallineano, e non si segna niente finché la persona non ha controllato dove va. Importo e descrizione restano scritti.
     private async Task FermaPerCambioDiSpazioAsync()
     {
         LeggiDelloSpazio();
         await letturaPagataCon;
-        errore = "La spesa non è ancora segnata: nel frattempo lo spazio attivo è cambiato. Controlla in che spazio sei, la categoria e «Pagata con», e tocca di nuovo «Segna».";
+        errore = $"{NonAncora}: nel frattempo lo spazio attivo è cambiato. Controlla in che spazio sei, la categoria e «{PagataCon.Titolo(nuovoTipo == TipoMovimento.Entrata)}», e tocca di nuovo «Segna».";
     }
+
+    private string NonAncora => nuovoTipo == TipoMovimento.Entrata ? "L'entrata non è ancora segnata" : "La spesa non è ancora segnata";
 
     // Solo al passaggio da chiuso ad aperto. Il resto del modulo resta com'era: chiudere per
     // sbaglio non deve far perdere quello che si è scritto. Tranne dopo un'apertura con contesto
-    // (budget, carta, fondo) seguita da una senza: il «+» generico riparte come a pagina ricaricata.
-    // Il tipo no: ogni apertura parte da una spesa, anche se l'ultima era un'entrata.
+    // (limite, carta, fondo) seguita da una senza: il «+» generico riparte come a pagina ricaricata.
+    // Il tipo e la categoria no: ogni apertura parte da una spesa senza categoria.
     private void AllApertura()
     {
         if (!Stato.Aperto || eraAperto) return;
 
+        apertoA = Environment.TickCount64;
         paginaDiApertura = PaginaAttuale;
         var contesto = Stato.Categoria is not null || Stato.Fondo is not null || Stato.Carta is not null;
         if (conContesto && !contesto)
         {
             nuovoImporto = "";
             nuovaDescrizione = "";
-            nuovaCategoria = CategorieSpesa.Elenco[0];
             forma = FormaSpesa.UnaVolta;
             numeroRate = 3;
-            ogniMesi = 1;
             nuovaData = DateTime.Today;
             sceltaPagataCon = null;
         }
         // Una data passata resta per chi segna più scontrini di seguito; una futura solo finché la voce è una bozza non ancora segnata.
-        nuovaData = SegnaVeloce.DataAllApertura(nuovaData, DateTime.Today,
-            bozza: !string.IsNullOrWhiteSpace(nuovoImporto) || !string.IsNullOrWhiteSpace(nuovaDescrizione));
+        var bozza = !string.IsNullOrWhiteSpace(nuovoImporto) || !string.IsNullOrWhiteSpace(nuovaDescrizione);
+        nuovaData = SegnaVeloce.DataAllApertura(nuovaData, DateTime.Today, bozza);
+        if (!bozza)
+        {
+            giorno = DateTime.Today.Day;
+            giaUscito = null;
+        }
         conContesto = contesto;
 
-        errore = null;
+        errore = erroreImporto = erroreCategoria = erroreUscita = null;
         // La carta o il fondo di un'apertura annullata non passano all'apertura dopo.
         daChiApre = null;
         tutteLeCategorie = false;
         cambiaCarta = false;
         apriDettagli = nuovaData?.Date != DateTime.Today || !string.IsNullOrWhiteSpace(nuovaDescrizione);
-        // Una personale non ancora letta passa lo stesso: se poi non è fra le pastiglie, compare come pastiglia in più.
+        nuovaCategoria = null;
+        categoriaDaBudget = null;
+        // Una personale non ancora letta passa lo stesso: se poi non è fra le tessere, compare come tessera in più.
         if (Stato.Categoria is { } c && CategorieSpesa.NomeBenFormato(c))
         {
             forma = FormaSpesa.UnaVolta;
             nuovaCategoria = c;
             categoriaDaBudget = c;
-            // Si arriva da un budget: vale la sua carta, non una scelta rimasta da prima.
+            // Si arriva da un limite: vale la sua carta, non una scelta rimasta da prima.
             sceltaPagataCon = null;
         }
-        else
-        {
-            categoriaDaBudget = null;
-        }
-        // Dopo categoriaDaBudget, che RiallineaCategoria rispetta, e prima delle letture, che la richiamano.
         nuovoTipo = TipoMovimento.Spesa;
-        RiallineaCategoria();
         LeggiDelloSpazio();
         if (Stato.Fondo is not null || Stato.Carta is not null)
         {
@@ -518,8 +616,8 @@
     {
         // Sulla pagina nuova il fuoco lo mette FocusOnNavigate, ma mentre il pannello è ancora aperto la pagina è inert e lo perde:
         // lo rende allora RendiFuocoAsync, sull'h1 della pagina nuova. Un fuoco in attesa della vecchia non va reso.
-        // Con la domanda degli spiccioli aperta o un salvataggio in corso, Concludi rialza la richiesta dopo: in quel caso
-        // è il controllo in RendiFuocoAsync a non togliere il fuoco alla pagina nuova.
+        // Con un salvataggio in corso la richiesta si rialza dopo: in quel caso è il controllo in RendiFuocoAsync a non
+        // togliere il fuoco alla pagina nuova.
         Stato.ScordaFuoco();
         _ = InvokeAsync(ChiudiSeLibero);
     }
@@ -527,28 +625,29 @@
     // La pagina ha finito di rileggere dopo una spesa: i pulsanti disabilitati durante la lettura sono di nuovo accesi, e l'invocante
     // può ricevere il fuoco che alla chiusura non ha potuto avere. Se il fuoco è già fuori dal pannello non si tocca niente
     // (lo controlla RendiFuocoAsync).
-    private void SuFuocoDaRendere() => _ = InvokeAsync(() => Stato.Aperto ? Task.CompletedTask : RendiFuocoAsync());
+    private void SuFuocoDaRendere() => _ = InvokeAsync(RendiSeChiusoAsync);
+
+    private Task RendiSeChiusoAsync() => Stato.Aperto ? Task.CompletedTask : RendiFuocoAsync();
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         // Letto e riassegnato prima degli await: un secondo render nel mezzo non deve ripetere il fuoco della chiusura.
-        var eraApertoPrima = eraAperto;
+        var daRendere = eraAperto && !Stato.Aperto;
         eraAperto = Stato.Aperto;
 
         if (mettiFuoco && Stato.Aperto)
         {
             mettiFuoco = false;
-            await (domanda is null ? campoImporto : pulsanteSi).FocusAsync();
+            await campoImporto.FocusAsync();
         }
 
-        if (eraApertoPrima && !Stato.Aperto) await RendiFuocoAsync();
+        if (daRendere && !Stato.Aperto) await RendiFuocoAsync();
     }
 
     // L'invocante può non esserci più (la pagina è cambiata), non essere configurato o essere nascosto a questa larghezza:
-    // allora il fuoco va al pulsante «Segna spesa» visibile, che c'è in Home e nell'area spese (succede ad esempio dopo «Primi passi»,
-    // il cui invito sparisce). Se l'invocante c'è ma è disabilitato non si ripiega: ci pensa FuocoDaRendere a rilettura finita.
-    // Uno solo dei due pulsanti è visibile alla volta (app.css), e focus() su uno nascosto non fa nulla.
-    // Se il fuoco è già fuori dal pannello (un altro pannello, un campo) non si tocca niente.
+    // allora il fuoco va al primo pulsante «Segna una spesa» visibile (data-segna), e succede ad esempio dopo «Primi passi»,
+    // il cui invito sparisce. Se l'invocante c'è ma è disabilitato non si ripiega: ci pensa FuocoDaRendere a rilettura finita.
+    // Se il fuoco è già fuori dal pannello (un altro pannello, un campo, l'avviso) non si tocca niente.
     // Se la pagina è cambiata da quando il pannello si è aperto, il fuoco va all'h1 della pagina nuova (FuocoAlTitoloAsync).
     private async Task RendiFuocoAsync()
     {
@@ -577,17 +676,21 @@
             }
         }
 
-        foreach (var selettore in new[] { ".tasto-segna", ".segna-largo" })
+        try
         {
-            try
+            await using var pulsanti = await JS.InvokeAsync<IJSObjectReference>("document.querySelectorAll", "[data-segna]");
+            for (var i = 0; ; i++)
             {
-                await using var pulsante = await JS.InvokeAsync<IJSObjectReference?>("document.querySelector", selettore);
-                if (pulsante is not null) await pulsante.InvokeVoidAsync("focus");
+                await using var pulsante = await pulsanti.InvokeAsync<IJSObjectReference?>("item", i);
+                if (pulsante is null) return;
+                if (!await pulsante.InvokeAsync<bool>("checkVisibility")) continue;
+                await pulsante.InvokeVoidAsync("focus");
+                return;
             }
-            catch (JSException)
-            {
-                // Il pulsante può non esserci in questa pagina.
-            }
+        }
+        catch (JSException)
+        {
+            // Il pulsante può non esserci in questa pagina.
         }
     }
 
@@ -615,76 +718,62 @@
         if (e.Key == "Escape") ChiudiSeLibero();
     }
 
-    // Niente <form> attorno ai campi: Invio si ascolta su Importo e Descrizione. Salva() si ferma da sé se è occupato o il modulo non è valido.
+    // Niente <form> attorno ai campi: Invio si ascolta su Importo e Descrizione. Salva() si ferma da sé se è occupato o manca qualcosa.
     private Task TastoInvio(KeyboardEventArgs e) => CampoInput.EInvio(e) ? Salva() : Task.CompletedTask;
 
     // Durante il salvataggio il pannello non si chiude: chiuderlo lascerebbe la persona senza sapere come è andata.
-    // Con la domanda aperta chiudere vale «No»: la spesa è segnata, gli spiccioli no.
     private void ChiudiSeLibero()
     {
-        if (occupato) return;
-        if (domanda is { } d) Concludi(d.Spesa);
-        else Stato.Chiudi();
+        if (!occupato) Stato.Chiudi();
     }
 
-    // Il pannello si chiude e l'avviso e l'annuncio della spesa (o degli spiccioli) partono adesso: senza domanda subito dopo il salvataggio, con la domanda aperta dopo la risposta.
-    private void Concludi(EsitoSegna esito)
+    private void ScegliForma(FormaSpesa f)
     {
-        domanda = null;
-        errore = null;
-        MostraAvviso(esito);
-        Stato.Chiudi();
-        Stato.Annuncia(esito);
+        forma = f;
+        erroreUscita = null;
     }
 
-    private async Task MettiSpiccioli()
+    private void ScegliCategoria(string categoria)
     {
-        if (occupato || domanda is not { } d) return;
-        occupato = true;
-        errore = null;
-        try
-        {
-            await Carte.TrasferisciAsync(d.Spesa.SpazioId, d.Autore, d.CartaId, d.Sezione.Id, d.Importo, d.Data, "Spiccioli");
-            Concludi(EsitoSegna.Spiccioli(d.Spesa, d.Importo, d.Sezione.Name));
-        }
-        catch (PostgrestException ex) when (CalcoliCarte.RifiutoDelleRegole(ex.Content))
-        {
-            Diagnostica.ErroreGestito($"[Spese] Spiccioli non messi: {ex.Message}");
-            errore = "La spesa è segnata, gli spiccioli no: la carta o il salvadanaio non si possono più usare (nascosta o spostata). Scegli «No», poi controlla «Arrotonda e metti da parte» nella carta.";
-        }
-        catch (Exception ex)
-        {
-            Diagnostica.ErroreGestito($"[Spese] Spiccioli non messi: {ex.Message}");
-            errore = "La spesa è segnata, gli spiccioli no: il database non è stato raggiunto. Riprova, oppure scegli «No».";
-        }
-        finally
-        {
-            occupato = false;
-            // Il pulsante disabilitato durante la scrittura ha tolto il fuoco: con la domanda ancora aperta si rimette sul «Sì».
-            if (domanda is not null) mettiFuoco = true;
-        }
+        nuovaCategoria = categoria;
+        erroreCategoria = null;
     }
 
-    private void ScegliForma(FormaSpesa f) => forma = f;
+    // La risposta valeva per il giorno di prima.
+    private void CambiatoGiorno()
+    {
+        giaUscito = null;
+        erroreUscita = null;
+    }
+
+    private void Rispondi(bool uscito)
+    {
+        giaUscito = uscito;
+        erroreUscita = null;
+    }
 
     private void ScegliTipo(string tipo)
     {
         if (tipo == nuovoTipo) return;
         nuovoTipo = tipo;
+        // La carta scelta a mano per l'altro tipo non vale per questo.
+        sceltaPagataCon = null;
+        giaUscito = null;
+        erroreImporto = erroreCategoria = erroreUscita = null;
         // Un'entrata può ripetersi, ma non si paga a rate.
         if (tipo == TipoMovimento.Entrata && forma == FormaSpesa.ARate) forma = FormaSpesa.UnaVolta;
-        // Tornando a Spesa da un budget si riprende la sua categoria.
+        // Tornando a Spesa da un limite si riprende la sua categoria.
         if (tipo == TipoMovimento.Spesa && categoriaDaBudget is not null)
             nuovaCategoria = categoriaDaBudget;
         RiallineaCategoria();
     }
 
-    // La categoria da budget resta anche fuori elenco; ogni altra sconosciuta torna alla prima del tipo.
+    // La categoria da un limite resta anche fuori elenco; ogni altra sconosciuta non resta scelta.
     private void RiallineaCategoria()
     {
         if (nuovoTipo == TipoMovimento.Spesa && nuovaCategoria == categoriaDaBudget) return;
         if (!CategorieSpesa.Conosciuta(nuovaCategoria, nuovoTipo, personali))
-            nuovaCategoria = CategorieSpesa.Di(nuovoTipo, personali)[0];
+            nuovaCategoria = null;
     }
 
     // Le personali dello spazio attivo, lette a ogni apertura: il pannello sta nel layout e non ha una pagina che le porti.
@@ -715,7 +804,7 @@
         await InvokeAsync(StateHasChanged);
     }
 
-    // Le categorie delle ultime spese dello spazio attivo, lette alla prima apertura per spazio: l'ordine delle pastiglie
+    // Le categorie delle ultime spese dello spazio attivo, lette alla prima apertura per spazio: l'ordine delle tessere
     // non deve cambiare sotto il dito a ogni apertura. Un errore va in Diagnostica e l'ordine resta quello di sempre,
     // si riprova alla prossima apertura; una risposta arrivata dopo un cambio di spazio si scarta.
     private async Task LeggiUsateAsync()
@@ -820,14 +909,14 @@
         await InvokeAsync(StateHasChanged);
     }
 
-    // Una spesa, in qualunque forma, aspetta la lettura di carte e fondi: la carta proposta si conosce solo a lettura finita, e senza
-    // la lettura non si sa se la spesa va su una carta. Se la lettura è fallita (o è di un altro spazio) si riprova qui; se ancora
-    // non riesce, la spesa non si segna in silenzio senza carta: si ferma, e «Segna senza carta» è una scelta esplicita.
+    // Tutto ciò che si segna aspetta la lettura di carte e fondi: la carta proposta si conosce solo a lettura finita, e senza
+    // la lettura non si sa se va su una carta. Se la lettura è fallita (o è di un altro spazio) si riprova qui; se ancora
+    // non riesce, non si segna in silenzio senza carta: si ferma, e «Segna senza carta» è una scelta esplicita.
     // Se il nuovo tentativo riesce ma c'è una carta proposta, si ferma lo stesso: durante il guasto il campo era sostituito
-    // dall'avviso, e la persona non ha visto su quale carta andrebbe la spesa.
-    // Se nel frattempo lo spazio attivo è un altro, non si rilegge: la lettura rifarebbe le carte del nuovo spazio e la spesa
+    // dall'avviso, e la persona non ha visto su quale carta andrebbe.
+    // Se nel frattempo lo spazio attivo è un altro, non si rilegge: la lettura rifarebbe le carte del nuovo spazio e la voce
     // finirebbe in questo senza la carta scelta; si ferma e si dice che lo spazio è cambiato.
-    private async Task<bool> PagateConPronteAsync(Guid spazio)
+    private async Task<bool> PagateConPronteAsync(Guid spazio, string categoria)
     {
         await letturaPagataCon;
         if (pagateConLette == true && spazioPagataCon == spazio) return true;
@@ -844,31 +933,36 @@
         }
         if (pagateConLette != true)
         {
-            errore = "La spesa non è ancora segnata: non riesco a leggere le tue carte e i tuoi fondi. Riprova, oppure scegli «Segna senza carta».";
+            errore = $"{NonAncora}: non riesco a leggere le tue carte e i tuoi fondi. Riprova, oppure scegli «Segna senza carta».";
             return false;
         }
-        if (PagataConCorrente == PagataCon.Nessuna) return true;
+        if (Proposta(VociSceglibili, categoria) == PagataCon.Nessuna) return true;
 
-        errore = "La spesa non è ancora segnata: ora le tue carte si leggono. Controlla «Pagata con» e tocca di nuovo «Segna».";
+        errore = $"{NonAncora}: ora le tue carte si leggono. Controlla «{PagataCon.Titolo(nuovoTipo == TipoMovimento.Entrata)}» e tocca di nuovo «Segna».";
         return false;
     }
 
-    // Pagante letto con AuthState.GetUserIdAsync() e Guid.TryParse, stesso messaggio se la sessione
-    // non è valida, come SpesaEdit.Crea. occupato è ripristinato in un finally, altrimenti
-    // un'eccezione qui lascerebbe i campi disabilitati per sempre.
-    private async Task Salva(bool senzaCarta = false)
+    // tocco: la categoria della tessera che salva. Pagante letto con AuthState.GetUserIdAsync() e Guid.TryParse, stesso messaggio
+    // se la sessione non è valida, come SpesaEdit.Crea. occupato è ripristinato in un finally, altrimenti un'eccezione qui
+    // lascerebbe i campi disabilitati per sempre.
+    private async Task Salva(string? tocco = null, bool senzaCarta = false)
     {
-        // Il secondo clic: il pulsante è già disabilitato, ma un secondo evento può arrivare prima del render che lo spegne.
-        // ModuloValido ha già detto che l'importo si legge: Prova qui serve solo a ottenerlo.
-        if (occupato || !ModuloValido || !Denaro.Prova(nuovoImporto, out var importo)) return;
+        // Il secondo tocco: occupato si alza prima del primo await, e subito dopo un'apertura non si salva.
+        if (occupato || Environment.TickCount64 - apertoA < AvvisoSegna.TocchiSordi) return;
+
+        // Se il modulo è completo ControllaAsync finisce senza cedere: occupato si alza ancora prima del primo await vero.
+        if (await ControllaAsync(tocco) is not { } modulo) return;
+        var (importo, categoria, prima) = modulo;
+
         occupato = true;
         errore = null;
+        var riuscito = false;
         try
         {
             var attivo = await Spazi.AssicuraCaricatoAsync();
             if (attivo is null)
             {
-                errore = "Serve uno spazio attivo per segnare una spesa.";
+                errore = "Serve uno spazio attivo per segnare.";
                 return;
             }
 
@@ -887,80 +981,60 @@
                 return;
             }
 
-            if (ConPagataCon && !senzaCarta && !await PagateConPronteAsync(attivo.Id)) return;
+            if (!senzaCarta && !await PagateConPronteAsync(attivo.Id, categoria)) return;
 
-            var descrizione = SegnaVeloce.Descrizione(nuovaDescrizione, nuovaCategoria);
-            // La scelta si legge una volta sola, prima delle scritture: forma qui è ancora quella scelta (si azzera dopo). Con «Segna senza carta»
-            // e per un'entrata fondo, carta e nome sono null; una ricorrente e un piano non hanno mai un fondo (VociSceglibili).
-            var scelta = CampoPagataConVisibile && !senzaCarta ? PagataConCorrente : PagataCon.Nessuna;
+            var descrizione = SegnaVeloce.Descrizione(nuovaDescrizione, categoria);
+            // La scelta si legge una volta sola, prima delle scritture. Con «Segna senza carta» fondo, carta e nome sono null;
+            // una ricorrente, un piano e un'entrata non hanno mai un fondo (VociSceglibili).
+            var scelta = CampoPagataConVisibile && !senzaCarta ? Proposta(VociSceglibili, categoria) : PagataCon.Nessuna;
             var (fondo, carta) = PagataCon.Leggi(scelta);
             var nome = PagataCon.Voce(scelta, voci)?.Nome;
-            // DataRagionevole, appena sopra, ha già garantito che nuovaData non è null: CreaAsync
-            // vuole un DateTime non annullabile.
-            // Con «a rate» e con «ricorrente» non nasce una spesa ma una regola, e la prima occorrenza la scrive la rilettura del mese.
-            EsitoSegna esito;
-            switch (forma)
+            // Si ricorda solo una carta scelta a mano per una spesa; un fondo no, toglierebbe la successiva dal mese senza che si veda.
+            var daRicordare = nuovoTipo == TipoMovimento.Spesa && scelta == sceltaPagataCon ? carta : null;
+
+            var nuovo = prima is null
+                ? await CreaSingolaAsync(attivo.Id, pagante, importo, categoria, descrizione, fondo, carta, nome)
+                : await CreaRipetizioneAsync(attivo.Id, pagante, importo, categoria, descrizione, carta, nome, prima);
+            if (nuovo is null) return;
+            riuscito = true;
+
+            if (daRicordare is { } ricordata)
             {
-                case FormaSpesa.ARate:
-                    await Ricorrenti.CreaAsync(attivo.Id, pagante, CalcoliRicorrenti.DatiPiano(importo, numeroRate, descrizione, nuovaCategoria, nuovaData!.Value) with { Carta = carta });
-                    esito = EsitoSegna.Piano(attivo.Id, importo, numeroRate, nome);
-                    break;
-                case FormaSpesa.Ricorrente:
-                    var dal = nuovaData!.Value;
-                    // Il 31 vale «ultimo giorno del mese», come in Pages/RicorrenteEdit.razor: Day va bene così.
-                    var dati = new DatiRegola(importo, descrizione, nuovaCategoria, ogniMesi, dal.Day, dal, Kind: nuovoTipo, Carta: carta);
-                    await Ricorrenti.CreaAsync(attivo.Id, pagante, dati);
-                    esito = EsitoSegna.Ricorrente(attivo.Id, nuovoTipo, dati, nome);
-                    break;
-                default:
-                    var creata = await Repository.CreaAsync(attivo.Id, pagante, importo, descrizione, nuovaCategoria, nuovaData!.Value, nuovoTipo, fondo, carta);
-                    esito = EsitoSegna.Singola(attivo.Id, creata, nome);
-                    if (carta is { } cartaPagante && CalcoliCarte.DomandaSpiccioli(cartaPagante, carteLette, creata.Amount) is { } chiesta)
-                        domanda = new(esito, pagante, cartaPagante, chiesta.Sezione, chiesta.Importo, creata.SpentOn);
-                    break;
+                RicordoCarta.Ricorda(utenteId, attivo.Id, ricordata);
+                ultimaCarta = ricordata;
             }
 
-            // Un fondo non si ricorda: toglierebbe la spesa successiva dal mese senza che si veda.
-            if (carta is { } usata)
-            {
-                RicordoCarta.Ricorda(utenteId, attivo.Id, usata);
-                ultimaCarta = usata;
-            }
-
-            // Importo e descrizione si svuotano, data e categoria restano: chi segna tre spese al
-            // supermercato le segna nello stesso giorno e spesso nella stessa categoria, e
-            // riazzerarle costringerebbe a rimetterle ogni volta; tranne la data dopo una regola:
-            // era quella della prima occorrenza, non di una spesa, e la spesa successiva è quasi sempre di oggi.
-            // Una data futura non sopravvive alla prossima apertura, ora che la voce non è più una bozza (SegnaVeloce.DataAllApertura).
-            // Il tipo non resta: la prossima apertura riparte da una spesa (AllApertura).
+            // Importo e descrizione si svuotano, la data resta: chi segna tre scontrini li segna nello stesso giorno. Tranne dopo
+            // qualcosa che si ripete: la voce successiva è quasi sempre di oggi. Una data futura non sopravvive alla prossima
+            // apertura, ora che la voce non è più una bozza (SegnaVeloce.DataAllApertura). Tipo e categoria ripartono da capo (AllApertura).
             nuovoImporto = "";
             nuovaDescrizione = "";
-            // A differenza di data e categoria, un fondo rimasto scelto per sbaglio toglierebbe la spesa successiva dal mese senza che si veda.
+            nuovaCategoria = null;
+            categoriaDaBudget = null;
+            // Un fondo rimasto scelto per sbaglio toglierebbe la spesa successiva dal mese senza che si veda.
             sceltaPagataCon = null;
             daChiApre = null;
             if (forma != FormaSpesa.UnaVolta) nuovaData = DateTime.Today;
             forma = FormaSpesa.UnaVolta;
-            ogniMesi = 1;
-            // Con la domanda il pannello resta aperto, e l'avviso e l'annuncio aspettano la risposta (Concludi): l'avviso coprirebbe la domanda,
-            // e la pagina che riceve l'annuncio può navigare e chiudere il pannello.
-            if (domanda is null) Concludi(esito);
-            else avviso = null;
+            numeroRate = 3;
+            giorno = DateTime.Today.Day;
+            giaUscito = null;
+
+            avvisi.Mostra(nuovo);
+            Stato.Chiudi();
+            Stato.Annuncia(nuovo.Esito);
         }
         catch (Exception ex)
         {
-            // "Segnare" e non "salvare": è il verbo del pulsante che porta qui.
-            //
-            // La promessa "quello che hai scritto è ancora qui" è vera in ogni ramo raggiungibile, e
-            // non è ovvia perché questo è un modulo di CREAZIONE, che dopo un successo si svuota:
-            // nuovoImporto e nuovaDescrizione si azzerano solo DOPO che CreaAsync è tornata, quindi
-            // ogni percorso che finisce in questo catch li lascia intatti. Data e categoria non si
-            // azzerano mai.
+            // La promessa "quello che hai scritto è ancora qui" è vera perché i campi si svuotano solo dopo le scritture.
             Diagnostica.ErroreGestito($"[Spese] Spesa non segnata: {ex.Message}");
-            errore = "Non è stato possibile segnare la spesa: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento.";
+            errore = MessaggioNonSegnata;
         }
         finally
         {
             occupato = false;
+            // Ciò che il tocco aveva scelto resta scelto: ora c'è il pulsante per riprovare.
+            if (!riuscito && tocco is not null && CategorieSpesa.Conosciuta(tocco, nuovoTipo, personali)) nuovaCategoria = tocco;
             // Durante il salvataggio il fieldset disabilita il campo che aveva il fuoco, che cade su body:
             // il resto è inerte e Esc, ascoltato sull'<aside>, non arriverebbe. Dopo un esito riuscito il
             // pannello è già chiuso e il fuoco spetta all'invocante.
@@ -968,12 +1042,106 @@
         }
     }
 
-    // Un avviso solo, che si rimpiazza: la @key ricrea il nodo a ogni avviso, quindi l'animazione CSS
-    // (che lo fa entrare e uscire da sola) riparte da capo e un avviso nuovo non eredita la fine del vecchio.
-    private void MostraAvviso(EsitoSegna esito)
+    // Ciò che manca si dice accanto al campo, e il fuoco ci va: nell'ordine importo, categoria, giorno. Null se non si può segnare.
+    private async Task<(decimal Importo, string Categoria, PrimaVolta? Prima)?> ControllaAsync(string? tocco)
     {
-        avviso = esito;
-        avvisoNumero++;
+        var categoria = tocco ?? nuovaCategoria;
+        erroreImporto = erroreCategoria = erroreUscita = null;
+        if (Importo is not { } importo)
+        {
+            // Un importo scritto male ha già il suo messaggio sotto il campo.
+            if (string.IsNullOrWhiteSpace(nuovoImporto))
+                erroreImporto = nuovoTipo == TipoMovimento.Entrata ? "Scrivi l'importo, per esempio 12,50." : "Scrivi prima quanto hai speso.";
+            if (categoria is null) erroreCategoria = "Scegli una categoria.";
+            await campoImporto.FocusAsync();
+            return null;
+        }
+        if (categoria is null)
+        {
+            erroreCategoria = "Scegli una categoria.";
+            await zonaCategorie.FocusAsync();
+            return null;
+        }
+        if (forma == FormaSpesa.UnaVolta) return DataRagionevole ? (importo, categoria, null) : null;
+
+        if (Prima is not { } prima)
+        {
+            erroreUscita = "Dimmi solo questo.";
+            await zonaUscita.FocusAsync();
+            return null;
+        }
+        return RateValide(importo) ? (importo, categoria, prima) : null;
+    }
+
+    // Fuori da «A rate» non c'è niente da controllare.
+    private bool RateValide(decimal importo) => forma != FormaSpesa.ARate
+        || (CalcoliRicorrenti.RataValida(importo, numeroRate) && nuovaDescrizione.Trim().Length <= CalcoliRicorrenti.DescrizioneMassimaPiano);
+
+    private async Task<AvvisoSegna.Avviso> CreaSingolaAsync(Guid spazioId, Guid pagante, decimal importo, string categoria,
+        string descrizione, Guid? fondo, Guid? carta, string? nome)
+    {
+        var entrata = nuovoTipo == TipoMovimento.Entrata;
+        var oggi = DateTime.Today;
+        // DataRagionevole ha già garantito che nuovaData non è null (ControllaAsync).
+        var creata = await Repository.CreaAsync(spazioId, pagante, importo, descrizione, categoria, nuovaData!.Value, nuovoTipo, fondo, carta);
+        var inFrase = AvvisoSegna.InGrassetto(nome);
+        var nuovo = new AvvisoSegna.Avviso
+        {
+            Esito = EsitoSegna.Singola(spazioId, creata, nome),
+            Testo = resta => TestiSegna.Conferma(creata.Amount, categoria, inFrase, creata.SpentOn, oggi, resta, entrata),
+            Spesa = creata.Id
+        };
+        if (!entrata && carta is { } usata && CalcoliCarte.DomandaSpiccioli(usata, carteLette, creata.Amount) is { } chiesta && chiesta.Importo >= 0.10m)
+            nuovo.Domanda = new(pagante, usata, chiesta.Sezione, chiesta.Importo, creata.SpentOn, creata.Amount);
+        return nuovo;
+    }
+
+    // La regola, e il movimento di questo mese se è già uscito. Null se non è rimasto scritto ciò che si voleva: il messaggio è in errore.
+    private async Task<AvvisoSegna.Avviso?> CreaRipetizioneAsync(Guid spazioId, Guid pagante, decimal importo, string categoria,
+        string descrizione, Guid? carta, string? nome, PrimaVolta prima)
+    {
+        var entrata = nuovoTipo == TipoMovimento.Entrata;
+        var oggi = DateTime.Today;
+        var rate = forma == FormaSpesa.ARate ? numeroRate : 0;
+        var ogni = giorno;
+        var dati = rate > 0
+            ? CalcoliRicorrenti.DatiPiano(importo, rate, descrizione, categoria, prima.Inizio) with { Giorno = ogni, Carta = carta }
+            : new DatiRegola(importo, descrizione, categoria, 1, ogni, prima.Inizio, Kind: nuovoTipo, Carta: carta);
+        var regola = await Ricorrenti.CreaAsync(spazioId, pagante, dati);
+        if (prima.SegnaSubito is { } quando)
+        {
+            try { await Repository.PrimaOccorrenzaAsync(regola, prima.Inizio, quando); }
+            catch (Exception ex)
+            {
+                Diagnostica.ErroreGestito($"[Spese] Movimento del mese non scritto: {ex.Message}");
+                errore = await TogliRegolaAsync(regola.Id)
+                    ? MessaggioNonSegnata
+                    : "Si ripeterà ogni mese, ma il movimento di questo mese non è stato scritto, e non sono riuscito a togliere il resto: controlla fra ciò che si ripete prima di riprovare.";
+                return null;
+            }
+        }
+        var inFrase = AvvisoSegna.InGrassetto(nome);
+        return new AvvisoSegna.Avviso
+        {
+            Esito = rate > 0 ? EsitoSegna.Piano(spazioId, importo, rate, nome) : EsitoSegna.Ricorrente(spazioId, nuovoTipo, dati, nome),
+            Testo = _ => TestiSegna.ConfermaRipetizione(descrizione, importo, ogni, inFrase, prima, oggi, entrata, rate),
+            Regola = regola.Id
+        };
+    }
+
+    // "Segnare" e non "salvare": è il verbo del pulsante che porta qui.
+    private string MessaggioNonSegnata =>
+        $"Non è stato possibile segnare {(nuovoTipo == TipoMovimento.Entrata ? "l'entrata" : "la spesa")}: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento.";
+
+    // La regola appena creata, senza il movimento di questo mese, va tolta. False se non ci si riesce.
+    private async Task<bool> TogliRegolaAsync(Guid regolaId)
+    {
+        try { return await Ricorrenti.EliminaConOccorrenzeAsync(regolaId); }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Spese] Regola non tolta: {ex.Message}");
+            return false;
+        }
     }
 
     public void Dispose()

@@ -128,6 +128,19 @@ public class PianiARateTests
         Assert.Equal(new DateTime(2027, 1, 18), stato.Ultima);
     }
 
+    // La prima cade nel mese più corto: l'ultima rata è il 31 gennaio, non il 30.
+    [Fact]
+    public void Stato_conta_l_ultima_rata_di_un_piano_del_31()
+    {
+        var r = Regola(new DateTime(2026, 11, 30));
+        r.DayOfMonth = 31;
+        r.EndsOn = new DateTime(2027, 1, 31);
+        var stato = CalcoliRicorrenti.Stato(r, new DateTime(2026, 12, 7));
+        Assert.NotNull(stato);
+        Assert.Equal(2, stato.Restano);
+        Assert.Equal(new DateTime(2027, 1, 31), stato.Ultima);
+    }
+
     [Fact]
     public void PianoPartito()
     {

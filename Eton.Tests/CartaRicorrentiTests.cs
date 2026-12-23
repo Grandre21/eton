@@ -112,6 +112,16 @@ public class CartaRicorrentiTests
     }
 
     [Fact]
+    public void AvvisoCarta_per_un_entrata_parla_di_entrate()
+    {
+        var archiviata = Carta("Revolut", archiviata: true);
+
+        var avviso = CalcoliRicorrenti.AvvisoCarta(archiviata, entrata: true);
+
+        Assert.Equal("«Revolut» è nascosta: le entrate nascono senza carta", avviso);
+    }
+
+    [Fact]
     public void AvvisoCarta_e_null_se_la_carta_e_usabile()
     {
         Assert.Null(CalcoliRicorrenti.AvvisoCarta(Carta("Conto")));

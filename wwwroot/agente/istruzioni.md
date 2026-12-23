@@ -99,9 +99,9 @@ Permesso `movimenti`. Registra una spesa (`expense`), da 0,01 a 500 euro, o un'e
 - `p_request_id`: un testo diverso per ogni voce, al massimo 100 caratteri. Se non sai se una chiamata è riuscita, ripetila con lo stesso valore: la voce non si duplica.
 - `p_category`: una delle categorie di `agent_context`, quelle di spesa o quelle di entrata.
 - `p_spent_on`: al più 31 giorni fa. Senza, vale oggi.
-- `p_card_id`: l'`id` di una carta con `tipo` uguale a `pagamento`. Se è `null` decide Eton: la carta del budget di quella categoria, poi la carta principale, poi nessuna.
+- `p_card_id`: l'`id` di una carta con `tipo` uguale a `pagamento`. Per una spesa, se è `null` decide Eton: la carta del budget di quella categoria, poi la carta principale, poi nessuna.
 - `p_no_card`: `true` se ho pagato in contanti o in altro modo, senza carta. Non metterlo insieme a `p_card_id`.
-- Un'entrata non si collega a una carta.
+- Un'entrata può indicare con `p_card_id` la carta su cui arriva: se non la indichi, Eton non ne sceglie una e il saldo di nessuna carta cambia. Una carta alimentata da un fondo è rifiutata.
 - La risposta ha il campo `carta`, con `id` e `nome` della carta usata, oppure `null` se nessuna: dimmela sempre.
 
 ### `agent_create_category`

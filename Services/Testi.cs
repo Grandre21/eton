@@ -90,6 +90,18 @@ public static class Testi
     public static string DataSola(DateTime quando)
         => quando.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
+    /// <summary>«il 5 gennaio», «l'8 marzo»; con <paramref name="al"/> «al 5 gennaio», «all'8 marzo». L'anno c'è se non è
+    /// quello di oggi, o come dice <paramref name="conAnno"/>. Per date pure, come <see cref="DataSola"/>.</summary>
+    public static string IlGiorno(DateTime giorno, bool al = false, bool? conAnno = null)
+    {
+        var articolo = giorno.Day is 8 or 11 ? (al ? "all'" : "l'") : (al ? "al " : "il ");
+        var anno = (conAnno ?? (giorno.Year != DateTime.Today.Year)) ? $" {giorno.Year}" : "";
+        return $"{articolo}{giorno.Day} {CalcoliSpese.NomeMese(giorno.Month)}{anno}";
+    }
+
+    /// <summary>La frase con l'iniziale maiuscola.</summary>
+    public static string Maiuscola(string testo) => testo.Length == 0 ? testo : char.ToUpperInvariant(testo[0]) + testo[1..];
+
     /// <summary>Il motivo per cui il campo importo viene rifiutato, non solo il fatto che lo sia:
     /// <see cref="EsitoImporto.Vuoto"/> restituisce <c>null</c> di proposito, non per dimenticanza —
     /// un campo non ancora compilato non è un errore, e non si segnala a chi non ha ancora scritto

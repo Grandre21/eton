@@ -111,7 +111,11 @@ public class CalcoliSpendibileTests
             Movimento(x, 4, Oggi.AddDays(1))
         ]);
 
-        Assert.Equal(106m, Calcola(dati).Saldi);
+        var s = Calcola(dati);
+
+        // La spesa futura torna nel saldo e sta fra le fisse: la cifra resta la stessa.
+        Assert.Equal(110m, s.Saldi);
+        Assert.Equal(106m, s.Cifra);
     }
 
     [Fact]
@@ -421,5 +425,71 @@ public class CalcoliSpendibileTests
         Assert.Equal(-10.02m, s.Cifra);
         Assert.True(s.SottoZero);
         Assert.Single(s.NonContate);
+    }
+
+    [Fact]
+    public void NonArrivate_dice_quanto_e_lasciato_fuori_dalla_cifra()
+    {
+        var x = Carta(iniziale: 100);
+        var dati = Dati([x],
+            spese: [Movimento(x, 500, Oggi.AddDays(1), TipoMovimento.Entrata)],
+            trasferimenti: [Trasferimento(null, x, 200, Oggi.AddDays(2))]);
+
+        var s = Calcola(dati);
+
+        Assert.Equal(700m, s.NonArrivate);
+        Assert.Equal(100m, s.Saldi);
+    }
+
+    [Fact]
+    public void Una_spesa_futura_con_carta_sta_fra_le_fisse_e_la_cifra_non_cambia()
+    {
+        var x = Carta(iniziale: 1000);
+        var futura = Movimento(x, 30, Oggi.AddDays(6));
+        var dati = Dati([x], [Regola(x, 500, 25)], spese: [Movimento(x, 5, Oggi), futura]);
+
+        var s = Calcola(dati);
+
+        Assert.Equal(995m, s.Saldi);
+        Assert.Equal(["Affitto", "movimento"], s.Fisse.Select(f => f.Description));
+        Assert.Equal(futura.Id, s.Fisse[1].Id);
+        Assert.Empty(s.NonContate);
+        Assert.Equal(465m, s.Cifra);
+    }
+
+    [Fact]
+    public void Una_spesa_futura_senza_carta_sta_fra_le_non_contate()
+    {
+        var x = Carta(iniziale: 100);
+        Expense SenzaCarta(DateTime data, Guid? fondo = null)
+        {
+            var spesa = Movimento(x, 30, data);
+            spesa.CardId = null;
+            spesa.FundId = fondo;
+            return spesa;
+        }
+        var futura = SenzaCarta(Oggi.AddDays(3));
+        var dati = Dati([x], [Regola(null, 10, 25)],
+            spese: [futura, SenzaCarta(Oggi), SenzaCarta(Oggi.AddDays(3), fondo: Guid.NewGuid()), SenzaCarta(new DateTime(2026, 10, 2))]);
+
+        var s = Calcola(dati);
+
+        Assert.Equal(["movimento", "Affitto"], s.NonContate.Select(f => f.Description));
+        Assert.Equal(futura.Id, s.NonContate[0].Id);
+        Assert.Empty(s.Fisse);
+        Assert.Equal(100m, s.Cifra);
+    }
+
+    [Fact]
+    public void Una_spesa_oltre_la_fine_del_mese_resta_tolta_dal_saldo()
+    {
+        var x = Carta(iniziale: 100);
+
+        var s = Calcola(Dati([x], spese: [Movimento(x, 30, new DateTime(2026, 10, 2))]));
+
+        Assert.Equal(70m, s.Saldi);
+        Assert.Equal(70m, s.Cifra);
+        Assert.Empty(s.Fisse);
+        Assert.Empty(s.NonContate);
     }
 }

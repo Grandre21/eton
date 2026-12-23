@@ -9,17 +9,13 @@
 
 <TestataPagina Titolo="Ogni mese">
     <Azione>
-        @if (Spazi.Attivo is not null)
-        {
-            <button type="button" class="btn primario compatto segna-largo" @ref="pulsanteSegna" @onclick="() => Pannello.Apri(pulsanteSegna)"><span aria-hidden="true">+</span> Segna una spesa</button>
-        }
         <a class="btn compatto" href="expenses/settings"><Icona Nome="ingranaggio" /> Impostazioni</a>
     </Azione>
     <Aiuto>
         <p>Le entrate, come lo stipendio, non entrano nei totali delle uscite né nella quota da mettere da parte.</p>
         <p>Un'uscita si segna da sola fra i movimenti, nel mese in cui è dovuta, quando chi la paga apre Eton: fino ad allora gli altri membri la vedono come «prevista».</p>
         <p>Una voce può fare da fondo, come la ricarica di Satispay: le spese pagate da lì non si sommano di nuovo al mese, e nella voce vedi quanto ne resta.</p>
-        <p>Una voce può uscire da una carta: ogni volta che si segna ne scala il saldo. Se la carta viene nascosta, le spese nascono senza carta, e la riga lo dice.</p>
+        <p>Una voce può uscire da una carta: ogni volta che si segna ne scala il saldo. Un'entrata può arrivare su una carta, e ne alza il saldo. Se la carta viene nascosta, le voci nascono senza carta, e la riga lo dice.</p>
         <p>Per fermarla la fai finire, e le volte già segnate restano. Eliminarla si può solo finché non ne ha segnata nessuna.</p>
     </Aiuto>
 </TestataPagina>
@@ -127,7 +123,6 @@ else
     private decimal quota;
     private Guid? spazioLetto;
     private DateTime oggi = DateTime.Today;
-    private ElementReference pulsanteSegna;
 
     protected override string NomePlurale => "le voci di ogni mese";
 
@@ -146,7 +141,7 @@ else
         base.Dispose();
     }
 
-    // Una spesa segnata dal tasto fisso cambia i «rimasti» dei fondi, e una ricorrente nuova va nell'elenco: si rilegge.
+    // Una spesa segnata dal pannello cambia i «rimasti» dei fondi, e una ricorrente nuova va nell'elenco: si rilegge.
     private void SuSegnata(EsitoSegna esito) => _ = InvokeAsync(async () =>
     {
         if (esito.SpazioId != spazioMostrato) return;
@@ -174,7 +169,7 @@ else
                 null => "Finite",
                 { } d when d < oggi => "Da segnare",
                 { } d when d == oggi => "Oggi",
-                { } d => Maiuscola(IlGiorno(d, (d - oggi).Days > 300))
+                { } d => Testi.Maiuscola(Testi.IlGiorno(d, conAnno: (d - oggi).Days > 300))
             });
 
     // La prima volta passata e non ancora fra i movimenti, se c'è; se no la prossima da oggi in poi. null = finita.
@@ -185,10 +180,6 @@ else
         return mancanti.Count > 0 ? mancanti[0].Data : CalcoliRicorrenti.Prossima(r, ieri);
     }
 
-    // «il 5 gennaio», «l'8 marzo».
-    private static string IlGiorno(DateTime d, bool conAnno)
-        => $"{(d.Day is 8 or 11 ? "l'" : "il ")}{d.Day} {CalcoliSpese.NomeMese(d.Month)}{(conAnno ? $" {d.Year}" : "")}";
-
     // La riga sotto il nome: il giorno è già il titolo, quindi restano il ritardo, quale rata, ogni quanto e con che cosa.
     private string Sotto(RecurringExpense r, DateTime? quando, Card? carta)
     {
@@ -196,7 +187,7 @@ else
 
         var entrata = r.Kind == TipoMovimento.Entrata;
         var pezzi = new List<string>();
-        if (data < oggi) pezzi.Add($"doveva {(entrata ? "entrare" : "uscire")} {IlGiorno(data, data.Year != oggi.Year)}");
+        if (data < oggi) pezzi.Add($"doveva {(entrata ? "entrare" : "uscire")} {Testi.IlGiorno(data, conAnno: data.Year != oggi.Year)}");
         if (r.Installments is { } rate)
         {
             var numero = CalcoliRicorrenti.NumeroRata(r, data);
@@ -208,13 +199,11 @@ else
         }
 
         if (entrata) pezzi.Add("entrata");
-        else if (carta is not null) pezzi.Add($"con {carta.Name}");
-        else if (r.CardId is null && !r.IsFund) pezzi.Add(PagataCon.TestoNessuna.ToLowerInvariant());
+        if (carta is not null) pezzi.Add($"con {carta.Name}");
+        else if (!entrata && r.CardId is null && !r.IsFund) pezzi.Add(PagataCon.TestoNessuna.ToLowerInvariant());
 
-        return Maiuscola(string.Join(", ", pezzi));
+        return Testi.Maiuscola(string.Join(", ", pezzi));
     }
-
-    private static string Maiuscola(string testo) => testo.Length == 0 ? testo : char.ToUpperInvariant(testo[0]) + testo[1..];
 
     private RenderFragment Voce(RecurringExpense r, DateTime? quando)
     {
@@ -223,7 +212,7 @@ else
         // Solo i fondi hanno uno stato (StatiDeiFondiAsync elenca solo le regole IsFund).
         var stato = stati.GetValueOrDefault(r.Id);
         var carta = carte.FirstOrDefault(c => c.Id == r.CardId);
-        var avvisoCarta = carta is null ? null : CalcoliRicorrenti.AvvisoCarta(carta);
+        var avvisoCarta = carta is null ? null : CalcoliRicorrenti.AvvisoCarta(carta, entrata);
         return @<a class="voce-mese @(quando is null ? "finita" : null)" href="expenses/recurring/@r.Id">
             <span class="ico-cat" aria-hidden="true">@CategorieSpesa.Iniziale(r.Category)</span>
             <span class="t">

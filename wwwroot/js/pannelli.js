@@ -1,7 +1,8 @@
 // Senza questo modulo i pannelli funzionano ancora col mouse, ma Tab può portare il fuoco sulla pagina
 // dietro il pannello aperto. Il pannello della spesa sta nel layout e rende inerte il resto; gli altri
 // stanno dentro la pagina, quindi non si può rendere inerte il contenitore: il fuoco lo tiene questo file.
-// Lo stesso giro di Tab vale per il foglio «Altro» della barra finché è aperto.
+// Lo stesso giro di Tab vale per il foglio «Altro» della barra e per la guida del «?» finché sono aperti.
+// La guida del «?», riaperta, riparte dall'inizio.
 // In più, completa lo scorrimento del fuoco dentro il corpo dei pannelli (v. in fondo).
 // E porta in vista l'esito che nasce sotto il campo in cui si scrive o si sceglie (v. in fondo).
 // Impedisce che un Invio tenuto premuto scatti da solo il pulsante su cui passa il fuoco dopo un salvataggio (v. in fondo).
@@ -12,6 +13,7 @@ const aperto = () => document.querySelector(".pannello-spesa.aperto");
 const conPopover = CSS.supports("selector(:popover-open)");
 // Da 900px il CSS nasconde le voci da telefono e il foglio resta aperto senza vedersi: lì non trattiene il Tab.
 const foglio = () => conPopover ? [...document.querySelectorAll(".altro-voci:popover-open")].find((e) => e.checkVisibility()) ?? null : null;
+const guida = () => conPopover ? document.querySelector(".aiuto-pannello:popover-open") : null;
 const campi = (pannello) =>
     [...pannello.querySelectorAll("a[href], button, input, select, textarea, summary, [tabindex]")]
         .filter((e) => e.tabIndex >= 0 && !e.matches(":disabled") && e.checkVisibility());
@@ -49,7 +51,7 @@ document.addEventListener("keydown", (e) => {
         return;
     }
     if (e.key !== "Tab" || e.defaultPrevented) return;
-    const pannello = spesa ?? foglio();
+    const pannello = spesa ?? guida() ?? foglio();
     if (!pannello) return;
     const dentro = pannello.contains(e.target);
     // Nella data il Tab passa fra giorno, mese e anno; all'uscita rimedia focusin.
@@ -63,6 +65,14 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
     riporta(pannello);
 });
+
+// La guida conserva lo scorrimento di quando è stata chiusa. toggle e non beforetoggle, perché prima di aprirsi non ha
+// ancora un riquadro da scorrere; in cattura, perché non risale fino a document.
+document.addEventListener("toggle", (e) => {
+    if (e.newState !== "open" || !e.target.matches(".aiuto-pannello")) return;
+    const corpo = e.target.querySelector(".pannello-corpo");
+    if (corpo) corpo.scrollTop = 0;
+}, true);
 
 // Rete per il fuoco che arriva altrove (clic, script): torna dentro.
 document.addEventListener("focusin", (e) => {

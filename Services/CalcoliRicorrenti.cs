@@ -187,20 +187,21 @@ public static class CalcoliRicorrenti
     public static IReadOnlyList<Card> CarteSceglibili(Guid spazioId, IReadOnlyList<Card> carte)
         => CalcoliCarte.Elenco(spazioId, new DatiCarte(carte, [], [], [])).Select(v => v.Carta!).Where(CartaUsabile).ToList();
 
-    /// <summary>La frase per una carta che una ricorrente non può più usare (le sue spese nascono senza carta);
+    /// <summary>La frase per una carta che una ricorrente non può più usare (le sue spese, o entrate, nascono senza carta);
     /// null se la carta è usabile.</summary>
-    public static string? AvvisoCarta(Card carta)
+    public static string? AvvisoCarta(Card carta, bool entrata = false)
     {
         if (CartaUsabile(carta))
             return null;
+        var senza = $"le {(entrata ? "entrate" : "spese")} nascono senza carta";
         // Una carta eliminata ha anche Archived: il suo caso va prima.
         if (carta.EliminataIl is not null)
-            return $"«{carta.Name}» è stata eliminata: le spese nascono senza carta";
+            return $"«{carta.Name}» è stata eliminata: {senza}";
         if (carta.Archived)
-            return $"«{carta.Name}» è nascosta: le spese nascono senza carta";
+            return $"«{carta.Name}» è nascosta: {senza}";
         if (carta.FundId is not null)
-            return $"«{carta.Name}» è alimentata da un fondo: le spese nascono senza carta";
-        return $"«{carta.Name}» sta a parte in un'altra carta: le spese nascono senza carta";
+            return $"«{carta.Name}» è alimentata da un fondo: {senza}";
+        return $"«{carta.Name}» sta a parte in un'altra carta: {senza}";
     }
 
     /// <summary>L'importo di ogni rata, arrotondato per difetto a due decimali.</summary>
@@ -222,8 +223,11 @@ public static class CalcoliRicorrenti
     /// <summary>Un piano si accetta se ogni rata vale almeno un centesimo.</summary>
     public static bool RataValida(decimal totale, int rate) => ImportoRata(totale, rate) >= 0.01m;
 
-    /// <summary>La data dell'ultima rata. AddMonths taglia all'ultimo giorno del mese, come Math.Min in Dovuti.</summary>
-    public static DateTime FinePiano(DateTime inizio, int rate) => inizio.Date.AddMonths(rate - 1);
+    /// <summary>La data dell'ultima rata: il giorno della regola (o quello d'inizio) nel mese dell'ultima, l'ultimo se il mese è più
+    /// corto. Sommare i mesi alla data d'inizio non basta: con il 31 e un inizio a fine novembre si fermerebbe al 30 gennaio e
+    /// l'ultima rata non nascerebbe.</summary>
+    public static DateTime FinePiano(DateTime inizio, int rate, int? giorno = null)
+        => PrimaVolta.DataDelMese(giorno ?? inizio.Day, inizio.AddMonths(rate - 1));
 
     /// <summary>L'unico punto che traduce totale e numero di rate in una regola, usato dal Registro e dall'editor.</summary>
     public static DatiRegola DatiPiano(decimal totale, int rate, string descrizione, string categoria, DateTime inizio)
@@ -239,7 +243,7 @@ public static class CalcoliRicorrenti
             return null;
         var k = NumeroRata(r, prossima);
         var residuo = r.PlanTotal!.Value - r.Amount * (k - 1);
-        var daQui = Dovuti(r.StartsOn, r.EndsOn, 1, r.DayOfMonth, materializzatoFinoA: null, prossima, FinePiano(r.StartsOn, r.Installments.Value));
+        var daQui = Dovuti(r.StartsOn, r.EndsOn, 1, r.DayOfMonth, materializzatoFinoA: null, prossima, FinePiano(r.StartsOn, r.Installments.Value, r.DayOfMonth));
         return daQui.Count == 0
             ? new StatoPiano(k, r.Installments.Value, residuo, prossima, 1)
             : new StatoPiano(k, r.Installments.Value, residuo, daQui[^1].Data, daQui.Count);

@@ -1,0 +1,161 @@
+@using Eton.Models
+
+@* «Come ci arrivo»: la stessa somma della cifra, voce per voce. Struttura di Shared/PannelloAllineamento.razor (sempre nel
+   DOM, chiuso con la classe e con inert), stili globali di app.css. Non scrive niente. *@
+<div class="velo-pannello @(Aperto ? "aperto" : null)" @onclick="OnChiudi"></div>
+<aside class="pannello-spesa @(Aperto ? "aperto" : null)" role="dialog" aria-modal="true"
+       aria-labelledby="come-ci-arrivo-titolo" inert="@(!Aperto)" @onkeydown="Tasto">
+    <div class="maniglia" aria-hidden="true"></div>
+    <div class="pannello-testa">
+        <div>
+            <h2 id="come-ci-arrivo-titolo">Come ci arrivo</h2>
+        </div>
+        <button type="button" class="btn chiudi-x" aria-label="Chiudi" @ref="chiudi" @onclick="OnChiudi"><span aria-hidden="true">×</span></button>
+    </div>
+    <div class="pannello-corpo">
+        @if (Spendibile is { } s && Dati is { } dati)
+        {
+            var oggi = DateTime.Today;
+            var escono = s.Fisse.Select(e => Uscita.Di(e, oggi))
+                .Concat(s.Passaggi.Select(p => Uscita.Di(p, dati.Carte)))
+                .OrderBy(u => u.Data)
+                .ToList();
+            var rimesse = s.SpeseFutureRimesse;
+
+            // Le carte in uso che la cifra non conta, e il resto che non c'è dentro.
+            var altre = CalcoliCarte.Elenco(s.Carte[0].Carta!.SpaceId, dati)
+                .SelectMany(v => v.Sezioni.Prepend(v))
+                .Select(v => v.Carta)
+                .OfType<Card>()
+                .Where(c => !CalcoliRicorrenti.CartaUsabile(c))
+                .ToList();
+            // Una carta di pagamento che non conta è una tessera: ha un pezzo suo.
+            var inDisparte = altre.Where(c => c.Kind != TipoCarta.Pagamento).Select(c => c.Name).ToList();
+            var tessere = altre.Where(c => c.Kind == TipoCarta.Pagamento).Select(c => c.Name).ToList();
+            var fuori = new List<string>();
+            if (inDisparte.Count > 0) fuori.Add($"quello che c'è in {Elenca(inDisparte)}");
+            if (tessere.Count > 0) fuori.Add($"quello che c'è su {Elenca(tessere)}, che {(tessere.Count == 1 ? "è una tessera" : "sono tessere")}");
+            fuori.Add("lo stipendio e le altre entrate che devono ancora arrivare");
+            if (HaLimiti) fuori.Add("i tuoi limiti, che sono solo un promemoria");
+
+            <p class="spiega">Quello che c'è adesso, meno quello che deve ancora uscire.</p>
+
+            <h3>Quanto c'è adesso</h3>
+            <ul class="righe-s">
+                @foreach (var v in s.Carte)
+                {
+                    <li>
+                        <div class="riga-s">
+                            <span class="voce">
+                                <span class="n">@v.Nome</span>
+                                <span class="sotto">Saldo controllato @Testi.IlGiorno(CalcoliSpendibile.ControllatoIl(v.Carta!))@(v.Saldo < 0 ? ". È sotto zero: se vuoi, dagli un'occhiata" : null)</span>
+                            </span>
+                            <span class="importo num"><Cifra Valore="v.Saldo" />&#160;€</span>
+                        </div>
+                    </li>
+                }
+            </ul>
+            @if (s.NonArrivate > 0)
+            {
+                <p class="somma minore"><span>Soldi con una data futura, non ancora arrivati</span><span class="num">−&#160;<Cifra Valore="s.NonArrivate" />&#160;€</span></p>
+            }
+            @if (rimesse > 0)
+            {
+                <p class="somma minore"><span>Spese con una data futura, rimesse nel saldo: le trovi qui sotto</span><span class="num">+&#160;<Cifra Valore="rimesse" />&#160;€</span></p>
+            }
+            @if (s.Carte.Count > 1 || s.NonArrivate > 0 || rimesse > 0)
+            {
+                <p class="somma"><span>In tutto</span><span class="num"><Cifra Valore="s.Saldi" />&#160;€</span></p>
+            }
+
+            <h3>Deve ancora uscire entro il @s.FinoAl.Day</h3>
+            @if (escono.Count == 0)
+            {
+                <p class="spiega">Niente.</p>
+            }
+            else
+            {
+                <ul class="righe-s">
+                    @foreach (var u in escono)
+                    {
+                        <li>
+                            <a class="riga-s" href="@u.Href">
+                                <span class="voce"><span class="n">@u.Nome</span><span class="sotto">@u.Sotto</span></span>
+                                <span class="importo num">−<Cifra Valore="u.Importo" />&#160;€</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            }
+
+            <p class="somma fine"><span>@(s.SottoZero ? "Ti mancano" : "Puoi ancora spendere")</span><span class="num"><Cifra Valore="Math.Abs(s.Cifra)" />&#160;€</span></p>
+
+            @if (s.NonContate.Count > 0)
+            {
+                <h3>Non contate, perché non hanno una carta</h3>
+                <ul class="righe-s">
+                    @foreach (var u in s.NonContate.Select(e => Uscita.Di(e, oggi)))
+                    {
+                        <li>
+                            <a class="riga-s" href="@u.Href">
+                                <span class="voce"><span class="n">@u.Nome</span><span class="sotto">Tocca per dire con quale carta la paghi</span></span>
+                                <span class="importo num"><Cifra Valore="u.Importo" />&#160;€</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            }
+
+            <p class="spiega coda">Non è compreso: @string.Join("; ", fuori).</p>
+            @if (s.NonArrivate > 0)
+            {
+                <p class="spiega">@Denaro.Testo(s.NonArrivate)&#160;€ con una data futura non sono contati: entreranno quel giorno.</p>
+            }
+        }
+    </div>
+</aside>
+
+@code {
+    [Parameter] public bool Aperto { get; set; }
+    [Parameter] public Spendibile? Spendibile { get; set; }
+    [Parameter] public DatiCarte? Dati { get; set; }
+
+    /// <summary>Se nel mese c'è almeno un limite: solo allora si dice che non è compreso.</summary>
+    [Parameter] public bool HaLimiti { get; set; }
+    [Parameter] public ElementReference? Invocante { get; set; }
+    [Parameter] public EventCallback OnChiudi { get; set; }
+
+    private ElementReference chiudi;
+
+    // Il pannello era aperto al render precedente: distingue l'apertura e la chiusura dallo stato fermo.
+    private bool eraAperto;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Riassegnato prima degli await: un secondo render nel mezzo non deve ripetere il fuoco.
+        var prima = eraAperto;
+        eraAperto = Aperto;
+
+        if (!prima && Aperto)
+        {
+            await chiudi.FocusAsync();
+        }
+        else if (prima && !Aperto && Invocante is { } invocante)
+        {
+            // L'invocante può non esserci più: il fuoco resta dov'è, e non è un errore da mostrare.
+            try
+            {
+                await invocante.FocusAsync();
+            }
+            catch (JSException)
+            {
+            }
+        }
+    }
+
+    // «A», «A e B», «A, B e C».
+    private static string Elenca(List<string> nomi)
+        => nomi.Count == 1 ? nomi[0] : $"{string.Join(", ", nomi.SkipLast(1))} e {nomi[^1]}";
+
+    private Task Tasto(KeyboardEventArgs e) => e.Key == "Escape" ? OnChiudi.InvokeAsync() : Task.CompletedTask;
+}
