@@ -30,7 +30,7 @@
             }
             @if (Voce is { } attuale)
             {
-                <p class="spiega">Ne hai messi dentro <Cifra Valore="attuale.Saldo" />&#160;€. Scrivi il valore che vedi nell'app della banca o del broker: non è un movimento.</p>
+                <p class="spiega">Ne hai messi dentro <Cifra Valore="attuale.SaldoOggi" />&#160;€. Scrivi il valore che vedi nell'app della banca o del broker: non è un movimento.</p>
             }
             @if (Voce?.ValoreOggi is { } adesso)
             {
@@ -57,7 +57,7 @@
             <div aria-live="polite">
                 @if (Valore is { } valore && Voce is { } voce)
                 {
-                    var (euro, percentuale) = CalcoliCarte.Guadagno(voce.Saldo, valore);
+                    var (euro, percentuale) = CalcoliCarte.Guadagno(voce.SaldoOggi, valore);
                     <dl class="allineamento">
                         <div>
                             <dt>Guadagno</dt>

@@ -21,7 +21,7 @@
         }
     </Azione>
     <Aiuto>
-        <p>Una carta mostra quanto c'è: il saldo da cui parti, più quello che ci metti o ci sposti, meno le spese segnate con la carta. Le spese con la carta contano nel mese e nei limiti come sempre.</p>
+        <p>Una carta mostra quanto c'è: il saldo da cui parti, più quello che ci metti o ci sposti, meno le spese segnate con la carta. Quello che ha una data futura si conta quando arriva il suo giorno. Le spese con la carta contano nel mese e nei limiti come sempre.</p>
         <p>Salvadanai e investimenti stanno a parte: non sono compresi nella cifra della carta. Ci metti i soldi con «Sposta soldi», che non conta nel mese. Per un investimento vedi quanto hai versato e, se usi «Aggiorna il valore», quanto vale oggi e quanto ci guadagni.</p>
         <p>«Controlla tutti i saldi, uno alla volta» ti porta carta per carta a controllare saldi e valori. Se passano 30 giorni dall'ultimo controllo, te lo ricordiamo qui e nella pagina iniziale.</p>
         <p>Un fondo si ricarica da solo, come Satispay: le spese pagate dal fondo lo scalano e non contano di nuovo nel mese né nei limiti. Quello che resta passa al periodo dopo.</p>
@@ -82,6 +82,10 @@ else
         else if (NumeroCarte > 0)
         {
             <p class="bf-vuoto fuori">@NumeroCarte @(NumeroCarte == 1 ? "carta" : "carte"), in tutto <span class="rimasto @CalcoliBudget.ClasseRimasto(TotaleSaldi)"><Cifra Valore="TotaleSaldi" />&#160;€</span></p>
+            @if (TotaleDopo != 0)
+            {
+                <p class="bf-vuoto fuori">Con quello già segnato per dopo: <span class="num"><Cifra Valore="TotaleSaldi + TotaleDopo" />&#160;€</span></p>
+            }
         }
         @if (fondiNonLetti)
         {
@@ -104,7 +108,11 @@ else
                     {
                         <section @key="voce.Chiave" class="scheda">
                             <div class="nome-c">@voce.Nome @Pillole(voce)</div>
-                            <div class="saldo-c"><span class="solo-lettori">Saldo: </span><span class="rimasto @CalcoliBudget.ClasseRimasto(voce.Saldo)"><Cifra Valore="voce.Saldo" />&#160;€</span></div>
+                            <div class="saldo-c"><span class="solo-lettori">Saldo: </span><span class="rimasto @CalcoliBudget.ClasseRimasto(voce.SaldoOggi)"><Cifra Valore="voce.SaldoOggi" />&#160;€</span></div>
+                            @if (voce.Dopo != 0)
+                            {
+                                <p class="bf-vuoto">Con quello già segnato per dopo: <span class="num"><Cifra Valore="voce.Saldo" />&#160;€</span></p>
+                            }
                             <SchedaCarta Voce="voce" Dati="datiCarte!" NomeDi="@NomeDi" Condiviso="@spazioCondiviso" Fermo="@rileggendo"
                                          OnTrasferisci="r => ApriTrasferimento(voce, r)" OnAllinea="r => ApriAllineamento(voce, r)" OnSegna="r => Pannello.Apri(r, carta: voce.Carta!.Id)"
                                          OnGestisci="r => ApriGestisci(voce, r)" OnPassaggio="e => ApriPassaggio(voce, e)" OnCambiata="RileggiERidisegna" />
@@ -222,7 +230,8 @@ else
     private decimal TotaleRimastoFondi => fondi.Where(f => f.Stato is not null).Sum(f => f.Stato!.Rimasto);
     private int NumeroCarte => voci.Count(v => !v.Archiviata);
     private int NumeroArchiviate => CalcoliCarte.ConSezioni(voci).Count(v => v.Archiviata);
-    private decimal TotaleSaldi => CalcoliCarte.ConSezioni(voci).Where(v => !v.Archiviata).Sum(v => v.Saldo);
+    private decimal TotaleSaldi => CalcoliCarte.ConSezioni(voci).Where(v => !v.Archiviata).Sum(v => v.SaldoOggi);
+    private decimal TotaleDopo => CalcoliCarte.ConSezioni(voci).Where(v => !v.Archiviata).Sum(v => v.Dopo);
 
     private bool PuoDiventareSezione => cartaInGestione is { } c && datiCarte is { } dati && CalcoliCarte.PuoDiventareSezione(c, dati);
 
@@ -377,17 +386,21 @@ else
         RenderFragment Righe(IReadOnlyList<VoceCarta> sezioni) => @<text>
             @foreach (var s in sezioni)
             {
-                var quanto = s.ValoreOggi ?? s.Saldo;
+                var quanto = s.ValoreOggi ?? s.SaldoOggi;
                 <li @key="s.Chiave">
                     <Richiudibile Forma="FormaRichiudibile.Scheda" Livello="3">
                         <Testa>
                             <span class="t"><b>@s.Nome @Pillole(s)</b><small>@(s.Carta!.Kind == TipoCarta.Risparmio ? CalcoliObiettivo.Traguardo(s.Carta) ?? "salvadanaio" : "investimento")</small></span>
                             <span class="tot"><span class="solo-lettori">@(s.ValoreOggi is null ? "Saldo: " : "Valore: ")</span><span class="rimasto @CalcoliBudget.ClasseRimasto(quanto)"><Cifra Valore="quanto" />&#160;€</span></span>
+                            @if (s.Dopo != 0)
+                            {
+                                <span class="sotto-testa"><small>Con quello già segnato per dopo: <Cifra Valore="quanto + s.Dopo" />&#160;€</small></span>
+                            }
                             @if (s.Carta is { Kind: TipoCarta.Risparmio, Obiettivo: { } obiettivo })
                             {
-                                <span class="obiettivo-c">
-                                    <span class="barra" aria-hidden="true"><span class="riempimento" style="width: @(CalcoliObiettivo.Quota(obiettivo, s.Saldo))%"></span></span>
-                                    <small>@CalcoliObiettivo.AChePunto(s.Carta, s.Saldo, DateTime.Today)</small>
+                                <span class="sotto-testa">
+                                    <span class="barra" aria-hidden="true"><span class="riempimento" style="width: @(CalcoliObiettivo.Quota(obiettivo, s.SaldoOggi))%"></span></span>
+                                    <small>@CalcoliObiettivo.AChePunto(s.Carta, s.SaldoOggi, DateTime.Today)</small>
                                 </span>
                             }
                         </Testa>

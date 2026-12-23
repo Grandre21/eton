@@ -45,12 +45,12 @@
 
 .barra { display: block; margin-bottom: var(--s3); }
 
-/* L'obiettivo di un salvadanaio, sotto il nome e la cifra nella testa della sua riga (griglia di 3 colonne, Shared/Richiudibile.razor.css). */
-.obiettivo-c { grid-column: 2 / -1; display: grid; gap: var(--s1); }
+/* Ciò che sta sotto il nome e la cifra nella testa della riga di una sezione: l'obiettivo di un salvadanaio e la riga di «per dopo» (griglia di 3 colonne, Shared/Richiudibile.razor.css). */
+.sotto-testa { grid-column: 2 / -1; display: grid; gap: var(--s1); }
 
-.obiettivo-c .barra { margin-bottom: 0; }
+.sotto-testa .barra { margin-bottom: 0; }
 
-.obiettivo-c small { font-size: var(--t-sm); line-height: 1.4; color: var(--testo-tenue); }
+.sotto-testa small { font-size: var(--t-sm); line-height: 1.4; color: var(--testo-tenue); }
 
 .avvertenza { margin: 0 0 var(--s3); }
 

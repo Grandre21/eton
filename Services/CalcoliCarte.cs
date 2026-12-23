@@ -39,14 +39,21 @@ public sealed record VoceCarta(Card? Carta, RecurringExpense? Fondo, decimal Sal
     public IReadOnlyList<VoceCarta> Sezioni { get; init; } = [];
     public bool Sezione => Carta is { } c && c.Kind != TipoCarta.Pagamento;
 
-    /// <summary>Quanto vale oggi un investimento con un valore segnato: quello, più ciò che è entrato o uscito dopo il suo giorno.
+    /// <summary>Quanto vale oggi un investimento con un valore segnato: quello, più ciò che è entrato o uscito dopo il suo giorno e fino a oggi.
     /// Null per tutto il resto. La riempie <see cref="CalcoliCarte.Elenco"/>.</summary>
     public decimal? ValoreOggi { get; init; }
 
-    /// <summary>Quanto c'è nei salvadanai non archiviati: già tolto dal saldo della carta, che resta il disponibile.</summary>
-    public decimal Salvadanai => Sezioni.Where(s => !s.Archiviata && s.Carta!.Kind == TipoCarta.Risparmio).Sum(s => s.Saldo);
-    /// <summary>Quanto è stato versato negli investimenti non archiviati, non quanto valgono oggi.</summary>
-    public decimal Investimenti => Sezioni.Where(s => !s.Archiviata && s.Carta!.Kind == TipoCarta.Investimento).Sum(s => s.Saldo);
+    /// <summary>Quanto cambiano il saldo i movimenti con una data futura. Per un fondo contano i soli spostamenti: le sue spese e ricariche
+    /// future sono già in «Rimasti» per scelta, gli spostamenti no, così nel totale le due parti si compensano.</summary>
+    public decimal Dopo { get; init; }
+
+    /// <summary>Il saldo a fine giornata di oggi: quello che si legge sulle carte; per un fondo si legge invece <see cref="Saldo"/> («Rimasti»).</summary>
+    public decimal SaldoOggi => Saldo - Dopo;
+
+    /// <summary>Quanto c'è oggi nei salvadanai non archiviati: già tolto dal saldo della carta, che resta il disponibile.</summary>
+    public decimal Salvadanai => Sezioni.Where(s => !s.Archiviata && s.Carta!.Kind == TipoCarta.Risparmio).Sum(s => s.SaldoOggi);
+    /// <summary>Quanto è stato versato fino a oggi negli investimenti non archiviati, non quanto valgono.</summary>
+    public decimal Investimenti => Sezioni.Where(s => !s.Archiviata && s.Carta!.Kind == TipoCarta.Investimento).Sum(s => s.SaldoOggi);
     public decimal MessoDaParte => Salvadanai + Investimenti;
 }
 
@@ -71,11 +78,24 @@ public static class CalcoliCarte
     /// col fondo, più i trasferimenti della carta: la stessa somma di <c>CalcoliFondo.Stato(...).Rimasto</c> quando la prima
     /// ricarica è arrivata; prima, le spese già fatte lo portano sotto zero. Le sezioni (salvadanai e investimenti) non sono
     /// voci di primo livello: stanno in <see cref="VoceCarta.Sezioni"/> della madre, quindi «Pagata con» non le offre mai.
-    /// Una sezione la cui madre non è fra le carte lette non compare: il database non permette che accada.</summary>
-    public static IReadOnlyList<VoceCarta> Elenco(Guid spazioId, DatiCarte dati, bool conArchiviate = false)
+    /// Una sezione la cui madre non è fra le carte lette non compare: il database non permette che accada.
+    /// <see cref="VoceCarta.Saldo"/> conta anche i movimenti con una data futura, <see cref="VoceCarta.SaldoOggi"/> no:
+    /// <see cref="VoceCarta.Dopo"/> è la somma di quelli datati dopo <paramref name="oggi"/> (null = <c>DateTime.Today</c>); per una voce con
+    /// fondo, dei soli trasferimenti: spese e ricariche future sono già in «Rimasti» per scelta, gli spostamenti no, e nel totale le due parti
+    /// si compensano.</summary>
+    public static IReadOnlyList<VoceCarta> Elenco(Guid spazioId, DatiCarte dati, bool conArchiviate = false, DateTime? oggi = null)
     {
-        decimal SaldoDi(Card? carta, RecurringExpense? fondo)
-            => (carta?.OpeningBalance ?? 0) + MovimentiDi(carta, fondo, dati).Sum(m => m.Importo);
+        var giorno = (oggi ?? DateTime.Today).Date;
+
+        VoceCarta VoceDi(Card? carta, RecurringExpense? fondo)
+        {
+            var movimenti = MovimentiDi(carta, fondo, dati);
+            return new VoceCarta(carta, fondo, (carta?.OpeningBalance ?? 0) + movimenti.Sum(m => m.Importo))
+            {
+                Dopo = movimenti.Where(m => m.Data.Date > giorno
+                    && (fondo is null || m.Tipo is TipoMovimentoCarta.TrasferimentoEntrata or TipoMovimentoCarta.TrasferimentoUscita)).Sum(m => m.Importo)
+            };
+        }
 
         var visibili = dati.Carte.Where(c => c.SpaceId == spazioId && c.EliminataIl is null && (conArchiviate || !c.Archived)).ToList();
 
@@ -87,8 +107,8 @@ public static class CalcoliCarte
                 .ThenBy(c => c.Id)
                 .Select(c =>
                 {
-                    var saldo = SaldoDi(c, null);
-                    return new VoceCarta(c, null, saldo) { ValoreOggi = ValoreCon(c, dati, saldo) };
+                    var voce = VoceDi(c, null);
+                    return voce with { ValoreOggi = ValoreCon(c, dati, voce.SaldoOggi) };
                 })
                 .ToList();
 
@@ -96,12 +116,12 @@ public static class CalcoliCarte
         foreach (var carta in visibili.Where(c => c.ParentId is null))
         {
             var fondo = carta.FundId is { } f ? dati.Regole.FirstOrDefault(r => r.Id == f) : null;
-            voci.Add(new VoceCarta(carta, fondo, SaldoDi(carta, fondo)) { Sezioni = SezioniDi(carta) });
+            voci.Add(VoceDi(carta, fondo) with { Sezioni = SezioniDi(carta) });
         }
 
         var collegati = dati.Carte.Where(c => c.FundId is not null).Select(c => c.FundId!.Value).ToHashSet();
         foreach (var fondo in CalcoliFondo.Sceglibili(dati.Regole, null).Where(r => r.SpaceId == spazioId && !collegati.Contains(r.Id)))
-            voci.Add(new VoceCarta(null, fondo, SaldoDi(null, fondo)));
+            voci.Add(VoceDi(null, fondo));
 
         return voci
             .OrderByDescending(v => v.Principale)
@@ -285,12 +305,13 @@ public static class CalcoliCarte
     }
 
     /// <summary>I totali degli investimenti fra <paramref name="sezioni"/>: conta solo chi è un investimento non archiviato. Il versato
-    /// è il saldo, il valore è quello di oggi (<see cref="VoceCarta.ValoreOggi"/>) o, per chi non ne ha uno segnato, il versato.</summary>
+    /// è il saldo di oggi (<see cref="VoceCarta.SaldoOggi"/>), il valore è quello di oggi (<see cref="VoceCarta.ValoreOggi"/>) o, per chi
+    /// non ne ha uno segnato, il versato.</summary>
     public static TotaliInvestimenti InvestimentiDi(IEnumerable<VoceCarta> sezioni)
     {
         var investimenti = sezioni.Where(v => v.Carta is { Kind: TipoCarta.Investimento, Archived: false }).ToList();
-        var versato = investimenti.Sum(v => v.Saldo);
-        var valore = investimenti.Sum(v => v.ValoreOggi ?? v.Saldo);
+        var versato = investimenti.Sum(v => v.SaldoOggi);
+        var valore = investimenti.Sum(v => v.ValoreOggi ?? v.SaldoOggi);
         var (euro, percentuale) = Guadagno(versato, valore);
         return new TotaliInvestimenti(versato, valore, euro, percentuale, investimenti.Count(v => v.Carta!.Valore is null));
     }
@@ -388,15 +409,15 @@ public static class CalcoliCarte
     }
 
     /// <summary>La frase che dice quanto sparisce dal saldo totale archiviando la carta, o <c>null</c>: la carta non c'è, è già archiviata
-    /// o ha saldo 0. La cifra è il <see cref="VoceCarta.Saldo"/>, ciò che entra davvero nel totale (per un investimento il versato, non
+    /// o ha saldo 0. La cifra è il <see cref="VoceCarta.SaldoOggi"/>, ciò che entra davvero nel totale (per un investimento il versato, non
     /// il valore segnato). Con un saldo positivo suggerisce di trasferirlo prima: a una carta che ne ha un'altra attiva dove andare
     /// (le destinazioni del pannello «Trasferisci»), alla madre per una sezione. <paramref name="elenco"/> è quello con le archiviate.</summary>
     public static string? AvvisoSaldoArchiviando(Guid cartaId, IReadOnlyList<VoceCarta> elenco)
     {
         var tutte = ConSezioni(elenco);
-        if (tutte.FirstOrDefault(v => v.Chiave == cartaId) is not { Carta: { Archived: false } carta } voce || voce.Saldo == 0) return null;
+        if (tutte.FirstOrDefault(v => v.Chiave == cartaId) is not { Carta: { Archived: false } carta } voce || voce.SaldoOggi == 0) return null;
 
-        var saldo = voce.Saldo;
+        var saldo = voce.SaldoOggi;
         var cifra = saldo < 0 ? CalcoliSpese.ConSegno(saldo) : Denaro.Testo(saldo);
         var testo = voce.Sezione
             ? $"{(carta.Kind == TipoCarta.Investimento ? "Il versato" : "Il saldo")} è di {cifra} €: se lo nascondi, non si conta più nel saldo totale finché resta nascosto."
