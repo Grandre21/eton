@@ -1,4 +1,4 @@
-UNITÀ: 67 — ESITO: in corso
+UNITÀ: 67 — ESITO: FATTO
 
 TOCCATI:
 - Eton.Tests/CalcoliCarteTests.cs → +102/−0
@@ -100,4 +100,4 @@ SEGNALAZIONI: nessuna
 
 NOTE: vocecarta-saldo-comprende-i-movimenti-fu-9b5ceed7
 
-COMMIT: in arrivo
+COMMIT: 2fdff9c
