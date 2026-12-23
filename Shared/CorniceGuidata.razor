@@ -113,6 +113,7 @@
     private string? titoloMostrato, erroreMostrato, daFocalizzare;
     private (string, string?) passoVisto;
     private long cambiatoAlle;
+    private Task inChiusura = Task.CompletedTask;
 
     /// <summary>Al prossimo disegno il fuoco va sull'elemento del selettore CSS invece che sul titolo.</summary>
     public void Fuoco(string selettore) => daFocalizzare = selettore;
@@ -122,7 +123,8 @@
     {
         if (guida is not { } aperta) return;
         guida = null;
-        await Chiudi(aperta);
+        inChiusura = Chiudi(aperta);
+        await inChiusura;
     }
 
     protected override void OnParametersSet()
@@ -175,6 +177,8 @@
         {
             modulo ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/cornice.js");
             riferimento ??= DotNetObjectReference.Create(this);
+            // La chiusura di prima deve aver consumato la sua voce di cronologia.
+            await inChiusura;
             var aperta = await modulo.InvokeAsync<IJSObjectReference>("apri", dialogo, riferimento);
             // Chiusa mentre il modulo arrivava.
             if (!Aperta || smontata) await Chiudi(aperta);

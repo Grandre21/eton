@@ -4,6 +4,7 @@
 @inject RicordoIntervista Ricordo
 @inject IArchivioIntervista Archivio
 @inject AuthStateService AuthState
+@inject IJSRuntime JS
 
 @* L'intervista iniziale: quanto c'è, cosa esce ogni mese, lo stipendio. Ciò che è completo si salva subito, ciò che è a metà
    resta nel ricordo su questo dispositivo. Lo schermo è di Shared/CorniceGuidata.razor. *@
@@ -57,7 +58,8 @@
                         <span class="etichetta-campo">Il nome che gli dai</span>
                         <input type="text" data-campo="libero" maxlength="40" placeholder="Postepay, conto di casa…" autocomplete="off"
                                enterkeyhint="next" aria-invalid="@Invalido("libero")" aria-describedby="@Descritto("libero")"
-                               @bind="stato.Conto.Libero" @bind:after="CambiaConto" />
+                               @bind="stato.Conto.Libero" @bind:after="CambiaConto"
+                               @oninput="@(e => Scrive(conto.Libero, e.Value?.ToString() ?? "", t => conto.Libero = t, CambiaConto))" />
                     </label>
                 }
                 <span class="etichetta-campo" aria-hidden="true">Quanto c'è adesso</span>
@@ -65,7 +67,8 @@
                     <span class="solo-lettori">Quanto c'è adesso</span>
                     <input type="text" inputmode="decimal" enterkeyhint="done" data-campo="importo" placeholder="0,00" autocomplete="off"
                            aria-invalid="@Invalido("importo")" aria-describedby="@Descritto("importo")"
-                           @bind="stato.Conto.Importo" @bind:after="CambiaConto" />
+                           @bind="stato.Conto.Importo" @bind:after="CambiaConto"
+                           @oninput="@(e => Scrive(conto.Importo, e.Value?.ToString() ?? "", t => conto.Importo = t, CambiaConto))" />
                     <span class="euro" aria-hidden="true">€</span>
                 </label>
                 <div class="g-azioni">
@@ -89,8 +92,9 @@
                 {
                     <VoceOgniMese @key="v" Voce="v" Chiave="@Chiave(v)" Aperta="voceAperta == v" Chiede="chiede && voceAperta == v"
                                   CampoErrato="@(voceAperta == v ? errore?.Campo : null)" Oggi="Oggi" SaldoDal="SaldoDal(v)"
+                                  Salvata="v.Regola is not null && !falliti.Contains(v)"
                                   Conto="@Principale?.Name" OnTocca="() => Tocca(v)" OnCambio="() => CambiaVoce(v)"
-                                  OnRisposta="si => Rispondi(v, si)" OnTogli="() => Togli(v)" />
+                                  OnRisposta="si => Rispondi(v, si)" OnTogli="() => Togli(v)" OnScrive="s => ScriveVoce(v, s.Campo, s.Testo)" />
                 }
             </ul>
             @if (passo == PassoIntervista.Mese)
@@ -249,7 +253,7 @@
         PassoIntervista.Aiuto => "Se vuoi. Altrimenti vediamo da dove parti.",
         _ => Carte().Count > 0
             ? "È già tutto nella Home. Ogni voce si corregge quando vuoi, da qui o dalla sua pagina."
-            : "Quello che hai scritto è salvato.",
+            : Righe().Count > 0 ? "Quello che hai scritto è salvato." : null,
     };
 
     private string? Disegno => !Pronta ? null : passo switch
@@ -282,7 +286,7 @@
         _ => [],
     };
 
-    /// <summary>Apre al passo dove si era, o a quello chiesto; alla chiusura il fuoco torna all'invocante.</summary>
+    /// <summary>Apre al passo dove si era, o a quello chiesto; alla chiusura il fuoco torna all'invocante, o a «Segna una spesa» se non c'è.</summary>
     public Task ApriAsync(ElementReference? invocante, PassoIntervista? passo = null)
     {
         if (aperta) return Task.CompletedTask;
@@ -292,6 +296,7 @@
 
     private async Task Carica()
     {
+        inScrittura = null;
         var giro = ++apertura;
         leggendo = true;
         errore = null;
@@ -339,6 +344,7 @@
     private async Task Chiudi(bool ridaiFuoco = true)
     {
         if (!aperta) return;
+        FinisciDiScrivere();
         apertura++;
         var chiusura = cornice?.ChiudiAsync() ?? Task.CompletedTask;
         aperta = false;
@@ -346,15 +352,36 @@
         StateHasChanged();
         await OnChiusa.InvokeAsync();
 
-        if (!ridaiFuoco || invocante is not { } i) return;
-        // L'invocante può non esserci più: il fuoco resta dov'è.
+        // Chi apre il pannello della spesa non deve aspettare.
+        if (!ridaiFuoco) return;
+        // Il salvataggio può far sparire l'invocante: la Home si ridisegna.
+        await inCorso;
+        // Riaperta nel frattempo: il fuoco è della finestra.
+        if (aperta) return;
         try
         {
-            await i.FocusAsync();
+            // Già fuori dalla finestra (il browser, o la persona che si è spostata): non si tocca.
+            if (await JS.InvokeAsync<bool>("document.body.matches", ":has(:focus:not(dialog.guida *))")) return;
         }
         catch (JSException)
         {
+            // Un browser senza :has() rifiuta il selettore: si procede come se il fuoco non fosse altrove.
         }
+
+        if (invocante is { } i)
+        {
+            try
+            {
+                await i.FocusAsync();
+                return;
+            }
+            catch (JSException)
+            {
+            }
+        }
+
+        // Senza invocante, o col suo pulsante sparito.
+        await PannelloSpesa.FuocoAlSegnaAsync(JS);
     }
 
     // Mai senza i dati letti: uno stato vuoto coprirebbe quello salvato.
@@ -365,6 +392,7 @@
 
     private void Vai(PassoIntervista nuovo)
     {
+        inScrittura = null;
         Logica.Riallinea(stato, SpazioId, Autore!.Value, dati!, Oggi, scrittore?.Create);
         // Una scheda già salvata sta nell'elenco sopra: se ne apre una vuota. Senza un principale resta, e «Avanti» lo completa.
         if (torna is null && nuovo == PassoIntervista.Soldi && !(stato.Conto.Iniziato && stato.Conto.Carta is null) && Principale is not null)
@@ -386,6 +414,7 @@
     private async Task Naviga(Func<Task> azione)
     {
         if (occupato || !Pronta) return;
+        FinisciDiScrivere();
         occupato = true;
         try
         {
@@ -631,6 +660,7 @@
     // Si scrive se è completo, o se lo era già; con un salvataggio in volo lo decide lo scrittore, al suo turno.
     private void CambiaConto()
     {
+        inScrittura = null;
         errore = null;
         Ricorda();
         if (stato.Conto.Carta is not null || ErroreDelConto() is null || !inCorso.IsCompleted) Accoda(stato.Conto);
@@ -638,9 +668,35 @@
 
     private void CambiaVoce(VoceMensile v)
     {
+        inScrittura = null;
         errore = null;
         Ricorda();
         if (v.Regola is not null || Logica.Manca(v, Oggi) == MancaVoce.Niente || !inCorso.IsCompleted) Accoda(v);
+    }
+
+    // Il campo in cui si sta scrivendo, finché il suo change non arriva: chi chiude o cambia passo lo applica da sé.
+    private Action? inScrittura;
+
+    private void Scrive(string prima, string testo, Action<string> metti, Action cambia)
+    {
+        // Nel ricordo subito, per un ricaricamento; nello stato no, o un salvataggio in volo leggerebbe un importo a metà.
+        metti(testo);
+        Ricorda();
+        metti(prima);
+        inScrittura = testo == prima ? null : () => { metti(testo); cambia(); };
+    }
+
+    private void ScriveVoce(VoceMensile v, string campo, string testo)
+    {
+        if (campo == "nome") Scrive(v.Nome, testo, t => v.Nome = t, () => CambiaVoce(v));
+        else Scrive(v.Importo, testo, t => v.Importo = t, () => CambiaVoce(v));
+    }
+
+    private void FinisciDiScrivere()
+    {
+        var f = inScrittura;
+        inScrittura = null;
+        f?.Invoke();
     }
 
     private void Rispondi(VoceMensile v, bool uscita)

@@ -2,7 +2,14 @@ UNITÀ: 65 — ESITO: PARZIALE
 
 Il lavoro è completo: gli 8 punti sono scritti e i test sono verdi, anche con main locale (11680f2) dentro. `PARZIALE` per due motivi:
 1. la regola delle prove rosse (protocollo §4, regola 6): per due prove della prima stesura manca la riga di fallimento sul codice di prima (`SCOSTAMENTI`, 1);
-2. niente è stato visto nel browser: cornice, fuoco, tasto indietro e colori sono verificati solo sul codice.
+2. le correzioni agli otto difetti che il capo ha trovato nel browser (commit 749928e) sono verificate solo sul codice: vanno riprovate coi passi da 65.29.
+
+Gli otto difetti:
+- 1 (testo perso con Esc o ricaricando), 2 («Lascia perdere questa voce» sotto la barra), 3 (fuoco dopo l'uscita), 4 («è salvato» senza niente di scritto),
+  5 (sottotitoli) e 8 (spunta verde su un salvataggio fallito): corretti.
+- 6 («Riprendi» premuto prima dell'evento di chiusura): era un difetto vero, la chiusura tardiva faceva tornare indietro l'apertura nuova. Corretto.
+- 7 (fuoco dopo «Segna la prima spesa»): nessuna modifica. L'intervista aspetta di essere chiusa del tutto prima di aprire il pannello, e dopo non tocca più il fuoco
+  (Shared/Intervista.razor, `Avanti` e `Chiudi(ridaiFuoco: false)`). La causa di ciò che si è visto non è stata trovata. Resta il passo 65.37.
 
 TOCCATI (commit bbe17f0, punto 8):
 - Pages/CollectionEdit.razor → +4/−2
@@ -54,6 +61,15 @@ TOCCATI (commit 56ce32d, intervista):
 
 Commit e1ae99a: porta main locale (11680f2) nel ramo, nessun conflitto.
 
+TOCCATI (commit 749928e, difetti trovati nel browser; 92 righe aggiunte e 18 tolte in tutto):
+- Shared/CorniceGuidata.razor → 6 righe
+- Shared/Intervista.razor → 72 righe
+- Shared/PannelloSpesa.razor → 2 righe (un commento)
+- Shared/VoceOgniMese.razor → 22 righe
+- wwwroot/js/cornice.js → 8 righe
+
+Commit f0a8594: porta main locale (9dd53cf) nel ramo, nessun conflitto.
+
 REVIEW:
 
     review: P — punto 8
@@ -97,6 +113,26 @@ REVIEW:
       test rosso      Una_regola_creata_in_questa_apertura_resta_correggibile: IntervistaTests.cs:363:20 error CS1501: No overload for method 'Riallinea' takes 6 arguments
       checker         VERDETTI: fondati 4 · infondati 0 · risolti 5 · non risolti 1 · non verificabili 0
                       ROSSO: confermati 4 · non confermati 0 · non verificabili 0
+
+    review: C — correzioni dopo la prova nel browser (difetti 1-6)
+      bug-hunter      RILIEVI: 1
+                      NON VERIFICABILE — per live-testing/ui-critic: che a 375x812 `scrollIntoView` su tutta la .g-domanda (cornice.js:72) mostri «Lascia perdere questa voce» sopra il piede, e l'ordine reale tra Esc, change e chiusura del dialog.
+      conformity      RILIEVI: 3
+                      NON VERIFICABILE — per live-testing/ui-critic: se la domanda «già uscito?» resta davvero tutta in vista sopra il piede dopo `scrollIntoView` (cornice.js:72), su schermo basso.
+      threat-hunter   RILIEVI: 0
+      backend-expert  non lanciato — 4 files changed, 73 insertions(+), 17 deletions(-)
+                      · 0 create mode · 0 dichiarazioni/endpoint
+      checker         VERDETTI: fondati 4 · infondati 0 · fuori scope 0 · non verificabili 0
+
+    review: D — spunta, fuoco dopo il salvataggio, tre ritocchi (difetto 8 e rilievi di C)
+      bug-hunter      RILIEVI: 1
+                      NON VERIFICABILE — per live-testing: se `dialog.close()` rende il fuoco all'elemento di prima, nell'apertura automatica questo può essere l'`h1` messo da `FocusOnNavigate`.
+      conformity      RILIEVI: 0
+      threat-hunter   RILIEVI: 0
+      backend-expert  non lanciato — 3 files changed, 27 insertions(+), 9 deletions(-)
+                      · 0 create mode · 0 dichiarazioni/endpoint
+      checker         VERDETTI: risolti 4 · non risolti 0 · non verificabili 0
+      checker         VERDETTI: fondati 1 · infondati 0 · fuori scope 0 · non verificabili 0
 
 CONTRATTI (per la 66; il resto in `contratti.md`, dove la sezione «Correzioni dopo le revisioni» vale su ciò che la precede):
 - Shared/CorniceGuidata.razor:79-106 — la cornice, da riusare com'è: `Aperta`, `NomeAvanzamento`, `Passo`, `Passi`, `Titolo`, `Frase`, `Disegno`,
@@ -165,6 +201,16 @@ ADJUDICA:
   verificato: risolto — Shared/InvitoIntervista.razor:11
 - backend-expert BE5: fondato → corretto — titoli e articoli doppi
   verificato: risolto — Services/Intervista.cs:89
+- bug-hunter BH3-1: fondato → corretto — chiudendo, il fuoco andava su un pulsante che la Home toglieva a salvataggio finito
+  verificato: risolto — Shared/Intervista.razor:358
+- conformity CO3-1: fondato → corretto — «Scrivi … che giorno», ma il giorno si sceglie da un elenco
+  verificato: risolto — Shared/VoceOgniMese.razor:129
+- conformity CO3-2: fondato → corretto — `string.Empty` dove il progetto scrive `""`
+  verificato: risolto — Shared/Intervista.razor:62 (e :71)
+- conformity CO3-3: fondato → corretto — commento che non nominava il chiamante nuovo
+  verificato: risolto — Shared/PannelloSpesa.razor:686
+- bug-hunter BH4-1: fondato → non corretto (bassa) — la spunta durante un salvataggio in corso; in `FUORI SCOPE`
+Riaperto da me nel codice, in questo giro: BH3-1 (concorrenza). Nessun infondato.
 Trovati da me e corretti: il fuoco dopo la X dell'invito (Shared/InvitoIntervista.razor:121); una regola scritta a mano cancellata se la voce restava a metà (con test).
 Riaperti da me nel codice: TH1, BH1, BH3, BH4, BH5 e i quattro BH2-x. Nessun infondato da riverificare.
 
@@ -177,10 +223,14 @@ FUORI SCOPE:
 - «Salta» su un conto ritrovato ma non ancora principale lo lascia non principale.
 - BE3: Shared/Intervista.razor è di 789 righe; se la 66 vi aggiunge molto, conviene dividerlo prima.
 - CO5: le classi `.riga-imp` e `.somma` somigliano a stili già in app.css.
+- BH4-1: correggendo una voce già salvata, la spunta resta accesa sul valore nuovo finché il salvataggio non finisce; se fallisce si spegne. Se intanto si è chiuso, l'errore non si vede.
+- Su un conto o una voce già salvati, il testo lasciato a metà non sopravvive a un ricaricamento della pagina: resta il valore salvato. È voluto: sul dispositivo non si tengono nomi e importi già salvati.
+- Un salvataggio che finisce mentre si scrive in un campo riscrive il ricordo senza il testo a metà, fino al tasto dopo: conta solo se si ricarica proprio in quell'attimo.
+- La chiusura aspetta l'evento «indietro» del browser al massimo un secondo. Se arriva dopo, passa al resto dell'app, che lo legge come un cambio di pagina e chiude «Segna una spesa».
 - Pages/SpaceDetail.razor:228: un altro errore del fuoco ignorato in silenzio, che c'era già.
 - Avviso che c'era già: il pacchetto Microsoft.Extensions.Validation 10.0.10 ha una vulnerabilità nota.
 
-GATE: mcp__synapse__test root=G:\Sviluppo\Eton\.claude\worktrees\nice-northcutt-29ae04 limit=30 → test: 0 failed, 1314 passed, 0 skipped (su e1ae99a, con main locale 11680f2 dentro)
+GATE: mcp__synapse__test root=G:\Sviluppo\Eton\.claude\worktrees\nice-northcutt-29ae04 limit=30 → test: 0 failed, 1314 passed, 0 skipped (su f0a8594, con main locale 9dd53cf dentro)
 
 SCOSTAMENTI:
 1. Prove rosse mancanti: `RicordoIntervistaTests` (prima stesura) non ha una riga nel log di compilazione, e
@@ -198,6 +248,9 @@ SCOSTAMENTI:
 6. Scritto a memoria, da provare: in Chrome su Android l'indietro del telefono arriva al dialogo come un «cancel» senza tasto Esc. Chrome può anche saltare la voce
    di cronologia creata senza un tocco: tocca il caso dell'apertura automatica (passo 65.13).
 7. §7 (live-testing, ui-critic) al capo, come da mandato.
+8. Unità riaperta dal capo dopo l'unione (d75d686), con due messaggi di sessione del 23 dicembre 2026, eseguiti: i difetti 1-6 («La 65 è unita in main (d75d686). Lavora sul tuo stesso ramo, porta dentro
+   main locale prima di chiudere. Nessun push, nessuna unione in main. […]») e i difetti 7-8 («Altri due difetti lievi della 65 da aggiungere alla stessa consegna. […] non aspettarli, chiudi pure appena sei pronto.»).
+9. Nessuna prova automatica nuova per questi difetti: sono comportamenti del browser, e nel progetto non c'è uno strumento che li esegua.
 
 PASSI PER LA PROVA NEL BROWSER. Ogni passo a 390 e a 1280 px; 65.1, 65.3, 65.5, 65.8, 65.10 e 65.11 anche nei tre aspetti (Luce, Sera, Colori). Giorni e importi
 valgono per una prova fatta il 23 dicembre; in un altro giorno scegliere un giorno già passato al posto del 5 e del 10, e uno futuro al posto del 28.
@@ -236,9 +289,24 @@ Da 65.1 a 65.11 è un percorso solo, in uno spazio del tutto vuoto. 65.12-65.21 
 - 65.27 Punto 8: elimina una collezione, senza confermare → la domanda finisce con «Non si può annullare».
 - 65.28 Punto 8: con la rete staccata elimina una nota, un elemento, una collezione e uno spazio → il fuoco va sull'errore, e un vecchio «Salvato.» non resta.
 
+Passi per le correzioni del commit 749928e. Il primo va fatto per primo: se fallisce, gli altri non contano.
+- 65.29 In ogni campo di testo dell'intervista (saldo, «Un altro nome», «Quanto», «Che cos'è», stipendio) scrivi un carattere alla volta, piano → il campo non si svuota e il cursore non salta.
+- 65.30 «2 di 3», «Telefono», 45 in «Quanto», Esc senza uscire dal campo, «Riprendi», riapri «Telefono» → 45. Uguale per il saldo, «Un altro nome», «Altro» con «Che cos'è», lo stipendio.
+- 65.31 Come 65.30 ma con l'indietro del telefono dal campo (torna alla domanda prima; poi «Avanti») → il testo c'è. Poi 60 in «Luce e gas», mai salvata, e ricarica col cursore nel campo → «Riprendi»: 60.
+- 65.32 Voce già salvata a 10: scrivi 20 ed Esc dal campo → in «Quello che ho capito», riaprendo, 20,00 € e una riga sola.
+- 65.33 A 375×812 e a 390×844, «Avanti» senza rispondere a «già uscito?» → «Lascia perdere questa voce» si vede intero sopra la barra.
+- 65.34 «Guardo prima in giro» e «Vai alla Home» → il fuoco è sul pulsante da cui si era aperta, se c'è ancora, altrimenti su «Segna una spesa»; dopo l'apertura automatica può essere sul titolo della pagina. Mai sul body.
+  Uguale con Esc dal saldo appena scritto, in uno spazio senza conti: quando la cifra compare, il fuoco non cade sul body.
+- 65.35 Spazio vuoto, salta tutto → il riepilogo non dice «Quello che hai scritto è salvato.»; con una voce scritta e nessun conto lo dice.
+- 65.36 Sottotitoli: voce chiusa «Tocca se ce l'hai»; aperta «Scrivi quanto e scegli che giorno»; «Altro» appena aggiunto «Scrivi che cos'è e quanto, e scegli che giorno»; stipendio «Arriva ogni mese, e lo segno io».
+- 65.37 Da «2 di 3», Esc e subito «Riprendi» → resta «2 di 3», e poi l'indietro torna a «1 di 3». All'ultimo passo «Segna la prima spesa» → fuoco su «Quanto»; se è sul body, guardare se succede anche in un
+  browser normale, a finestra visibile.
+- 65.38 Rete staccata, voce nuova completa → errore sotto e nessuna spunta verde sulla riga. Riattiva la rete, «Avanti», torna indietro → la spunta c'è.
+
 DECISIONI DELL'UTENTE QUI: nessuna
 
 DA RATIFICARE:
+- Chiudendo l'intervista (Esc, X), una risposta già completa si salva davvero, anche senza «Avanti»; una incompleta resta solo nel ricordo sul dispositivo. Consiglio: tenerlo, è il salvataggio immediato già scelto. Per annullarlo: togliere `FinisciDiScrivere()` da `Chiudi`, ma con Esc si perderebbe di nuovo il testo.
 - Lo stipendio sta nel terzo passo, «Vuoi che ti aiuti anche con…?». Consiglio: tenerlo; la 66 vi aggiunge le sue due voci.
 - «Sì, già uscito» riparte dal mese prossimo senza scrivere un movimento; lo scrive solo se il giorno viene dopo la data del saldo. «No» lo segna a fine mese, o domani se oggi è l'ultimo. Consiglio: tenerlo.
 - «Luce e gas» e «Telefono» vanno in «Casa», «Abbonamenti» in «Svago». Consiglio: tenerlo, non esistono categorie più vicine.
@@ -252,6 +320,6 @@ DA RATIFICARE:
 
 SEGNALAZIONI: nessuna
 
-NOTE: intervista-persa-la-risposta-di-creazion-84e23b74 (solo su questo PC; ripete il secondo punto di `FUORI SCOPE`, si può ritirare)
+NOTE: intervista-persa-la-risposta-di-creazion-84e23b74 (solo su questo PC; ripete il secondo punto di `FUORI SCOPE`, si può ritirare), con-esc-la-finestra-guidata-si-ridisegna-01f926b4 (solo su questo PC)
 
-COMMIT: bbe17f0 (punto 8), 56ce32d (intervista), e1ae99a (main locale nel ramo)
+COMMIT: bbe17f0 (punto 8), 56ce32d (intervista), e1ae99a (main locale nel ramo), 749928e (difetti trovati nel browser), f0a8594 (main locale nel ramo)
