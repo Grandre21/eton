@@ -20,7 +20,7 @@
         <div class="campi-spesa campi-ricorrente">
             <label class="campo">
                 <span class="etichetta-campo">Nome</span>
-                <input type="text" maxlength="40" autocomplete="off" placeholder="Conto, prepagata, contanti…" @bind="nome" @bind:event="oninput" @ref="campoNome" />
+                <input type="text" maxlength="40" autocomplete="off" placeholder="Conto, prepagata, contanti…" @bind="nome" @bind:event="oninput" @ref="campoNome" readonly="@(creata is not null)" />
             </label>
             @if (Omonima is { } omonima)
             {
@@ -32,7 +32,7 @@
             {
                 <label class="campo">
                     <span class="etichetta-campo">Che cos'è</span>
-                    <select @bind="tipo">
+                    <select @bind="tipo" disabled="@(creata is not null)">
                         <option value="@TipoCarta.Pagamento">Un conto, una carta o contanti: ci pago</option>
                         <option value="@TipoCarta.Risparmio">Un salvadanaio: soldi messi da parte</option>
                         <option value="@TipoCarta.Investimento">Un investimento</option>
@@ -44,7 +44,7 @@
             {
                 <label class="campo">
                     <span class="etichetta-campo">Dentro quale carta</span>
-                    <select @bind="madre">
+                    <select @bind="madre" disabled="@(creata is not null)">
                         @if (MadreAttualeFuoriElenco)
                         {
                             <option value="@madre">La carta di adesso</option>
@@ -62,7 +62,7 @@
             {
                 <label class="campo">
                     <span class="etichetta-campo">@(tipo == TipoCarta.Investimento ? "Quanto hai versato finora" : "Quanto c'è adesso?")</span>
-                    <input class="dato" type="text" inputmode="decimal" placeholder="0,00" @bind="saldo" @bind:event="oninput" />
+                    <input class="dato" type="text" inputmode="decimal" placeholder="0,00" @bind="saldo" @bind:event="oninput" disabled="@(creata is not null)" />
                 </label>
                 <p class="spiega">@(IsSezione ? "Può essere zero." : "Può essere zero o negativo.")</p>
                 @if (Testi.MessaggioImporto(EsitoSaldo(out _)) is string erroreSaldo)
@@ -73,7 +73,7 @@
                 <label class="campo">
                     <span class="etichetta-campo">Alla data</span>
                     @* Come in Shared/PannelloSpesa.razor: min e max sono solo un aiuto del browser, la guardia vera è DataRagionevole. *@
-                    <input class="dato" type="date" min="2000-01-01" max="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")" @bind="dataSaldo" />
+                    <input class="dato" type="date" min="2000-01-01" max="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")" @bind="dataSaldo" disabled="@(creata is not null)" />
                 </label>
                 @if (dataSaldo is null)
                 {
@@ -83,6 +83,11 @@
                 {
                     <p class="errore-campo">L'anno non è verosimile: dev'essere fra il 2000 e l'anno prossimo.</p>
                 }
+            }
+
+            @if (tipo == TipoCarta.Risparmio)
+            {
+                <CampiObiettivo @bind-Importo="obiettivo" @bind-Entro="entro" EntroSalvato="@corrente?.ObiettivoEntro?.Date" />
             }
 
             @if (!IsSezione && (Carta is null || corrente is { Archived: false }))
@@ -206,6 +211,10 @@
     private string tipo = TipoCarta.Pagamento;
     private string madre = "";
 
+    // L'obiettivo, cifra e data: contano solo per un salvadanaio.
+    private string obiettivo = "";
+    private DateTime? entro;
+
     // La sezione degli spiccioli scelta (il Guid come testo, vuoto se nessuna): conta solo per una carta di pagamento.
     private string spiccioli = "";
 
@@ -235,7 +244,6 @@
         _ => "Crea la carta",
     };
 
-    private bool NomeValido =>nome.Trim().Length is > 0 and <= 40;
     private bool SaldoValido => EsitoSaldo(out _) == EsitoImporto.Valido;
     private bool DataRagionevole => dataSaldo is { } d && d.Year >= 2000 && d.Year <= DateTime.Today.Year + 1;
     private bool IsSezione => tipo != TipoCarta.Pagamento;
@@ -277,7 +285,8 @@
 
     private bool MadreAttualeFuoriElenco => madre != "" && Madri.All(m => m.Chiave.ToString() != madre);
     private Guid? MadreScelta => IsSezione && Guid.TryParse(madre, out var g) ? g : null;
-    private bool ModuloValido => NomeValido && !NomeDoppio && (!IsSezione || MadreScelta is not null) && (Carta is not null || (SaldoValido && DataRagionevole));
+    private bool ModuloValido => CalcoliCarte.NomeValido(nome) && !NomeDoppio && (!IsSezione || MadreScelta is not null) && (Carta is not null || (SaldoValido && DataRagionevole))
+        && (tipo != TipoCarta.Risparmio || CalcoliObiettivo.ErroreImporto(obiettivo, entro) is null);
 
     // La madre proposta quando la carta non ne ha ancora una: la prima fra quelle possibili.
     private string PrimaMadre => Madri.Count > 0 ? Madri[0].Chiave.ToString() : "";
@@ -309,7 +318,14 @@
         tipo = Carta?.Kind ?? TipoCarta.Pagamento;
         madre = Carta?.ParentId?.ToString() ?? PrimaMadre;
         spiccioli = spiccioliCaricato = SpiccioliDi(Carta);
+        CaricaObiettivo(Carta);
         mettiFuoco = true;
+    }
+
+    private void CaricaObiettivo(Card? carta)
+    {
+        obiettivo = carta?.Obiettivo is { } cifra ? Denaro.TestoDigitabile(cifra) : "";
+        entro = carta?.ObiettivoEntro?.Date;
     }
 
     // Una sezione non più valida (archiviata o spostata) si mostra come «Nessuna».
@@ -394,7 +410,37 @@
             await OnSalvata.InvokeAsync();
         }
 
+        if (creata.Kind == TipoCarta.Risparmio && CalcoliObiettivo.Leggi(obiettivo) is not null)
+        {
+            bool scritto;
+            try
+            {
+                scritto = await ScriviObiettivo(creata.Id);
+            }
+            catch (Exception ex)
+            {
+                Diagnostica.ErroreGestito($"[Carte] Obiettivo non salvato: {ex.Message}");
+                scritto = false;
+            }
+
+            if (!scritto)
+            {
+                errore = "Il salvadanaio c'è, ma quanto ti serve non è stato salvato: riprova, oppure chiudi e aggiungilo più tardi da «Modifica».";
+                return false;
+            }
+        }
+
         return IsSezione || !principale || await RendiPrincipale(creata.Id);
+    }
+
+    private async Task<bool> ScriviObiettivo(Guid id)
+    {
+        var scritto = await Carte.AggiornaObiettivoAsync(id, CalcoliObiettivo.Leggi(obiettivo), entro);
+        if (!scritto)
+            errore = "Quanto ti serve non è stato salvato: forse il salvadanaio non c'è più, o non puoi cambiarlo. Ho riletto i dati.";
+
+        await OnSalvata.InvokeAsync();
+        return scritto;
     }
 
     private async Task<bool> Aggiorna()
@@ -410,6 +456,10 @@
             var risultato = await Carte.AggiornaAsync(corrente.Id, corrente.Version, nomeNuovo, cambioTipo, spiccioliScelti);
             if (!await EsitoScrittura(risultato)) return false;
         }
+
+        // Ultima scrittura per un salvadanaio (che non può essere principale): aumenta la versione e non la restituisce.
+        if (corrente.Kind == TipoCarta.Risparmio && (CalcoliObiettivo.Leggi(obiettivo) != corrente.Obiettivo || entro != corrente.ObiettivoEntro?.Date))
+            return await ScriviObiettivo(corrente.Id);
 
         var principaleDaCambiare = !IsSezione && !corrente.Archived && principale != corrente.IsPrimary;
         if (!principaleDaCambiare) return true;
@@ -447,6 +497,7 @@
                     tipo = nuova.Kind;
                     madre = nuova.ParentId?.ToString() ?? PrimaMadre;
                     spiccioli = spiccioliCaricato = SpiccioliDi(nuova);
+                    CaricaObiettivo(nuova);
                 }
 
                 errore = SalvataComeSezione

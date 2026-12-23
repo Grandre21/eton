@@ -14,7 +14,7 @@
     <div class="azioni-c">
         @if (!Voce.Archiviata)
         {
-            <button type="button" class="btn compatto primario" @ref="pulsanteSegna" @onclick="() => OnSegna.InvokeAsync(pulsanteSegna)" disabled="@Fermo">Segna una spesa</button>
+            <button type="button" class="btn compatto" @ref="pulsanteSegna" @onclick="() => OnSegna.InvokeAsync(pulsanteSegna)" disabled="@Fermo">Segna una spesa</button>
         }
         <button type="button" class="btn compatto" aria-expanded="@(altro ? "true" : "false")" aria-label="@($"Altro su {Voce.Nome}")" @onclick="() => altro = !altro">Altro</button>
     </div>
@@ -29,7 +29,7 @@
     <div class="bf-azioni">
         @if (!Voce.Archiviata)
         {
-            <button type="button" class="btn compatto @(Voce.Sezione ? "primario" : null)" @ref="pulsanteTrasferisci" @onclick="() => OnTrasferisci.InvokeAsync(pulsanteTrasferisci)" disabled="@Fermo">Sposta soldi</button>
+            <button type="button" class="btn compatto" @ref="pulsanteTrasferisci" @onclick="() => OnTrasferisci.InvokeAsync(pulsanteTrasferisci)" disabled="@Fermo">Sposta soldi</button>
             @if (Voce.Carta is { Kind: TipoCarta.Investimento })
             {
                 <button type="button" class="btn compatto" @ref="pulsanteValore" @onclick="() => OnAggiornaValore.InvokeAsync(pulsanteValore)" disabled="@Fermo">Aggiorna il valore</button>

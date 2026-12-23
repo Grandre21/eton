@@ -1397,4 +1397,34 @@ public class CalcoliCarteTests
         Assert.Null(CalcoliCarte.AvvisoSaldoArchiviando(archiviata.Id, elenco));
         Assert.Null(CalcoliCarte.AvvisoSaldoArchiviando(Guid.NewGuid(), elenco));
     }
+
+    [Fact]
+    public void Il_salvadanaio_nuovo_nasce_nella_carta_da_cui_si_prendono_i_soldi()
+    {
+        var principale = Carta("Principale", principale: true);
+        var altra = Carta("Altra");
+        var salvadanaio = Carta("Vacanze", tipo: TipoCarta.Risparmio, madre: altra);
+        var fondo = Fondo();
+        var conFondo = Carta("Hype", fondo: fondo.Id);
+        var voci = CalcoliCarte.ConSezioni(CalcoliCarte.Elenco(Spazio,
+            Dati([principale, altra, salvadanaio, conFondo], regole: [fondo])));
+
+        Assert.Equal(altra.Id, CalcoliCarte.MadrePerNuovo(voci, altra.Id)?.Chiave);
+        Assert.Equal(altra.Id, CalcoliCarte.MadrePerNuovo(voci, salvadanaio.Id)?.Chiave);
+        Assert.Equal(principale.Id, CalcoliCarte.MadrePerNuovo(voci, null)?.Chiave);
+        Assert.Equal(principale.Id, CalcoliCarte.MadrePerNuovo(voci, conFondo.Id)?.Chiave);
+
+        // Per nome la carta col fondo verrebbe prima, ma non può fare da madre.
+        var primaColFondo = Carta("Alfa", fondo: fondo.Id);
+        var prima = Carta("Beta");
+        var seconda = Carta("Gamma");
+        var senzaPrincipale = CalcoliCarte.ConSezioni(CalcoliCarte.Elenco(Spazio,
+            Dati([seconda, prima, primaColFondo], regole: [fondo])));
+
+        Assert.Equal(prima.Id, CalcoliCarte.MadrePerNuovo(senzaPrincipale, null)?.Chiave);
+
+        var nessunaPossibile = CalcoliCarte.ConSezioni(CalcoliCarte.Elenco(Spazio, Dati([conFondo], regole: [fondo])));
+
+        Assert.Null(CalcoliCarte.MadrePerNuovo(nessunaPossibile, null));
+    }
 }

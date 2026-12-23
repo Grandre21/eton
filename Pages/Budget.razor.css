@@ -1,7 +1,7 @@
 .griglia-carte { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); margin-bottom: var(--s3); }
 
 @media (min-width: 1100px) {
-    .griglia-carte { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    .griglia-carte { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--s5); }
 }
 
 .griglia-carte > .scheda { margin: 0; min-width: 0; }
@@ -44,6 +44,13 @@
 .bf-vuoto { margin: 0; padding: var(--s2) 0; font-size: var(--t-sm); color: var(--testo-tenue); }
 
 .barra { display: block; margin-bottom: var(--s3); }
+
+/* L'obiettivo di un salvadanaio, sotto il nome e la cifra nella testa della sua riga (griglia di 3 colonne, Shared/Richiudibile.razor.css). */
+.obiettivo-c { grid-column: 2 / -1; display: grid; gap: var(--s1); }
+
+.obiettivo-c .barra { margin-bottom: 0; }
+
+.obiettivo-c small { font-size: var(--t-sm); line-height: 1.4; color: var(--testo-tenue); }
 
 .avvertenza { margin: 0 0 var(--s3); }
 

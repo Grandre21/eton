@@ -1,0 +1,49 @@
+@using System.Globalization
+
+@* «Quanto ti serve» ed «Entro quando» di un salvadanaio. Senza contenitore: i figli restano diretti di .campi-ricorrente,
+   da cui app.css prende le distanze. *@
+<label class="campo">
+    <span class="etichetta-campo">Quanto ti serve <small>facoltativo</small></span>
+    <input class="dato" type="text" inputmode="decimal" enterkeyhint="done" placeholder="0,00"
+           @bind:get="Importo" @bind:set="ImportoChanged.InvokeAsync" @bind:event="oninput"
+           aria-invalid="@(Errore is null ? null : "true")" aria-describedby="@(Errore is null ? null : idErrore)" />
+</label>
+@if (Errore is { } errore)
+{
+    <p class="errore-campo" id="@idErrore">@errore</p>
+}
+<label class="campo">
+    <span class="etichetta-campo">Entro quando <small>facoltativo</small></span>
+    <select @bind:get="Valore(Entro)" @bind:set="CambiaEntro">
+        <option value="">Non lo so</option>
+        @foreach (var mese in CalcoliObiettivo.Mesi(DateTime.Today, EntroSalvato))
+        {
+            <option value="@Valore(mese)">@Testo(mese)</option>
+        }
+    </select>
+</label>
+
+@code {
+    [Parameter] public string Importo { get; set; } = "";
+    [Parameter] public EventCallback<string> ImportoChanged { get; set; }
+    [Parameter] public DateTime? Entro { get; set; }
+    [Parameter] public EventCallback<DateTime?> EntroChanged { get; set; }
+
+    /// <summary>La data già scritta sulla carta, che resta fra le scelte (v. <see cref="CalcoliObiettivo.Mesi"/>).</summary>
+    [Parameter] public DateTime? EntroSalvato { get; set; }
+
+    private readonly string idErrore = "obiettivo-errore-" + Guid.NewGuid().ToString("N")[..8];
+
+    private string? Errore => CalcoliObiettivo.ErroreImporto(Importo, Entro);
+
+    private static string Valore(DateTime? data) => data?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
+
+    private static string Testo(DateTime data)
+    {
+        var nome = CalcoliSpese.NomeMese(data.Month);
+        return $"{char.ToUpperInvariant(nome[0])}{nome[1..]} {data.Year}";
+    }
+
+    private Task CambiaEntro(string? valore)
+        => EntroChanged.InvokeAsync(DateTime.TryParseExact(valore, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var data) ? data : null);
+}
