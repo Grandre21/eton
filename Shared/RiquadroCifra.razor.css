@@ -1,0 +1,53 @@
+.resta {
+    min-width: 0;
+    padding: 28px 22px 24px;
+    border-radius: 28px;
+    background: var(--eroe);
+    box-shadow: var(--ombra);
+}
+
+h2 { margin: 0; font-size: var(--t-lg); font-weight: 500; letter-spacing: -.01em; line-height: 1.35; }
+h2.domanda { font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; }
+
+.resta ::deep .disegno { max-width: 200px; margin-bottom: var(--s3); }
+
+.cifra-btn {
+    display: inline-block;
+    min-height: var(--tocco);
+    margin: 2px 0 4px -6px;
+    padding: 2px 6px;
+    border: 0;
+    border-radius: 16px;
+    background: transparent;
+    color: var(--testo);
+    font: inherit;
+    font-size: var(--t-cifra);
+    font-weight: 700;
+    letter-spacing: -.045em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.cifra-btn:hover { background: var(--scheda); }
+.cifra-btn.neg { color: var(--errore); }
+.cifra-btn small { font-size: .6em; font-weight: 600; letter-spacing: 0; }
+.cifra-btn ::deep .dec { font-size: .6em; }
+
+.fino { margin: 0; }
+.sotto-c { margin: var(--s1) 0 0; font-size: var(--t-sm); color: var(--testo-tenue); }
+
+.due-btn { display: grid; gap: var(--s2); margin-top: var(--s5); }
+
+.btn.secondario { background: var(--scheda); }
+
+.sotto-saldo { display: flex; flex-wrap: wrap; gap: 0 var(--s5); margin-top: var(--s3); }
+
+.btn.link { padding-inline: var(--s1); }
+
+@media (min-width: 480px) {
+    .resta { padding: 32px 30px 26px; }
+    .due-btn { display: flex; flex-wrap: wrap; }
+    .due-btn .btn { flex: 1 1 auto; width: auto; padding-inline: 16px; white-space: nowrap; }
+}

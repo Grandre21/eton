@@ -5,7 +5,13 @@ using Supabase.Postgrest;
 namespace Eton.Services;
 
 /// <summary>Un membro di uno spazio, già unito al suo profilo: è la forma che serve alle pagine.</summary>
-public sealed record Membro(Guid UtenteId, string Nome, string? Avatar, bool EProprietario);
+public sealed record Membro(Guid UtenteId, string Nome, string? Avatar, bool EProprietario)
+{
+    /// <summary>Il nome di chi ha pagato la spesa, solo se non è chi guarda: nasconde il rumore delle proprie righe, e in uno
+    /// spazio personale paid_by non differisce mai.</summary>
+    public static string? Pagante(IEnumerable<Membro> membri, Expense spesa, Guid? mioId)
+        => spesa.PaidBy != mioId ? membri.FirstOrDefault(m => m.UtenteId == spesa.PaidBy)?.Nome : null;
+}
 
 /// <summary>
 /// Accesso agli spazi. Ogni metodo riparte da <see cref="SupabaseService.GetClientAsync"/> e non

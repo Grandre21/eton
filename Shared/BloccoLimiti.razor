@@ -112,7 +112,7 @@
                                                la rilettura, perché anche la pagina attorno può rendere il fuoco, e deve trovarlo acceso. *@
                                             @if (!PuoAndareAvanti)
                                             {
-                                                <button type="button" class="btn compatto primario" @ref="pulsantiSegna[s.Budget.Id]" @onclick="() => SegnaDalLimite(s.Budget.Id, categoria)">Segna una spesa</button>
+                                                <button type="button" class="btn compatto" @ref="pulsantiSegna[s.Budget.Id]" @onclick="() => SegnaDalLimite(s.Budget.Id, categoria)">Segna una spesa</button>
                                             }
                                             <a class="btn compatto" href="@CalcoliBudget.IndirizzoSpeseDelMese(anno, mese, categoria)">Vedi tutte</a>
                                             <a class="btn compatto" href="expenses/budgets/@s.Budget.Id?da=movimenti">Cambia questo limite</a>
@@ -168,7 +168,7 @@
     [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
 
     private IReadOnlyList<CategoryBudget> PartonoDopo
-        => budget.Where(b => b.StartsOn.Date > CalcoliBudget.PrimoDelMese(DateTime.Today)).ToList();
+        => CalcoliBudget.PartonoDopo(budget, DateTime.Today);
 
     private string Titolo
     {

@@ -319,18 +319,20 @@ else
     }
 
     @* La frase sta fuori dal select: con le carte non lette va detta lo stesso. Come in Pages/SpesaEdit.razor:136-168. *@
-    @if (tipo == TipoMovimento.Spesa && !fondo && carteNonLette)
+    @if (!fondo && carteNonLette)
     {
         <p class="spiega">Non sono riuscito a leggere le carte dello spazio: la carta resta com'è.</p>
     }
     else if (CampoCartaVisibile)
     {
+        var entrata = tipo == TipoMovimento.Entrata;
+        var titoloCarta = entrata ? PagataCon.Titolo(true) : "Con quale carta";
         @if (PuoIntervenire)
         {
             <label class="campo" @oninput="TogliAvviso">
-                <span class="etichetta-campo">Con quale carta</span>
+                <span class="etichetta-campo">@titoloCarta</span>
                 <select @bind="carta" disabled="@(occupato || !PuoIntervenire)">
-                    <option value="">@PagataCon.TestoNessuna</option>
+                    <option value="">@PagataCon.TestoDiNessuna(entrata)</option>
                     @foreach (var c in Sceglibili)
                     {
                         <option value="@c.Id">@c.Name</option>
@@ -345,19 +347,19 @@ else
         else
         {
             <div class="campo campo-lettura">
-                <span class="etichetta-campo">Con quale carta</span>
-                <p>@(Scelta?.Name ?? PagataCon.TestoNessuna)</p>
+                <span class="etichetta-campo">@titoloCarta</span>
+                <p>@(Scelta?.Name ?? PagataCon.TestoDiNessuna(entrata))</p>
             </div>
         }
         @if (Scelta is { } scelta)
         {
-            @if (CalcoliRicorrenti.AvvisoCarta(scelta) is { } avvisoCarta)
+            @if (CalcoliRicorrenti.AvvisoCarta(scelta, entrata) is { } avvisoCarta)
             {
-                <p class="spiega">@avvisoCarta. Scegline un'altra, o «@PagataCon.TestoNessuna».</p>
+                <p class="spiega">@avvisoCarta. Scegline un'altra, o «@PagataCon.TestoDiNessuna(entrata)».</p>
             }
             else
             {
-                <p class="spiega">@(Piano ? PagataCon.SpiegaRate(Voce(scelta), inizio ?? DateTime.Today) : PagataCon.SpiegaRicorrente(Voce(scelta), inizio ?? DateTime.Today))</p>
+                <p class="spiega">@(Piano ? PagataCon.SpiegaRate(Voce(scelta), inizio ?? DateTime.Today) : PagataCon.SpiegaRicorrente(Voce(scelta), inizio ?? DateTime.Today, entrata))</p>
             }
         }
     }
@@ -493,7 +495,7 @@ else
     private Card? Scelta => carte.FirstOrDefault(c => c.Id == carta);
 
     // Con le carte non lette il campo non compare: la frase che lo dice sta fuori, nel markup.
-    private bool CampoCartaVisibile => tipo == TipoMovimento.Spesa && !fondo && !carteNonLette && (Sceglibili.Count > 0 || CartaAttuale is not null);
+    private bool CampoCartaVisibile => !fondo && (Sceglibili.Count > 0 || CartaAttuale is not null);
 
     // Il residuo del fondo, letto solo per una regola salvata che è un fondo; fondoNonLetto dice che la lettura è fallita.
     private StatoFondo? statoFondo;
@@ -554,7 +556,7 @@ else
     private void ScegliTipo(string scelto)
     {
         tipo = scelto;
-        if (tipo == TipoMovimento.Entrata) { fondo = false; carta = null; }
+        if (tipo == TipoMovimento.Entrata) fondo = false;
         if (!CategorieSpesa.Conosciuta(categoria, tipo, personali)) categoria = CategorieSpesa.Di(tipo, personali)[0];
     }
 
@@ -722,7 +724,6 @@ else
     {
         var mia = generazione;
         var letta = regola;
-        Pannello.FondoDellaPagina = letta is { IsFund: true } ? letta.Id : null;
         if (letta is not { IsFund: true })
         {
             statoFondo = null;
@@ -815,16 +816,17 @@ else
         if (!DataRagionevole(inizio)) return null;
         if (!Piano)
             return Denaro.Prova(importoTesto, out var i) ? new DatiRegola(i, descrizione, categoria, ogniMesi, giorno, inizio!.Value, Fondo: fondo && tipo == TipoMovimento.Spesa, Carta: CartaDaSalvare) : null;
-        return Denaro.Prova(totaleTesto, out var t) && CalcoliRicorrenti.RataValida(t, rate)
-            ? CalcoliRicorrenti.DatiPiano(t, rate, descrizione, categoria, inizio!.Value) with { Carta = CartaDaSalvare } : null;
+        if (!Denaro.Prova(totaleTesto, out var t) || !CalcoliRicorrenti.RataValida(t, rate)) return null;
+        var piano = CalcoliRicorrenti.DatiPiano(t, rate, descrizione, categoria, inizio!.Value) with { Carta = CartaDaSalvare };
+        // Con la data d'inizio di prima il giorno resta quello della regola: un 30 cominciato il 28 febbraio non diventa un 28.
+        var salvata = conflitto ?? regola;
+        return salvata is not null && salvata.StartsOn.Date == inizio.Value.Date ? piano with { Giorno = salvata.DayOfMonth } : piano;
     }
 
     private Guid? CartaDaSalvare
     {
         get
         {
-            // Un'entrata non ha carta.
-            if (tipo != TipoMovimento.Spesa) return null;
             // Un fondo non ha carta (il database non li vuole insieme); un piano non salva mai il fondo.
             if (fondo && !Piano) return null;
             // Carte non lette: resta la carta della versione più recente del server (dopo un conflitto quella nuova),

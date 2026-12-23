@@ -49,6 +49,16 @@ public class RecurringExpenseRepositoryTests
     }
 
     [Fact]
+    public void L_ultima_rata_di_un_piano_del_31_cade_il_giorno_della_regola()
+    {
+        // Comincia a novembre, che il 31 non ce l'ha: la terza rata è il 31 gennaio, non il 30.
+        var piano = RecurringExpenseRepository.NuovaRegola(Spazio, Pagante,
+            Dati with { Inizio = new DateTime(2026, 11, 30), OgniMesi = 1, Rate = 3, TotalePiano = 360m });
+
+        Assert.Equal(new DateTime(2027, 1, 31), piano.EndsOn);
+    }
+
+    [Fact]
     public void NuovaRegola_porta_il_fondo()
     {
         Assert.False(RecurringExpenseRepository.NuovaRegola(Spazio, Pagante, Dati).IsFund);

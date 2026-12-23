@@ -1,0 +1,113 @@
+.come-salva {
+    margin: 0;
+    color: var(--testo-tenue);
+    font-size: var(--t-sm);
+}
+
+.domanda-volte {
+    margin: 0;
+    padding: var(--s3) var(--s4);
+    border: 0;
+    border-radius: var(--raggio-m);
+    background: var(--scheda-2);
+    min-width: 0;
+}
+
+/* La tessera che salva al tocco: un pulsante con l'aspetto della .tessera a scelta. */
+.tessera-tocco {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: 64px;
+    padding: var(--s2) var(--s1);
+    border: 0;
+    border-radius: 18px;
+    background: var(--scheda-2);
+    box-shadow: inset 0 0 0 1px var(--bordo-campo);
+    color: var(--testo);
+    font: 600 .875rem/1.2 var(--prosa);
+    text-align: center;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.tessera-tocco:hover { background: var(--premi-tenue); }
+
+/* La carta di una categoria, quando non è quella della riga «Pagata con». */
+.carta-tessera {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+    max-width: 100%;
+    color: var(--testo);
+    font-size: var(--t-xs);
+    font-weight: 600;
+}
+
+.carta-tessera ::deep svg {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    color: var(--testo);
+}
+
+/* Solo per chi ascolta. */
+.vh {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* «Salva» a cui manca qualcosa: si tocca ancora, per leggere che cosa manca, ma ha l'aspetto spento di .btn:disabled. */
+.btn.btn[aria-disabled="true"] {
+    transition: none;
+    background: var(--spento);
+    color: var(--testo-tenue);
+    box-shadow: none;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* A tastiera aperta le categorie stanno in due colonne di righe basse. */
+body.con-tastiera .scelta-categoria.tessere {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: var(--s2);
+}
+
+body.con-tastiera .tessera-tocco,
+body.con-tastiera .tessere .tessera > span {
+    justify-items: start;
+    gap: 0;
+    min-height: var(--tocco);
+    padding: var(--s1) 10px;
+    text-align: left;
+}
+
+body.con-tastiera .tessera-tocco,
+body.con-tastiera .tessere .tessera > span {
+    grid-template-columns: 22px minmax(0, 1fr);
+    column-gap: var(--s2);
+}
+
+body.con-tastiera .tessera-tocco .ico-cat,
+body.con-tastiera .tessere .tessera .ico-cat {
+    grid-row: 1 / span 2;
+    align-self: center;
+    width: 22px;
+    height: 22px;
+    font-size: var(--t-xs);
+}
+
+/* Senza carta il nome sta in mezzo alla riga; con la carta, lei gli va sotto. */
+body.con-tastiera .tessera-tocco .ico-cat + span:last-child,
+body.con-tastiera .tessere .tessera .ico-cat + span:last-child { grid-row: 1 / span 2; }
+
+body.con-tastiera .tessera-tocco .carta-tessera,
+body.con-tastiera .tessere .tessera .carta-tessera { grid-column: 2; }

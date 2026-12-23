@@ -2,6 +2,75 @@
 <svg class="disegno" viewBox="0 0 216 120" aria-hidden="true" focusable="false">
     @switch (Nome)
     {
+        case "saluto":
+            <g class="dis-luce">
+            <path class="d-r" d="M24 88L66 44L112 72L160 32L194 80L112 72L88 100L24 88" />
+            <circle class="d-a" cx="66" cy="44" r="21" />
+            <path class="d-l" transform="translate(67 43) scale(.75)" d="M9 -9a12 12 0 1 0 0 18M-14 -3h15M-14 4h13" />
+            <rect class="d-f" x="142" y="10" width="36" height="44" rx="9" />
+            <path class="d-l" d="M151 26h18M151 37h11" />
+            <rect class="d-f" x="74" y="82" width="30" height="34" rx="8" />
+            <path class="d-l" d="M82 95h14M82 104h8" />
+            <circle class="d-a" cx="194" cy="80" r="13" />
+            <circle class="d-p" cx="24" cy="88" r="7" />
+            <circle class="d-p" cx="112" cy="72" r="7" />
+            </g>
+            <g class="dis-sera">
+            <circle class="d-a d-alone" cx="146" cy="48" r="46" />
+            <path class="d-r" d="M16 44L52 20L86 54L60 90L112 98L146 48L190 92L112 98" />
+            <circle class="d-a" cx="146" cy="48" r="30" />
+            <path class="d-l" transform="translate(147 48)" d="M9 -9a12 12 0 1 0 0 18M-14 -3h15M-14 4h13" />
+            <g transform="rotate(-8 60 90)">
+            <rect class="d-e" x="42" y="68" width="36" height="44" rx="9" />
+            <path class="d-l" d="M51 84h18M51 95h11" />
+            </g>
+            <g transform="rotate(9 190 90)">
+            <rect class="d-c" x="174" y="74" width="30" height="34" rx="8" />
+            <path class="d-l" d="M182 87h14M182 96h8" />
+            </g>
+            <circle class="d-p" cx="16" cy="44" r="5" />
+            <circle class="d-p" cx="52" cy="20" r="6" />
+            <circle class="d-p" cx="86" cy="54" r="5" />
+            <circle class="d-p" cx="112" cy="98" r="6" />
+            </g>
+            <g class="dis-colori">
+            <path class="d-l" d="M38 74L108 52L178 66M76 104L108 52L146 106" />
+            <rect class="d-e" x="14" y="46" width="48" height="58" rx="14" />
+            <path class="d-m" d="M27 66h22M27 82h13" />
+            <rect class="d-c" x="154" y="34" width="48" height="60" rx="14" />
+            <path class="d-m" d="M167 54h22M167 70h13" />
+            <circle class="d-a" cx="108" cy="48" r="36" />
+            <path class="d-l" transform="translate(110 48) scale(1.35)" d="M9 -9a12 12 0 1 0 0 18M-14 -3h15M-14 4h13" />
+            <circle class="d-d" cx="76" cy="104" r="11" />
+            <circle class="d-b" cx="146" cy="106" r="9" />
+            </g>
+            break;
+
+        case "mese":
+            <rect class="d-b" x="48" y="18" width="120" height="92" rx="18" />
+            <path class="d-f" d="M60 44h96v48a8 8 0 0 1-8 8H68a8 8 0 0 1-8-8z" />
+            <path class="d-l" d="M78 10v18M138 10v18" />
+            <circle class="d-c" cx="80" cy="62" r="8" />
+            <circle class="d-a" cx="108" cy="62" r="8" />
+            <circle class="d-e" cx="136" cy="62" r="8" />
+            <circle class="d-d" cx="80" cy="84" r="8" />
+            <path class="d-l" d="M101 84l5 5 10-10" />
+            break;
+
+        case "limite":
+            <path class="d-f" d="M54 28h108l-10 72a12 12 0 0 1-12 10H76a12 12 0 0 1-12-10z" />
+            <path class="d-b" d="M59 62h98l-5 38a12 12 0 0 1-12 10H76a12 12 0 0 1-12-10z" />
+            <path class="d-l" d="M46 60h124" />
+            <path class="d-l" d="M54 28h108l-10 72a12 12 0 0 1-12 10H76a12 12 0 0 1-12-10z" />
+            break;
+
+        case "spesa":
+            <path class="d-c" d="M62 44h92l8 58a10 10 0 0 1-10 10H64a10 10 0 0 1-10-10z" />
+            <path class="d-l" d="M86 54V38a22 22 0 0 1 44 0v16" />
+            <circle class="d-f" cx="108" cy="82" r="14" />
+            <path class="d-l" d="M101 82l5 5 9-9" />
+            break;
+
         case "nota":
             <rect class="d-d" x="62" y="14" width="92" height="96" rx="16" />
             <path class="d-m" d="M80 40h56M80 58h56M80 76h32" />
@@ -18,6 +87,6 @@
 </svg>
 
 @code {
-    /// <summary>Nome del disegno: nota, collezione.</summary>
+    /// <summary>Nome del disegno: saluto, mese, limite, spesa, nota, collezione.</summary>
     [Parameter, EditorRequired] public string Nome { get; set; } = "";
 }

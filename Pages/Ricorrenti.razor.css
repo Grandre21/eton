@@ -1,7 +1,8 @@
 /* «Ogni mese» si legge come un calendario: un titolo per giorno, sotto le voci di quel giorno. */
 
-.introduzione { margin-bottom: var(--s4); }
-.introduzione .sottotitolo { margin-bottom: var(--s2); }
+/* La striscia di sfondo sta in app.css: una sola per tutto il blocco, quindi «In <spazio>» qui dentro non ha la sua ombra. */
+.introduzione { position: relative; margin-bottom: var(--s4); }
+.introduzione .sottotitolo { margin-bottom: var(--s2); box-shadow: none; }
 .introduzione > .spiega { margin: 0 0 var(--s2); }
 
 summary {

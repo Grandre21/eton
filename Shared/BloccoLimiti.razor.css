@@ -1,8 +1,5 @@
 .blocco-limiti { padding-block: var(--s3); margin-bottom: var(--s4); }
 
-.capo-riga { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s3); margin-bottom: var(--s2); }
-.capo-riga h2 { margin: 0; }
-
 .mese-limiti { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin-bottom: var(--s3); font-weight: 600; }
 
 .griglia-lim { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); margin-bottom: var(--s3); }

@@ -6,6 +6,12 @@ namespace Eton.Services;
 public sealed record Spendibile(decimal Saldi, IReadOnlyList<Expense> Fisse, IReadOnlyList<PassaggioDovuto> Passaggi,
     IReadOnlyList<Expense> NonContate, DateTime FinoAl, DateTime SaldoControllatoIl)
 {
+    /// <summary>Le carte contate, con il saldo come lo mostrano le carte.</summary>
+    public IReadOnlyList<VoceCarta> Carte { get; init; } = [];
+    /// <summary>Soldi con una data futura: sono nel saldo delle carte ma non nella cifra.</summary>
+    public decimal NonArrivate { get; init; }
+    /// <summary>Spese con una data futura rimesse in <see cref="Saldi"/>, perché stanno fra le <see cref="Fisse"/>.</summary>
+    public decimal SpeseFutureRimesse { get; init; }
     public decimal TotaleFisse => Fisse.Sum(f => f.Amount);
     public decimal TotalePassaggi => Passaggi.Sum(p => p.Importo);
     public decimal Cifra => Saldi - TotaleFisse - TotalePassaggi;
@@ -18,8 +24,9 @@ public sealed record Spendibile(decimal Saldi, IReadOnlyList<Expense> Fisse, IRe
 /// </summary>
 public static class CalcoliSpendibile
 {
-    /// <summary><c>null</c> se non c'è nessuna carta di pagamento attiva.</summary>
-    public static Spendibile? Calcola(Guid spazioId, DatiCarte dati, DateTime oggi)
+    /// <summary><c>null</c> se non c'è nessuna carta di pagamento attiva. <paramref name="righeMese"/> sono le righe del mese lette
+    /// dai movimenti, per le spese senza carta che <paramref name="dati"/> non ha.</summary>
+    public static Spendibile? Calcola(Guid spazioId, DatiCarte dati, DateTime oggi, IReadOnlyList<Expense>? righeMese = null)
     {
         var voci = CalcoliCarte.Elenco(spazioId, dati)
             .Where(v => v.Carta is { } c && CalcoliRicorrenti.CartaUsabile(c))
@@ -46,16 +53,30 @@ public static class CalcoliSpendibile
         var regole = dati.Regole.Where(r => r.SpaceId == spazioId && r.Kind == TipoMovimento.Spesa).ToList();
         // LeggiDatiAsync mette fra le spese anche le ricariche previste dei fondi (senza CreatedAt), e Fondi le prenderebbe per
         // già scritte. Una prevista con carta invece resta: è già tolta dal suo saldo, e fra le fisse si toglierebbe due volte.
-        var vere = dati.Spese.Where(e => e.CreatedAt != default || e.CardId is not null).ToList();
+        // Le spese senza carta e senza fondo LeggiDatiAsync non le porta: quelle con una data futura vengono da righeMese.
+        var vere = dati.Spese
+            .Concat((righeMese ?? []).Where(e => e.CardId is null && e.FundId is null && e.SpentOn.Date > oggi.Date))
+            .Where(e => e.CreatedAt != default || e.CardId is not null)
+            .DistinctBy(e => e.Id)
+            .ToList();
         var periodo = CalcoliRicorrenti.Fondi(vere, regole, DateTime.MinValue, finoAl, oggi);
         var occorrenze = periodo.Righe.Where(e => periodo.Previste.Contains(e.Id))
             .Concat(periodo.InArrivo)
-            .OrderBy(e => e.SpentOn)
-            .ThenBy(e => SchemaCampi.ChiaveConfronto(e.Description), StringComparer.Ordinal)
             .ToList();
 
-        var fisse = occorrenze.Where(e => ToccaISaldi(e.CardId, e.SpentOn)).ToList();
-        var nonContate = occorrenze.Where(e => e.CardId is not { } id || !carte.ContainsKey(id)).ToList();
+        // Una spesa già scritta con una data futura è già tolta dal saldo: ci torna, e si mostra fra ciò che deve uscire.
+        var future = vere.Where(e => e.SpaceId == spazioId && e.Kind == TipoMovimento.Spesa
+            && e.SpentOn.Date > oggi.Date && e.SpentOn.Date <= finoAl).ToList();
+        var rimesse = future.Where(e => ToccaISaldi(e.CardId, e.SpentOn)).ToList();
+
+        static List<Expense> InOrdine(IEnumerable<Expense> righe)
+            => righe.OrderBy(e => e.SpentOn)
+                .ThenBy(e => SchemaCampi.ChiaveConfronto(e.Description), StringComparer.Ordinal)
+                .ToList();
+
+        var fisse = InOrdine(occorrenze.Where(e => ToccaISaldi(e.CardId, e.SpentOn)).Concat(rimesse));
+        var nonContate = InOrdine(occorrenze.Where(e => e.CardId is not { } id || !carte.ContainsKey(id))
+            .Concat(future.Where(e => e.CardId is null && e.FundId is null)));
 
         // Fra due carte di pagamento la somma non cambia: contano solo quelli che vanno in una sezione.
         var passaggi = CalcoliPassaggi.Dovuti(spazioId, dati, finoAl)
@@ -64,8 +85,13 @@ public static class CalcoliSpendibile
                 && dati.Carte.Any(c => c.Id == p.Regola.ToCardId && c.Kind != TipoCarta.Pagamento))
             .ToList();
 
-        var controllatoIl = carte.Values.Min(c => CalcoliCarte.GiornoAllineamento(c) ?? c.OpeningBalanceOn.Date);
+        var controllatoIl = carte.Values.Min(ControllatoIl);
 
-        return new Spendibile(voci.Sum(v => v.Saldo) - nonArrivate, fisse, passaggi, nonContate, finoAl, controllatoIl);
+        return new Spendibile(voci.Sum(v => v.Saldo) - nonArrivate + rimesse.Sum(e => e.Amount), fisse, passaggi, nonContate,
+            finoAl, controllatoIl)
+        { Carte = voci, NonArrivate = nonArrivate, SpeseFutureRimesse = rimesse.Sum(e => e.Amount) };
     }
+
+    /// <summary>Il giorno a cui risale il saldo della carta: l'ultimo allineamento, o il saldo iniziale.</summary>
+    public static DateTime ControllatoIl(Card carta) => CalcoliCarte.GiornoAllineamento(carta) ?? carta.OpeningBalanceOn.Date;
 }

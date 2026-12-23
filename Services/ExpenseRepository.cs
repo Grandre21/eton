@@ -231,33 +231,9 @@ public class ExpenseRepository
 
                 // Colonna per colonna da CalcoliRicorrenti.Occorrenza, senza regole di dominio: PaidBy
                 // viene dalla regola, che il Where sopra ha già filtrato a r.PaidBy == io.
-                var occorrenze = dovuti.Select(d =>
-                {
-                    var e = CalcoliRicorrenti.Occorrenza(r, d);
-                    return new OccorrenzaRicorrente
-                    {
-                        Id              = e.Id,
-                        SpaceId         = e.SpaceId,
-                        PaidBy          = e.PaidBy,
-                        Amount          = e.Amount,
-                        Description     = e.Description,
-                        Category        = e.Category,
-                        SpentOn         = PerIlDatabase(e.SpentOn),
-                        RecurringId     = e.RecurringId!.Value,
-                        RecurringPeriod = PerIlDatabase(e.RecurringPeriod!.Value)
-                    };
-                }).ToList();
+                var occorrenze = dovuti.Select(d => Riga(CalcoliRicorrenti.Occorrenza(r, d))).ToList();
 
-                // OnConflict perché senza PostgREST risolverebbe il conflitto sulla chiave primaria,
-                // e con l'id generato dal client la corsa fra due schede darebbe 23505 invece di un
-                // doppione ignorato. IgnoreDuplicates e mai MergeDuplicates, che sovrascriverebbe con
-                // l'importo della regola una spesa già corretta a mano.
-                await client.From<OccorrenzaRicorrente>().Upsert(occorrenze, new QueryOptions
-                {
-                    OnConflict = "recurring_id,recurring_period",
-                    DuplicateResolution = QueryOptions.DuplicateResolutionType.IgnoreDuplicates,
-                    Returning = QueryOptions.ReturnType.Minimal
-                });
+                await client.From<OccorrenzaRicorrente>().Upsert(occorrenze, SenzaDoppioni());
 
                 // Prima l'upsert, poi il watermark: se il watermark fallisce, al giro dopo gli
                 // inserimenti si ripetono e il vincolo unique li ignora.
@@ -271,6 +247,49 @@ public class ExpenseRepository
             }
         }
     }
+
+    /// <summary>Scrive subito il movimento del mese di una regola appena creata, con la data <paramref name="data"/>: la stessa riga
+    /// che scriverebbe la materializzazione, per il periodo di <paramref name="periodo"/> anche quando la data cade nel mese dopo.
+    /// Errori di rete e del database sulla scrittura risalgono al chiamante; il watermark no: il movimento c'è già, e la
+    /// materializzazione lo ripete senza raddoppiarlo.</summary>
+    public async Task PrimaOccorrenzaAsync(RecurringExpense regola, DateTime periodo, DateTime data)
+    {
+        var client = await _supabase.GetClientAsync();
+        var dovuto = new PeriodoDovuto(CalcoliRicorrenti.Periodo(periodo), periodo);
+        var occorrenza = CalcoliRicorrenti.Occorrenza(regola, dovuto);
+        occorrenza.SpentOn = data;
+
+        await client.From<OccorrenzaRicorrente>().Upsert(new List<OccorrenzaRicorrente> { Riga(occorrenza) }, SenzaDoppioni());
+        try { await _ricorrenti.AvanzaWatermarkAsync(regola.Id, dovuto.Periodo); }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Spese] Watermark della regola non avanzato: {ex.Message}");
+        }
+    }
+
+    // Colonna per colonna da CalcoliRicorrenti.Occorrenza: tipo e carta li copia il database dalla regola.
+    private static OccorrenzaRicorrente Riga(Expense e) => new()
+    {
+        Id              = e.Id,
+        SpaceId         = e.SpaceId,
+        PaidBy          = e.PaidBy,
+        Amount          = e.Amount,
+        Description     = e.Description,
+        Category        = e.Category,
+        SpentOn         = PerIlDatabase(e.SpentOn),
+        RecurringId     = e.RecurringId!.Value,
+        RecurringPeriod = PerIlDatabase(e.RecurringPeriod!.Value)
+    };
+
+    // OnConflict perché senza PostgREST risolverebbe il conflitto sulla chiave primaria, e con l'id generato dal client
+    // la corsa fra due schede darebbe 23505 invece di un doppione ignorato. IgnoreDuplicates e mai MergeDuplicates, che
+    // sovrascriverebbe con l'importo della regola una spesa già corretta a mano.
+    private static QueryOptions SenzaDoppioni() => new()
+    {
+        OnConflict = "recurring_id,recurring_period",
+        DuplicateResolution = QueryOptions.DuplicateResolutionType.IgnoreDuplicates,
+        Returning = QueryOptions.ReturnType.Minimal
+    };
 
     public async Task<Expense?> LeggiAsync(Guid speseId)
     {
@@ -320,8 +339,7 @@ public class ExpenseRepository
             SpentOn     = PerIlDatabase(data),
             // Un'entrata non esce da un fondo.
             FundId      = tipo == TipoMovimento.Spesa ? fondo : null,
-            // Il database ora accetta la carta su un'entrata: l'azzeramento si toglie quando i pannelli la chiedono (unità 63).
-            CardId      = tipo == TipoMovimento.Spesa ? carta : null
+            CardId      = carta
         });
 
         return risposta.Models.FirstOrDefault()

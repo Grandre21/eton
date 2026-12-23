@@ -8,9 +8,11 @@
 .vuoto .disegno { margin-bottom: var(--s3); }
 
 .d-a { fill: var(--dis-a); }
+.d-b { fill: var(--dis-b); }
 .d-c { fill: var(--dis-c); }
 .d-d { fill: var(--dis-d); }
 .d-e { fill: var(--dis-e); }
+.d-f { fill: var(--dis-f); }
 
 .d-l, .d-m {
     fill: none;
@@ -20,3 +22,16 @@
 
 .d-l { stroke: var(--dis-l); stroke-width: var(--dis-tratto); }
 .d-m { stroke: var(--dis-m); stroke-width: 5; }
+
+/* Senza una variabile --dis-* propria: la rete e i nodi prendono i colori per ruolo. */
+.d-r { fill: none; stroke: var(--barra); stroke-width: 2; stroke-linejoin: round; }
+.d-p { fill: var(--bene); }
+.d-alone { opacity: .22; }
+
+/* Il saluto è diverso per aspetto: si vede solo il suo gruppo. */
+:root:not([data-aspetto="luce"]) .dis-luce,
+:root:not([data-aspetto="sera"]) .dis-sera,
+:root:not([data-aspetto="colori"]) .dis-colori { display: none; }
+
+.dis-luce circle, .dis-luce rect { stroke: var(--premi); stroke-width: 2.5; }
+.dis-luce .d-p { stroke: none; }

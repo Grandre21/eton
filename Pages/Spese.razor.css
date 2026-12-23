@@ -19,6 +19,19 @@
 
 .riepilogo-nota { font-size: var(--t-sm); color: var(--testo-tenue); }
 
+/* Bersaglio da --tocco senza allargare la riga; z-index perché la striscia che segue non copra l'anello del fuoco. */
+.riepilogo-nota a {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tocco);
+    margin-block: calc(-1 * var(--s3));
+}
+
+/* Il «Segna una spesa» del corpo, solo sotto 900px (.solo-stretto). */
+.segna-corpo { margin-bottom: var(--s4); }
+
 .chip-riga {
     display: flex;
     flex-wrap: wrap;

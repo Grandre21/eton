@@ -1,0 +1,8 @@
+h3 { margin: var(--s4) 0 var(--s2); font-size: var(--t-md); font-weight: 600; }
+
+.somma { display: flex; justify-content: space-between; gap: var(--s3); margin: var(--s2) 0 0; padding: 10px 24px 10px 0; font-weight: 600; }
+.somma .num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.somma.minore { color: var(--testo-tenue); font-size: var(--t-sm); font-weight: 400; }
+.somma.fine { margin: var(--s4) -8px 0; padding: 16px 32px 16px 18px; border-radius: 20px; background: var(--eroe); font-size: var(--t-lg); font-weight: 700; letter-spacing: -.02em; }
+
+.coda { margin-top: var(--s5); }

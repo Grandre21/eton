@@ -179,8 +179,9 @@ public class CarteRepository
                 .Get(default, Constants.CountType.Exact)).Models, t => t.Id);
     }
 
-    /// <summary>Sposta denaro su <paramref name="aCarta"/>, da <paramref name="daCarta"/> o, se null, da fuori.</summary>
-    public async Task<CardTransfer> TrasferisciAsync(Guid spazioId, Guid autore, Guid? daCarta, Guid aCarta, decimal importo, DateTime data, string? nota)
+    /// <summary>Sposta denaro su <paramref name="aCarta"/>, da <paramref name="daCarta"/> o, se null, da fuori. Con <paramref name="id"/>
+    /// chi chiama sceglie la chiave, per riconoscere una scrittura ripetuta.</summary>
+    public async Task<CardTransfer> TrasferisciAsync(Guid spazioId, Guid autore, Guid? daCarta, Guid aCarta, decimal importo, DateTime data, string? nota, Guid? id = null)
     {
         if (importo <= 0)
             throw new ArgumentException("L'importo di un trasferimento è maggiore di zero.", nameof(importo));
@@ -189,7 +190,7 @@ public class CarteRepository
         var client = await _supabase.GetClientAsync();
         var risposta = await client.From<CardTransfer>().Insert(new CardTransfer
         {
-            Id = Guid.NewGuid(), SpaceId = spazioId, FromCardId = daCarta, ToCardId = aCarta, Amount = importo,
+            Id = id ?? Guid.NewGuid(), SpaceId = spazioId, FromCardId = daCarta, ToCardId = aCarta, Amount = importo,
             TransferredOn = ExpenseRepository.PerIlDatabase(data), CreatedBy = autore,
             Note = string.IsNullOrWhiteSpace(nota) ? null : nota.Trim()
         });

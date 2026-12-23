@@ -17,7 +17,7 @@
         </div>
         @if (Spazi.Attivo is not null)
         {
-            <button type="button" class="btn primario compatto segna-largo" @ref="pulsanteSegna" @onclick="() => Pannello.Apri(pulsanteSegna)"><span aria-hidden="true">+</span> Segna una spesa</button>
+            <button type="button" class="btn primario compatto segna-largo" data-segna @ref="pulsanteSegna" @onclick="() => Pannello.Apri(pulsanteSegna)"><span aria-hidden="true">+</span> Segna una spesa</button>
         }
         <a class="btn compatto" href="expenses/settings"><Icona Nome="ingranaggio" /> Impostazioni</a>
     </Azione>
@@ -347,7 +347,7 @@
         base.Dispose();
     }
 
-    // Una spesa segnata dal tasto fisso entra nella tabella: si rilegge. Con rileggo vero o la pagina in caricamento
+    // Una spesa segnata dal pannello entra nella tabella: si rilegge. Con rileggo vero o la pagina in caricamento
     // RileggiERidisegna accoda un giro se una lettura è in volo; durante la scrittura di un'azione di massa (nessuna
     // lettura in volo) rilegge subito, e la Riprova di Massa accoda la sua: l'ultima lettura parte comunque dopo
     // entrambe le scritture. Altrimenti Riprova, che tiene a schermo la barra degli strumenti.

@@ -20,6 +20,10 @@ public static class CalcoliBudget
         return b.StartsOn.Date <= primo && (b.EndsOn is null || b.EndsOn.Value.Date >= primo);
     }
 
+    /// <summary>I limiti che partono dopo il mese di <paramref name="oggi"/>.</summary>
+    public static IReadOnlyList<CategoryBudget> PartonoDopo(IEnumerable<CategoryBudget> budget, DateTime oggi)
+        => budget.Where(b => b.StartsOn.Date > PrimoDelMese(oggi)).ToList();
+
     public static IReadOnlyList<StatoBudget> DelMese(IEnumerable<CategoryBudget> budget, RiepilogoMese riepilogo, int anno, int mese)
     {
         // Il residuo usa le stesse righe del totale di CalcoliSpese.PerMese, che esclude già le
@@ -109,11 +113,14 @@ public static class CalcoliBudget
             FiltriSpese.Nessuno with { Tipo = TipoMovimento.Spesa, Categorie = new HashSet<string>(StringComparer.Ordinal) { categoria } },
             TabellaSpese.Colonne.Data, true, null).InQuery();
 
-    /// <summary>Le ultime <paramref name="quante"/> spese della categoria fra le righe del mese, le più recenti prima:
+    /// <summary>Le ultime <paramref name="quante"/> spese della categoria fra le righe ricevute, le più recenti prima:
     /// solo quelle che consumano il budget, secondo <see cref="CalcoliSpese.ContaNelMese"/>. Le previste (senza CreatedAt) hanno un Id
-    /// casuale a ogni lettura: restano nell'ordine ricevuto, non in uno che cambia a ogni apertura.</summary>
-    public static IReadOnlyList<Expense> UltimeSpese(IEnumerable<Expense> righe, string categoria, int quante = 3)
-        => righe.Where(s => CalcoliSpese.ContaNelMese(s) && StringComparer.Ordinal.Equals(s.Category, categoria))
+    /// casuale a ogni lettura: restano nell'ordine ricevuto, non in uno che cambia a ogni apertura. Senza categoria sono tutte le
+    /// spese, anche quelle dai fondi.</summary>
+    public static IReadOnlyList<Expense> UltimeSpese(IEnumerable<Expense> righe, string? categoria = null, int quante = 3)
+        => righe.Where(s => categoria is null
+                ? s.Kind == TipoMovimento.Spesa
+                : CalcoliSpese.ContaNelMese(s) && StringComparer.Ordinal.Equals(s.Category, categoria))
             .OrderByDescending(s => s.SpentOn)
             .ThenByDescending(s => s.CreatedAt)
             .ThenByDescending(s => s.CreatedAt == default ? Guid.Empty : s.Id)

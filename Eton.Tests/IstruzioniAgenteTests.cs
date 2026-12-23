@@ -64,6 +64,16 @@ public class IstruzioniAgenteTests
         Assert.Matches($@"`income`[^`]*\ba {entrata} euro", sezione.Groups["corpo"].Value);
     }
 
+    // Il database accetta la carta su un movimento di entrata: negarlo lascia il saldo di quella carta indietro.
+    [Fact]
+    public void Le_istruzioni_dicono_che_un_entrata_puo_avere_la_carta()
+    {
+        var testo = TestoIstruzioni();
+
+        Assert.DoesNotContain("Un'entrata non si collega a una carta.", testo);
+        Assert.Contains("Un'entrata può indicare con `p_card_id` la carta su cui arriva", testo);
+    }
+
     // Il file è pubblico: una chiave dentro sarebbe di tutti.
     [Fact]
     public void Il_file_pubblico_non_contiene_chiavi()

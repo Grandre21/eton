@@ -1,0 +1,334 @@
+@using Eton.Models
+@using Supabase.Postgrest.Exceptions
+@implements IDisposable
+@inject ExpenseRepository Repository
+@inject RecurringExpenseRepository Ricorrenti
+@inject CarteRepository Carte
+@inject NavigationManager Navigation
+
+@* L'avviso in basso dopo un salvataggio. La regione sta sempre nel DOM: un lettore di schermo legge ciò che vi compare. *@
+<div class="regione-avviso" role="status" aria-live="polite">
+    @if (avviso is { } mostrato)
+    {
+        <div class="avviso-segna" @key="mostrato" inert="@Inerte"
+             @onpointerenter="SuPuntatore" @onpointerleave="() => puntatoreSopra = false"
+             @onfocusin="() => fuocoDentro = true" @onfocusout="() => fuocoDentro = false">
+            @{ var pezzi = mostrato.Testo(mostrato.Resta).Split(Segno); }
+            <p class="avviso-testo">
+                @for (var i = 0; i < pezzi.Length; i++)
+                {
+                    if (i % 2 == 1)
+                    {
+                        <b>@pezzi[i]</b>
+                    }
+                    else
+                    {
+                        @pezzi[i]
+                    }
+                }
+            </p>
+            @if (mostrato.Errore is not null)
+            {
+                <p class="avviso-testo">@mostrato.Errore</p>
+            }
+            @if (mostrato.Domanda is { } chiesta)
+            {
+                <p class="avviso-testo">Metti anche <b>@TestiSegna.Euro(chiesta.Importo)</b> in @chiesta.Sezione.Name? La spesa resta @TestiSegna.Euro(chiesta.Pagati).</p>
+                <div class="avviso-scelte">
+                    <button type="button" class="btn" @onclick="MettiSpiccioli" disabled="@mostrato.Occupato">Sì</button>
+                    <button type="button" class="btn" @onclick="NonMettere" disabled="@mostrato.Occupato">No</button>
+                </div>
+            }
+            @if (mostrato.Annullabile)
+            {
+                <div class="avviso-azioni">
+                    <button type="button" @onclick="Correggi" disabled="@mostrato.Occupato">Correggi</button>
+                    <button type="button" @onclick="Annulla" disabled="@mostrato.Occupato">Annulla</button>
+                </div>
+            }
+            <button type="button" class="avviso-x" aria-label="Chiudi l'avviso" @onclick="ChiudiDaX" disabled="@mostrato.Occupato"><span aria-hidden="true">×</span></button>
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>Lo stato condiviso con chi apre il pannello: le pagine si avvisano anche di ciò che l'avviso scrive o toglie.</summary>
+    [Parameter, EditorRequired] public SegnaSpesa Stato { get; set; } = default!;
+
+    /// <summary>Con il pannello aperto l'avviso resta in vista ma non si tocca.</summary>
+    [Parameter] public bool Inerte { get; set; }
+
+    /// <summary>Il comando che aveva il fuoco è sparito con l'avviso: chi ha il pannello lo rende a chi l'aveva aperto.</summary>
+    [Parameter, EditorRequired] public Func<Task> RendiFuoco { get; set; } = default!;
+
+    /// <summary>Dopo un'apertura del pannello o la comparsa dell'avviso, per un attimo i tocchi che salvano o annullano non contano:
+    /// il secondo di un doppio tocco cadrebbe su ciò che è appena comparso sotto il dito.</summary>
+    public const int TocchiSordi = 400;
+
+    // Delimita, dentro la frase, ciò che va in grassetto.
+    private const char Segno = '\u0001';
+    private const string NonAnnullato = "Non sono riuscito ad annullare: riprova, oppure controlla nei Movimenti.";
+
+    /// <summary>Il nome di una carta da mettere in una frase dell'avviso: accorciato se è lungo, e segnato perché esca in grassetto.</summary>
+    public static string? InGrassetto(string? nome)
+        => nome is null ? null : $"{Segno}{(nome.Length > 24 ? nome[..22].Trim() + "…" : nome)}{Segno}";
+
+    /// <summary>La domanda degli spiccioli: la spesa è già segnata; non rispondere vale «No».</summary>
+    public sealed record Domanda(Guid Autore, Guid CartaId, Card Sezione, decimal Importo, DateTime Data, decimal Pagati);
+
+    /// <summary>Che cosa dire e che cosa serve per correggere o annullare.</summary>
+    public sealed class Avviso
+    {
+        public required EsitoSegna Esito { get; init; }
+        public required Func<decimal?, string> Testo { get; set; }
+        public decimal? Resta { get; set; }
+        public Guid? Spesa { get; set; }
+        public Guid? Regola { get; set; }
+        public Guid? Trasferimento { get; set; }
+        public Domanda? Domanda { get; set; }
+        public string? Errore { get; set; }
+        public bool Occupato { get; set; }
+        public string Pagina { get; set; } = "";
+        public long MostratoA { get; set; }
+        public bool Annullabile => Spesa is not null || Regola is not null;
+        public string Indirizzo => Regola is { } regola ? $"expenses/recurring/{regola}" : $"expenses/{Spesa}";
+    }
+
+    private Avviso? avviso;
+    private CancellationTokenSource? conto;
+    private bool puntatoreSopra;
+    private bool fuocoDentro;
+    private bool rendiFuoco;
+
+    // Senza query: un filtro nell'indirizzo non è un cambio di pagina.
+    private string PaginaAttuale => new Uri(Navigation.Uri).AbsolutePath;
+
+    protected override void OnInitialized() => Navigation.LocationChanged += SuNavigazione;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!rendiFuoco) return;
+        rendiFuoco = false;
+        await RendiFuoco();
+    }
+
+    /// <summary>Un avviso solo, che il salvataggio dopo rimpiazza.</summary>
+    public void Mostra(Avviso nuovo)
+    {
+        nuovo.Pagina = PaginaAttuale;
+        nuovo.MostratoA = Environment.TickCount64;
+        avviso = nuovo;
+        puntatoreSopra = fuocoDentro = false;
+        Conta(nuovo, 10000);
+        StateHasChanged();
+        if (nuovo.Spesa is not null) _ = CompletaRestaAsync(nuovo);
+    }
+
+    // Un avviso con una scrittura in corso non si stacca: lo chiude la scrittura, se riesce (Concludi).
+    private void SuNavigazione(object? mittente, LocationChangedEventArgs e) => _ = InvokeAsync(() =>
+    {
+        if (avviso is not { Occupato: false } a || a.Pagina == PaginaAttuale) return;
+        Chiudi();
+        StateHasChanged();
+    });
+
+    private void Chiudi()
+    {
+        conto?.Cancel();
+        avviso = null;
+        puntatoreSopra = fuocoDentro = false;
+    }
+
+    private void ChiudiDaX()
+    {
+        Chiudi();
+        rendiFuoco = true;
+    }
+
+    private void Conta(Avviso a, int millisecondi)
+    {
+        // Una scrittura finita in ritardo non tocca il conto di un avviso arrivato dopo.
+        if (avviso != a) return;
+        conto?.Cancel();
+        conto = new CancellationTokenSource();
+        _ = ScadiAsync(a, millisecondi, conto.Token);
+    }
+
+    // Chi sta puntando o leggendo l'avviso non se lo vede sparire.
+    private async Task ScadiAsync(Avviso a, int millisecondi, CancellationToken annullato)
+    {
+        try { await Task.Delay(millisecondi, annullato); }
+        catch (OperationCanceledException) { return; }
+        if (avviso != a) return;
+        if (a.Occupato || puntatoreSopra || fuocoDentro)
+        {
+            Conta(a, 2000);
+            return;
+        }
+        Chiudi();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    // Alla fine di una scrittura: se intanto si è cambiata pagina, un esito riuscito chiude l'avviso; un fallimento resta con l'errore.
+    // Se l'avviso è stato rimpiazzato mentre scriveva, un fallimento lo riporta al posto del nuovo: ciò che la persona crede fatto
+    // o tolto, e non lo è, conta più di una conferma.
+    private void Concludi(Avviso a, bool riuscito, int millisecondi)
+    {
+        a.Occupato = false;
+        if (avviso != a)
+        {
+            if (!riuscito) Mostra(a);
+            return;
+        }
+        if (riuscito && a.Pagina != PaginaAttuale)
+        {
+            Chiudi();
+            return;
+        }
+        a.Pagina = PaginaAttuale;
+        Conta(a, millisecondi);
+    }
+
+    // Un tocco sul telefono «entra» e non «esce»: conta solo il puntatore del mouse.
+    private void SuPuntatore(PointerEventArgs e) => puntatoreSopra = e.PointerType == "mouse";
+
+    private static bool Sordo(Avviso a) => Environment.TickCount64 - a.MostratoA < TocchiSordi;
+
+    // Quanto resta si rilegge dopo la scrittura, senza far aspettare l'avviso: se la lettura fallisce manca la frase e basta.
+    // Se nel frattempo l'avviso è un altro, o dice già altro, la cifra letta non vale più.
+    private async Task CompletaRestaAsync(Avviso a)
+    {
+        var testo = a.Testo;
+        decimal? resta;
+        try
+        {
+            var dati = await Carte.LeggiDatiAsync(a.Esito.SpazioId);
+            resta = CalcoliSpendibile.Calcola(a.Esito.SpazioId, dati, DateTime.Today)?.Cifra;
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Pannello] Quanto resta non letto: {ex.Message}");
+            return;
+        }
+        if (avviso != a || a.Testo != testo) return;
+        a.Resta = resta;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void Correggi()
+    {
+        if (avviso is not { Annullabile: true, Occupato: false } a || Sordo(a)) return;
+        var dove = a.Indirizzo;
+        Chiudi();
+        Navigation.NavigateTo(dove);
+    }
+
+    private async Task<bool> TrasferimentoEsisteAsync(Guid spazioId, Guid trasferimentoId)
+        => (await Carte.TrasferimentiAsync(spazioId)).Any(t => t.Id == trasferimentoId);
+
+    private async Task MettiSpiccioli()
+    {
+        if (avviso is not { Domanda: { } d, Occupato: false } a || Sordo(a)) return;
+        a.Occupato = true;
+        a.Errore = null;
+        var riuscito = false;
+        // L'id nasce prima della scrittura e resta: un secondo «Sì» dopo una risposta persa non raddoppia, e «Annulla» sa che cosa togliere.
+        var id = a.Trasferimento ??= Guid.NewGuid();
+        try
+        {
+            try { await Carte.TrasferisciAsync(a.Esito.SpazioId, d.Autore, d.CartaId, d.Sezione.Id, d.Importo, d.Data, "Spiccioli", id); }
+            catch (Exception)
+            {
+                // Chiave doppia: era già scritto.
+                if (!await TrasferimentoEsisteAsync(a.Esito.SpazioId, id)) throw;
+            }
+            riuscito = true;
+            a.Domanda = null;
+            fuocoDentro = false;
+            a.Resta = null;
+            var sezione = InGrassetto(d.Sezione.Name)!;
+            a.Testo = resta => TestiSegna.ConfermaSpiccioli(d.Importo, sezione, resta);
+            Stato.Annuncia(a.Esito);
+            _ = CompletaRestaAsync(a);
+        }
+        catch (PostgrestException ex) when (CalcoliCarte.RifiutoDelleRegole(ex.Content))
+        {
+            Diagnostica.ErroreGestito($"[Spese] Spiccioli non messi: {ex.Message}");
+            a.Errore = "La spesa è segnata, gli spiccioli no: la carta o il salvadanaio non si possono più usare (nascosta o spostata). Scegli «No», poi controlla «Arrotonda e metti da parte» nella carta.";
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Spese] Spiccioli non messi: {ex.Message}");
+            a.Errore = "La spesa è segnata, gli spiccioli no: il database non è stato raggiunto. Riprova, oppure scegli «No».";
+        }
+        finally
+        {
+            Concludi(a, riuscito, 10000);
+        }
+    }
+
+    private void NonMettere()
+    {
+        if (avviso is not { Domanda: not null, Occupato: false } a || Sordo(a)) return;
+        a.Domanda = null;
+        a.Errore = null;
+        a.Testo = _ => "Va bene. La spesa è segnata.";
+        fuocoDentro = false;
+        Conta(a, 10000);
+    }
+
+    // Toglie tutto ciò che il salvataggio ha scritto, nello spazio in cui l'ha scritto: prima gli spiccioli, poi il movimento o la regola
+    // con i suoi movimenti. Una riga già assente è un passo riuscito; un passo che non riesce si dice, e «Annulla» resta.
+    private async Task Annulla()
+    {
+        if (avviso is not { Annullabile: true, Occupato: false } a || Sordo(a)) return;
+        a.Occupato = true;
+        a.Errore = null;
+        var riuscito = false;
+        try
+        {
+            if (a.Trasferimento is { } trasferimento)
+            {
+                if (!await Carte.AnnullaTrasferimentoAsync(trasferimento) && await TrasferimentoEsisteAsync(a.Esito.SpazioId, trasferimento))
+                {
+                    a.Errore = NonAnnullato;
+                    return;
+                }
+                a.Trasferimento = null;
+            }
+            // False vale sia «non c'è» sia «rifiutata»: si rilegge.
+            var tolto = a.Regola is { } regola
+                ? await Ricorrenti.EliminaConOccorrenzeAsync(regola) || await Ricorrenti.LeggiAsync(regola) is null
+                : await Repository.EliminaAsync(a.Spesa!.Value) || await Repository.LeggiAsync(a.Spesa!.Value) is null;
+            if (!tolto)
+            {
+                a.Errore = NonAnnullato;
+                return;
+            }
+            riuscito = true;
+            a.Spesa = a.Regola = null;
+            a.Domanda = null;
+            a.Resta = null;
+            a.Testo = TestiSegna.ConfermaAnnullata;
+            fuocoDentro = false;
+            rendiFuoco = true;
+            Stato.Annuncia(EsitoSegna.Annullata(a.Esito.SpazioId, a.Esito.Tipo));
+            _ = CompletaRestaAsync(a);
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Spese] Annullamento non riuscito: {ex.Message}");
+            a.Errore = NonAnnullato;
+        }
+        finally
+        {
+            Concludi(a, riuscito, riuscito ? 6000 : 10000);
+        }
+    }
+
+    public void Dispose()
+    {
+        conto?.Cancel();
+        Navigation.LocationChanged -= SuNavigazione;
+    }
+}

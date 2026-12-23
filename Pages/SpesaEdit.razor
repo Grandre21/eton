@@ -135,19 +135,20 @@ else
         }
 
         @* La frase sta fuori da CampoPagataConVisibile: con il campo nascosto va detta lo stesso. *@
-        @if (Tipo == TipoMovimento.Spesa && NonLetti)
+        @if (NonLetti)
         {
             <p class="spiega">Non sono riuscito a leggere carte e fondi dello spazio: il collegamento resta com'è.</p>
         }
         else if (CampoPagataConVisibile)
         {
             var opzioni = Opzioni;
+            var entrata = Tipo == TipoMovimento.Entrata;
             @if (PuoIntervenire)
             {
                 <label class="campo">
-                    <span class="etichetta-campo">Pagata con</span>
+                    <span class="etichetta-campo">@PagataCon.Titolo(entrata)</span>
                     <select @bind="pagataCon" disabled="@(occupato || !PuoIntervenire)">
-                        <option value="@PagataCon.Nessuna">@PagataCon.TestoNessuna</option>
+                        <option value="@PagataCon.Nessuna">@PagataCon.TestoDiNessuna(entrata)</option>
                         @foreach (var v in opzioni)
                         {
                             <option value="@PagataCon.Valore(v)">@PagataCon.Etichetta(v)</option>
@@ -158,13 +159,13 @@ else
             else
             {
                 <div class="campo campo-lettura">
-                    <span class="etichetta-campo">Pagata con</span>
-                    <p>@(Scelta?.Nome ?? PagataCon.TestoNessuna)</p>
+                    <span class="etichetta-campo">@PagataCon.Titolo(entrata)</span>
+                    <p>@(Scelta?.Nome ?? PagataCon.TestoDiNessuna(entrata))</p>
                 </div>
             }
             @if (Scelta is { } scelta)
             {
-                <p class="spiega">@PagataCon.Spiega(scelta, data)</p>
+                <p class="spiega">@PagataCon.Spiega(scelta, data, entrata)</p>
             }
         }
     </div>
@@ -264,11 +265,12 @@ else
     // Le voci dello spazio, più quella già collegata alla spesa se l'elenco non la contiene (un fondo che non è più
     // un fondo, una carta archiviata). Le carte archiviate normali restano fuori, un fondo con la carta archiviata no.
     // Un'occorrenza di una ricorrente non esce da un fondo (il database lo vieta): solo le carte normali.
+    // Anche un'entrata: arriva solo su una carta usabile.
     private IReadOnlyList<VoceCarta> Opzioni
     {
         get
         {
-            var voci = PagataCon.Opzioni(spesa!.SpaceId, carte, regole);
+            var voci = PagataCon.Sceglibili(PagataCon.Opzioni(spesa!.SpaceId, carte, regole), FormaSpesa.UnaVolta, Tipo == TipoMovimento.Entrata).ToList();
             var occorrenza = spesa.RecurringId is not null;
             if (occorrenza) voci.RemoveAll(v => v.Fondo is not null);
             var fondoAttuale = occorrenza ? null : regole.FirstOrDefault(r => r.Id == spesa.FundId);
@@ -281,9 +283,9 @@ else
 
     private VoceCarta? Scelta => pagataCon == PagataCon.Nessuna || spesa is null ? null : Opzioni.FirstOrDefault(v => PagataCon.Valore(v) == pagataCon);
 
-    // Con le carte o i fondi non letti il campo compare solo se la spesa ha già un collegamento, per dire che resta com'è.
-    private bool CampoPagataConVisibile => spesa is not null && Tipo == TipoMovimento.Spesa
-        && (spesa.FundId is not null || spesa.CardId is not null || (!NonLetti && Opzioni.Count > 0));
+    // Il campo c'è se la spesa ha già un collegamento o se c'è qualcosa da scegliere. Con NonLetti il markup non arriva
+    // qui: al suo posto c'è la frase.
+    private bool CampoPagataConVisibile => spesa!.FundId is not null || spesa.CardId is not null || Opzioni.Count > 0;
 
     // DateTime? e non DateTime: quando <input type="date"> si svuota — la "×" che Chrome mostra
     // sul campo, o i segmenti cancellati a mano — il binder generato da Blazor, a conversione

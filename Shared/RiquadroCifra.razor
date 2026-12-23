@@ -1,0 +1,65 @@
+@* Il riquadro in cima alla Home: quanto si può ancora spendere, o l'invito a dire quanto c'è. Lo mette la pagina solo a
+   letture riuscite: qui non c'è una cifra da inventare. Il primario è uno solo in tutti e due i casi. *@
+<div class="resta">
+    @if (Spendibile is { } s)
+    {
+        <h2>@(s.SottoZero ? "Ti mancano" : "Puoi ancora spendere")</h2>
+        <button type="button" class="cifra-btn @(s.SottoZero ? "neg" : null)" @ref="cifra" @onclick="() => OnComeCiArrivo.InvokeAsync(cifra)"
+                aria-label="@($"{Denaro.Testo(Math.Abs(s.Cifra))} euro: come ci arrivo")">
+            <Cifra Valore="Math.Abs(s.Cifra)" /><small>&#160;€</small>
+        </button>
+        <p class="fino">@(s.SottoZero ? "per arrivare " : "fino ")@Testi.IlGiorno(s.FinoAl, al: true)</p>
+        <p class="sotto-c">@Controllo(s)</p>
+
+        <div class="due-btn">
+            <button type="button" class="btn primario pieno" data-segna @ref="segna" @onclick="() => Pannello.Apri(segna)"><span aria-hidden="true">+</span> Segna una spesa</button>
+            <a class="btn pieno secondario" href="expenses/budgets"><Icona Nome="scambio" /> Sposta soldi</a>
+        </div>
+        <div class="sotto-saldo">
+            <button type="button" class="btn link" @onclick="() => OnComeCiArrivo.InvokeAsync(cifra)">Come ci arrivo</button>
+            <a class="btn link" href="expenses/budgets?allinea=true">Il saldo non è giusto?</a>
+        </div>
+    }
+    else
+    {
+        <Disegno Nome="saluto" />
+        <h2 class="domanda">Quanto puoi ancora spendere?</h2>
+        <p class="sotto-c">Te lo dico appena so quanto hai adesso. Va bene anche «più o meno».</p>
+
+        <div class="due-btn">
+            @if (GuidaOfferta == true)
+            {
+                <button type="button" class="btn primario pieno" @ref="guida" @onclick="() => OnGuida.InvokeAsync(guida)">Partiamo insieme</button>
+            }
+            else if (GuidaOfferta == false)
+            {
+                <a class="btn primario pieno" href="expenses/budgets">Dimmi quanto hai adesso</a>
+            }
+            <button type="button" class="btn pieno secondario" data-segna @ref="segna" @onclick="() => Pannello.Apri(segna)"><span aria-hidden="true">+</span> Segna una spesa</button>
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>Null se non c'è nessuna carta di pagamento.</summary>
+    [Parameter] public Spendibile? Spendibile { get; set; }
+
+    /// <summary>Se la procedura dei primi passi si offre; null finché non si sa.</summary>
+    [Parameter] public bool? GuidaOfferta { get; set; }
+
+    [Parameter] public EventCallback<ElementReference> OnGuida { get; set; }
+    [Parameter] public EventCallback<ElementReference> OnComeCiArrivo { get; set; }
+
+    [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
+
+    private ElementReference cifra, segna, guida;
+
+    private static string Controllo(Spendibile s)
+    {
+        var fermo = (DateTime.Today - s.SaldoControllatoIl).Days > CalcoliCarte.GiorniPromemoria;
+        var quando = Testi.IlGiorno(s.SaldoControllatoIl, al: fermo);
+        return s.Carte.Count == 1
+            ? $"Saldo di {s.Carte[0].Nome} {(fermo ? "fermo" : "controllato")} {quando}"
+            : $"Saldi {(fermo ? "fermi" : "controllati")} {quando}";
+    }
+}

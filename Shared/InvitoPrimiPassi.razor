@@ -7,22 +7,22 @@
    spazio, quindi SpazioId non cambia nella vita del componente. Con Vuoto falso non legge nulla: uno
    spazio già in uso non paga niente. Il pannello sta fuori dal riquadro, sempre nel DOM: dopo la prima
    conferma lo spazio non è più vuoto e il riquadro sparisce, ma la procedura deve restare aperta. *@
-@if (Vuoto && offre)
+@if (!SenzaRiquadro && Vuoto && offre)
 {
     <section class="invito-primi-passi" aria-label="Primi passi">
         <p>È la prima volta qui? In quattro passi imposti il minimo e parti da oggi: il passato non serve.</p>
         <div class="invito-comandi">
-            <button type="button" class="btn primario" @ref="pulsante" @onclick="Apri">Comincia</button>
+            <button type="button" class="btn @(Secondario ? null : "primario")" @ref="pulsante" @onclick="Comincia">Comincia</button>
             <button type="button" class="btn compatto" @onclick="Nascondi">Non mostrarmelo più</button>
         </div>
     </section>
 }
-else if (Vuoto && nascosto)
+else if (!SenzaRiquadro && Vuoto && nascosto)
 {
     <p class="spiega" role="status">Va bene. Se ci ripensi, «Primi passi» è in fondo a «Carte».</p>
 }
 
-<PannelloPrimiPassi Aperto="@aperto" SpazioId="@SpazioId" NomeSpazio="@NomeSpazio" Invocante="@pulsante"
+<PannelloPrimiPassi Aperto="@aperto" SpazioId="@SpazioId" NomeSpazio="@NomeSpazio" Invocante="@(invocante ?? pulsante)"
                     OnChiudi="Chiudi" OnSalvato="SuSalvato" />
 
 @code {
@@ -37,8 +37,26 @@ else if (Vuoto && nascosto)
     /// <summary>La pagina deve rileggere: la procedura ha scritto qualcosa.</summary>
     [Parameter] public EventCallback OnSalvato { get; set; }
 
+    /// <summary>La pagina ha già il suo pulsante primario: «Comincia» non lo è.</summary>
+    [Parameter] public bool Secondario { get; set; }
+
+    /// <summary>L'invito è già nella pagina: qui resta solo il pannello, che si apre con <see cref="ApriDa"/>.</summary>
+    [Parameter] public bool SenzaRiquadro { get; set; }
+
+    /// <summary>Se la procedura si offre, ogni volta che lo si viene a sapere.</summary>
+    [Parameter] public EventCallback<bool> OnOfferta { get; set; }
+
     private ElementReference pulsante;
+    private ElementReference? invocante;
     private bool letto, offre, nascosto, aperto;
+
+    /// <summary>Apre la procedura da un pulsante della pagina, che riavrà il fuoco.</summary>
+    public void ApriDa(ElementReference da)
+    {
+        invocante = da;
+        aperto = true;
+        StateHasChanged();
+    }
 
     // Le letture partono la prima volta che la pagina è vuota, una volta sola.
     protected override async Task OnParametersSetAsync()
@@ -48,11 +66,16 @@ else if (Vuoto && nascosto)
 
         try
         {
-            if (await JS.InvokeAsync<string?>("localStorage.getItem", ChiaveRicordo) is not null) return;
+            if (await JS.InvokeAsync<string?>("localStorage.getItem", ChiaveRicordo) is not null)
+            {
+                await OnOfferta.InvokeAsync(false);
+                return;
+            }
         }
         catch (Exception ex)
         {
             Diagnostica.ErroreGestito($"[PrimiPassi] Ricordo illeggibile, l'invito non viene mostrato: {ex.Message}");
+            await OnOfferta.InvokeAsync(false);
             return;
         }
 
@@ -74,9 +97,14 @@ else if (Vuoto && nascosto)
             offre = false;
             Diagnostica.ErroreGestito($"[PrimiPassi] Letture non riuscite, l'invito non viene mostrato: {ex.Message}");
         }
+        await OnOfferta.InvokeAsync(offre);
     }
 
-    private void Apri() => aperto = true;
+    private void Comincia()
+    {
+        invocante = null;
+        aperto = true;
+    }
 
     private void Chiudi() => aperto = false;
 

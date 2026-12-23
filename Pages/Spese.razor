@@ -12,10 +12,10 @@
 
 <TestataPagina Titolo="Spese">
     <Azione>
-        @* Da 900px il pannello si apre da qui; sotto, dal tasto fisso del layout (v. Layout/MainLayout.razor). *@
+        @* Da 900px il pannello si apre da qui; sotto, dal pulsante in cima al corpo della pagina. *@
         @if (Spazi.Attivo is not null)
         {
-            <button type="button" class="btn primario compatto segna-largo" @ref="pulsanteSegna" @onclick="() => Pannello.Apri(pulsanteSegna)"><span aria-hidden="true">+</span> Segna una spesa</button>
+            <button type="button" class="btn primario compatto segna-largo" data-segna @ref="pulsanteSegna" @onclick="() => Pannello.Apri(pulsanteSegna)"><span aria-hidden="true">+</span> Segna una spesa</button>
             <a class="btn compatto" href="expenses/settings"><Icona Nome="ingranaggio" /> Impostazioni</a>
         }
     </Azione>
@@ -35,6 +35,11 @@
 @* Da 900px, con il dettaglio aperto, la lista si restringe per restare visibile accanto alla scheda (Spese.razor.css). *@
 <div class="registro-pagina @(spesaDelDettaglio is not null ? "con-dettaglio" : null)">
 <NavigazioneSpese Attiva="expenses" />
+
+@if (Spazi.Attivo is not null)
+{
+    <button type="button" class="btn primario pieno solo-stretto segna-corpo" data-segna @ref="pulsanteSegnaCorpo" @onclick="() => Pannello.Apri(pulsanteSegnaCorpo)"><span aria-hidden="true">+</span> Segna una spesa</button>
+}
 
 @if (!caricato)
 {
@@ -293,7 +298,7 @@ else
     var fondoSd = fondi.FirstOrDefault(x => x.Id == sd?.FundId);
     var cartaSd = carte.FirstOrDefault(x => x.Id == sd?.CardId);
 }
-<DettaglioSpesa Spesa="sd" PagataConVoce="@(fondoSd is null && cartaSd is null ? null : new VoceCarta(cartaSd, fondoSd, 0))" Pagante="@(sd is null ? null : Pagante(sd))"
+<DettaglioSpesa Spesa="sd" PagataConVoce="@(fondoSd is null && cartaSd is null ? null : new VoceCarta(cartaSd, fondoSd, 0))" Pagante="@(sd is null ? null : Membro.Pagante(membri, sd, mioId))"
                 PuoModificare="@(sd is not null && Permessi.PuoIntervenire(mioId, sd.PaidBy, sd.SpaceId, Spazi.Elenco))" OnChiudi="ChiudiDettaglio" />
 
 @code {
@@ -343,8 +348,8 @@ else
     // speseDelMese è vuoto, e cercarla lì chiuderebbe e riaprirebbe la scheda rubando il fuoco.
     private Expense? spesaDelDettaglio;
 
-    // L'id di chi guarda, letto una volta sola all'apertura della pagina: serve a Pagante(), per
-    // decidere se il nome del pagante va scritto o no accanto a una riga. Se il parsing fallisce resta null, e Pagante() finisce col mostrare
+    // L'id di chi guarda, letto una volta sola all'apertura della pagina: serve a Membro.Pagante, per
+    // decidere se il nome del pagante va scritto o no accanto a una riga. Se il parsing fallisce resta null, e Membro.Pagante finisce col mostrare
     // sempre il nome: un fallimento di questo genere non è un buco di sicurezza, la riga in più è
     // solo rumore.
     private Guid? mioId;
@@ -356,7 +361,8 @@ else
     // Il pannello «Segna una spesa» è uno solo e sta nel layout (Shared/PannelloSpesa.razor): qui si
     // apre e si ascolta l'esito.
     [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
-    private ElementReference pulsanteSegna;
+    // Due pulsanti, uno per larghezza: ognuno passa il suo riferimento, così il fuoco torna a quello premuto.
+    private ElementReference pulsanteSegna, pulsanteSegnaCorpo;
     // I limiti hanno una lettura loro: dopo «Primi passi» va rifatta anche quella.
     private BloccoLimiti? bloccoLimiti;
 
@@ -454,7 +460,8 @@ else
     // la spesa esistesse: RileggiInCoda lo ricorda e ne fa un'altra.
     private void SuSegnata(EsitoSegna esito) => _ = InvokeAsync(async () =>
     {
-        // Senza una regola l'avviso di un piano precedente si toglie: ogni salvataggio lo azzera.
+        // Senza una regola l'avviso di un piano precedente si toglie: ogni salvataggio lo azzera. Anche un annullamento,
+        // che non ha né regola né spesa creata: toglie avviso e lampo, e rilegge.
         avvisoPiano = esito.Regola ? $"{esito.Titolo}: {esito.Dettaglio}." : null;
         if (esito.Regola) spazioDelPiano = esito.SpazioId;
         ultimaSpesaCreataId = esito.Creata?.Id;
@@ -546,13 +553,13 @@ else
         }
 
         // Letti sempre, non solo negli spazi condivisi: chi ha pagato si nasconde riga per riga in
-        // Pagante(), non allo spazio intero — v. il commento lì per il perché. Non rimettere qui un
+        // Membro.Pagante, non allo spazio intero — v. il commento lì per il perché. Non rimettere qui un
         // controllo su IsPersonal.
 
         // Try separato, e non insieme alle spese: i membri servono soltanto a scrivere il nome del
         // pagante accanto a ogni spesa. Metterli nello stesso catch faceva sì che un timeout su
         // questa seconda chiamata dichiarasse illeggibili delle spese già lette benissimo, e le
-        // nascondesse dietro un messaggio d'errore falso. Un fallimento qui lascia Pagante() a
+        // nascondesse dietro un messaggio d'errore falso. Un fallimento qui lascia Membro.Pagante a
         // null, e la riga mostra comunque categoria e data — che sono l'informazione principale:
         // non è un errore da mostrare, ma va detto in console, altrimenti resta invisibile.
         try
@@ -695,7 +702,7 @@ else
         var parti = new List<string>();
         if (prevista) parti.Add("prevista");
         if (NomeCarta(s.CardId) is { } carta) parti.Add($"con {carta}");
-        if (Pagante(s) is string pagante) parti.Add(pagante);
+        if (Membro.Pagante(membri, s, mioId) is string pagante) parti.Add(pagante);
         // Dal fondo: l'importo si vede ma non è nel totale del mese, i soldi sono già usciti con la ricarica.
         if (dalFondo) parti.Add(NomeFondo(s.FundId) is { } nomeFondo ? $"dal fondo {nomeFondo}" : "dal fondo");
         if (s.RecurringId is not null) parti.Add("ogni mese");
@@ -778,14 +785,4 @@ else
         fuocoSuRiga = spesaDelDettaglio?.Id;
         spesaDelDettaglio = null;
     }
-
-    // Separato dalla data perché nel markup quella va in un <span class="dato"> a sé, per renderla
-    // in carattere monospaziato: il nome di una persona non è un dato e non ci va.
-    //
-    // Solo quando paid_by differisce da mioId, non "solo negli spazi condivisi": quella regola
-    // richiederebbe di conoscere il numero di membri, cioè una query in più, e darebbe lo stesso
-    // risultato, perché in uno spazio personale paid_by non differisce mai da chi guarda. La
-    // condizione economica è anche la più precisa, perché in uno spazio condiviso nasconde
-    // comunque il rumore delle proprie righe.
-    private string? Pagante(Expense s) => s.PaidBy != mioId ? membri.FirstOrDefault(m => m.UtenteId == s.PaidBy)?.Nome : null;
 }
