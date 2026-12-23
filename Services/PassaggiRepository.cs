@@ -40,8 +40,9 @@ public class PassaggiRepository
         return risposta.Models.FirstOrDefault();
     }
 
-    /// <summary>Crea un passaggio. L'id lo genera QUESTO metodo, come in <see cref="ExpenseRepository.CreaAsync"/>.</summary>
-    public async Task<CardTransferRule> CreaAsync(Guid spazioId, Guid autore, Guid daCarta, Guid aCarta, DatiPassaggio dati)
+    /// <summary>Crea un passaggio. Con <paramref name="id"/> chi chiama sceglie la chiave, per riconoscere una scrittura
+    /// ripetuta; senza, l'id lo genera questo metodo.</summary>
+    public async Task<CardTransferRule> CreaAsync(Guid spazioId, Guid autore, Guid daCarta, Guid aCarta, DatiPassaggio dati, Guid? id = null)
     {
         if (daCarta == aCarta)
             throw new ArgumentException("Un passaggio va da una carta a un'altra.", nameof(aCarta));
@@ -49,7 +50,7 @@ public class PassaggiRepository
         var client = await _supabase.GetClientAsync();
         var risposta = await client.From<CardTransferRule>().Insert(new CardTransferRule
         {
-            Id = Guid.NewGuid(), SpaceId = spazioId, CreatedBy = autore, FromCardId = daCarta, ToCardId = aCarta,
+            Id = id ?? Guid.NewGuid(), SpaceId = spazioId, CreatedBy = autore, FromCardId = daCarta, ToCardId = aCarta,
             Mode = dati.Modo, Amount = dati.Importo, Cadence = dati.Cadenza, DayOfMonth = dati.Giorno, Weekday = dati.GiornoSettimana,
             IntervalWeeks = dati.Settimane, StartsOn = ExpenseRepository.PerIlDatabase(dati.Inizio), Note = NotaPulita(dati.Nota)
         });

@@ -25,12 +25,7 @@ public sealed class ArchivioIntervista(CarteRepository carte, RecurringExpenseRe
     public Task CorreggiSaldoAsync(Guid spazioId, Guid autore, Guid cartaId, decimal differenza, DateTime oggi)
         => carte.AllineaAsync(spazioId, autore, cartaId, differenza, oggi, null);
 
-    public async Task TogliContoAsync(Card letta)
-    {
-        if ((await carte.ArchiviaAsync(letta.Id, letta.Version, true)).Esito != EsitoSalvataggio.Salvata)
-            throw new InvalidOperationException("La carta non è stata nascosta.");
-        await carte.EliminaAsync(letta.Id);
-    }
+    public Task TogliContoAsync(Card letta) => carte.TogliAsync(letta);
 
     public Task<RecurringExpense> CreaRegolaAsync(Guid spazioId, Guid autore, DatiRegola dati) => ricorrenti.CreaAsync(spazioId, autore, dati);
 

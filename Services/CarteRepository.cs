@@ -40,7 +40,7 @@ public class CarteRepository
     /// <summary>Una carta collegata a un fondo prende il saldo dal fondo: il saldo iniziale deve essere zero. Una sezione
     /// (salvadanaio o investimento) vuole la madre e nessun fondo; una carta di pagamento nessuna madre.</summary>
     public async Task<Card> CreaAsync(Guid spazioId, Guid autore, string nome, decimal saldoIniziale, DateTime dataSaldo, Guid? fondo = null,
-        string tipo = TipoCarta.Pagamento, Guid? madre = null)
+        string tipo = TipoCarta.Pagamento, Guid? madre = null, Guid? id = null)
     {
         if (fondo is not null && saldoIniziale != 0)
             throw new ArgumentException("Una carta collegata a un fondo non ha un saldo iniziale: il saldo è quello del fondo.", nameof(saldoIniziale));
@@ -48,7 +48,7 @@ public class CarteRepository
         var client = await _supabase.GetClientAsync();
         var risposta = await client.From<Card>().Insert(new Card
         {
-            Id = Guid.NewGuid(), SpaceId = spazioId, CreatedBy = autore, Name = nome.Trim(),
+            Id = id ?? Guid.NewGuid(), SpaceId = spazioId, CreatedBy = autore, Name = nome.Trim(),
             OpeningBalance = saldoIniziale, OpeningBalanceOn = ExpenseRepository.PerIlDatabase(dataSaldo), FundId = fondo,
             Kind = tipo, ParentId = madre
         });
@@ -119,6 +119,14 @@ public class CarteRepository
     {
         var client = await _supabase.GetClientAsync();
         await client.Rpc<string?>("delete_card", new Dictionary<string, object> { ["p_card"] = cartaId.ToString() });
+    }
+
+    /// <summary>Archivia, poi elimina.</summary>
+    public async Task TogliAsync(Card letta)
+    {
+        if ((await ArchiviaAsync(letta.Id, letta.Version, true)).Esito != EsitoSalvataggio.Salvata)
+            throw new InvalidOperationException("La carta non è stata nascosta.");
+        await EliminaAsync(letta.Id);
     }
 
     /// <summary>Sceglie la principale dello spazio, o nessuna con <c>null</c>. Con una carta è un solo UPDATE: la vecchia
