@@ -3,8 +3,8 @@ using Microsoft.JSInterop;
 namespace Eton.Services;
 
 /// <summary>
-/// I segni delle guide già viste o chiuse su questo dispositivo: <c>eton.tutorial.*</c> (Shared/Tutorial.razor)
-/// ed <c>eton.primi-passi</c> (Shared/InvitoPrimiPassi.razor).
+/// I segni delle guide già viste o chiuse su questo dispositivo: <c>eton.tutorial.*</c> (Shared/Tutorial.razor),
+/// <c>eton.primi-passi</c> (l'invito di prima) ed <c>eton.intervista</c> (<see cref="RicordoIntervista"/>).
 /// </summary>
 public class RicordiGuide
 {
@@ -21,7 +21,7 @@ public class RicordiGuide
             var segni = new List<string>();
             for (var i = 0; _js.Invoke<string?>("localStorage.key", i) is { } chiave; i++)
             {
-                if (string.Equals(chiave, "eton.primi-passi", StringComparison.Ordinal)
+                if (chiave is "eton.primi-passi" or "eton.intervista"
                     || chiave.StartsWith("eton.tutorial.", StringComparison.Ordinal))
                     segni.Add(chiave);
             }

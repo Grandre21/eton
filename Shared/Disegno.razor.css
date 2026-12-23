@@ -13,6 +13,8 @@
 .d-d { fill: var(--dis-d); }
 .d-e { fill: var(--dis-e); }
 .d-f { fill: var(--dis-f); }
+/* Un pieno col colore del tratto: la banda della carta. */
+.d-g { fill: var(--dis-l); }
 
 .d-l, .d-m {
     fill: none;

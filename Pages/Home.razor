@@ -82,14 +82,13 @@ else
                 }
                 else
                 {
-                    <RiquadroCifra Spendibile="spendibile" GuidaOfferta="guidaOfferta" OnGuida="ApriGuida" OnComeCiArrivo="ApriCome" />
+                    <RiquadroCifra Spendibile="spendibile" Invito="proposta.Invito" Punto="@proposta.Punto" OnGuida="ApriGuida" OnComeCiArrivo="ApriCome" />
                 }
 
-                @* Fuori dai rami qui sopra: la procedura deve restare aperta anche quando la cifra compare. Senza cifra il
+                @* Fuori dai rami qui sopra: l'intervista deve restare aperta anche quando la cifra compare. Senza cifra il
                    suo pulsante è quello del riquadro. *@
-                <InvitoPrimiPassi @key="Spazi.Attivo.Id" @ref="invito" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name"
-                                  Vuoto="@(dati is not null && (spendibile is null || riepilogoSpese is { Totale: 0m, Entrate: 0m }))"
-                                  SenzaRiquadro="@(spendibile is null)" Secondario="true" OnOfferta="o => guidaOfferta = o" OnSalvato="RileggiSpese" />
+                <InvitoIntervista @key="Spazi.Attivo.Id" @ref="invito" SpazioId="@Spazi.Attivo.Id" Spendibile="spendibile"
+                                  CifraLetta="@(dati is not null && erroreCifra is null)" OnSalvato="RileggiSpese" OnInvito="p => proposta = p" />
 
                 @if (spendibile is not null || limiti is { Count: > 0 } || partonoDopo > 0)
                 {
@@ -451,9 +450,9 @@ else
     // Da quanti giorni non si allineano le carte, per il promemoria: null finché non è letto, se la lettura fallisce o se non si è mai allineato.
     private int? giorniAllineamento;
 
-    // Se la procedura dei primi passi si offre: lo dice l'invito, quando lo sa.
-    private bool? guidaOfferta;
-    private InvitoPrimiPassi? invito;
+    // L'invito all'intervista quando manca la cifra: lo dice InvitoIntervista, quando lo sa.
+    private (InvitoHome? Invito, string? Punto) proposta;
+    private InvitoIntervista? invito;
 
     private bool comeAperto;
     private ElementReference? cifraInvocante;
@@ -587,7 +586,7 @@ else
         erroreCifra = null;
         fondi = [];
         giorniAllineamento = null;
-        guidaOfferta = null;
+        proposta = default;
         comeAperto = false;
         spesaDelDettaglio = null;
         mattoni.Clear();
@@ -748,7 +747,7 @@ else
         Pannello.PaginaPronta();
     });
 
-    // La procedura «Primi passi» ha scritto qualcosa (carte, ricorrenti, budget).
+    // Dopo l'intervista, che ha scritto carte o ricorrenti, e dai «Riprova» delle letture.
     private Task RileggiSpese() => InvokeAsync(async () =>
     {
         var spazio = Spazi.Attivo;
@@ -770,7 +769,7 @@ else
         StateHasChanged();
     }
 
-    private void ApriGuida(ElementReference da) => invito?.ApriDa(da);
+    private Task ApriGuida(ElementReference da) => invito?.ApriDa(da) ?? Task.CompletedTask;
 
     private void ApriCome(ElementReference da)
     {

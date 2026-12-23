@@ -1,0 +1,126 @@
+@implements IDisposable
+@inject RicordoIntervista Ricordo
+@inject AuthStateService AuthState
+@inject IArchivioIntervista Archivio
+@inject ExpenseRepository Spese
+@inject IJSRuntime JS
+
+@* L'invito all'intervista iniziale. La Home lo mette con @key sullo spazio, quindi SpazioId non cambia nella vita del
+   componente, e fuori da ogni ramo: l'intervista deve restare aperta anche quando la cifra compare. Senza cifra l'invito
+   è il pulsante del primo riquadro (OnInvito dice quale), con la cifra il blocco qui sotto. *@
+@if (CifraLetta && Spendibile is not null && stato is { InvitoChiuso: false, Iniziata: true, Finita: false })
+{
+    <section class="scheda invito-intervista" aria-labelledby="home-invito">
+        <div>
+            <h2 id="home-invito">Riprendiamo da dove eri?</h2>
+            <p>Eri a «@Services.Intervista.Titolo(stato.Passo)» Quello che hai scritto è al suo posto.</p>
+        </div>
+        <button type="button" class="btn chiudi-x" aria-label="Chiudi questa proposta" @onclick="ChiudiProposta"><span aria-hidden="true">×</span></button>
+        <div class="azioni">
+            <button type="button" class="btn" @ref="riprendi" @onclick="() => Apri(riprendi)">Riprendi</button>
+        </div>
+    </section>
+}
+
+<Intervista @ref="intervista" SpazioId="SpazioId" Spendibile="Spendibile" CifraLetta="CifraLetta" OnSalvato="OnSalvato" OnChiusa="Ricalcola" />
+
+@code {
+    [Parameter, EditorRequired] public Guid SpazioId { get; set; }
+
+    /// <summary>Null se non c'è nessuna carta di pagamento.</summary>
+    [Parameter] public Spendibile? Spendibile { get; set; }
+
+    /// <summary>La pagina ha letto i dati: solo allora <see cref="Spendibile"/> null vuol dire che la cifra non c'è.</summary>
+    [Parameter] public bool CifraLetta { get; set; }
+
+    /// <summary>La pagina deve rileggere: l'intervista ha scritto qualcosa.</summary>
+    [Parameter] public EventCallback OnSalvato { get; set; }
+
+    /// <summary>L'invito da mostrare senza cifra e, per riprendere, il titolo del passo dove si era.</summary>
+    [Parameter] public EventCallback<(InvitoHome? Invito, string? Punto)> OnInvito { get; set; }
+
+    private Intervista? intervista;
+    private ElementReference riprendi;
+    private StatoIntervista? stato;
+    private InvitoHome? proposta;
+    private string? utente;
+    private bool calcolato, daAprire, giaDati, smontato;
+
+    /// <summary>Apre l'intervista da un pulsante della pagina, che riavrà il fuoco.</summary>
+    public Task ApriDa(ElementReference da) => Apri(da, proposta == InvitoHome.SoloSaldo ? PassoIntervista.Soldi : null);
+
+    private Task Apri(ElementReference da, PassoIntervista? passo = null) => intervista?.ApriAsync(da, passo) ?? Task.CompletedTask;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!CifraLetta || calcolato) return;
+        calcolato = true;
+        await Calcola(primaVolta: true);
+    }
+
+    private Task Ricalcola() => Calcola(primaVolta: false);
+
+    private async Task Calcola(bool primaVolta)
+    {
+        utente = await AuthState.GetUserIdAsync();
+        if (smontato) return;
+        stato = Ricordo.Per(utente, SpazioId);
+
+        InvitoHome? nuova = null;
+        if (Spendibile is null)
+        {
+            if (stato is { Finita: true }) nuova = InvitoHome.SoloSaldo;
+            else if (stato is { Iniziata: true }) nuova = InvitoHome.Riprendiamo;
+            else
+            {
+                var vuoto = stato is null ? await SpazioVuoto() : !giaDati;
+                if (smontato) return;
+                giaDati = !vuoto;
+                nuova = vuoto ? InvitoHome.Partiamo : InvitoHome.SoloSaldo;
+                // Da sola solo al primo giro: chiusa senza un ricordo scritto, non deve ripresentarsi.
+                daAprire = primaVolta && vuoto && stato is null && utente is not null;
+            }
+        }
+
+        proposta = nuova;
+        await OnInvito.InvokeAsync((nuova, nuova == InvitoHome.Riprendiamo ? Services.Intervista.Titolo(stato!.Passo) : null));
+    }
+
+    // Falso anche se una lettura fallisce: meglio non invitare a ricominciare chi ha già i suoi dati.
+    private async Task<bool> SpazioVuoto()
+    {
+        try
+        {
+            var dati = await Archivio.LeggiAsync(SpazioId);
+            var categorie = await Spese.CategorieUsateAsync(SpazioId);
+            return Services.Intervista.SpazioVuoto(dati, categorie.Count > 0);
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Intervista] Letture non riuscite, non si apre da sola: {ex.Message}");
+            return false;
+        }
+    }
+
+    // Dopo il render e non in OnParametersSet: il riferimento al componente c'è solo da qui.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!daAprire || intervista is null) return;
+        daAprire = false;
+        await intervista.ApriAsync(null);
+        // Il ricordo c'è da subito: non si riapre da sé. Se l'intervista l'ha già scritto, resta il suo.
+        if (utente is not null && Ricordo.Per(utente, SpazioId) is null) Ricordo.Ricorda(utente, SpazioId, Services.Intervista.Nuova());
+    }
+
+    private Task ChiudiProposta()
+    {
+        if (stato is null || utente is null) return Task.CompletedTask;
+        stato.InvitoChiuso = true;
+        Ricordo.Ricorda(utente, SpazioId, stato);
+        // La X sparisce con il blocco: il fuoco non resta nel vuoto.
+        return PannelloSpesa.FuocoAlSegnaAsync(JS);
+    }
+
+    // Le letture in volo di uno spazio lasciato non devono cambiare l'invito di quello nuovo.
+    public void Dispose() => smontato = true;
+}

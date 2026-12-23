@@ -1,0 +1,30 @@
+.invito-intervista {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--tocco);
+    gap: 0 var(--s2);
+    align-items: start;
+}
+
+.invito-intervista h2 {
+    margin: 0;
+}
+
+.invito-intervista p {
+    margin: var(--s1) 0 0;
+    color: var(--testo-tenue);
+}
+
+.invito-intervista .chiudi-x {
+    margin: -10px -10px 0 0;
+    background: transparent;
+    color: var(--testo-tenue);
+}
+
+.invito-intervista .chiudi-x:hover {
+    background: var(--premi-tenue);
+}
+
+.invito-intervista .azioni {
+    grid-column: 1 / -1;
+    margin-top: var(--s4);
+}

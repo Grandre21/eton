@@ -1,0 +1,132 @@
+/* Chiusa resta nel DOM: il display lo dà il browser, qui si tocca solo da aperta. */
+.guida {
+    position: fixed;
+    inset: 0 0 var(--tastiera, 0px);
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: var(--sfondo);
+    color: var(--testo);
+    outline: none;
+}
+
+.guida[open] { display: flex; flex-direction: column; animation: guida-apre .3s var(--moto); }
+.guida::backdrop { background: transparent; }
+
+@keyframes guida-apre { from { opacity: 0; transform: translateY(14px); } }
+@keyframes guida-entra { from { opacity: 0; transform: translateY(10px); } }
+
+.g-testa {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s4);
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 10px 12px 0 20px;
+}
+
+.g-avanza {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    margin: 0;
+    font-size: var(--t-sm);
+    font-weight: 600;
+    color: var(--testo-tenue);
+}
+
+.g-punti { display: flex; gap: 6px; }
+.g-punti i { width: 28px; height: 8px; border-radius: 99px; background: var(--scheda); box-shadow: inset 0 0 0 1.5px var(--bordo-campo); }
+.g-punti i.on { background: var(--barra); box-shadow: none; }
+
+.g-corpo {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: var(--s3) var(--s4) var(--s5);
+    scroll-padding: 16px;
+}
+
+.g-foglio {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s4);
+    max-width: 608px;
+    margin: 0 auto;
+    animation: guida-entra .34s var(--moto);
+}
+
+.g-capo { padding: 0 4px; }
+.g-capo h2 { margin: 0; font-size: var(--t-xl); line-height: 1.18; }
+.g-capo ::deep .disegno { margin-bottom: var(--s4); }
+.frase { margin: var(--s2) 0 0; color: var(--testo-tenue); }
+.g-errore { margin: 0; scroll-margin: 12px; }
+
+.centrato { display: grid; align-content: safe center; }
+.centrato .g-foglio { width: 100%; }
+.centrato .g-capo { text-align: center; }
+.centrato .g-capo h2 { font-size: var(--t-2xl); }
+.centrato .g-capo ::deep .disegno { max-width: 280px; margin-inline: auto; }
+.centrato ~ .g-piede .g-sotto { justify-content: center; }
+
+/* Il contenuto lo passa chi la usa: schede e importi hanno qui la misura della cornice. */
+.g-foglio ::deep .scheda { margin: 0; }
+
+.g-foglio ::deep .quanto.medio { padding: 0 var(--s4); border-radius: var(--raggio-m); }
+
+.g-foglio ::deep .quanto.medio input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    min-height: 50px;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font-size: var(--t-lg);
+    font-weight: 700;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+}
+
+.g-foglio ::deep .quanto.medio .euro { font-size: var(--t-lg); }
+.g-foglio ::deep .quanto.medio:has([aria-invalid="true"]) { border: 2px solid var(--errore); }
+
+.g-piede {
+    flex: none;
+    padding: 12px var(--s4) calc(8px + env(safe-area-inset-bottom));
+    border-radius: var(--raggio) var(--raggio) 0 0;
+    background: var(--scheda);
+    box-shadow: var(--ombra-su);
+}
+
+.g-piede > div { max-width: 608px; margin: 0 auto; }
+.g-sotto { display: flex; justify-content: space-between; gap: var(--s2); }
+.g-sotto .btn { min-height: var(--tocco); padding-inline: 6px; }
+
+@media (max-width: 399px) {
+    .g-foglio ::deep .scheda { padding: 16px; }
+}
+
+.campo-in-mezzo .g-piede { display: none; }
+
+/* A tastiera aperta resta la domanda in alto e sotto il campo che si scrive. */
+body.con-tastiera .g-testa { padding-block: 0; }
+body.con-tastiera .g-piede { padding-block: 6px; }
+body.con-tastiera .g-sotto,
+body.con-tastiera .frase { display: none; }
+body.con-tastiera .g-corpo { padding-block: 0 12px; scroll-padding: 64px 0 8px; }
+/* In colonna e non a griglia: in una griglia il titolo non resterebbe attaccato in cima. */
+body.con-tastiera .g-foglio { display: flex; flex-direction: column; gap: var(--s2); }
+body.con-tastiera .g-capo { position: sticky; top: 0; z-index: 2; padding: 4px 4px 6px; background: var(--sfondo); }
+body.con-tastiera .g-capo h2 { font-size: 1.125rem; line-height: 1.25; }
+body.con-tastiera .g-foglio ::deep .scheda { padding: 12px 16px; }

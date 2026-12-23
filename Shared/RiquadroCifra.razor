@@ -24,16 +24,12 @@
     {
         <Disegno Nome="saluto" />
         <h2 class="domanda">Quanto puoi ancora spendere?</h2>
-        <p class="sotto-c">Te lo dico appena so quanto hai adesso. Va bene anche «più o meno».</p>
+        <p class="sotto-c">@Spiega</p>
 
         <div class="due-btn">
-            @if (GuidaOfferta == true)
+            @if (Invito is { } invito)
             {
-                <button type="button" class="btn primario pieno" @ref="guida" @onclick="() => OnGuida.InvokeAsync(guida)">Partiamo insieme</button>
-            }
-            else if (GuidaOfferta == false)
-            {
-                <a class="btn primario pieno" href="expenses/budgets">Dimmi quanto hai adesso</a>
+                <button type="button" class="btn primario pieno" @ref="guida" @onclick="() => OnGuida.InvokeAsync(guida)">@Testo(invito)</button>
             }
             <button type="button" class="btn pieno secondario" data-segna @ref="segna" @onclick="() => Pannello.Apri(segna)"><span aria-hidden="true">+</span> Segna una spesa</button>
         </div>
@@ -44,8 +40,11 @@
     /// <summary>Null se non c'è nessuna carta di pagamento.</summary>
     [Parameter] public Spendibile? Spendibile { get; set; }
 
-    /// <summary>Se la procedura dei primi passi si offre; null finché non si sa.</summary>
-    [Parameter] public bool? GuidaOfferta { get; set; }
+    /// <summary>L'invito da fare senza cifra; null finché non si sa.</summary>
+    [Parameter] public InvitoHome? Invito { get; set; }
+
+    /// <summary>Il titolo del passo dove si era, per <see cref="InvitoHome.Riprendiamo"/>.</summary>
+    [Parameter] public string? Punto { get; set; }
 
     [Parameter] public EventCallback<ElementReference> OnGuida { get; set; }
     [Parameter] public EventCallback<ElementReference> OnComeCiArrivo { get; set; }
@@ -53,6 +52,20 @@
     [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
 
     private ElementReference cifra, segna, guida;
+
+    private string Spiega => Invito switch
+    {
+        InvitoHome.Riprendiamo => $"Eri a «{Punto}» Quello che hai scritto è al suo posto.",
+        InvitoHome.Partiamo => "Tre domande brevi, e te lo dico. Rispondi a quello che vuoi.",
+        _ => "Te lo dico appena so quanto hai adesso. Va bene anche «più o meno».",
+    };
+
+    private static string Testo(InvitoHome invito) => invito switch
+    {
+        InvitoHome.Riprendiamo => "Riprendiamo da dove eri",
+        InvitoHome.Partiamo => "Partiamo insieme",
+        _ => "Dimmi quanto hai adesso",
+    };
 
     private static string Controllo(Spendibile s)
     {

@@ -3048,7 +3048,7 @@ a.riga-s:focus-visible, button.riga-s:focus-visible { outline-offset: -3px; }
     white-space: nowrap;
 }
 
-/* Il riepilogo `dl.allineamento` dei pannelli «Allinea saldo», «Aggiorna il valore», «Allinea tutto» e dei primi passi. */
+/* Il riepilogo `dl.allineamento` dei pannelli «Allinea saldo», «Aggiorna il valore» e «Allinea tutto». */
 .allineamento { margin: 0; padding: 0; }
 
 .allineamento > div {

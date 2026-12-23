@@ -15,6 +15,7 @@ public class InformativaTests
         Assert.Contains("eton.profilo", visibile, StringComparison.Ordinal);
         Assert.Contains("eton.rotta-richiesta", visibile, StringComparison.Ordinal);
         Assert.Contains("eton.aspetto", visibile, StringComparison.Ordinal);
+        Assert.Contains("eton.intervista", visibile, StringComparison.Ordinal);
 
         var esci = visibile.IndexOf("Esci", StringComparison.Ordinal);
         Assert.True(esci >= 0, "L'informativa non nomina «Esci»");

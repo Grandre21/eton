@@ -82,13 +82,8 @@ else
         <div class="avviso" role="status">@avvisoPiano <a href="expenses/recurring">Vai a «Ogni mese»</a></div>
     }
 
-    @* Fuori dal ramo «dati letti»: una rilettura fallita non deve distruggere la procedura aperta (il componente
-       ha il pannello dentro). Con i dati non letti l'invito non si offre: Vuoto è falso, perché non sappiamo se il mese è vuoto. *@
-    <InvitoPrimiPassi @key="Spazi.Attivo.Id" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name"
-                      Vuoto="@(!datiNonLetti && !rileggendo && speseDelMese.Count == 0 && inArrivo.Count == 0)" OnSalvato="SuPrimiPassi" />
-
     @* Legge da sé i limiti, col suo mese. *@
-    <BloccoLimiti @ref="bloccoLimiti" />
+    <BloccoLimiti />
 
     @if (datiNonLetti)
     {
@@ -363,9 +358,6 @@ else
     [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
     // Due pulsanti, uno per larghezza: ognuno passa il suo riferimento, così il fuoco torna a quello premuto.
     private ElementReference pulsanteSegna, pulsanteSegnaCorpo;
-    // I limiti hanno una lettura loro: dopo «Primi passi» va rifatta anche quella.
-    private BloccoLimiti? bloccoLimiti;
-
     // arrivo con la categoria già scelta: /expenses?categoria=X
     [SupplyParameterFromQuery(Name = "categoria")] public string? Categoria { get; set; }
     private string? ultimaCategoria;
@@ -472,15 +464,6 @@ else
         // La rilettura con il ridisegno prima dell'attesa sta in Shared/PaginaRegistro.cs (RileggiERidisegna).
         await RileggiERidisegna();
     });
-
-    // La procedura «Primi passi» ha scritto qualcosa: cambiano il saldo della principale e, con una regola, l'elenco.
-    private async Task SuPrimiPassi()
-    {
-        datiCartePer = null;
-        generazioneSaldo++;
-        await RileggiERidisegna();
-        if (bloccoLimiti is not null) await bloccoLimiti.Rileggi();
-    }
 
     // ScartaCambioSpazio: la guardia della rilettura (rileggendo) e la sua convenzione stanno in
     // Shared/PaginaRegistro.cs, e questa pagina non sovrascrive più ScartaCambioSpazio (lo fa ancora

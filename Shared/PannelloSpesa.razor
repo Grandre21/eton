@@ -645,8 +645,8 @@
     }
 
     // L'invocante può non esserci più (la pagina è cambiata), non essere configurato o essere nascosto a questa larghezza:
-    // allora il fuoco va al primo pulsante «Segna una spesa» visibile (data-segna), e succede ad esempio dopo «Primi passi»,
-    // il cui invito sparisce. Se l'invocante c'è ma è disabilitato non si ripiega: ci pensa FuocoDaRendere a rilettura finita.
+    // allora il fuoco va al primo pulsante «Segna una spesa» visibile (data-segna), e succede ad esempio dopo l'intervista
+    // iniziale, il cui invito sparisce. Se l'invocante c'è ma è disabilitato non si ripiega: ci pensa FuocoDaRendere a rilettura finita.
     // Se il fuoco è già fuori dal pannello (un altro pannello, un campo, l'avviso) non si tocca niente.
     // Se la pagina è cambiata da quando il pannello si è aperto, il fuoco va all'h1 della pagina nuova (FuocoAlTitoloAsync).
     private async Task RendiFuocoAsync()
@@ -676,9 +676,15 @@
             }
         }
 
+        await FuocoAlSegnaAsync(JS);
+    }
+
+    /// <summary>Il fuoco al primo «Segna una spesa» visibile (data-segna); lo usa anche Shared/InvitoIntervista.razor.</summary>
+    internal static async Task FuocoAlSegnaAsync(IJSRuntime js)
+    {
         try
         {
-            await using var pulsanti = await JS.InvokeAsync<IJSObjectReference>("document.querySelectorAll", "[data-segna]");
+            await using var pulsanti = await js.InvokeAsync<IJSObjectReference>("document.querySelectorAll", "[data-segna]");
             for (var i = 0; ; i++)
             {
                 await using var pulsante = await pulsanti.InvokeAsync<IJSObjectReference?>("item", i);
