@@ -15,14 +15,16 @@ public class AuthStateService
     private readonly SpaceStateService _spazi;
     private readonly AllineatoreProfilo _profilo;
     private readonly UltimaCarta _ultimaCarta;
+    private readonly RicordiGuide _guide;
 
-    public AuthStateService(SupabaseService supabase, NavigationManager navigation, SpaceStateService spazi, AllineatoreProfilo profilo, UltimaCarta ultimaCarta)
+    public AuthStateService(SupabaseService supabase, NavigationManager navigation, SpaceStateService spazi, AllineatoreProfilo profilo, UltimaCarta ultimaCarta, RicordiGuide guide)
     {
         _supabase = supabase;
         _navigation = navigation;
         _spazi = spazi;
         _profilo = profilo;
         _ultimaCarta = ultimaCarta;
+        _guide = guide;
     }
 
     public async Task<bool> IsLoggedInAsync()
@@ -51,6 +53,13 @@ public class AuthStateService
         return IdentitaGoogle.NomeDa(client.Auth.CurrentSession?.User);
     }
 
+    /// <summary>La foto dell'account Google, passata dallo stesso controllo di quelle degli altri (<see cref="SpaceRepository.AvatarAmmesso"/>).</summary>
+    public async Task<string?> GetFotoAsync()
+    {
+        var client = await _supabase.GetClientAsync();
+        return SpaceRepository.AvatarAmmesso(IdentitaGoogle.FotoDa(client.Auth.CurrentSession?.User));
+    }
+
     /// <summary>
     /// <c>replace: true</c> come ogni altra navigazione del flusso d'accesso: senza, il tasto
     /// Indietro riporterebbe sulla Home, che rimonta, mostra "Caricamento…" e viene rimbalzata di
@@ -76,6 +85,7 @@ public class AuthStateService
     /// spazio, il cui contatore di generazione è un campo di istanza e non attraversa le schede: è una
     /// proprietà del modello a più schede, che l'ordine di queste righe non può chiudere.
     /// <para>Si dimentica anche l'ultima carta usata per spazio (<see cref="UltimaCarta.Dimentica"/>).</para>
+    /// <para>E i segni delle guide (<see cref="RicordiGuide.Dimentica"/>); <c>eton.aspetto</c> resta apposta: è del dispositivo, non della persona.</para>
     /// </summary>
     /// <returns><c>true</c> se la sessione locale è sparita (lo legge <see cref="EliminaAccountAsync"/>).</returns>
     public async Task<bool> LogoutAsync()
@@ -84,6 +94,7 @@ public class AuthStateService
         _spazi.Dimentica();
         _profilo.Dimentica();
         _ultimaCarta.Dimentica();
+        _guide.Dimentica();
         _navigation.NavigateTo("benvenuto", forceLoad: !uscito, replace: true);
         return uscito;
     }

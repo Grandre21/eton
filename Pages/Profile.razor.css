@@ -1,24 +1,37 @@
-/* I due link e la zona dell'eliminazione stanno sotto «Esci» e ne sono staccati: l'azione che non
-   si annulla ha una zona sua, con dello spazio sopra, e non una fila condivisa con le altre. */
-.profilo-collegamenti {
+.profilo-scheda {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--s2) var(--s5);
-    margin-top: var(--s5);
-}
-
-.profilo-collegamenti a {
-    display: inline-flex;
     align-items: center;
-    min-height: var(--tocco);
-    font-size: var(--t-md);
-    color: var(--premi-testo);
-    text-decoration: underline;
+    gap: var(--s4);
 }
 
+.profilo-scheda > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.profilo-scheda p:last-child {
+    margin-bottom: 0;
+}
+
+.profilo-scheda .avatar {
+    width: 72px;
+    height: 72px;
+    font-size: var(--t-lg);
+}
+
+.profilo-nota {
+    margin: var(--s5) 0 0;
+    max-width: 60ch;
+}
+
+/* Le due righe-link vanno a capo invece di troncarsi: a 360px il titolo non sta su una riga. */
+.riga-s .n {
+    white-space: normal;
+}
+
+/* L'azione che non si annulla ha una zona sua, con dello spazio sopra. */
 .zona-elimina {
-    margin-top: var(--s7);
-    padding-top: var(--s5);
+    margin-top: var(--s6);
 }
 
 .zona-elimina h2 {
@@ -26,12 +39,6 @@
     font-weight: 700;
     margin: 0 0 var(--s2);
     color: var(--testo);
-}
-
-/* Il <p> sta nel markup di questa pagina anche se lo rende ConfermaAzione: porta l'attributo di
-   scope di Profile, quindi non serve ::deep. */
-.conferma-elimina {
-    margin: 0;
 }
 
 /* Il pulsante è reso da ConfermaAzione, fuori dallo scope di questa pagina: ::deep. La regola

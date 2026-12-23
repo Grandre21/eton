@@ -13,7 +13,7 @@
            pagina mostra già il proprio invito ad andare negli spazi. *@
         @if (Spazi.Attivo is not null)
         {
-            <a class="btn primario compatto" href="notes/new">Nuova nota</a>
+            <a class="btn compatto @(caricato && !datiNonLetti && note.Count == 0 ? "" : "primario")" href="notes/new">Nuova nota</a>
         }
     </Azione>
     <Aiuto>
@@ -44,8 +44,6 @@ else
         <div class="errore" role="alert">@errore</div>
     }
 
-    <p class="sottotitolo">In <strong>@Spazi.Attivo.Name</strong></p>
-
     @* L'ordine conta: 'datiNonLetti' va provato PRIMA di 'note.Count == 0', perché l'elenco è vuoto
        in entrambi i casi e solo il flag distingue "non ci sono note" da "non ho potuto leggerle". *@
     @if (datiNonLetti)
@@ -66,22 +64,19 @@ else
            sopra), quindi "notes/new" ha sempre dove salvare e non serve la guardia che protegge
            il pulsante della testata. *@
         <div class="vuoto">
-            <span class="icona-vuoto"><Icona Nome="note" /></span>
-            <p>Ancora nessuna nota qui.</p>
-            <p class="spiega">Una nota si scrive in Markdown e resta nello spazio: appunti, liste di cose da fare, quello che non vuoi dimenticare.</p>
+            <Disegno Nome="nota" />
+            <p>Nessuna nota in questo spazio</p>
+            <p class="spiega">@(Spazi.Attivo.IsPersonal ? "Le note di questo spazio le vedi solo tu." : $"Le note di «{Spazi.Attivo.Name}» le vedono tutti i membri dello spazio.")</p>
             <a class="btn primario" href="notes/new">Nuova nota</a>
         </div>
     }
     else
     {
-        <div class="testa-registro">
-            <span>@Testi.Conteggio(note.Count, "nota", "note")</span>
-        </div>
-        <ul class="registro elenco-note">
+        <ul class="griglia-schede">
             @foreach (var n in note)
             {
                 <li>
-                    <a class="riga riga-nota" href="notes/@n.Id">
+                    <a class="nota-voce" href="notes/@n.Id">
                         <span class="titolo">@n.TitoloVisibile()</span>
                         @if (Estratto(n) is { Length: > 0 } estratto)
                         {
@@ -92,12 +87,20 @@ else
                             {
                                 <text>@autore · </text>
                             }
-                            <span class="dato">@Testi.DataOra(n.UpdatedAt)</span>
+                            aggiornata il <span class="dato">@Testi.DataOra(n.UpdatedAt)</span>
                         </span>
                     </a>
                 </li>
             }
         </ul>
+
+        @if (note.Count < 6)
+        {
+            <div class="dolce">
+                <Disegno Nome="nota" />
+                <p>Un'idea, la spesa da fare, una cosa da non scordare: qui c'è posto.</p>
+            </div>
+        }
     }
 }
 
@@ -160,9 +163,7 @@ else
         return testo[..fine] + "…";
     }
 
-    // Separato dalla data perché nel markup quella va in un <span class="dato"> a sé, per renderla
-    // in carattere monospaziato: il nome di una persona non è un dato e non ci va. La data la scrive
-    // Testi.DataOra — con l'ora, che qui serve: due modifiche nello stesso giorno sono la norma, e
-    // la sola data non direbbe quale sia l'ultima.
+    // La data accanto la scrive Testi.DataOra — con l'ora, che qui serve: due modifiche nello stesso
+    // giorno sono la norma, e la sola data non direbbe quale sia l'ultima.
     private string? Autore(Note n) => membri.FirstOrDefault(m => m.UtenteId == n.OwnerId)?.Nome;
 }

@@ -23,17 +23,17 @@
 else
 {
     <label class="campo campo-dinamico">
-        <span class="etichetta-piccola">@Campo.Label</span>
+        <span class="etichetta-campo">@Campo.Label</span>
 
         @switch (Campo.Type)
         {
             case "text":
-                <input type="text" id="@IdControllo" maxlength="500" value="@Valore" @oninput="Cambia" @onkeydown="Tasto" disabled="@Disabilitato"
+                <input type="text" id="@IdControllo" maxlength="500" enterkeyhint="done" value="@Valore" @oninput="Cambia" @onkeydown="Tasto" disabled="@Disabilitato"
                        aria-invalid="@AriaInvalid" aria-describedby="@IdErrore" />
                 break;
 
             case "url":
-                <input type="url" id="@IdControllo" maxlength="2000" value="@Valore" @oninput="Cambia" @onkeydown="Tasto" disabled="@Disabilitato"
+                <input type="url" id="@IdControllo" maxlength="2000" enterkeyhint="done" value="@Valore" @oninput="Cambia" @onkeydown="Tasto" disabled="@Disabilitato"
                        aria-invalid="@AriaInvalid" aria-describedby="@IdErrore" />
                 break;
 
@@ -42,7 +42,7 @@ else
                    e un input numerico HTML la considera invalida — il browser restituisce stringa
                    vuota e il valore digitato sparisce al salvataggio. inputmode="decimal" dà comunque
                    la tastiera numerica su mobile. *@
-                <input type="text" id="@IdControllo" inputmode="decimal" value="@Valore" @oninput="Cambia" @onkeydown="Tasto" disabled="@Disabilitato"
+                <input type="text" id="@IdControllo" inputmode="decimal" enterkeyhint="done" value="@Valore" @oninput="Cambia" @onkeydown="Tasto" disabled="@Disabilitato"
                        aria-invalid="@AriaInvalid" aria-describedby="@IdErrore" />
                 break;
 
@@ -60,7 +60,7 @@ else
                    letterale type="date": col letterale il compilatore Razor applica il formato data
                    al binding e con una stringa non compila. TipoData sta PRIMA del bind apposta. *@
                 <input type="@TipoData" @bind:get="Valore" @bind:set="CambiaData" @bind:event="onchange"
-                       id="@IdControllo" @onblur="ControllaData" @onkeyup="ControllaData" @onkeydown="TastoData" disabled="@Disabilitato"
+                       id="@IdControllo" enterkeyhint="done" @onblur="ControllaData" @onkeyup="ControllaData" @onkeydown="TastoData" disabled="@Disabilitato"
                        aria-invalid="@AriaInvalid" aria-describedby="@IdErrore" />
                 break;
 

@@ -1,0 +1,23 @@
+@* I disegni degli stati vuoti, solo decorativi. I colori sono le variabili --dis-* dell'aspetto (wwwroot/css/app.css). *@
+<svg class="disegno" viewBox="0 0 216 120" aria-hidden="true" focusable="false">
+    @switch (Nome)
+    {
+        case "nota":
+            <rect class="d-d" x="62" y="14" width="92" height="96" rx="16" />
+            <path class="d-m" d="M80 40h56M80 58h56M80 76h32" />
+            <path class="d-a" d="M138 92l26-26 12 12-26 26-15 3z" />
+            break;
+
+        case "collezione":
+            <rect class="d-e" x="46" y="50" width="40" height="60" rx="12" />
+            <rect class="d-a" x="90" y="30" width="40" height="80" rx="12" />
+            <rect class="d-c" x="134" y="58" width="40" height="52" rx="12" />
+            <path class="d-l" d="M104 58l4 8 9 1-7 6 2 9-8-4-8 4 2-9-7-6 9-1z" />
+            break;
+    }
+</svg>
+
+@code {
+    /// <summary>Nome del disegno: nota, collezione.</summary>
+    [Parameter, EditorRequired] public string Nome { get; set; } = "";
+}

@@ -1,6 +1,6 @@
 .invito-primi-passi {
-    margin: var(--s4) 0;
-    padding: var(--s3) var(--s4);
+    margin: var(--s4) 0 var(--s5);
+    padding: var(--sch-pad);
     background: var(--scheda);
     border-radius: var(--raggio);
     box-shadow: var(--ombra);

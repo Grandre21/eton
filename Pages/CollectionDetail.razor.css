@@ -1,0 +1,19 @@
+.elenco-elementi {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* La riga sporge di --s2 per lato, così il suo testo resta allineato al bordo della scheda. */
+.riga-elemento {
+    margin: 0 calc(-1 * var(--s2));
+    padding: var(--s3) var(--s2);
+}
+
+.nome {
+    font-size: var(--t-md);
+}
+
+.testa-registro {
+    padding: 0 0 var(--s2);
+}

@@ -7,7 +7,7 @@
 <PageTitle>Eton — note e collezioni condivise</PageTitle>
 
 @* La vetrina è l'unica pagina che si guarda una volta sola, e l'unica che deve convincere: qui il
-   movimento e la luce non sono attrito ma il contenuto stesso. Dentro l'applicazione vale la regola
+   movimento non è attrito ma il contenuto stesso. Dentro l'applicazione vale la regola
    opposta — v. il commento in testa a Benvenuto.razor.css. *@
 
 <section class="hero">
@@ -68,7 +68,6 @@
 </section>
 
 <section class="schede">
-    <p class="etichetta-piccola occhiello">Cosa ci fai</p>
     <h2>Tre cose, e nessuna di troppo.</h2>
     <ul class="elenco-carte">
         <li class="carta">
@@ -89,12 +88,9 @@
     </ul>
 </section>
 
-@* L'unica sezione su fondo chiaro di tutta l'applicazione, e non è un vezzo: cinque sezioni tutte
-   sullo stesso nero non si distinguono l'una dall'altra, e una pagina senza stacchi si legge come
-   un unico blocco lungo. Il colore del testo non è riscritto riga per riga — si ridefiniscono le
-   variabili sul contenitore e tutto ciò che sta dentro si adegua da sé (v. .chiara nel CSS). *@
+@* Sta sul fondo delle schede (v. .chiara nel CSS): cinque sezioni tutte sullo stesso fondo non si
+   distinguono l'una dall'altra, e una pagina senza stacchi si legge come un unico blocco lungo. *@
 <section class="spazi chiara">
-    <p class="etichetta-piccola occhiello">Da soli o insieme</p>
     <h2>Ogni cosa vive in uno spazio</h2>
     <p class="apertura">
         Hai uno spazio personale che vede solo tu. Poi ne crei altri e ci inviti chi vuoi con un
@@ -123,8 +119,8 @@
    è divertente di suo: farlo intravedere vale più di un paragrafo che lo descrive.
 
    La sezione è alta tre schermate e il blocco .grafo-pinnato ci resta incollato: mentre si
-   attraversa, il grafo si compone un pezzo per volta invece di arrivare già fatto. Occhiello e
-   titolo stanno DENTRO il pinnato perché devono accompagnare la composizione — due schermate di
+   attraversa, il grafo si compone un pezzo per volta invece di arrivare già fatto. Il
+   titolo sta DENTRO il pinnato perché deve accompagnare la composizione — due schermate di
    grafo senza il titolo che dice cosa si sta guardando sono un'illustrazione senza didascalia.
    Il suggerimento invece sta FUORI di proposito: la sua animazione (Benvenuto.razor.css, blocco
    @@supports) usa animation-timeline: view(), e una view-timeline dichiarata su un elemento
@@ -133,7 +129,6 @@
 <section class="grafo-sezione">
     <div class="grafo-scena">
         <div class="grafo-pinnato">
-            <p class="etichetta-piccola occhiello">Uno spazio, visto da dentro</p>
             <h2>Chi c'è, cosa avete provato, chi ha votato cosa.</h2>
             <GrafoSpazio Persone="@Membri" Elementi="@Votate" />
         </div>
@@ -144,7 +139,6 @@
 @* Il voto al buio ha una sezione sua, ed è la ragione: è la sola cosa che Eton fa e che un foglio
    condiviso non può fare. Fin qui stava nascosto in una riga del README. *@
 <section class="alla-cieca-vetrina">
-    <p class="etichetta-piccola occhiello">Voto al buio</p>
     <h2>Il tuo voto prima di sapere il loro.</h2>
     <p class="spiegazione">
         Una collezione può tenere coperte le recensioni degli altri finché non hai messo la tua:
@@ -157,7 +151,6 @@
 </section>
 
 <section class="riservatezza">
-    <p class="etichetta-piccola occhiello">Riservatezza</p>
     <h2>Quello che scrivi non passa da noi</h2>
     <p class="apertura">
         Eton gira dentro il tuo browser e parla direttamente con il database: non c'è un server in

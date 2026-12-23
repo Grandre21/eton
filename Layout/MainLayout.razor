@@ -34,6 +34,9 @@
        'margin-inline: auto' e il secondo annullerebbe il primo. *@
     <div class="area-contenuto" inert="@pannello.Aperto">
         <main class="app-layout @(ConTastoSegna ? "con-tasto-segna" : null) @(ConTastoSegna && TastoAncheLargo ? "con-tasto-largo" : null)">
+            @* Fuori dal div con la chiave: resta la stessa da una pagina all'altra. *@
+            <StrisciaTelefono />
+
             @* 'pagina-entra' anima l'ingresso della pagina al cambio di rotta. L'animazione CSS parte
                solo su un elemento APPENA INSERITO nel DOM: un aggiornamento del contenuto dello
                stesso nodo non la fa ripartire. '@key="PercorsoSenzaQuery()"' è il meccanismo che lo

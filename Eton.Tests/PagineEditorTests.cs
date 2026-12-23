@@ -272,6 +272,20 @@ public class PagineEditorTests
         Assert.False(HaTesto(frames, FraseNotaVuota), "la frase non serve con un titolo scritto");
     }
 
+    // Dopo una spunta non riuscita il testo è com'era, quindi niente risulta cambiato: dire che non c'è
+    // niente da salvare contraddirebbe il messaggio d'errore appena sopra.
+    [Fact]
+    public void Dopo_una_spunta_fallita_non_dice_che_non_c_e_niente_da_salvare()
+    {
+        const string frase = "Non c'è niente da salvare: non hai ancora cambiato niente.";
+        var pagina = NotaEsistente("Titolo", "Testo");
+        Assert.True(HaTesto(Rendi(pagina), frase), "senza errore la nota non cambiata deve dirlo");
+
+        Imposta(pagina, "errore", "Non è stato possibile salvare la spunta.");
+
+        Assert.False(HaTesto(Rendi(pagina), frase), "con un errore a schermo la frase non deve comparire");
+    }
+
     // La casella sta alla posizione 2 e la nota è in anteprima, l'unica scheda dove si tocca.
     private static NoteEdit NotaConCasella(string corpo = "- [ ] pane")
     {
@@ -532,13 +546,15 @@ public class PagineEditorTests
     public void Il_titolo_della_collezione_c_e_anche_durante_il_caricamento()
     {
         var pagina = new CollectionDetail();
+        string? Titolo() => AttributoDelComponente(Rendi(pagina), typeof(TestataPagina), "Titolo")?.AttributeValue as string;
 
-        Assert.NotEmpty(AttributiDegliElementi(Rendi(pagina), "h1"));
+        Assert.False(string.IsNullOrWhiteSpace(Titolo()));
 
         Imposta(pagina, "caricato", true);
         Imposta(pagina, "sparita", true);
 
-        Assert.NotEmpty(AttributiDegliElementi(Rendi(pagina), "h1"));
+        Assert.False(string.IsNullOrWhiteSpace(Titolo()));
+        Assert.NotEmpty(AttributiDegliElementi(Rendi(new TestataPagina()), "h1"));
     }
 
     // Un ridisegno della pagina rilancia OnParametersSetAsync con gli stessi parametri: non deve

@@ -26,7 +26,7 @@
    la divergenza deliberata: "un voto è un'opinione personale e riscriverla sarebbe falsificarla,
    non moderare"). Enunciare la regola della moderazione tacendo la sua unica eccezione lascerebbe
    un proprietario a provare una cancellazione che il database rifiuta. *@
-<TestataPagina Titolo="@TitoloSchermata">
+<TestataPagina Titolo="@TitoloSchermata" Frase="@FraseSchermata" Indietro="spaces" IndietroTesto="Spazi">
     <Aiuto>
         <p>Chi entra non si limita a guardare: qualunque membro può aggiungere note, collezioni e spese. Modificare e cancellare, invece, ognuno lo fa solo su ciò che ha scritto lui — tranne il proprietario dello spazio, che può correggere e cancellare anche il lavoro degli altri.</p>
         <p>Le recensioni fanno eccezione: sono opinioni, e restano di chi le ha scritte. Nemmeno il proprietario può correggerle o cancellarle.</p>
@@ -64,96 +64,121 @@ else
         <div class="avviso" role="status">@avviso</div>
     }
 
-    @if (sonoProprietario && !spazio.IsPersonal)
+    var gestisco = sonoProprietario && !spazio.IsPersonal;
+    var daPassare = Spazi.Attivo?.Id != spazio.Id && Spazi.Elenco.Any(s => s.Id == spazio.Id);
+
+    @if (gestisco || daPassare)
     {
         <div class="azioni">
-            <button type="button" class="@(invitoAperto ? "btn" : "btn primario")" aria-expanded="@(invitoAperto ? "true" : "false")"
-                    aria-controls="scheda-invito" @onclick="() => invitoAperto = !invitoAperto">Invita una persona</button>
+            @if (daPassare)
+            {
+                <button type="button" class="btn" @onclick="() => Spazi.Imposta(Id)" disabled="@occupato">Passa a questo</button>
+            }
+            @if (gestisco)
+            {
+                <button type="button" class="@(invitoAperto ? "btn" : "btn primario")" aria-expanded="@(invitoAperto ? "true" : "false")"
+                        aria-controls="scheda-invito" @onclick="() => invitoAperto = !invitoAperto">Invita una persona</button>
+            }
         </div>
+    }
 
-        if (invitoAperto)
+    @* Senza la colonna di sinistra (non proprietario, spazio personale) resta una colonna sola. *@
+    <div class="@(gestisco ? "colonne" : null)">
+        @if (gestisco)
         {
-            <div class="scheda scheda-invito" id="scheda-invito">
-                <h2>Codice invito</h2>
-                <p class="testo-tenue">Con «Invia l'invito» scegli come mandarlo — WhatsApp, un messaggio, una email: il testo è già scritto e contiene il codice. «Copia» copia il solo codice. Lo vedi solo tu, e cambia da solo ogni volta che qualcuno esce o viene rimosso.</p>
-                @if (!string.IsNullOrEmpty(codice))
-                {
-                    <div class="campo">
-                        <code class="codice-grande">@codice</code>
-                        <button type="button" class="btn primario" @onclick="InviaInvito" disabled="@(occupato || invioInCorso)">Invia l'invito</button>
-                        <button class="btn" @onclick="Copia" disabled="@occupato">@(copiato ? "Copiato" : "Copia")</button>
-                        <button class="btn" @onclick="CambiaCodice" disabled="@occupato">Cambia codice</button>
+            <div>
+                <section class="scheda">
+                    <h2>Rinomina</h2>
+                    <label class="campo">
+                        <span class="etichetta-campo">Nome dello spazio</span>
+                        <input type="text" maxlength="60" enterkeyhint="done" @bind="nome" @bind:event="oninput" disabled="@occupato" />
+                    </label>
+                    <div class="azioni">
+                        <button type="button" class="btn" @onclick="Rinomina"
+                                disabled="@(occupato || string.IsNullOrWhiteSpace(nome) || nome.Trim() == spazio.Name)">@(salvando ? "Salvo…" : "Salva")</button>
                     </div>
+                </section>
+
+                @if (invitoAperto)
+                {
+                    <div class="scheda scheda-invito" id="scheda-invito">
+                        <h2>Codice invito</h2>
+                        <p class="testo-tenue">Con «Invia l'invito» scegli come mandarlo — WhatsApp, un messaggio, una email: il testo è già scritto e contiene il codice. «Copia» copia il solo codice. Lo vedi solo tu, e cambia da solo ogni volta che qualcuno esce o viene rimosso.</p>
+                        @if (!string.IsNullOrEmpty(codice))
+                        {
+                            <div class="campo">
+                                <code class="codice-grande">@codice</code>
+                                <button type="button" class="btn primario" @onclick="InviaInvito" disabled="@(occupato || invioInCorso)">Invia l'invito</button>
+                                <button class="btn" @onclick="Copia" disabled="@occupato">@(copiato ? "Copiato" : "Copia")</button>
+                                <button class="btn" @onclick="CambiaCodice" disabled="@occupato">Cambia codice</button>
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="testo-tenue">Il codice non è disponibile in questo momento. Ricarica la pagina, oppure creane uno nuovo.</p>
+                            <div class="azioni">
+                                <button class="btn" @onclick="CambiaCodice" disabled="@occupato">Cambia codice</button>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+
+        <div>
+            <section class="scheda">
+                <h2>Membri (@membri.Count)</h2>
+                <ul class="elenco-membri">
+                    @foreach (var m in membri)
+                    {
+                        <li class="membro">
+                            @if (!string.IsNullOrEmpty(m.Avatar))
+                            {
+                                <img class="avatar" src="@m.Avatar" alt="" referrerpolicy="no-referrer" />
+                            }
+                            else
+                            {
+                                <span class="avatar segnaposto" aria-hidden="true">@(m.Nome.Length > 0 ? m.Nome[..1].ToUpperInvariant() : "?")</span>
+                            }
+                            <span class="chi">
+                                <span class="nome">@m.Nome</span>
+                                @if (m.EProprietario)
+                                {
+                                    <span class="pastiglia">proprietario</span>
+                                }
+                            </span>
+                            @if (sonoProprietario && !m.EProprietario)
+                            {
+                                <ConfermaAzione Chiave="@m.UtenteId" Etichetta="Rimuovi" EtichettaConferma="Sì, rimuovi"
+                                                Occupato="@occupato" OnConferma="() => Rimuovi(m)"
+                                                Perdita="@($"Togliendo {m.Nome} dallo spazio non vedrà più niente di quello che contiene, e il codice invito cambierà. Quello che ha scritto resta.")" />
+                            }
+                        </li>
+                    }
+                </ul>
+            </section>
+
+            @if (!spazio.IsPersonal)
+            {
+                if (sonoProprietario)
+                {
+                    <ConfermaAzione Chiave="@Id" Occupato="@occupato" OnConferma="Elimina"
+                                    Titolo="Elimina lo spazio"
+                                    Spiegazione="Sparisce per tutti i membri, insieme a tutto quello che contiene."
+                                    Etichetta="Elimina lo spazio" EtichettaConferma="Sì, elimina lo spazio"
+                                    Perdita="@($"Eliminando «{spazio.Name}» cancelli per tutti i membri le note, le collezioni con i voti, le spese, i budget e le ricorrenti che contiene. Non si può annullare.")" />
                 }
                 else
                 {
-                    <p class="testo-tenue">Il codice non è disponibile in questo momento. Ricarica la pagina, oppure creane uno nuovo.</p>
-                    <div class="azioni">
-                        <button class="btn" @onclick="CambiaCodice" disabled="@occupato">Cambia codice</button>
-                    </div>
+                    <ConfermaAzione Chiave="@Id" Occupato="@occupato" OnConferma="Esci"
+                                    Titolo="Esci dallo spazio"
+                                    Spiegazione="Smetterai di vederne il contenuto."
+                                    Etichetta="Esci dallo spazio" EtichettaConferma="Sì, esci dallo spazio"
+                                    Perdita="@($"Uscendo da «{spazio.Name}» non lo vedrai più. Per rientrare ti servirà un codice nuovo da chi possiede lo spazio. Quello che hai scritto resta.")" />
                 }
-            </div>
-        }
-
-        <div class="scheda">
-            <h2>Rinomina</h2>
-            <div class="campo">
-                <input type="text" maxlength="60" @bind="nome" @bind:event="oninput" disabled="@occupato" />
-                <button class="btn" @onclick="Rinomina"
-                        disabled="@(occupato || string.IsNullOrWhiteSpace(nome) || nome.Trim() == spazio.Name)">Salva</button>
-            </div>
-        </div>
-    }
-
-    <div class="scheda">
-        <h2>Membri (@membri.Count)</h2>
-        <ul class="elenco-membri">
-            @foreach (var m in membri)
-            {
-                <li class="membro">
-                    @if (!string.IsNullOrEmpty(m.Avatar))
-                    {
-                        <img class="avatar" src="@m.Avatar" alt="" referrerpolicy="no-referrer" />
-                    }
-                    else
-                    {
-                        <span class="avatar segnaposto" aria-hidden="true">@(m.Nome.Length > 0 ? m.Nome[..1].ToUpperInvariant() : "?")</span>
-                    }
-                    <span class="nome">@m.Nome</span>
-                    @if (m.EProprietario)
-                    {
-                        <span class="pastiglia">proprietario</span>
-                    }
-                    @if (sonoProprietario && !m.EProprietario)
-                    {
-                        <ConfermaAzione Chiave="@m.UtenteId" Etichetta="Rimuovi" EtichettaConferma="Sì, rimuovi"
-                                        Occupato="@occupato" OnConferma="() => Rimuovi(m)"
-                                        Perdita="@($"Togliendo {m.Nome} dallo spazio non vedrà più niente di quello che contiene, e il codice invito cambierà. Quello che ha scritto resta.")" />
-                    }
-                </li>
             }
-        </ul>
+        </div>
     </div>
-
-    @if (!spazio.IsPersonal)
-    {
-        if (sonoProprietario)
-        {
-            <ConfermaAzione Chiave="@Id" Occupato="@occupato" OnConferma="Elimina"
-                            Titolo="Elimina lo spazio"
-                            Spiegazione="Sparisce per tutti i membri, insieme a tutto quello che contiene."
-                            Etichetta="Elimina lo spazio" EtichettaConferma="Sì, elimina lo spazio"
-                            Perdita="@($"Eliminando «{spazio.Name}» cancelli per tutti i membri le note, le collezioni con i voti, le spese, i budget e le ricorrenti che contiene. Non si può annullare.")" />
-        }
-        else
-        {
-            <ConfermaAzione Chiave="@Id" Occupato="@occupato" OnConferma="Esci"
-                            Titolo="Esci dallo spazio"
-                            Spiegazione="Smetterai di vederne il contenuto."
-                            Etichetta="Esci dallo spazio" EtichettaConferma="Sì, esci dallo spazio"
-                            Perdita="@($"Uscendo da «{spazio.Name}» non lo vedrai più. Per rientrare ti servirà un codice nuovo da chi possiede lo spazio. Quello che hai scritto resta.")" />
-        }
-    }
 }
 
 @code {
@@ -166,7 +191,7 @@ else
     private IReadOnlyList<Membro> membri = [];
     private Guid utenteCorrente;
     private bool sonoProprietario;
-    private bool caricato, occupato, copiato, invitoAperto, invioInCorso;
+    private bool caricato, occupato, copiato, invitoAperto, invioInCorso, salvando;
     private IJSObjectReference? modulo;
     private string nome = "";
     private string? errore, avviso, codice;
@@ -177,6 +202,14 @@ else
     // caricamento e nei due rami in cui la lettura non è riuscita. Stessa forma di
     // TitoloSchermata in Pages/SpesaEdit.razor.
     private string TitoloSchermata => spazio?.Name ?? "Spazio";
+
+    private string? FraseSchermata => !caricato || spazio is null ? null
+        : membri.Count <= 1 ? "Lo vedi solo tu." : $"Lo vedete in {membri.Count}.";
+
+    // Lo spazio si cambia anche dal selettore del layout, e «Passa a questo» deve seguirlo.
+    protected override void OnInitialized() => Spazi.Cambiato += Ridisegna;
+
+    private void Ridisegna() => _ = InvokeAsync(StateHasChanged);
 
     // OnParametersSetAsync e non OnInitializedAsync: navigando da uno spazio all'altro Blazor
     // riusa la stessa istanza del componente e cambia solo il parametro.
@@ -241,11 +274,21 @@ else
         }
 
         caricato = true;
+
+        // Serve solo a «Passa a questo»: se non riesce la pagina resta intera, senza il pulsante.
+        try
+        {
+            await Spazi.AssicuraCaricatoAsync();
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Spazi] Elenco non caricato nella pagina dello spazio: {ex.Message}");
+        }
     }
 
     private async Task Rinomina()
     {
-        occupato = true; errore = avviso = null;
+        occupato = salvando = true; errore = avviso = null;
         try
         {
             if (!await Repository.RinominaAsync(Id, nome))
@@ -283,7 +326,7 @@ else
             Diagnostica.ErroreGestito($"[Spazi] Rinomina non riuscita: {ex.Message}");
             errore = "Non è stato possibile rinominare: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Il nome che hai scritto è ancora qui e lo spazio si chiama ancora come prima: riprova fra un momento.";
         }
-        finally { occupato = false; }
+        finally { occupato = salvando = false; }
     }
 
     // Stessa guardia `generazione` di OnParametersSetAsync: dopo ogni await, se la pagina è passata
@@ -426,7 +469,7 @@ else
     public static string MessaggioInvito(string nomeSpazio, string codice, string indirizzo)
         => $"Ti invito nello spazio «{nomeSpazio}» su Eton.\n"
          + $"1. Apri {indirizzo} ed entra con Google.\n"
-         + "2. Apri la pagina Spazi e tocca «Ho ricevuto un codice».\n"
+         + "2. Apri la pagina Spazi e tocca «Entra con un codice».\n"
          + $"3. Scrivi questo codice: {codice}";
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -452,7 +495,7 @@ else
     private async Task InviaInvito()
     {
         var mia = generazione;
-        const string nonRiuscito = "Non è stato possibile né aprire la condivisione né copiare il messaggio. Manda tu il codice qui sopra a chi vuoi invitare, e digli di toccare «Ho ricevuto un codice» nella pagina Spazi.";
+        const string nonRiuscito = "Non è stato possibile né aprire la condivisione né copiare il messaggio. Manda tu il codice qui sopra a chi vuoi invitare, e digli di toccare «Entra con un codice» nella pagina Spazi.";
 
         if (modulo is null || string.IsNullOrEmpty(codice))
         {
@@ -486,6 +529,7 @@ else
     // Blazor chiama solo DisposeAsync quando il componente è IAsyncDisposable: il modulo si rilascia qui.
     public async ValueTask DisposeAsync()
     {
+        Spazi.Cambiato -= Ridisegna;
         try
         {
             if (modulo is not null) await modulo.DisposeAsync();

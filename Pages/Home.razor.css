@@ -1,7 +1,6 @@
 .confronto { flex-basis: 100%; display: flex; flex-direction: column; gap: var(--s1); }
 
 .confronto-corto {
-    font-family: var(--mono);
     font-size: var(--t-sm);
     font-weight: 400;
     line-height: 1.5;
@@ -9,42 +8,42 @@
     white-space: nowrap;
 }
 
-.confronto-corto.sceso { color: var(--secondario); }
+.confronto-corto.sceso { color: var(--bene); }
 .confronto-corto.salito { color: var(--testo-tenue); }
 .confronto-corto.salito .freccia { display: inline-block; transform: rotate(180deg); }
 
 .freccia { font-size: .875rem; }
 
-.sep { color: var(--testo-fioco); }
+.sep { color: var(--testo-tenue); }
 
 .confronto-frase { color: var(--testo-tenue); font-size: var(--t-sm); }
 
-.confronto-nota { margin-top: var(--s2); color: var(--testo-fioco); font-size: var(--t-xs); }
+.confronto-nota { margin-top: var(--s2); color: var(--testo-tenue); font-size: var(--t-xs); }
 
 .fondi-home-blocco { margin: 0 0 var(--s6); }
 
-.fondi-home { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--bordo); }
+.fondi-home { list-style: none; margin: 0; padding: 0; }
 
 .fondo-voce {
     display: block;
     min-height: 56px;
     padding: var(--s3) var(--s2);
-    border-bottom: 1px solid var(--bordo);
+    border-radius: var(--raggio-m);
     color: var(--testo);
     text-decoration: none;
-    transition: background-color var(--durata-rapida) var(--curva-colore);
+    transition: background-color var(--breve);
 }
 
-.fondo-voce:hover, .fondo-voce:focus-visible { background: var(--hover-riga); }
+.fondo-voce:hover, .fondo-voce:focus-visible { background: var(--premi-tenue); }
 
 .fondo-voce .su-riga { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); }
 
 .fondo-voce .nome { font-weight: 500; overflow-wrap: anywhere; min-width: 0; }
 
-.fondo-voce .val { font: 400 var(--t-md) var(--f-num); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fondo-voce .val { font-size: var(--t-md); font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-.fondo-voce .barra { display: block; height: 2px; margin: var(--s2) 0; border-radius: 0; background: var(--bordo-forte); }
+.fondo-voce .barra { display: block; height: 8px; margin: var(--s2) 0; }
 
-.fondo-voce .di { display: block; font: 400 var(--t-xs)/1.4 var(--f-num); font-variant-numeric: tabular-nums; color: var(--testo-fioco); }
+.fondo-voce .di { display: block; font: 400 var(--t-xs)/1.4 var(--prosa); font-variant-numeric: tabular-nums; color: var(--testo-tenue); }
 
 .avvertenza { margin: var(--s2) 0 0; }

@@ -159,6 +159,13 @@
     --neurale-tinta: #8FB2EE;
     --neurale-impulso: #5FAF82;
     --neurale-intensita: .42;
+    --dis-a: #FFDF94;
+    --dis-c: #BFE6CD;
+    --dis-d: #8FB2EE;
+    --dis-e: #C9DCFB;
+    --dis-l: #1D57D0;
+    --dis-m: #FFFFFF;
+    --dis-tratto: 2.5;
 }
 
 .ant-sera,
@@ -200,6 +207,13 @@
     --neurale-tinta: #8A6277;
     --neurale-impulso: #F2A98C;
     --neurale-intensita: .38;
+    --dis-a: #C7884A;
+    --dis-c: #5F8C66;
+    --dis-d: #6F5E8E;
+    --dis-e: #A3617C;
+    --dis-l: #F8EEE9;
+    --dis-m: #FFFFFF;
+    --dis-tratto: 3;
 }
 
 .ant-colori,
@@ -241,6 +255,13 @@
     --neurale-tinta: #F0B94A;
     --neurale-impulso: #E58A6A;
     --neurale-intensita: .42;
+    --dis-a: #FFC93F;
+    --dis-c: #7ED3A0;
+    --dis-d: #8CC4F0;
+    --dis-e: #F7A8C6;
+    --dis-l: #2C2140;
+    --dis-m: #FFFFFF;
+    --dis-tratto: 4;
 }
 
 /* ---------------------------------------------------------------- base --- */
@@ -392,11 +413,8 @@ p.spiega { margin: 0 0 var(--s3); }
     margin: 0 0 var(--s1);
 }
 
-/* L'etichetta di un campo o di un elenco: minuscola, tenue, peso 500 a --t-xs. */
-/* .etichetta-campo condivide il selettore: nel modulo di modifica è la stessa
-   etichetta sopra un campo invece che sopra un elenco — stesso ruolo,
-   stesso aspetto, e tenerle separate le avrebbe fatte divergere col tempo. */
-.etichetta-piccola, .etichetta-campo {
+/* L'etichetta di un elenco: minuscola, tenue, peso 500 a --t-xs. */
+.etichetta-piccola {
     display: block;
     font-size: var(--t-xs);
     font-weight: 500;
@@ -407,11 +425,15 @@ p.spiega { margin: 0 0 var(--s3); }
     margin-bottom: var(--s2);
 }
 
-/* Il nome di un campo si legge a testo pieno; .etichetta-piccola resta tenue. */
+/* Il nome di un campo, invece, si legge a testo pieno. */
 .etichetta-campo,
 label.campo > :is(span, .etichetta-campo, .etichetta-piccola):first-child {
+    display: block;
     font-size: var(--t-sm);
     font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0;
+    text-transform: none;
     color: var(--testo);
     margin-bottom: 6px;
 }
@@ -461,7 +483,7 @@ label.campo > :is(span, .etichetta-campo, .etichetta-piccola):first-child {
 .area-contenuto { min-height: 100vh; }
 
 .app-layout {
-    max-width: 720px;
+    max-width: 1120px;
     margin: 0 auto;
     padding: var(--s6) var(--s4);
     /* La barra fissa in basso non deve coprire il contenuto. env() va
@@ -700,6 +722,56 @@ label.campo > :is(span, .etichetta-campo, .etichetta-piccola):first-child {
 
 .scheda.pericolo { box-shadow: inset 0 0 0 1.5px var(--errore); }
 
+/* Schede in griglia: una colonna, due da 700px. */
+.griglia-schede {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s3);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+@media (min-width: 700px) {
+    .griglia-schede { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Due colonne da 1100px; ogni figlio diretto impila le sue schede. */
+.colonne {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s5);
+    align-items: start;
+}
+
+.colonne > :is(div, section) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--s4);
+    min-width: 0;
+}
+
+@media (min-width: 1100px) {
+    .colonne { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+}
+
+/* Lo stacco fra schede qui lo dà il gap. */
+.griglia-schede > .scheda,
+.griglia-schede > li > .scheda,
+.colonne > * > .scheda { margin-bottom: 0; }
+
+/* Un disegno piccolo e una frase. */
+.dolce {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+    align-items: center;
+    gap: var(--s4);
+    color: var(--testo-tenue);
+}
+
+.dolce p { margin: 0; }
+
 /* Uno schermo vuoto è un invito ad agire, non un avviso: niente bordo tratteggiato
    attorno al nulla — che disegna una scatola per dire che la scatola è vuota — ma
    un testo tenue e il pulsante che porta fuori di lì. */
@@ -710,13 +782,13 @@ label.campo > :is(span, .etichetta-campo, .etichetta-piccola):first-child {
 }
 
 /* Il testo che sta fuori dalle schede ha dietro il fondo di pagina sfumato, sopra la rete. */
-.testata, .barra-elenco, .vuoto, .rich-sezione {
+.testata, .barra-elenco, .testa-registro, .vuoto, .rich-sezione {
     background: var(--sfondo);
     box-shadow: 0 0 10px 10px var(--sfondo);
     border-radius: 8px;
 }
 
-:is(.scheda, .registro) :is(.testata, .barra-elenco, .vuoto, .rich-sezione) { background: none; box-shadow: none; }
+:is(.scheda, .registro) :is(.testata, .barra-elenco, .testa-registro, .vuoto, .rich-sezione) { background: none; box-shadow: none; }
 
 .vuoto p { margin: 0; }
 .vuoto .btn { margin-top: var(--s4); }
@@ -784,17 +856,17 @@ label.campo > :is(span, .etichetta-campo, .etichetta-piccola):first-child {
     transition: background-color var(--breve), transform var(--breve) var(--moto);
 }
 
-/* Passaggio e pressione valgono solo da accesi; :where() non aggiunge specificità. */
-.btn:where(:not(:disabled, a:not([href]))):hover { box-shadow: inset 0 0 0 2px var(--premi-testo); }
+/* Da spento passaggio e pressione li annulla la regola .btn.btn:is(…) più sotto, che li batte. */
+.btn:hover { box-shadow: inset 0 0 0 2px var(--premi-testo); }
 
 /* Il tocco deve rispondere subito e in modo visibile: su un telefono è
    l'unico segnale che il dito ha preso. */
-.btn:where(:not(:disabled, a:not([href]))):active { transform: scale(.98); }
+.btn:active { transform: scale(.98); }
 
 .btn.primario,
 .btn[aria-pressed="true"] { background: var(--premi); color: var(--su-premi); }
 
-.btn.primario:where(:not(:disabled, a:not([href]))):hover { background: var(--premi-su); box-shadow: none; }
+.btn.primario:hover { background: var(--premi-su); box-shadow: none; }
 
 .btn.rosso { background: transparent; color: var(--errore); box-shadow: inset 0 0 0 1.5px var(--errore); }
 
@@ -807,8 +879,9 @@ label.campo > :is(span, .etichetta-campo, .etichetta-piccola):first-child {
 }
 
 .conferma p { margin: 0; }
-.conferma p + p { margin-top: var(--s2); }
-.conferma .conferma-coppia { margin-top: var(--s3); }
+/* I pulsanti vanno su una riga loro anche dopo un avviso in linea. Lo span nel selettore serve a
+   battere .conferma-coppia di Shared/ConfermaAzione.razor.css, caricato dopo questo foglio. */
+.conferma span.conferma-coppia { display: flex; margin-top: var(--s3); }
 
 /* Dentro i riquadri di conferma e di errore un pulsante secondario si deve distinguere dal fondo. */
 .conferma .btn:where(:not(.primario, .rosso)),
@@ -989,17 +1062,28 @@ label.campo + .azioni, label.campo + .testo-tenue { margin-top: var(--s4); }
 
 .intestazione h1 { margin: 0; }
 
-/* Nella Home l'intestazione contiene il selettore dello spazio attivo invece di
-   un titolo: senza flex:1 il <label> si stringerebbe al proprio contenuto e il
-   menù a tendina resterebbe largo quanto il nome più corto. */
-.intestazione .selettore { flex: 1; min-width: 0; }
+/* La striscia in cima a ogni pagina sul telefono (Shared/StrisciaTelefono.razor): spazio attivo a
+   sinistra, Profilo a destra. Il margine negativo riprende parte del respiro in cima a .app-layout. */
+.intestazione.solo-stretto { margin-top: calc(var(--s3) - var(--s6)); }
+
+/* Lo spazio attivo è una pillola. Con la sola .selettore non si può: la usa anche la barra di
+   Pages/CollectionDetail.razor. min-width:0: un nome lungo si stringe invece di spingere fuori il Profilo. */
+.selettore-spazio { min-width: 0; max-width: 100%; }
+
+.selettore-spazio select {
+    min-height: var(--tocco);
+    padding-block: 0;
+    border: 0;
+    border-radius: var(--raggio-pieno);
+    box-shadow: var(--ombra);
+    font-size: var(--t-sm);
+    font-weight: 600;
+    text-overflow: ellipsis;
+}
 
 /* ---------------------------------------------------- testata di schermata --- */
 
 .testata {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--s3);
     /* Lo stacco va dichiarato qui e non lasciato al margine di h1, che il prossimo blocco
        azzera — v. .testata h1 subito sotto, stesso problema di .intestazione h1. */
     margin-bottom: var(--s5);
@@ -1016,7 +1100,34 @@ label.campo + .azioni, label.campo + .testo-tenue { margin-top: var(--s4); }
     --riga-titolo: calc(var(--corpo-titolo) * var(--interlinea-titolo));
 }
 
+/* La riga del titolo, con il «?» e l'azione; sopra può stare il link per tornare, sotto la frase. */
+.testata-riga {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s3);
+}
+
 .testata h1 { margin: 0; min-width: 0; }
+
+.testata-indietro {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+    min-height: var(--tocco);
+    color: var(--premi-testo);
+    font-size: var(--t-sm);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.testata-indietro:hover { text-decoration: underline; }
+.testata-indietro .icona-svg { width: 20px; height: 20px; }
+
+.testata-frase {
+    max-width: 58ch;
+    margin: var(--s2) 0 0;
+    color: var(--testo-tenue);
+}
 
 /* Il "?" (.aiuto-apri) e l'azione (.testata-azione) si ancorano alla PRIMA riga
    del titolo e non al centro del blocco: entrambi si riferiscono alla schermata,
@@ -1041,6 +1152,7 @@ label.campo + .azioni, label.campo + .testo-tenue { margin-top: var(--s4); }
    Di .aiuto-apri sporge sopra la testata solo l'area di tocco trasparente: il
    cerchio visibile, 1.75rem dentro i 48px, resta dentro. */
 .aiuto-apri, .testata-azione {
+    flex: none;
     align-self: start;
     margin-block: calc((var(--riga-titolo) - var(--tocco)) / 2)
                   calc((var(--tocco) - var(--riga-titolo)) / 2);
@@ -1715,6 +1827,16 @@ label.campo + .azioni, label.campo + .testo-tenue { margin-top: var(--s4); }
 .markdown .casella { position: absolute; top: 0; left: 0; display: inline-flex; align-items: center; justify-content: center; width: var(--lato); height: var(--lato); margin-left: -14px; }
 /* Una casella a metà riga resta fra le parole; i margini negativi non le fanno alzare la riga. */
 .markdown .casella.in-riga { position: static; vertical-align: middle; margin-block: calc(-1 * var(--sopra)); }
+/* La casella che apre un titolo (`- # [ ] testo`) sta nella stessa colonna delle altre: il testo
+   del titolo parte dove parte quello delle voci normali e la riga non si alza, a qualunque corpo. */
+.markdown .task-list-item > :is(h1, h2, h3) { position: relative; }
+.markdown .task-list-item > :is(h1, h2, h3) > .casella:first-child {
+    position: absolute;
+    left: -2rem;
+    /* 1.2em è l'interlinea dei titoli. */
+    top: calc((1.2em - var(--lato)) / 2);
+    margin-block: 0;
+}
 .markdown label.casella { cursor: pointer; }
 .markdown .casella input { width: 20px; height: 20px; min-height: 0; margin: 0; }
 .markdown .casella input[aria-busy="true"] { opacity: .5; }
@@ -2210,7 +2332,7 @@ button.pastiglia {
 
 /* ------------------------------------------------------- riepilogo Home --- */
 
-/* La riga fra il sottotitolo e i registri della Home: il totale del mese, ed è un collegamento. */
+/* La riga fra la testata e i registri della Home: il totale del mese, ed è un collegamento. */
 .striscia-spese {
     display: flex;
     align-items: baseline;
@@ -2232,37 +2354,31 @@ button.pastiglia {
 .striscia-spese .totale { font-size: var(--t-xl); font-weight: 700; font-variant-numeric: tabular-nums; }
 .striscia-spese .cime { margin-left: auto; color: var(--testo-tenue); font-size: var(--t-sm); }
 
-/* Nella testata visibile solo sul telefono, accanto al selettore di spazio: icona ed etichetta
-   (v. Pages/Home.razor), bersaglio almeno --tocco sui due assi. Sparisce su schermo largo insieme
-   a .solo-stretto, nella media query più sotto. */
+/* Il Profilo nella striscia del telefono: un tondo di 44px in un bersaglio da --tocco. Sparisce su
+   schermo largo insieme a .solo-stretto, nella media query più sotto. */
 .voce-profilo-stretto {
-    display: flex;
-    align-items: center;
-    gap: var(--s2);
+    display: grid;
+    place-items: center;
     flex: none;
-    min-width: var(--tocco);
-    min-height: var(--tocco);
-    padding: 0 var(--s3);
-    border-radius: var(--raggio-pieno);
-    color: var(--testo-tenue);
+    width: var(--tocco);
+    height: var(--tocco);
+    margin-left: auto;
+    border-radius: 50%;
+    color: var(--testo);
     text-decoration: none;
-    transition: background-color var(--breve), color var(--breve);
 }
 
-.voce-profilo-stretto:hover, .voce-profilo-stretto:active { background: var(--scheda); color: var(--testo); }
+.tondo-profilo {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--ico-parte);
+}
 
-/* .etichetta-piccola porta di suo un margin-bottom, pensato per stare SOPRA
-   qualcosa: qui sta ACCANTO all'icona, non sopra, e va azzerato
-   come già in .striscia-spese .etichetta-piccola più sopra — altrimenti il
-   margine sposta il centro ottico del testo rispetto all'icona.
-
-   Il collegamento vive dentro <header class="intestazione solo-stretto">
-   accanto a <SelettoreSpazio />, la cui .selettore ha flex:1 e min-width:0
-   (v. .intestazione .selettore): flex:none qui impedisce a questa voce di allargarsi oltre il
-   proprio contenuto, quindi tutto lo spazio che l'etichetta in più occupa lo
-   cede il selettore — che si stringe, anche con un nome di spazio lungo,
-   invece di spingere l'icona fuori dallo schermo. */
-.voce-profilo-stretto .etichetta-piccola { margin: 0; }
+.voce-profilo-stretto:hover .tondo-profilo,
+.voce-profilo-stretto:active .tondo-profilo { box-shadow: inset 0 0 0 2px var(--premi-testo); }
 
 /* ============================================================ schermo largo ===
    Queste media query cambiano la disposizione, non il linguaggio: stessi colori,
@@ -2331,15 +2447,7 @@ button.pastiglia {
 @media (min-width: 900px) {
     .area-contenuto { padding-left: var(--nav-larga); }
 
-    .app-layout {
-        /* 860 e non 1080. Un registro largo mille pixel mette la cifra a un
-           palmo dal nome che descrive, e l'occhio deve attraversare il vuoto per
-           ricongiungerli. Ottocentosessanta bastano ancora alle due colonne della
-           Home, ed è anche la larghezza giusta per leggere una nota — oltre i
-           settanta caratteri per riga si perde il segno tornando a capo. */
-        max-width: 860px;
-        padding: var(--s6) var(--s6) var(--s7);
-    }
+    .app-layout { padding: var(--s6) var(--s6) var(--s7); }
 
     .nav-app {
         /* Da striscia orizzontale in fondo a colonna verticale a sinistra. Le
@@ -2401,8 +2509,11 @@ button.pastiglia {
         padding: var(--s4) var(--s2) 0;
     }
 
-    /* Come .intestazione .selettore: senza flex:1 il <select> resterebbe largo quanto il nome più corto. */
+    /* Senza flex:1 il <select> resterebbe largo quanto il nome più corto. */
     .nav-piede .selettore { flex: 1; min-width: 0; }
+
+    /* Sul fondo della colonna la pillola si distingue per il colore, non per l'ombra. */
+    .nav-piede .selettore-spazio select { background-color: var(--scheda-2); box-shadow: none; }
 
     /* La destinazione secondaria accanto al selettore: bersaglio pieno, senza etichetta visibile. */
     .voce-piede {
@@ -2420,8 +2531,8 @@ button.pastiglia {
 
     .voce-piede:hover { background: var(--scheda-2); color: var(--testo); }
 
-    /* Il selettore dello spazio vive in due posti: qui in fondo alla colonna, e in cima alla Home per
-       chi sta sul telefono. Su schermo largo quello della Home sparisce, con .voce-profilo-stretto. */
+    /* Il selettore dello spazio vive in due posti: qui in fondo alla colonna, e nella striscia in cima
+       alle pagine per chi sta sul telefono. Su schermo largo la striscia sparisce. */
     .solo-stretto, .voce-profilo-stretto { display: none; }
 
     /* Il banner di aggiornamento qui si accosta in basso a destra, come una notifica. */
@@ -2488,7 +2599,8 @@ button.pastiglia {
 
 /* Testo per gli screen reader, invisibile sullo schermo: display:none e visibility:hidden
    lo toglierebbero anche a loro. */
-.solo-lettori {
+.solo-lettori,
+.intestazione.solo-stretto .etichetta-piccola {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -2977,6 +3089,7 @@ body.con-tastiera .tasto-segna,
 body.con-tastiera .avviso-scomparsa,
 body.con-tastiera #aggiornamento-pwa,
 body.con-tastiera .icona-vuoto,
+body.con-tastiera .disegno,
 body.con-tastiera .maniglia,
 body.con-tastiera .pannello-etichetta { display: none; }
 
@@ -2999,7 +3112,7 @@ body.con-tastiera .pannello-corpo { padding-bottom: var(--s2); }
 body.con-tastiera .tessere .tessera > span,
 body.con-tastiera .tessera-altre { min-height: var(--tocco); }
 body.con-tastiera .corpo-nota { min-height: 120px; max-height: calc(var(--alto-visibile, 100dvh) - 190px); }
-/* La testata col selettore di spazio lascia il posto: non contiene campi di testo, e nessuna regola
+/* La striscia col selettore di spazio lascia il posto: non contiene campi di testo, e nessuna regola
    legata al fuoco deve spostare il contenuto. */
 body.con-tastiera .intestazione.solo-stretto { display: none; }
 
