@@ -1,13 +1,12 @@
 UNITÀ: 60 — ESITO: FATTO
 
-GATE: mcp__synapse__test root=G:\Sviluppo\Eton\.claude\worktrees\nice-northcutt-29ae04 → test: 0 failed, 1189 passed, 0 skipped (dopo l'ultima correzione, stesso codice del commit)
+GATE: mcp__synapse__test root=G:\Sviluppo\Eton\.claude\worktrees\nice-northcutt-29ae04 → test: 0 failed, 1194 passed, 0 skipped (con main dentro e i due ritocchi, stesso codice del commit)
 
-COMMIT: 0d18c09cfd2952c18301b69fe70d7ae631d84d4d su `SYS/nice-northcutt-29ae04` (area spese), preceduto dai file comuni: efa8232 `app.css` · 9a01378 `Icona.razor` · 3d5ddfd `Richiudibile.razor.css` · e65b695 `SegnaSpesa.cs`. Nessun push.
+COMMIT: 612c4cc8760a824abf271e00f4906d1fb92e1ccb su `SYS/nice-northcutt-29ae04`. Il 23/12: 6886877 unione di main (4d0b38b) · 03d17f1 nove scritte · 612c4cc «In <spazio>» solo su schermo largo · 932419d brief. Il 22/12: 0d18c09 area spese, preceduto da efa8232 `app.css` · 9a01378 `Icona.razor` · 3d5ddfd `Richiudibile.razor.css` · e65b695 `SegnaSpesa.cs`. Nessun push.
 
 FATTO per codice e test. **Nessuno ha ancora visto il risultato in un browser**: i passi sono in `SCOSTAMENTI`, «Prova nel browser».
 
-**Per l'unione in main, da guardare prima**: la 60 e la 61 hanno aggiunto tutte e due un'icona `case "indietro"` in `Shared/Icona.razor` (60: solo la punta; 61: freccia con l'asta, per il link sopra il titolo). Tenerle entrambe non compila (etichetta doppia nello `switch`): si tiene quella della 61 e si toglie la mia, che serve solo ai collegamenti «Movimenti» e «Impostazioni delle spese» di `Pages/SpeseImpostazioni.razor`. **Git non lo segnala come conflitto**: si vede solo compilando.
-I conflitti che git segnala, provando l'unione in sola lettura con main a 1321250, sono tre e si risolvono tenendo entrambe le parti: in `wwwroot/css/app.css` i due selettori della fascia di fondo (la 60 aggiunge `.rich-sezione`, la 61 `.testa-registro`), in `Shared/Icona.razor` il commento `<summary>` di `Nome`.
+**Unione con main fatta nel ramo** (main a 4d0b38b; ora main è a 05f2a47, che aggiunge solo file in `handoff/prova-59-62`). In `Shared/Icona.razor` resta una sola icona «indietro», quella della 61 (`:105`), usata anche dai collegamenti di Categorie e Impostazioni delle spese. In `wwwroot/css/app.css` la fascia di fondo vale per `.testa-registro` e `.rich-sezione` (`:785`, `:791`). `PIANO.md` e `CODA.md` sono quelli di main. Nessun'altra regola CSS doppia con valori diversi; gli effetti fra le due unità da guardare a schermo sono i passi 28-32.
 
 ## TOCCATI
 
@@ -19,6 +18,8 @@ Componenti: `Shared/BloccoLimiti.razor` +283/−0 (nuovo) · `Shared/BloccoLimit
 
 Calcoli e testi: `Services/CalcoliCarte.cs` +32/−18 · `Services/CalcoliPassaggi.cs` +11/−11 · `Services/CalcoliRicorrenti.cs` +2/−2 · `Services/TabellaSpese.cs` +2/−2 · `wwwroot/js/pannelli.js` +6/−0
 Test: `Eton.Tests/CalcoliCarteTests.cs` +31/−13 · `Eton.Tests/CalcoliPassaggiTests.cs` +22/−22 · `Eton.Tests/CartaRicorrentiTests.cs` +2/−2 · `Eton.Tests/SchedaCartaTests.cs` +9/−2
+
+Riapertura del 23/12, oltre all'unione. Scritte: `Pages/Home.razor` +2/−2 · `Pages/SpaceDetail.razor` +1/−1 · `Services/PrimiPassi.cs` +2/−2 · `Shared/InvitoPrimiPassi.razor` +1/−1 · `Shared/PannelloPrimiPassi.razor` +3/−3 · `Eton.Tests/PrimiPassiTests.cs` +1/−1. «In <spazio>»: `wwwroot/css/app.css` +4/−0 · `Pages/Budget.razor`, `Categorie`, `Ricorrenti`, `Spese`, `SpeseImpostazioni`, `SpeseTabella` +1/−1 ciascuna.
 
 ## REVIEW
 
@@ -39,6 +40,11 @@ Test: `Eton.Tests/CalcoliCarteTests.cs` +31/−13 · `Eton.Tests/CalcoliPassaggi
     review: correzioni (brief 7 e 8) — cumulativo 46 files changed, 2269 insertions(+), 1521 deletions(-) → 51 files changed, 2352 insertions(+), 1605 deletions(-)
       revisori        non lanciati: il mandato chiede un solo giro di revisori e una verifica delle correzioni; le correzioni le ha verificate il checker, voce qui sopra
 
+    review: riapertura (brief 9, 10 e 11) — 13 files changed, 20 insertions(+), 16 deletions(-), più la risoluzione dei conflitti
+      revisori        non lanciati: il coordinatore chiede un solo `checker` e «Nessun altro revisore»
+      checker         VERDETTI: risolti 4 · non risolti 1 · non verificabili 0 — C1 fondato
+                      (non risolto: le nove scritte sono giuste, ma «budget» si legge ancora in Privacy e Profilo, fuori dal perimetro: vedi FUORI SCOPE)
+
 `backend-expert`, `conformity` e `threat-hunter` hanno letto l'intero diff; i due `bug-hunter` se lo sono diviso fra pagine e pannelli.
 
 ## CONTRATTI
@@ -54,7 +60,7 @@ Test: `Eton.Tests/CalcoliCarteTests.cs` +31/−13 · `Eton.Tests/CalcoliPassaggi
 - bug-hunter BH1: fondato → corretto — dopo «Primi passi» i limiti restavano quelli di prima — `if (bloccoLimiti is not null) await bloccoLimiti.Rileggi();` — verificato: risolto — Pages/Spese.razor:477
 - bug-hunter BH2: fondato → corretto — per il giorno 8 e 11 il titolo usciva «Il8 marzo» — `{ } d => Maiuscola(IlGiorno(d, (d - oggi).Days > 300))` — verificato: risolto — Pages/Ricorrenti.razor:177
 - bug-hunter BH3: fondato → corretto — cinque messaggi d'errore senza lo spazio dopo «:» o «,» — «si può solo far finire, altrimenti» — verificato: risolto — Pages/RicorrenteEdit.razor:983
-- bug-hunter BH4: fuori scope — testi di Home e Primi passi che rimandano a nomi vecchi — `«Primi passi» è in fondo a «Carte e budget».` (elenco in FUORI SCOPE)
+- bug-hunter BH4: fuori scope — testi di Home e Primi passi che rimandano a nomi vecchi — `«Primi passi» è in fondo a «Carte e budget».` (il 23/12 il coordinatore li ha messi nel perimetro: le nove scritte sono corrette in 03d17f1)
 - bug-hunter BH5: fondato → corretto — «È la prima proposta» era falso — `Te la propongo quando segni una spesa, se non ne hai usata un'altra di recente.` — verificato: risolto — Shared/PannelloCarta.razor:94
 - bug-hunter BH6: fondato → corretto — frasi con «archivia/riattiva» sotto «Nascondi»/«Rimetti in uso» — `"È nascosta: rimettila in uso per allinearla."` — verificato: risolto — Services/CalcoliCarte.cs:200
 - bug-hunter BH7: fondato → corretto — stesso difetto di BH3 — verificato: risolto — Pages/RicorrenteEdit.razor:983
@@ -76,18 +82,14 @@ Nessun rilievo infondato, quindi nessuna riverifica a campione. Due correzioni m
 
 ## FUORI SCOPE
 
-**Parole vecchie rimaste, file per file (per 63 e 65).** I numeri di riga sono del mio ramo, senza la 61:
-- `Pages/Home.razor:188` «giorni dall'ultimo allineamento» e pulsante «Allinea tutto» → il pulsante in Carte è «Controlla i saldi».
-- `Pages/Home.razor:197` collegamento «Carte e budget» → «Carte».
-- `Shared/PannelloPrimiPassi.razor:201` «apri «Carte e budget» e premi «Allinea tutto»» → «Carte», «Controlla tutti i saldi, uno alla volta».
-- `Shared/PannelloPrimiPassi.razor:260` «Vuoi un budget per qualcosa?» → «limite».
-- `Shared/PannelloPrimiPassi.razor:526` «C'è già un budget per …» → «limite».
-- `Shared/InvitoPrimiPassi.razor:22` ««Primi passi» è in fondo a «Carte e budget»» → «Carte».
-- `Services/PrimiPassi.cs:87` «cambiala dalla pagina Ricorrenti» → «Ogni mese».
-- `Services/PrimiPassi.cs:123` etichetta «Budget» → «Limiti».
-- `Pages/SpaceDetail.razor:146` «le spese, i budget e le ricorrenti» → «i limiti e le voci di ogni mese».
+**Chiusi il 23/12**: le nove scritte con i nomi vecchi (03d17f1) e «In <spazio>» doppio sul telefono (612c4cc).
 
-**Ritocco chiesto dal coordinatore a giro chiuso, non fatto**: «In <spazio>» sotto il titolo, doppione sul telefono con la striscia della 61. È sempre `<p class="sottotitolo">In <strong>…`: `Pages/Spese.razor:63`, `Pages/Budget.razor:49`, `Pages/Ricorrenti.razor:52`, `Pages/SpeseTabella.razor:74`, `Pages/Categorie.razor:44`, `Pages/SpeseImpostazioni.razor:66`. La classe `.sottotitolo` è usata anche in Benvenuto, Home, Note e Collezioni (sul mio ramo, prima della 61): nasconderla sotto 900px in `app.css` tocca anche quelle.
+**Parole vecchie ancora leggibili, trovate dal `checker` fuori dal perimetro.** Non rimandano a pagine che hanno cambiato nome:
+- `Pages/Privacy.razor:38` «le spese, le spese ricorrenti e i budget» → «le spese, le voci di ogni mese e i limiti». È l'informativa: il testo va deciso con l'utente.
+- `Pages/Profile.razor:92` «note, collezioni, voti, spese e budget» → «… spese e limiti».
+- `Shared/PannelloAllineamento.razor:43` «Manca la data dell'allineamento.», e la nota predefinita «Allineamento» (`:142`, `:196`, `Shared/PannelloAllineaTutto.razor:446`), mentre i pulsanti dicono «Controlla». La nota finisce nei dati salvati: prima di cambiarla va visto chi la legge.
+
+**Due modi di tornare indietro**: nelle pagine della 61 è un collegamento sopra il titolo (`Indietro` di `Shared/TestataPagina.razor:37`), in Categorie, Impostazioni delle spese e Limiti è un pulsante sotto il titolo (`Pages/Categorie.razor:19`, `Pages/SpeseImpostazioni.razor:27` e `:41`). Funziona; raccomando di passare anche queste tre a `Indietro`.
 
 **Un difetto del mandato che non sta in questi file**: il tocco che si perde durante «Salva» è in `Pages/NoteEdit.razor` (`if (occupato && spunteInCorso == 0) return false;`), pagina della 61. Nei pannelli spese, a lettura, non c'è: durante il salvataggio i campi sono spenti, velo ed Esc non chiudono e il pulsante dice «Salvo…».
 
@@ -101,11 +103,12 @@ Nessun rilievo infondato, quindi nessuna riverifica a campione. Due correzioni m
 
 ## SCOSTAMENTI
 
-- File comuni con la 61 toccati: `app.css` (stili comuni dei pannelli, tasto fisso, tastiera, fascia di fondo), `Icona.razor` (sei icone), `Richiudibile.razor.css`, `SegnaSpesa.cs` (solo parole). Vedi l'avviso sull'icona «indietro» in testa.
-- `Services/CalcoliPassaggi.cs`, `CalcoliRicorrenti.cs`, `TabellaSpese.cs`: cambiano solo le frasi che si leggono, nessun calcolo. L'unico calcolo cambiato è il valore degli investimenti, con il suo test.
+- **Riaperta il 23/12/2026** dal coordinatore `local_60dd27d5-940a-47dc-9bd1-5ab5e7cc403c` con un messaggio fra sessioni, dopo il FATTO del 22/12: unire main (4d0b38b) nel ramo, correggere le nove scritte, nascondere «In <spazio>» sotto 900px. Durante la riapertura la prima riga di questo file è rimasta `FATTO` invece di tornare `in corso`.
+- Fuori dal `PERIMETRO` del mandato, per quelle sole righe e con lo stesso messaggio («Questi file ora sono nel tuo perimetro per quelle sole righe»): `Pages/Home.razor`, `Pages/SpaceDetail.razor`, `Shared/PannelloPrimiPassi.razor`, `Shared/InvitoPrimiPassi.razor`, `Services/PrimiPassi.cs`, più `Eton.Tests/PrimiPassiTests.cs`. Gli altri file nuovi del ramo arrivano da main con l'unione.
+- File comuni con la 61 toccati: `app.css` (stili comuni dei pannelli, tasto fisso, tastiera, fascia di fondo), `Icona.razor` (sei icone), `Richiudibile.razor.css`, `SegnaSpesa.cs` (solo parole).- `Services/CalcoliPassaggi.cs`, `CalcoliRicorrenti.cs`, `TabellaSpese.cs`: cambiano solo le frasi che si leggono, nessun calcolo. L'unico calcolo cambiato è il valore degli investimenti, con il suo test.
 - «N in corso» nei limiti è chiuso all'apertura anche su schermo largo: `Richiudibile` non sa aprirsi in base alla larghezza senza JavaScript.
 - I test hanno avuto due giri rossi durante le correzioni (5 poi 3 falliti): solo spazi mancanti nelle frasi attese di `CalcoliPassaggiTests.cs`, corretti dall'autore.
-- LAVORO NUOVO parcheggiato, da `local_60dd27d5-940a-47dc-9bd1-5ab5e7cc403c` (coordinatore) per messaggio fra sessioni: «Un solo ritocco, se sei ancora nelle correzioni: la 61 mette in cima a ogni pagina, sotto 900px, una striscia con lo spazio in uso (`Shared/StrisciaTelefono.razor`), quindi «In <spazio>» sotto il titolo delle pagine spese diventa un doppione sul telefono. Toglilo sotto 900px se è una riga di stile; se hai già chiuso il giro, scrivilo solo fra i residui. L'elenco delle parole vecchie rimaste in Home e Primi passi mettilo nel resoconto, file per file: lo porto a 63 e 65.» Il giro era chiuso: è fra i residui, con i punti esatti; l'elenco è in FUORI SCOPE.
+- LAVORO NUOVO parcheggiato, da `local_60dd27d5-940a-47dc-9bd1-5ab5e7cc403c` (coordinatore) per messaggio fra sessioni: «Un solo ritocco, se sei ancora nelle correzioni: la 61 mette in cima a ogni pagina, sotto 900px, una striscia con lo spazio in uso (`Shared/StrisciaTelefono.razor`), quindi «In <spazio>» sotto il titolo delle pagine spese diventa un doppione sul telefono. Toglilo sotto 900px se è una riga di stile; se hai già chiuso il giro, scrivilo solo fra i residui. L'elenco delle parole vecchie rimaste in Home e Primi passi mettilo nel resoconto, file per file: lo porto a 63 e 65.» Il giro era chiuso: fatto il 23/12, alla riapertura.
 
 ### Prova nel browser (la fa il capo)
 
@@ -149,6 +152,13 @@ Pannelli con la tastiera aperta (telefono vero, o 390x430 px)
 25. Nel pannello «Sposta soldi» e negli altri con una tendina: clic sulla tendina → si apre e resta aperta.
 26. Durante «Salvo…» tocca fuori dal pannello e premi Esc → non si chiude, e i campi sono spenti.
 27. Solo tastiera, 1280: Tab e Maiusc+Tab su Movimenti, Carte, Ogni mese, Impostazioni, Tabella → ordine naturale, fuoco visibile, nessun punto dove si resta bloccati.
+
+Dopo l'unione con la 61
+28. 390, sei pagine (Movimenti, Tabella, Carte, Ogni mese, Impostazioni, Categorie) → lo spazio in uso si legge solo nella striscia in cima, non sotto il titolo, e il contenuto non è attaccato al titolo. 1280: «In <spazio>» c'è.
+29. 1280 e oltre: le pagine spese ora arrivano a 1120 px invece di 860 → righe e cifre si leggono ancora bene, soprattutto in Ogni mese, Categorie e Impostazioni, che restano a una colonna.
+30. Fra 900 e 1000 px, Movimenti, Carte e Ogni mese → i due pulsanti della testata non schiacciano il titolo («Ogni mese» su una riga).
+31. Impostazioni e Categorie → la freccia dei collegamenti per tornare è quella con l'asta, allineata al testo.
+32. Profilo, sezione degli agenti, «Non più attive» (se c'è) → margini interni regolari.
 
 ## DECISIONI DELL'UTENTE QUI
 
