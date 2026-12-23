@@ -12,16 +12,14 @@
 
 <TestataPagina Titolo="Spese">
     <Azione>
-        <div class="azioni">
-            <div class="tabella-larga">
-                <Tutorial Chiave="spese-tabella" Passi="PassiTutorial" />
-            </div>
-            @if (Spazi.Attivo is not null)
-            {
-                <button type="button" class="btn primario compatto segna-largo" @ref="pulsanteSegna" @onclick="() => Pannello.Apri(pulsanteSegna)"><span aria-hidden="true">+</span> Segna una spesa</button>
-            }
-            <a class="btn compatto" href="expenses/settings"><Icona Nome="ingranaggio" /> Impostazioni</a>
+        <div class="tabella-larga">
+            <Tutorial Chiave="spese-tabella" Passi="PassiTutorial" />
         </div>
+        @if (Spazi.Attivo is not null)
+        {
+            <button type="button" class="btn primario compatto segna-largo" @ref="pulsanteSegna" @onclick="() => Pannello.Apri(pulsanteSegna)"><span aria-hidden="true">+</span> Segna una spesa</button>
+        }
+        <a class="btn compatto" href="expenses/settings"><Icona Nome="ingranaggio" /> Impostazioni</a>
     </Azione>
     <Aiuto>
         <p>Ogni riga è una spesa o un'entrata. «registrata» è una spesa vera; «prevista» è una voce di «Ogni mese» già dovuta che diventa una spesa vera quando chi la paga apre Eton; «in arrivo» è una voce di «Ogni mese» che deve ancora cadere.</p>

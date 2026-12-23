@@ -37,9 +37,11 @@
         <a class="testata-indietro" href="@Indietro"><Icona Nome="indietro" />@IndietroTesto</a>
     }
     <div class="testata-riga">
-        <h1>@Titolo</h1>
-        <button type="button" class="aiuto-apri" popovertarget="aiuto-schermata"
-                aria-label="Come si usa questa schermata"></button>
+        <div class="testata-titolo">
+            <h1>@Titolo</h1>
+            <button type="button" class="aiuto-apri" popovertarget="aiuto-schermata"
+                    aria-label="Come si usa questa schermata"></button>
+        </div>
         @if (Azione is not null)
         {
             <div class="testata-azione">@Azione</div>

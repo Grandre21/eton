@@ -7,40 +7,6 @@
     .tabella-stretta { display: none; }
 }
 
-/* «Elenco / Tabella»: la pagina aperta è la pillola piena. */
-.interruttore-vista {
-    display: flex;
-    gap: 2px;
-    width: fit-content;
-    max-width: 100%;
-    padding: var(--s1);
-    margin-bottom: var(--s4);
-    background: var(--scheda-2);
-    border-radius: var(--raggio-pieno);
-    box-shadow: inset 0 0 0 1px var(--bordo-campo);
-}
-
-.interruttore-vista a {
-    display: flex;
-    flex: 1 1 auto;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--tocco);
-    padding: 0 var(--s4);
-    border-radius: var(--raggio-pieno);
-    color: var(--testo-tenue);
-    font-size: var(--t-sm);
-    font-weight: 500;
-    line-height: 1.2;
-    text-decoration: none;
-}
-
-.interruttore-vista a[aria-current="page"] {
-    background: var(--premi);
-    color: var(--su-premi);
-    font-weight: 600;
-}
-
 .strumenti {
     display: flex;
     flex-direction: column;

@@ -367,6 +367,9 @@ h3 { font-size: var(--t-md); margin: 0 0 var(--s2); }
 
 a { color: var(--premi-testo); }
 
+/* Di suo il browser usa «smaller», che dentro --t-sm fa 12,5px: sotto il minimo di 13. */
+small { font-size: var(--t-xs); }
+
 /* Il sottotitolo segue subito il titolo e lo spiega: sta più vicino a lui che al
    contenuto sotto, altrimenti si legge come una frase a sé. */
 .sottotitolo { color: var(--testo-tenue); margin: 0 0 var(--s6); font-size: var(--t-md); }
@@ -911,8 +914,10 @@ label.campo > :is(span, .etichetta-campo, .etichetta-piccola):first-child {
 /* Spento, anche mentre salva («Salvo…»). a:not([href]) accanto a :disabled, e non al suo posto:
    i quattro editor spengono «Chiudi» durante un salvataggio togliendogli l'href (v. Pages/NoteEdit.razor,
    href="@(occupato ? null : "notes")"), e :disabled non raggiunge un <a>. La classe doppia serve a
-   battere ogni variante, rosso alla conferma compreso. */
+   battere ogni variante, rosso alla conferma compreso.
+   Senza transizione: il fondo sfumerebbe dopo il testo, già tenue, e «Salvo…» non si leggerebbe. */
 .btn.btn:is(:disabled, a:not([href])) {
+    transition: none;
     background: var(--spento);
     color: var(--testo-tenue);
     box-shadow: none;
@@ -1096,16 +1101,21 @@ label.campo + .azioni, label.campo + .testo-tenue { margin-top: var(--s4); }
        discendenti di h1, e solo dentro .testata possono leggere questo valore.
        Derivare dai token invece di ricopiare i due valori fa seguire al calcolo
        il titolo da solo in ogni fascia di larghezza, comprese quelle in cui
-       --corpo-titolo viene ridichiarato (il ramo max-width: 26rem qui sotto). */
+       --corpo-titolo viene ridichiarato (la media query min-width: 900px dopo :root). */
     --riga-titolo: calc(var(--corpo-titolo) * var(--interlinea-titolo));
 }
 
-/* La riga del titolo, con il «?» e l'azione; sopra può stare il link per tornare, sotto la frase. */
+/* La riga del titolo, con il «?» e l'azione; sopra può stare il link per tornare, sotto la frase.
+   Se non ci stanno, l'azione va a capo prima che il titolo si stringa. */
 .testata-riga {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
-    gap: var(--s3);
+    gap: var(--s4) var(--s3);
 }
+
+/* Si restringe solo quando è da solo sulla riga. */
+.testata-titolo { display: flex; align-items: flex-start; gap: var(--s3); min-width: 0; }
 
 .testata h1 { margin: 0; min-width: 0; }
 
@@ -1129,10 +1139,10 @@ label.campo + .azioni, label.campo + .testo-tenue { margin-top: var(--s4); }
     color: var(--testo-tenue);
 }
 
-/* Il "?" (.aiuto-apri) e l'azione (.testata-azione) si ancorano alla PRIMA riga
-   del titolo e non al centro del blocco: entrambi si riferiscono alla schermata,
-   non al testo del titolo, quindi non devono scendere quando il titolo va a capo
-   dodici volte. Selettore unito e non due copie, per la ragione che il foglio dà
+/* Il "?" (.aiuto-apri) e l'azione (.testata-azione, finché sta accanto al titolo)
+   si ancorano alla PRIMA riga del titolo e non al centro del blocco: entrambi si
+   riferiscono alla schermata, non al testo del titolo, quindi non devono scendere
+   quando il titolo va a capo dodici volte. Selettore unito e non due copie, per la ragione che il foglio dà
    già a .etichetta-piccola, .etichetta-campo: devono restare tarate sullo stesso
    valore, e tenerle separate le farebbe divergere col tempo.
 
@@ -1152,19 +1162,32 @@ label.campo + .azioni, label.campo + .testo-tenue { margin-top: var(--s4); }
    Di .aiuto-apri sporge sopra la testata solo l'area di tocco trasparente: il
    cerchio visibile, 1.75rem dentro i 48px, resta dentro. */
 .aiuto-apri, .testata-azione {
-    flex: none;
     align-self: start;
     margin-block: calc((var(--riga-titolo) - var(--tocco)) / 2)
                   calc((var(--tocco) - var(--riga-titolo)) / 2);
 }
 
-.testata-azione { margin-left: auto; }
+.testata-azione {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--s2);
+    max-width: 100%;
+    margin-left: auto;
+}
+
+/* Sotto 900px .segna-largo è nascosto: un'azione che ha solo quello non apre una riga vuota. */
+@media (max-width: 899.98px) {
+    .testata-azione:not(:has(> :not(.segna-largo))) { display: none; }
+}
 
 /* L'area di tocco resta piena (--tocco, come ogni altro controllo premuto col
    pollice), ma un cerchio di 48px accanto a un titolo sarebbe visivamente
    pesante: il pulsante è trasparente e senza bordo, il segno vero — un "?" in
    un cerchio di circa 1.75rem — lo disegna lo pseudo-elemento. */
 .aiuto-apri {
+    flex: none;
     display: grid;
     place-items: center;
     width: var(--tocco);
@@ -3085,6 +3108,38 @@ a.riga-s:focus-visible, button.riga-s:focus-visible { outline-offset: -3px; }
 .allineamento dd { margin: 0; }
 
 .allineamento dd { color: var(--testo); text-align: right; font-variant-numeric: tabular-nums; }
+
+/* «Elenco / Tabella» solo da 640px: sotto, la tabella non ci sta. */
+.interruttore-vista { display: none; }
+
+@media (min-width: 640px) {
+    .interruttore-vista {
+        display: flex;
+        gap: 2px;
+        width: max-content;
+        max-width: 100%;
+        margin: 0 0 var(--s4);
+        padding: var(--s1);
+        border-radius: var(--raggio-pieno);
+        background: var(--scheda-2);
+        box-shadow: inset 0 0 0 1px var(--bordo-campo);
+    }
+}
+
+.interruttore-vista a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--tocco);
+    padding: 0 var(--s3);
+    border-radius: var(--raggio-pieno);
+    color: var(--testo-tenue);
+    font-size: var(--t-sm);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.interruttore-vista a[aria-current="page"] { background: var(--premi); color: var(--su-premi); font-weight: 600; }
 
 /* ------------------------------------------------------ tastiera aperta --- */
 

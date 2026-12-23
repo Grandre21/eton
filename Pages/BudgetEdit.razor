@@ -10,7 +10,7 @@
 @inject AuthStateService AuthState
 
 <PageTitle>@(Nuova ? "Nuovo limite" : "Limite") — Eton</PageTitle>
-<TestataPagina Titolo="@(Nuova ? "Nuovo limite" : "Limite")">
+<TestataPagina Titolo="@(Nuova ? "Nuovo limite" : "Limite")" Indietro="expenses/settings/limits" IndietroTesto="Limiti">
     <Aiuto>
         <p>Il limite riparte pieno ogni mese: il residuo non si riporta.</p>
         <p>Ogni spesa della sua categoria consuma il limite, da qualunque pagina la segni. Puoi indicare la carta con cui paghi di solito: la trovi già scelta quando segni, e il suo saldo scende. Le entrate non lo toccano.</p>
@@ -46,173 +46,175 @@ else
         <SchedaConflitto Premessa="@(conflittoDaChiusura ? "Mentre lo chiudevi, questo limite è cambiato: ricarica la versione più recente e poi chiudilo di nuovo." : "Mentre lo modificavi, questo limite è cambiato.")" Occupato="@occupato"
                          SovrascriviAbilitato="@(Valido && PuoIntervenire && !conflittoDaChiusura)" OnRicarica="Ricarica" OnSovrascrivi="Sovrascrivi" />
     }
-    @* Stessa regola di Services/Permessi.cs (la RLS di category_budgets è autore o proprietario), senza un Oggetto dedicato lì: quando se ne aggiunge uno, la frase va spostata in Permessi.Spiegazione. *@
-    @if (!PuoIntervenire)
-    {
-        <p class="spiega">Questo limite l'ha creato qualcun altro: può cambiarlo, chiuderlo o eliminarlo solo chi l'ha creato, o chi possiede lo spazio.</p>
-    }
-    @if (Nuova)
-    {
-        <fieldset class="scelta-categoria">
-            <legend class="etichetta-campo">Per quale categoria</legend>
-            @foreach (var c in disponibili)
-            {
-                <button type="button" class="pastiglia @(c == categoria ? "accesa" : "")" aria-pressed="@(c == categoria ? "true" : "false")"
-                        @onclick="() => categoria = c" disabled="@occupato">@c</button>
-            }
-        </fieldset>
-        <p class="spiega"><a href="expenses/categories">Aggiungi una categoria tua</a></p>
-        // Le categorie non disponibili, con la regola di CalcoliBudget.CategorieDisponibili: un limite aperto la toglie dall'elenco.
-        var aperti = budgetDelloSpazio.Where(b => b.EndsOn is null && !disponibili.Contains(b.Category)).ToList();
-        @if (aperti.Count > 0)
+    <div class="scheda">
+        @* Stessa regola di Services/Permessi.cs (la RLS di category_budgets è autore o proprietario), senza un Oggetto dedicato lì: quando se ne aggiunge uno, la frase va spostata in Permessi.Spiegazione. *@
+        @if (!PuoIntervenire)
         {
-            <p class="spiega">Le categorie che hanno già un limite non sono nell'elenco: puoi cambiarne l'importo.</p>
-            <p class="spiega">
-                @for (var i = 0; i < aperti.Count; i++)
-                {
-                    if (i > 0) { <text> · </text> }
-                    <a href="expenses/budgets/@aperti[i].Id">Modifica il limite di @aperti[i].Category</a>
-                }
-            </p>
+            <p class="spiega">Questo limite l'ha creato qualcun altro: può cambiarlo, chiuderlo o eliminarlo solo chi l'ha creato, o chi possiede lo spazio.</p>
         }
-        @if (disponibili.Count == 0)
+        @if (Nuova)
         {
-            <p class="spiega">Ogni categoria ha già un limite: puoi modificarne uno qui sopra.</p>
+            <fieldset class="scelta-categoria">
+                <legend class="etichetta-campo">Per quale categoria</legend>
+                @foreach (var c in disponibili)
+                {
+                    <button type="button" class="pastiglia @(c == categoria ? "accesa" : "")" aria-pressed="@(c == categoria ? "true" : "false")"
+                            @onclick="() => categoria = c" disabled="@occupato">@c</button>
+                }
+            </fieldset>
+            <p class="spiega"><a href="expenses/categories">Aggiungi una categoria tua</a></p>
+            // Le categorie non disponibili, con la regola di CalcoliBudget.CategorieDisponibili: un limite aperto la toglie dall'elenco.
+            var aperti = budgetDelloSpazio.Where(b => b.EndsOn is null && !disponibili.Contains(b.Category)).ToList();
+            @if (aperti.Count > 0)
+            {
+                <p class="spiega">Le categorie che hanno già un limite non sono nell'elenco: puoi cambiarne l'importo.</p>
+                <p class="spiega">
+                    @for (var i = 0; i < aperti.Count; i++)
+                    {
+                        if (i > 0) { <text> · </text> }
+                        <a href="expenses/budgets/@aperti[i].Id">Modifica il limite di @aperti[i].Category</a>
+                    }
+                </p>
+            }
+            @if (disponibili.Count == 0)
+            {
+                <p class="spiega">Ogni categoria ha già un limite: puoi modificarne uno qui sopra.</p>
+            }
+            else
+            {
+                <p class="spiega">Vale @CalcoliBudget.TestoPeriodo(Inizio, UltimoMese). Lo stesso importo vale ogni mese, e quello che resta non si riporta.</p>
+                @if (Inizio >CalcoliBudget.PrimoDelMese(DateTime.Today))
+                {
+                    <p class="spiega">Il limite precedente di @categoria vale ancora questo mese.</p>
+                }
+            }
         }
         else
         {
-            <p class="spiega">Vale @CalcoliBudget.TestoPeriodo(Inizio, UltimoMese). Lo stesso importo vale ogni mese, e quello che resta non si riporta.</p>
-            @if (Inizio >CalcoliBudget.PrimoDelMese(DateTime.Today))
-            {
-                <p class="spiega">Il limite precedente di @categoria vale ancora questo mese.</p>
-            }
+            <div class="campo campo-lettura"><span class="etichetta-campo">Per quale categoria</span><p>@budget!.Category</p></div>
+            <div class="campo campo-lettura"><span class="etichetta-campo">Parte da</span><p>@CalcoliSpese.NomeMese(budget!.StartsOn.Month) @budget.StartsOn.Year</p></div>
+            <div class="campo campo-lettura"><span class="etichetta-campo">Quanto dura</span><p>@(budget.EndsOn is { } fine ? $"fino a {CalcoliSpese.NomeMese(fine.Month)} {fine.Year}" : "senza fine")</p></div>
         }
-    }
-    else
-    {
-        <div class="campo campo-lettura"><span class="etichetta-campo">Per quale categoria</span><p>@budget!.Category</p></div>
-        <div class="campo campo-lettura"><span class="etichetta-campo">Parte da</span><p>@CalcoliSpese.NomeMese(budget!.StartsOn.Month) @budget.StartsOn.Year</p></div>
-        <div class="campo campo-lettura"><span class="etichetta-campo">Quanto dura</span><p>@(budget.EndsOn is { } fine ? $"fino a {CalcoliSpese.NomeMese(fine.Month)} {fine.Year}" : "senza fine")</p></div>
-    }
-    @if (!string.IsNullOrEmpty(categoria))
-    {
-        <p class="spiega">Anche le spese di ogni mese di @categoria contano in questo limite, dal giorno in cui scadono.</p>
-    }
-    @if (PuoIntervenire)
-    {
-        <label class="campo">
-            <span class="etichetta-campo">Quanto al mese, al massimo</span>
-            <input class="importo-spesa dato" type="text" inputmode="decimal" placeholder="0,00"
-                   @bind="importoTesto" @bind:event="oninput" disabled="@occupato" />
-        </label>
-    }
-    else
-    {
-        <div class="campo campo-lettura">
-            <span class="etichetta-campo">Quanto al mese, al massimo</span>
-            <p class="importo-spesa dato">@Denaro.Testo(budget!.Amount)&#160;€</p>
-        </div>
-    }
-    @if (Testi.MessaggioImporto(Denaro.Verifica(importoTesto, out _)) is string erroreImporto)
-    {
-        <p class="errore-campo">@erroreImporto</p>
-    }
-    @if (PuoIntervenire)
-    {
-        <label class="campo campo-dinamico">
-            <span class="etichetta-campo">Descrizione</span>
-            <input type="text" maxlength="@CalcoliBudget.DescrizioneMassima" placeholder="Facoltativa"
-                   @bind="descrizione" @bind:event="oninput" disabled="@occupato" />
-        </label>
-        <p class="spiega">@descrizione.Length di @CalcoliBudget.DescrizioneMassima caratteri</p>
-    }
-    else if (!string.IsNullOrEmpty(budget!.Description))
-    {
-        <div class="campo campo-lettura"><span class="etichetta-campo">Descrizione</span><p>@budget!.Description</p></div>
-    }
-    @* La frase sta fuori dal select: con le carte non lette va detta lo stesso. *@
-    @if (carteNonLette)
-    {
-        <p class="spiega">Non sono riuscito a leggere le carte dello spazio: @(Nuova ? "potrai sceglierla più tardi." : "la carta del limite resta com'è.")</p>
-    }
-    else if (CampoCartaVisibile)
-    {
+        @if (!string.IsNullOrEmpty(categoria))
+        {
+            <p class="spiega">Anche le spese di ogni mese di @categoria contano in questo limite, dal giorno in cui scadono.</p>
+        }
         @if (PuoIntervenire)
         {
             <label class="campo">
-                <span class="etichetta-campo">Pagato di solito con</span>
-                <select @bind="carta" disabled="@occupato">
-                    <option value="">Nessuna</option>
-                    @foreach (var c in Sceglibili)
-                    {
-                        <option value="@c.Id">@c.Name</option>
-                    }
-                    @if (AttualeFuori)
-                    {
-                        <option value="@CartaAttuale!.Id">@CalcoliBudget.NomeCarta(CartaAttuale!)</option>
-                    }
-                </select>
+                <span class="etichetta-campo">Quanto al mese, al massimo</span>
+                <input class="importo-spesa dato" type="text" inputmode="decimal" placeholder="0,00"
+                       @bind="importoTesto" @bind:event="oninput" disabled="@occupato" />
             </label>
         }
         else
         {
             <div class="campo campo-lettura">
-                <span class="etichetta-campo">Pagato di solito con</span>
-                <p>@(Scelta is { } letta ? CalcoliBudget.NomeCarta(letta) : "Nessuna")</p>
+                <span class="etichetta-campo">Quanto al mese, al massimo</span>
+                <p class="importo-spesa dato">@Denaro.Testo(budget!.Amount)&#160;€</p>
             </div>
         }
-        @if (Scelta is { } scelta)
+        @if (Testi.MessaggioImporto(Denaro.Verifica(importoTesto, out _)) is string erroreImporto)
         {
-            @if (CalcoliRicorrenti.CartaUsabile(scelta))
+            <p class="errore-campo">@erroreImporto</p>
+        }
+        @if (PuoIntervenire)
+        {
+            <label class="campo campo-dinamico">
+                <span class="etichetta-campo">Descrizione</span>
+                <input type="text" maxlength="@CalcoliBudget.DescrizioneMassima" placeholder="Facoltativa"
+                       @bind="descrizione" @bind:event="oninput" disabled="@occupato" />
+            </label>
+            <p class="spiega">@descrizione.Length di @CalcoliBudget.DescrizioneMassima caratteri</p>
+        }
+        else if (!string.IsNullOrEmpty(budget!.Description))
+        {
+            <div class="campo campo-lettura"><span class="etichetta-campo">Descrizione</span><p>@budget!.Description</p></div>
+        }
+        @* La frase sta fuori dal select: con le carte non lette va detta lo stesso. *@
+        @if (carteNonLette)
+        {
+            <p class="spiega">Non sono riuscito a leggere le carte dello spazio: @(Nuova ? "potrai sceglierla più tardi." : "la carta del limite resta com'è.")</p>
+        }
+        else if (CampoCartaVisibile)
+        {
+            @if (PuoIntervenire)
             {
-                <p class="spiega">Quando segni una spesa in questa categoria, «Pagata con» parte da «@scelta.Name»: la puoi cambiare ogni volta.</p>
+                <label class="campo">
+                    <span class="etichetta-campo">Pagato di solito con</span>
+                    <select @bind="carta" disabled="@occupato">
+                        <option value="">Nessuna</option>
+                        @foreach (var c in Sceglibili)
+                        {
+                            <option value="@c.Id">@c.Name</option>
+                        }
+                        @if (AttualeFuori)
+                        {
+                            <option value="@CartaAttuale!.Id">@CalcoliBudget.NomeCarta(CartaAttuale!)</option>
+                        }
+                    </select>
+                </label>
             }
             else
             {
-                <p class="spiega">«@scelta.Name» non è più disponibile: le spese di questo limite partono senza carta. Scegline un'altra, o «Nessuna».</p>
+                <div class="campo campo-lettura">
+                    <span class="etichetta-campo">Pagato di solito con</span>
+                    <p>@(Scelta is { } letta ? CalcoliBudget.NomeCarta(letta) : "Nessuna")</p>
+                </div>
+            }
+            @if (Scelta is { } scelta)
+            {
+                @if (CalcoliRicorrenti.CartaUsabile(scelta))
+                {
+                    <p class="spiega">Quando segni una spesa in questa categoria, «Pagata con» parte da «@scelta.Name»: la puoi cambiare ogni volta.</p>
+                }
+                else
+                {
+                    <p class="spiega">«@scelta.Name» non è più disponibile: le spese di questo limite partono senza carta. Scegline un'altra, o «Nessuna».</p>
+                }
             }
         }
-    }
-    @if (Nuova)
-    {
-        <div class="campo campo-lettura"><span class="etichetta-campo">Parte da</span><p>@CalcoliSpese.NomeMese(Inizio.Month) @Inizio.Year</p></div>
-        <label class="campo campo-dinamico">
-            <span class="etichetta-campo">Quanto dura</span>
-            <select @bind="mesi" disabled="@occupato">
-                <option value="0">ogni mese, finché non lo chiudo</option>
-                @for (var n = 1; n <= CalcoliBudget.MesiMassimi; n++)
-                {
-                    <option value="@n">per @n @(n == 1 ? "mese" : "mesi")</option>
-                }
-            </select>
-        </label>
-    }
-    @if (!Nuova)
-    {
-        <p class="spiega">Cambiare l'importo vale anche per i mesi passati: lo storico degli importi non si tiene.</p>
-    }
-    @if (errore is not null)
-    {
-        <div class="errore" role="alert">@errore</div>
-        @if (esistenteId is { } eid)
+        @if (Nuova)
         {
-            <div class="azioni"><a class="btn compatto" href="expenses/budgets/@eid">Modificalo</a></div>
+            <div class="campo campo-lettura"><span class="etichetta-campo">Parte da</span><p>@CalcoliSpese.NomeMese(Inizio.Month) @Inizio.Year</p></div>
+            <label class="campo campo-dinamico">
+                <span class="etichetta-campo">Quanto dura</span>
+                <select @bind="mesi" disabled="@occupato">
+                    <option value="0">ogni mese, finché non lo chiudo</option>
+                    @for (var n = 1; n <= CalcoliBudget.MesiMassimi; n++)
+                    {
+                        <option value="@n">per @n @(n == 1 ? "mese" : "mesi")</option>
+                    }
+                </select>
+            </label>
         }
-    }
-    @if (avviso is not null)
-    {
-        <div class="avviso" role="status">@avviso</div>
-    }
-    @if (!occupato && PuoIntervenire && conflitto is null && (Nuova ? !Valido : !Cambiata && Valido))
-    {
-        <p class="testo-tenue">@(Nuova ? "Scrivi l'importo e scegli una categoria disponibile per poterlo salvare." : "Non c'è niente di nuovo da salvare.")</p>
-    }
-    <div class="azioni">
-        @if (PuoIntervenire)
+        @if (!Nuova)
         {
-            <button class="btn primario" @onclick="Salva" disabled="@(occupato || !Cambiata || conflitto is not null || !Valido)">@(occupato ? "Salvo…" : "Salva")</button>
+            <p class="spiega">Cambiare l'importo vale anche per i mesi passati: lo storico degli importi non si tiene.</p>
         }
-        <a class="btn" href="@(occupato ? null : "expenses")">Torna a Movimenti</a>
+        @if (errore is not null)
+        {
+            <div class="errore" role="alert">@errore</div>
+            @if (esistenteId is { } eid)
+            {
+                <div class="azioni"><a class="btn compatto" href="expenses/budgets/@eid">Modificalo</a></div>
+            }
+        }
+        @if (avviso is not null)
+        {
+            <div class="avviso" role="status">@avviso</div>
+        }
+        @if (!occupato && PuoIntervenire && conflitto is null && (Nuova ? !Valido : !Cambiata && Valido))
+        {
+            <p class="testo-tenue">@(Nuova ? "Scrivi l'importo e scegli una categoria disponibile per poterlo salvare." : "Non c'è niente di nuovo da salvare.")</p>
+        }
+        <div class="azioni">
+            @if (PuoIntervenire)
+            {
+                <button class="btn primario" @onclick="Salva" disabled="@(occupato || !Cambiata || conflitto is not null || !Valido)">@(occupato ? "Salvo…" : "Salva")</button>
+            }
+            <a class="btn" href="@(occupato ? null : "expenses")">Torna a Movimenti</a>
+        </div>
     </div>
     @if (!Nuova && PuoIntervenire)
     {
@@ -221,12 +223,14 @@ else
             {
                 <p class="testo-tenue">Chiudendolo vale fino alla fine di questo mese, poi non più.</p>
                 <div class="azioni">
-                    <ConfermaAzione Chiave="@Id" Etichetta="Chiudi a fine mese" EtichettaConferma="Sì, chiudi" Occupato="@(occupato || conflitto is not null)" OnConferma="Chiudi" />
+                    <ConfermaAzione Chiave="@Id" Etichetta="Chiudi a fine mese" EtichettaConferma="Sì, chiudi" Occupato="@(occupato || conflitto is not null)" OnConferma="Chiudi"
+                                    Perdita="Dal mese prossimo questo limite non vale più. Per averlo di nuovo dovrai crearne uno nuovo." />
                 </div>
             }
             <p class="testo-tenue">Eliminandolo sparisce anche dai mesi passati.</p>
             <div class="azioni">
-                <ConfermaAzione Chiave="@Id" Etichetta="Elimina" EtichettaConferma="Sì, elimina" Occupato="@(occupato || conflitto is not null)" OnConferma="Elimina" />
+                <ConfermaAzione Chiave="@Id" Etichetta="Elimina" EtichettaConferma="Sì, elimina" Occupato="@(occupato || conflitto is not null)" OnConferma="Elimina"
+                                Perdita="@($"Eliminando il limite di {budget!.Category} lo togli anche dai mesi passati, per tutti quelli dello spazio. Le spese restano. Non si può annullare.")" />
             </div>
         </section>
     }
