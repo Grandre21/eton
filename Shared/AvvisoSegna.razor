@@ -4,6 +4,7 @@
 @inject ExpenseRepository Repository
 @inject RecurringExpenseRepository Ricorrenti
 @inject CarteRepository Carte
+@inject SpaceStateService Spazi
 @inject NavigationManager Navigation
 
 @* L'avviso in basso dopo un salvataggio. La regione sta sempre nel DOM: un lettore di schermo legge ciò che vi compare. *@
@@ -13,7 +14,7 @@
         <div class="avviso-segna" @key="mostrato" inert="@Inerte"
              @onpointerenter="SuPuntatore" @onpointerleave="() => puntatoreSopra = false"
              @onfocusin="() => fuocoDentro = true" @onfocusout="() => fuocoDentro = false">
-            @{ var pezzi = mostrato.Testo(mostrato.Resta).Split(Segno); }
+            @{ var pezzi = mostrato.Testo(DiAltroSpazio(mostrato) ? null : mostrato.Resta).Split(Segno); }
             <p class="avviso-testo">
                 @for (var i = 0; i < pezzi.Length; i++)
                 {
@@ -103,7 +104,13 @@
     // Senza query: un filtro nell'indirizzo non è un cambio di pagina.
     private string PaginaAttuale => new Uri(Navigation.Uri).AbsolutePath;
 
-    protected override void OnInitialized() => Navigation.LocationChanged += SuNavigazione;
+    protected override void OnInitialized()
+    {
+        Navigation.LocationChanged += SuNavigazione;
+        Spazi.Cambiato += SuCambioSpazio;
+    }
+
+    private bool DiAltroSpazio(Avviso a) => Spazi.Attivo?.Id != a.Esito.SpazioId;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -129,6 +136,15 @@
     {
         if (avviso is not { Occupato: false } a || a.Pagina == PaginaAttuale) return;
         Chiudi();
+        StateHasChanged();
+    });
+
+    // Scatta anche a ogni ridisegno dell'elenco: conta solo un altro spazio. Il fuoco non si rende, è sul selettore.
+    private void SuCambioSpazio() => _ = InvokeAsync(() =>
+    {
+        if (avviso is not { } a || !DiAltroSpazio(a)) return;
+        // Con una scrittura in corso l'avviso resta, ma senza la cifra dello spazio di prima (non si legge, nel markup).
+        if (!a.Occupato) Chiudi();
         StateHasChanged();
     });
 
@@ -169,7 +185,7 @@
         await InvokeAsync(StateHasChanged);
     }
 
-    // Alla fine di una scrittura: se intanto si è cambiata pagina, un esito riuscito chiude l'avviso; un fallimento resta con l'errore.
+    // Alla fine di una scrittura: se intanto si è cambiata pagina o spazio, un esito riuscito chiude l'avviso; un fallimento resta con l'errore.
     // Se l'avviso è stato rimpiazzato mentre scriveva, un fallimento lo riporta al posto del nuovo: ciò che la persona crede fatto
     // o tolto, e non lo è, conta più di una conferma.
     private void Concludi(Avviso a, bool riuscito, int millisecondi)
@@ -180,7 +196,7 @@
             if (!riuscito) Mostra(a);
             return;
         }
-        if (riuscito && a.Pagina != PaginaAttuale)
+        if (riuscito && (a.Pagina != PaginaAttuale || DiAltroSpazio(a)))
         {
             Chiudi();
             return;
@@ -330,5 +346,6 @@
     {
         conto?.Cancel();
         Navigation.LocationChanged -= SuNavigazione;
+        Spazi.Cambiato -= SuCambioSpazio;
     }
 }

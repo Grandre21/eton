@@ -398,6 +398,9 @@
     // L'apertura precedente aveva un limite, una carta o un fondo.
     private bool conContesto;
 
+    // Dall'ultima apertura si è segnato qualcosa: lo consuma AllApertura per la data.
+    private bool appenaSegnata;
+
     // Il fuoco si mette dopo il render e non in SuCambiato: a quel punto il pannello è ancora inerte e
     // nascosto, e FocusAsync non farebbe nulla.
     private bool mettiFuoco;
@@ -569,9 +572,10 @@
             nuovaData = DateTime.Today;
             sceltaPagataCon = null;
         }
-        // Una data passata resta per chi segna più scontrini di seguito; una futura solo finché la voce è una bozza non ancora segnata.
+        // Con un importo scritto la data resta; senza, resta solo una passata dopo una voce appena segnata.
         var bozza = !string.IsNullOrWhiteSpace(nuovoImporto) || !string.IsNullOrWhiteSpace(nuovaDescrizione);
-        nuovaData = SegnaVeloce.DataAllApertura(nuovaData, DateTime.Today, bozza);
+        nuovaData = SegnaVeloce.DataAllApertura(nuovaData, DateTime.Today, !string.IsNullOrWhiteSpace(nuovoImporto), appenaSegnata);
+        appenaSegnata = false;
         if (!bozza)
         {
             giorno = DateTime.Today.Day;
@@ -1012,7 +1016,8 @@
 
             // Importo e descrizione si svuotano, la data resta: chi segna tre scontrini li segna nello stesso giorno. Tranne dopo
             // qualcosa che si ripete: la voce successiva è quasi sempre di oggi. Una data futura non sopravvive alla prossima
-            // apertura, ora che la voce non è più una bozza (SegnaVeloce.DataAllApertura). Tipo e categoria ripartono da capo (AllApertura).
+            // apertura (SegnaVeloce.DataAllApertura). Tipo e categoria ripartono da capo (AllApertura).
+            appenaSegnata = true;
             nuovoImporto = "";
             nuovaDescrizione = "";
             nuovaCategoria = null;

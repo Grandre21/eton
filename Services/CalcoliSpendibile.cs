@@ -10,8 +10,10 @@ public sealed record Spendibile(decimal Saldi, IReadOnlyList<Expense> Fisse, IRe
     public IReadOnlyList<VoceCarta> Carte { get; init; } = [];
     /// <summary>Soldi con una data futura: sono nel saldo delle carte ma non nella cifra.</summary>
     public decimal NonArrivate { get; init; }
-    /// <summary>Spese con una data futura rimesse in <see cref="Saldi"/>, perché stanno fra le <see cref="Fisse"/>.</summary>
-    public decimal SpeseFutureRimesse { get; init; }
+    /// <summary>Per carta contata, quello che c'è oggi: il saldo senza i movimenti con una data futura.</summary>
+    public IReadOnlyDictionary<Guid, decimal> Adesso { get; init; } = new Dictionary<Guid, decimal>();
+    /// <summary>Ciò che esce con una data futura ma non sta fra le voci (spese dopo fine mese, spostamenti fuori dalle carte contate): è già tolto da <see cref="Saldi"/>.</summary>
+    public decimal AltreUsciteFuture => Adesso.Values.Sum() - Saldi;
     public decimal TotaleFisse => Fisse.Sum(f => f.Amount);
     public decimal TotalePassaggi => Passaggi.Sum(p => p.Importo);
     public decimal Cifra => Saldi - TotaleFisse - TotalePassaggi;
@@ -89,7 +91,10 @@ public static class CalcoliSpendibile
 
         return new Spendibile(voci.Sum(v => v.Saldo) - nonArrivate + rimesse.Sum(e => e.Amount), fisse, passaggi, nonContate,
             finoAl, controllatoIl)
-        { Carte = voci, NonArrivate = nonArrivate, SpeseFutureRimesse = rimesse.Sum(e => e.Amount) };
+        {
+            Carte = voci, NonArrivate = nonArrivate,
+            Adesso = voci.ToDictionary(v => v.Carta!.Id, v => CalcoliCarte.SaldoAFineDi(v.Carta!.Id, dati, oggi))
+        };
     }
 
     /// <summary>Il giorno a cui risale il saldo della carta: l'ultimo allineamento, o il saldo iniziale.</summary>

@@ -2440,7 +2440,7 @@ function seArchivi(c){
 function apriModCarta(c, per, dopo){
   var n = c || (per ? {tipo:'salv', madre:per.id} : {tipo:'pag', princ:!principale()}), madri = [['', 'Da sola']].concat(carteDaPagare().filter(function(x){ return x !== c; }).map(function(x){ return [x.id, x.nome]; }));
   apriDrawer('', c ? c.nome : per ? 'Nuovo salvadanaio' : 'Nuova carta o salvadanaio', '<form id="f-carta" data-id="' + (c ? c.id : '') + '" data-dopo="' + (dopo || '') + '" data-per="' + (per ? per.id : '') + '" novalidate>' + campo('nome', 'Nome', n.nome, 'maxlength="40"' + (c ? '' : ' data-primo') + ' placeholder="' + (per ? 'Vacanze, regali…' : 'Conto, prepagata, contanti…') + '"') +
-    scegli('tipo', 'Che cos\'è', [['pag', 'Un conto, una carta o contanti: ci pago'], ['salv', 'Un salvadanaio: soldi messi da parte'], ['inv', 'Un investimento']], n.tipo) +
+    scegli('tipo', 'Che cos\'è', [['pag', 'Conto, carta o contanti: ci pago'], ['salv', 'Un salvadanaio: soldi messi da parte'], ['inv', 'Un investimento']], n.tipo) +
     '<div id="c-madre"' + (n.tipo === 'pag' ? ' hidden' : '') + '>' + scegli('madre', 'Dentro quale carta', conSalvata(madri, n.madre), n.madre, 'I suoi soldi stanno a parte: non sono in quello che puoi spendere.') + '</div>' +
     (c ? '' : quanto('saldo', 'Quanto c\'è adesso?', 0, true)) +
     '<div id="c-pag"' + (n.tipo === 'pag' ? '' : ' hidden') + '>' + leva('princ', 'È la principale', 'È la prima proposta quando segni una spesa o sposti soldi.', n.princ) + leva('ricarica', 'È una tessera che si ricarica', 'Come i buoni pasto: conta la ricarica, non di nuovo ogni spesa. Non entra in quello che puoi ancora spendere.', n.ricarica) + '</div>' +

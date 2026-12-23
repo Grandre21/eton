@@ -6,3 +6,8 @@ h3 { margin: var(--s4) 0 var(--s2); font-size: var(--t-md); font-weight: 600; }
 .somma.fine { margin: var(--s4) -8px 0; padding: 16px 32px 16px 18px; border-radius: 20px; background: var(--eroe); font-size: var(--t-lg); font-weight: 700; letter-spacing: -.02em; }
 
 .coda { margin-top: var(--s5); }
+
+/* Righe toccabili con la freccia: sporgono di 8px, e l'importo sta in uno span per non farsi separare dallo spazio. */
+.riga-s { width: calc(100% + 16px); margin: 0 -8px; }
+.riga-s .importo { display: inline-flex; align-items: center; gap: 6px; }
+.riga-s .importo ::deep svg { width: 18px; height: 18px; color: var(--premi-testo); }

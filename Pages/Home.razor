@@ -230,13 +230,9 @@ else
                 {
                     <span>Speso nel mese</span>
                 }
-                @* "Per categoria:" davanti ai valori, e non una micro-etichetta a sé come "Questo
-                   mese": .cime ha margin-left:auto (v. app.css, regola .striscia-spese .cime), e
-                   un'etichetta separata finirebbe spinta in fondo alla riga, staccata proprio dai
-                   valori che deve introdurre. Serve perché una delle dieci categorie si chiama
-                   "Spesa" (Services/CategorieSpesa.cs) e la sezione che la contiene si chiama
-                   spese: con una sola categoria nel mese, "Spesa 100%" da solo si legge come un
-                   totale invece che come la ripartizione di un totale. *@
+                @* "Per categoria:" davanti ai valori perché una delle dieci categorie si chiama "Spesa"
+                   (Services/CategorieSpesa.cs): con una sola categoria nel mese, "Spesa 100%" da solo si legge
+                   come un totale invece che come la ripartizione di un totale. *@
                 @if (CimeSpese() is { Length: > 0 } cime)
                 {
                     <span class="cime">Per categoria: @cime</span>
@@ -277,8 +273,8 @@ else
        in entrambi i casi la scheda non c'è. *@
     @if (fondi.Count > 0)
     {
-        <section class="scheda fondi-home-blocco">
-            <div class="testa-registro"><span>Fondi</span><a href="expenses/budgets">Carte</a></div>
+        <section class="scheda fondi-home-blocco" aria-labelledby="home-fondi">
+            <div class="capo-riga"><h2 id="home-fondi">Fondi</h2><a class="btn link" href="expenses/budgets">Carte</a></div>
             <ul class="fondi-home">
                 @foreach (var (fondo, stato) in fondi)
                 {
@@ -313,10 +309,10 @@ else
        "Tutte" sta nella testata e non fra i pulsanti in fondo: là sotto erano quattro pulsanti quasi
        identici, e quello che porta all'elenco completo appartiene all'elenco, non alle azioni. *@
     <div class="griglia-due">
-        <section>
-            <div class="testa-registro">
-                <span>Note recenti</span>
-                <a href="notes">Tutte</a>
+        <section aria-labelledby="home-note">
+            <div class="capo-riga">
+                <h2 id="home-note">Note recenti</h2>
+                <a class="btn link" href="notes">Tutte</a>
             </div>
 
             @* L'ordine dei rami conta: 'dettagliMancanti' va provato PRIMA di 'note.Count == 0', perché
@@ -350,10 +346,10 @@ else
             </div>
         </section>
 
-        <section>
-            <div class="testa-registro">
-                <span>Collezioni recenti</span>
-                <a href="collections">Tutte</a>
+        <section aria-labelledby="home-collezioni">
+            <div class="capo-riga">
+                <h2 id="home-collezioni">Collezioni recenti</h2>
+                <a class="btn link" href="collections">Tutte</a>
             </div>
 
             @* L'ordine dei rami conta: 'dettagliMancanti' va provato PRIMA di 'collezioni.Count == 0',
@@ -835,18 +831,16 @@ else
         var nomeFondo = dati?.Regole.FirstOrDefault(x => x.Id == s.FundId)?.Description;
         var parti = new[]
         {
-            Testi.DataSola(s.SpentOn),
-            nomeCarta is null ? null : $"con {nomeCarta}",
+            Testi.Maiuscola(Testi.IlGiorno(s.SpentOn)),
+            s.FundId is not null ? $"dal fondo {nomeFondo}".TrimEnd() : nomeCarta is null ? null : $"con {nomeCarta}",
             Membro.Pagante(membri, s, mioId),
-            s.FundId is null ? null : $"dal fondo {nomeFondo}".TrimEnd(),
-            s.Category,
         };
         return @<text>
             <button type="button" class="riga-s con-icona" @ref="righe[s.Id]" @onclick="() => spesaDelDettaglio = s">
                 <span class="ico-cat" aria-hidden="true">@CategorieSpesa.Iniziale(s.Category)</span>
                 <span class="voce">
                     <span class="n">@s.Description</span>
-                    <span class="sotto">@string.Join(", ", parti.Where(p => !string.IsNullOrEmpty(p)))</span>
+                    <span class="sotto una-riga"><span class="solo-lettori">@s.Category, </span>@string.Join(", ", parti.Where(p => !string.IsNullOrEmpty(p)))</span>
                 </span>
                 <span class="importo num @(s.FundId is null ? null : "dal-fondo")">−<Cifra Valore="s.Amount" />&#160;€</span>
             </button>
