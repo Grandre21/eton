@@ -35,7 +35,8 @@ export function apri(dialogo, componente) {
 
     // Il browser può chiudere la finestra anche se la richiesta è stata annullata: si riapre.
     const suChiusa = () => {
-        if (chiusura || !dialogo.isConnected) return;
+        // Il «close» arriva dopo: se la finestra è già aperta è quello di un'apertura precedente.
+        if (chiusura || !dialogo.isConnected || dialogo.open) return;
         dialogo.showModal();
         componente.invokeMethodAsync("IndietroTelefono");
     };
@@ -65,7 +66,10 @@ export function apri(dialogo, componente) {
 
     const mostra = (fuoco, errore, daCapo) => {
         if (daCapo) dialogo.querySelector(".g-corpo").scrollTop = 0;
-        if (fuoco) dialogo.querySelector(fuoco)?.focus();
+        const x = fuoco ? dialogo.querySelector(fuoco) : null;
+        x?.focus();
+        // Di una domanda si mostra tutto, fino a «Lascia perdere questa voce».
+        x?.closest(".g-domanda")?.scrollIntoView({ block: "nearest" });
         if (errore) dialogo.querySelector(".g-errore")?.scrollIntoView({ block: "nearest" });
         poi();
     };

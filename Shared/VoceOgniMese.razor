@@ -1,14 +1,14 @@
 @using Logica = Eton.Services.Intervista
 
 @* Una voce di ogni mese dell'intervista: chiusa dice come sta, aperta la si scrive. Vale per le uscite e per lo stipendio. *@
-<li class="g-voce @(Completa ? "fatta" : null)" data-voce="@Chiave">
+<li class="g-voce @(Fatta ? "fatta" : null)" data-voce="@Chiave">
     <button type="button" class="g-voce-b" data-campo="testa" aria-expanded="@(Aperta ? "true" : "false")" @onclick="OnTocca">
         <span class="ico-cat" aria-hidden="true"><Icona Nome="@Voce.Icona" /></span>
         <span>
             <b>@(Voce.Nome.Trim().Length > 0 ? Voce.Nome.Trim() : "Un'altra cosa")</b>
             <small>@Sottotitolo</small>
         </span>
-        <span class="g-segno"><Icona Nome="@(Completa ? "spunta" : Aperta ? "giu" : "piu")" /></span>
+        <span class="g-segno"><Icona Nome="@(Fatta ? "spunta" : Aperta ? "giu" : "piu")" /></span>
     </button>
 
     @if (Aperta)
@@ -33,7 +33,7 @@
                     <span class="etichetta-campo">Che cos'è</span>
                     <input type="text" data-campo="nome" maxlength="60" placeholder="Palestra, assicurazione…" autocomplete="off"
                            enterkeyhint="next" aria-invalid="@Invalido("nome")" aria-describedby="@Descritto("nome")"
-                           @bind="Voce.Nome" @bind:after="Cambiata" />
+                           @bind="Voce.Nome" @bind:after="Cambiata" @oninput="@(e => Scrivendo("nome", e))" />
                 </label>
             }
             <div class="g-coppia">
@@ -43,7 +43,7 @@
                         <span class="solo-lettori">Quanto, ogni mese</span>
                         <input type="text" inputmode="decimal" enterkeyhint="done" data-campo="importo" placeholder="0,00" autocomplete="off"
                                aria-invalid="@Invalido("importo")" aria-describedby="@Descritto("importo")"
-                               @bind="Voce.Importo" @bind:after="Cambiata" />
+                               @bind="Voce.Importo" @bind:after="Cambiata" @oninput="@(e => Scrivendo("importo", e))" />
                         <span class="euro" aria-hidden="true">€</span>
                     </label>
                 </div>
@@ -94,6 +94,9 @@
 
     [Parameter] public bool Aperta { get; set; }
 
+    /// <summary>Scritta davvero, e l'ultimo salvataggio non è fallito.</summary>
+    [Parameter] public bool Salvata { get; set; }
+
     /// <summary>Ci si è fermati qui: la domanda senza risposta si evidenzia.</summary>
     [Parameter] public bool Chiede { get; set; }
 
@@ -113,13 +116,18 @@
     [Parameter] public EventCallback<bool> OnRisposta { get; set; }
     [Parameter] public EventCallback OnTogli { get; set; }
 
+    /// <summary>Si sta scrivendo in "nome" o "importo": il valore non è ancora nella voce.</summary>
+    [Parameter] public EventCallback<(string Campo, string Testo)> OnScrive { get; set; }
+
     private MancaVoce Manca => Logica.Manca(Voce, Oggi);
-    private bool Completa => Manca == MancaVoce.Niente;
+    private bool Fatta => Salvata && Manca == MancaVoce.Niente;
     private bool SiChiede => Chiede && Voce.GiaUscita is null;
 
     private string Sottotitolo => Manca switch
     {
-        MancaVoce.NonIniziata => Voce.Entrata ? "Arriva ogni mese, e lo segno io" : "Tocca se ce l'hai",
+        MancaVoce.NonIniziata when Voce.Entrata => "Arriva ogni mese, e lo segno io",
+        MancaVoce.NonIniziata when Aperta => Voce.Libera ? "Scrivi che cos'è e quanto, e scegli che giorno" : "Scrivi quanto e scegli che giorno",
+        MancaVoce.NonIniziata => Voce.Libera ? "Tocca per scriverla" : "Tocca se ce l'hai",
         MancaVoce.Risposta => $"Manca una risposta: finché non la dai non {Pronome} segno",
         MancaVoce.Nome => "Manca il nome",
         MancaVoce.Importo => "Manca quanto",
@@ -156,6 +164,8 @@
     private string? Descritto(string campo) => CampoErrato == campo ? CorniceGuidata.IdErrore : null;
 
     private Task Cambiata() => OnCambio.InvokeAsync();
+
+    private Task Scrivendo(string campo, ChangeEventArgs e) => OnScrive.InvokeAsync((campo, e.Value?.ToString() ?? ""));
 
     private Task ScegliGiorno(int giorno)
     {
