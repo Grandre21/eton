@@ -200,17 +200,17 @@
 
     // Una riga di movimento: la voce (testo e data, e chi) e l'importo con segno.
     private RenderFragment RigaMovimento(MovimentoCarta mov, string? chi) => @<text>
-        <span class="voce"><span class="n">@TestoMovimento(mov)</span><span class="sotto"><span>@Testi.DataSola(mov.Data)@NotaMovimento(mov)</span>@if (chi is not null) { <span>· @chi</span> }</span></span>
+        <span class="voce"><span class="n">@TestoMovimento(mov)</span><span class="sotto"><span>@Testi.DataSola(mov.Data)@(chi is null ? null : " · " + chi)</span>@if (NotaMovimento(mov) is { } nota) { <span>@nota</span> }</span></span>
         <span class="importo num @(mov.Importo > 0 ? "verde" : null)">@(mov.Importo > 0 ? "+" : "−")<Cifra Valore="Math.Abs(mov.Importo)" />&#160;€</span>
     </text>;
 
     private string NomeCarta(Guid? id) => Dati.Carte.FirstOrDefault(c => c.Id == id)?.Name ?? "un'altra carta";
 
-    // La nota dopo la data, per un movimento che non è nella cifra di oggi.
+    // La nota di un movimento che non è nella cifra di oggi: un pezzo a sé, che va a capo intero.
     private static string? NotaMovimento(MovimentoCarta mov)
     {
-        if (mov.FuoriSaldo) return " · prima dell'inizio, non cambia il saldo";
-        return mov.Data.Date > DateTime.Today ? " · per dopo, non ancora contato" : null;
+        if (mov.FuoriSaldo) return "prima dell'inizio, non cambia il saldo";
+        return mov.Data.Date > DateTime.Today ? "per dopo, non ancora contato" : null;
     }
 
     private string TestoMovimento(MovimentoCarta mov)

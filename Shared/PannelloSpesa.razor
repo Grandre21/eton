@@ -28,6 +28,13 @@
     <div class="pannello-corpo"><fieldset disabled="@occupato">
         @* Colonna unica a ogni larghezza (campi-ricorrente, app.css): il pannello è stretto anche su schermo largo, e la griglia a due colonne di .campi-spesa non ci sta. *@
         <div class="campi-spesa campi-ricorrente">
+            @if (bozzaRipresa)
+            {
+                <div>
+                    <p class="spiega" role="status">Avevi lasciato a metà questa voce.</p>
+                    <button type="button" class="btn link" @onclick="RicominciaDaCapo">Ricomincia da capo</button>
+                </div>
+            }
             <label class="campo">
                 <span class="etichetta-campo">@(forma == FormaSpesa.ARate ? "Totale" : "Quanto")</span>
                 <span class="quanto">
@@ -200,7 +207,7 @@
             {
                 <fieldset class="scelta-categoria tessere" tabindex="-1" @ref="zonaCategorie"
                           aria-describedby="@(forma == FormaSpesa.UnaVolta ? "segna-guida" : null)">
-                    <legend class="etichetta-campo">Categoria</legend>
+                    <legend class="etichetta-campo legenda-categorie">Categoria</legend>
                     @* Le più usate in testa, le altre dietro «Altre»; la scelta fuori dalla testa resta visibile (SegnaVeloce.Categorie). *@
                     @{ var vista = SegnaVeloce.Categorie(CategorieSpesa.Di(nuovoTipo, personali), usate); }
                     @foreach (var c in vista.Mostrate(nuovaCategoria ?? "", tutteLeCategorie))
@@ -387,9 +394,11 @@
     // tornando a Spesa da Entrata si riprende quella.
     private string? categoriaDaBudget;
 
-    // Il pannello era aperto al render precedente: distingue l'apertura e la chiusura dallo stato fermo.
+    // Il pannello era aperto al render precedente: serve a riconoscere la chiusura.
     private bool eraAperto;
     private long apertoA;
+    // Si è riaperta una bozza con l'importo già scritto: lo si dice in cima.
+    private bool bozzaRipresa;
 
     // La pagina (senza query: un filtro nell'indirizzo non è un cambio di pagina) su cui il pannello si è aperto.
     private string paginaDiApertura = "";
@@ -558,20 +567,15 @@
     // Il tipo e la categoria no: ogni apertura parte da una spesa senza categoria.
     private void AllApertura()
     {
-        if (!Stato.Aperto || eraAperto) return;
+        // Cambiato parte solo su un'apertura o una chiusura vere; eraAperto qui non serve: fuori da un batch il pannello si è già ridisegnato.
+        if (!Stato.Aperto) return;
 
         apertoA = Environment.TickCount64;
         paginaDiApertura = PaginaAttuale;
         var contesto = Stato.Categoria is not null || Stato.Fondo is not null || Stato.Carta is not null;
-        if (conContesto && !contesto)
-        {
-            nuovoImporto = "";
-            nuovaDescrizione = "";
-            forma = FormaSpesa.UnaVolta;
-            numeroRate = 3;
-            nuovaData = DateTime.Today;
-            sceltaPagataCon = null;
-        }
+        if (conContesto && !contesto) SvuotaModulo();
+        // Con i dati di chi apre (limite, carta, fondo) non si parla di bozza.
+        bozzaRipresa = !contesto && !string.IsNullOrWhiteSpace(nuovoImporto);
         // Con un importo scritto la data resta; senza, resta solo una passata dopo una voce appena segnata.
         var bozza = !string.IsNullOrWhiteSpace(nuovoImporto) || !string.IsNullOrWhiteSpace(nuovaDescrizione);
         nuovaData = SegnaVeloce.DataAllApertura(nuovaData, DateTime.Today, !string.IsNullOrWhiteSpace(nuovoImporto), appenaSegnata);
@@ -610,6 +614,24 @@
             sceltaPagataCon = null;
         }
         mettiFuoco = true;
+    }
+
+    // Ciò che una bozza tiene da un'apertura all'altra; il resto lo rimette AllApertura.
+    private void SvuotaModulo()
+    {
+        nuovoImporto = "";
+        nuovaDescrizione = "";
+        forma = FormaSpesa.UnaVolta;
+        numeroRate = 3;
+        nuovaData = DateTime.Today;
+        sceltaPagataCon = null;
+    }
+
+    // Come una prima apertura: modulo vuoto e fuoco sulla cifra.
+    private void RicominciaDaCapo()
+    {
+        SvuotaModulo();
+        AllApertura();
     }
 
     // Un cambio di pagina — anche il tasto Indietro del browser — chiude il pannello, che altrimenti
@@ -1018,6 +1040,7 @@
             // qualcosa che si ripete: la voce successiva è quasi sempre di oggi. Una data futura non sopravvive alla prossima
             // apertura (SegnaVeloce.DataAllApertura). Tipo e categoria ripartono da capo (AllApertura).
             appenaSegnata = true;
+            bozzaRipresa = false;
             nuovoImporto = "";
             nuovaDescrizione = "";
             nuovaCategoria = null;
@@ -1142,7 +1165,7 @@
 
     // "Segnare" e non "salvare": è il verbo del pulsante che porta qui.
     private string MessaggioNonSegnata =>
-        $"Non è stato possibile segnare {(nuovoTipo == TipoMovimento.Entrata ? "l'entrata" : "la spesa")}: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento.";
+        $"Non è stato possibile segnare {(nuovoTipo == TipoMovimento.Entrata ? "l'entrata" : "la spesa")}: può essere la connessione, oppure non hai il permesso di farlo. Quello che hai scritto è ancora qui: riprova fra un momento.";
 
     // La regola appena creata, senza il movimento di questo mese, va tolta. False se non ci si riesce.
     private async Task<bool> TogliRegolaAsync(Guid regolaId)

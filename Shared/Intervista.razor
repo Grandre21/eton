@@ -155,7 +155,14 @@
                 }
                 else
                 {
-                    <p class="spiega">Tocca una riga per correggerla.</p>
+                    @if (righe.All(r => r.Correggi is not null))
+                    {
+                        <p class="spiega">Tocca una riga per correggerla.</p>
+                    }
+                    else if (righe.Any(r => r.Correggi is not null))
+                    {
+                        <p class="spiega">Le righe con la freccia si correggono con un tocco.</p>
+                    }
                     <ul>
                         @foreach (var r in righe)
                         {
@@ -784,7 +791,7 @@
         (voceAperta, chiede) = (null, false);
         Ricorda();
         if (torna is not null) TornaIndietro();
-        else cornice?.Fuoco(v.Entrata ? Selettore(v, "testa") : "[data-campo=altro]");
+        else cornice?.Fuoco(v.Libera ? "[data-campo=altro]" : Selettore(v, "testa"));
     });
 
     private List<VoceCarta> Carte() => CalcoliCarte.Elenco(SpazioId, dati!.Carte)
@@ -837,9 +844,10 @@
             sotto += $", questo mese non è ancora {(entrata ? "arrivato" : "uscito")}";
         else if (r.EveryMonths == 1 && prossima > fineMese)
             sotto += $", la prossima a {CalcoliSpese.NomeMese(prossima.Month)}";
+        if (r.PaidBy != Autore) sotto += ", di un'altra persona dello spazio";
 
         var icona = voce?.Icona
-            ?? (entrata ? "spese" : Logica.Nuova().Voci.FirstOrDefault(v => v.Nome.Equals(r.Description, StringComparison.OrdinalIgnoreCase))?.Icona ?? "altro");
+            ?? (entrata ? "spese" : Logica.IconaDellaVoce(r.Description) ?? "altro");
         return new(r.Id, r.Description, icona, sotto, (entrata ? "+" : "") + Denaro.Testo(r.Amount), voce is null ? null : () => CorreggiVoce(voce));
     }
 }

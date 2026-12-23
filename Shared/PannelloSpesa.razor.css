@@ -78,8 +78,16 @@
 body.con-tastiera .scelta-categoria.tessere {
     grid-template-columns: 1fr 1fr;
     gap: 6px;
-    margin-top: var(--s2);
 }
+
+/* Con poca altezza, a tastiera aperta, le categorie devono restare in vista: campi più vicini e la riga «Pagata con»
+   su una riga sola. */
+body.con-tastiera .campi-spesa { gap: var(--s2); }
+body.con-tastiera .campi-ricorrente > p.spiega,
+body.con-tastiera .campi-ricorrente > p.avvertenza,
+body.con-tastiera .campi-ricorrente > .errore-campo { margin-top: 0; }
+body.con-tastiera .cambia-riga { flex-wrap: nowrap; }
+body.con-tastiera .cambia-riga > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 body.con-tastiera .tessera-tocco,
 body.con-tastiera .tessere .tessera > span {

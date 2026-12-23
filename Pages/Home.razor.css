@@ -9,9 +9,6 @@
 .limiti .ico-cat { background: var(--ico-limiti); }
 :root[data-aspetto="colori"] .limiti .ico-cat { background: var(--scheda); }
 
-/* La riga sotto il nome di una spesa resta una sola. */
-.riga-s .una-riga { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
 .lista-limiti { display: grid; gap: var(--s1); list-style: none; margin: 0 0 var(--s2); padding: 0; }
 
 .mattone {

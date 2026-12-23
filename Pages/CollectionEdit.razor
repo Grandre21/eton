@@ -737,7 +737,7 @@ else
             Diagnostica.ErroreGestito($"[Collezione] Salvataggio non riuscito: {ex.Message}");
             if (mia != generazione) return;
 
-            errore = "Non è stato possibile salvare: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
+            errore = "Non è stato possibile salvare: può essere la connessione, oppure non hai il permesso di farlo. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
         }
         finally
         {
@@ -885,7 +885,7 @@ else
             Diagnostica.ErroreGestito($"[Collezione] Sovrascrittura non riuscita: {ex.Message}");
             if (mia != generazione) return;
 
-            errore = "Non è stato possibile sovrascrivere: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
+            errore = "Non è stato possibile sovrascrivere: può essere la connessione, oppure non hai il permesso di farlo. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
         }
         finally
         {
@@ -929,7 +929,7 @@ else
             // cancellazione riuscita, e in quel caso la collezione non c'è più davvero. È la stessa
             // divergenza dal modello che Shared/RecensioniElemento.razor ha già dovuto fare sul
             // proprio catch di eliminazione, per la stessa ragione.
-            errore = "Non è stato possibile eliminare: il database ha rifiutato la cancellazione, oppure non è stato raggiunto. Ricarica la pagina per vedere se la collezione c'è ancora.";
+            errore = "Non è stato possibile eliminare: può essere la connessione, oppure non hai il permesso di farlo. Ricarica la pagina per vedere se la collezione c'è ancora.";
             PortaAllEsito();
         }
         finally

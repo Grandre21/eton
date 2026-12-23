@@ -45,7 +45,8 @@
                 {
                     var ora = s.Adesso[v.Carta!.Id];
                     <li>
-                        <a class="riga-s" href="expenses/budgets">
+                        <a class="riga-s con-icona" href="expenses/budgets">
+                            <span class="ico-cat" aria-hidden="true"><Icona Nome="spese" /></span>
                             <span class="voce">
                                 <span class="n">@v.Nome</span>
                                 <span class="sotto">Saldo controllato @Testi.IlGiorno(CalcoliSpendibile.ControllatoIl(v.Carta!))@(ora < 0 ? ". È sotto zero: se vuoi, dagli un'occhiata" : null)</span>
@@ -71,7 +72,8 @@
                     @foreach (var u in escono)
                     {
                         <li>
-                            <a class="riga-s" href="@u.Href">
+                            <a class="riga-s con-icona" href="@u.Href">
+                                <span class="ico-cat" aria-hidden="true"><Icona Nome="@u.Icona" /></span>
                                 <span class="voce"><span class="n">@u.Nome</span><span class="sotto">@u.Sotto</span></span>
                                 <span class="importo num"><span>−<Cifra Valore="u.Importo" />&#160;€</span><Icona Nome="avanti" /></span>
                             </a>
@@ -94,7 +96,8 @@
                     @foreach (var u in s.NonContate.Select(e => Uscita.Di(e, oggi)))
                     {
                         <li>
-                            <a class="riga-s" href="@u.Href">
+                            <a class="riga-s con-icona" href="@u.Href">
+                                <span class="ico-cat" aria-hidden="true"><Icona Nome="@u.Icona" /></span>
                                 <span class="voce"><span class="n">@u.Nome</span><span class="sotto">Tocca per dire con quale carta la paghi</span></span>
                                 <span class="importo num"><span><Cifra Valore="u.Importo" />&#160;€</span><Icona Nome="avanti" /></span>
                             </a>

@@ -13,7 +13,9 @@
     <section class="scheda invito-intervista" aria-labelledby="home-invito">
         <div>
             <h2 id="home-invito">Riprendiamo da dove eri?</h2>
-            <p>Eri a «@Services.Intervista.Titolo(stato.Passo)» Quello che hai scritto è al suo posto.</p>
+            <p>@(!Services.Intervista.HaScritto(stato) ? "Sono tre domande: rispondi a quello che vuoi."
+                : stato.Passo == PassoIntervista.Ciao ? "Quello che hai scritto è al suo posto."
+                : $"Eri a «{Services.Intervista.Titolo(stato.Passo)}» Quello che hai scritto è al suo posto.")</p>
         </div>
         <button type="button" class="btn chiudi-x" aria-label="Chiudi questa proposta" @onclick="ChiudiProposta"><span aria-hidden="true">×</span></button>
         <div class="azioni">
@@ -70,7 +72,7 @@
         if (Spendibile is null)
         {
             if (stato is { Finita: true }) nuova = InvitoHome.SoloSaldo;
-            else if (stato is { Iniziata: true }) nuova = InvitoHome.Riprendiamo;
+            else if (stato is { Iniziata: true }) nuova = Services.Intervista.HaScritto(stato) ? InvitoHome.Riprendiamo : InvitoHome.Partiamo;
             else
             {
                 var vuoto = stato is null ? await SpazioVuoto() : !giaDati;
@@ -83,7 +85,8 @@
         }
 
         proposta = nuova;
-        await OnInvito.InvokeAsync((nuova, nuova == InvitoHome.Riprendiamo ? Services.Intervista.Titolo(stato!.Passo) : null));
+        // Dal saluto non c'è un punto da nominare.
+        await OnInvito.InvokeAsync((nuova, nuova == InvitoHome.Riprendiamo && stato!.Passo != PassoIntervista.Ciao ? Services.Intervista.Titolo(stato.Passo) : null));
     }
 
     // Falso anche se una lettura fallisce: meglio non invitare a ricominciare chi ha già i suoi dati.

@@ -275,7 +275,7 @@
         catch (Exception ex)
         {
             Diagnostica.ErroreGestito($"[Spese] Spiccioli non messi: {ex.Message}");
-            a.Errore = "La spesa è segnata, gli spiccioli no: il database non è stato raggiunto. Riprova, oppure scegli «No».";
+            a.Errore = "La spesa è segnata, gli spiccioli no: può essere la connessione, oppure non hai il permesso di metterli da parte. Riprova, oppure scegli «No».";
         }
         finally
         {

@@ -753,6 +753,13 @@ else
 
     private async Task RiprovaCifra()
     {
+        // Dopo un cambio di spazio senza rete mancano anche membri, note e collezioni: si rilegge tutto.
+        if (dettagliMancanti)
+        {
+            await Riprova();
+            return;
+        }
+
         erroreCifra = null;
         await RileggiSpese();
     }
@@ -829,18 +836,15 @@ else
     {
         var nomeCarta = dati?.Carte.FirstOrDefault(x => x.Id == s.CardId)?.Name;
         var nomeFondo = dati?.Regole.FirstOrDefault(x => x.Id == s.FundId)?.Description;
-        var parti = new[]
-        {
-            Testi.Maiuscola(Testi.IlGiorno(s.SpentOn)),
-            s.FundId is not null ? $"dal fondo {nomeFondo}".TrimEnd() : nomeCarta is null ? null : $"con {nomeCarta}",
-            Membro.Pagante(membri, s, mioId),
-        };
+        // Due pezzi che vanno a capo da soli, così il nome della carta non si tronca.
+        var quando = string.Join(", ", new[] { Testi.Maiuscola(Testi.IlGiorno(s.SpentOn)), Membro.Pagante(membri, s, mioId) }.Where(p => !string.IsNullOrEmpty(p)));
+        var con = s.FundId is not null ? $"dal fondo {nomeFondo}".TrimEnd() : nomeCarta is null ? null : $"con {nomeCarta}";
         return @<text>
             <button type="button" class="riga-s con-icona" @ref="righe[s.Id]" @onclick="() => spesaDelDettaglio = s">
                 <span class="ico-cat" aria-hidden="true">@CategorieSpesa.Iniziale(s.Category)</span>
                 <span class="voce">
                     <span class="n">@s.Description</span>
-                    <span class="sotto una-riga"><span class="solo-lettori">@s.Category, </span>@string.Join(", ", parti.Where(p => !string.IsNullOrEmpty(p)))</span>
+                    <span class="sotto"><span><span class="solo-lettori">@s.Category, </span>@quando</span>@if (con is not null) { <span>@con</span> }</span>
                 </span>
                 <span class="importo num @(s.FundId is null ? null : "dal-fondo")">−<Cifra Valore="s.Amount" />&#160;€</span>
             </button>

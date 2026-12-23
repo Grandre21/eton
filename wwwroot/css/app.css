@@ -1141,6 +1141,9 @@ label.campo + .azioni, label.campo + .testo-tenue { margin-top: var(--s4); }
 .testata-indietro:hover { text-decoration: underline; }
 .testata-indietro .icona-svg { width: 20px; height: 20px; }
 
+/* Il «?» sporge sopra la riga del titolo (margine negativo, v. sotto): senza questo stacco finirebbe sotto il link. */
+.testata-indietro + .testata-riga { margin-top: calc((var(--tocco) - var(--riga-titolo)) / 2); }
+
 .testata-frase {
     max-width: 58ch;
     margin: var(--s2) 0 0;
@@ -2608,7 +2611,8 @@ button.pastiglia {
 /* Testo per gli screen reader, invisibile sullo schermo: display:none e visibility:hidden
    lo toglierebbero anche a loro. */
 .solo-lettori,
-.intestazione.solo-stretto .etichetta-piccola {
+.intestazione.solo-stretto .etichetta-piccola,
+body.con-tastiera .scelta-categoria.tessere > .legenda-categorie {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -2917,6 +2921,10 @@ button.pastiglia {
 
     .pannello-spesa .maniglia { display: none; }
     .pannello-piede { padding-bottom: var(--s5); }
+    /* Lo spazio della barra di scorrimento si riserva nel corpo e nel piede, così campi e pulsante restano larghi uguali.
+       Il piede si allarga come il corpo, o il suo overflow:hidden taglierebbe il contorno del fuoco. */
+    .pannello-corpo, .pannello-spesa .pannello-piede { scrollbar-gutter: stable; }
+    .pannello-spesa .pannello-piede { overflow: hidden; margin-inline: calc(-1 * var(--s2)); padding-inline: var(--s2); }
     /* Da qui la barra sta a sinistra: in basso non c'è niente di fisso. */
     html { scroll-padding-bottom: auto; }
     .segna-largo { display: inline-flex; }
