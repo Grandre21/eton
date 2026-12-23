@@ -324,6 +324,33 @@ public class ProcedureTests
     }
 
     [Fact]
+    public void Da_fuori_non_si_parte_da_nessuna_carta_e_la_cifra_non_cambia()
+    {
+        var dati = Dati([Carta("Conto", 1000, principale: true)]);
+        var b = Parte(importo: "50");
+        b.DaFuori = true;
+
+        Assert.Null(Procedure.Partenza(b, Spazio, dati.Carte));
+        Assert.Equal(((decimal?)1000m, (decimal?)1000m), Procedure.Effetto(b, Spazio, dati, Oggi));
+    }
+
+    [Theory]
+    [InlineData(PassoParte.Quanto)]
+    [InlineData(PassoParte.Fine)]
+    public void Da_fuori_non_si_ripete_ogni_mese(PassoParte passo)
+    {
+        var b = Parte(importo: "50", passo: passo);
+        b.DaFuori = true;
+        b.OgniMese = true;
+
+        Assert.Equal(new Mancanza("Per ripeterlo ogni mese scegli da quale carta prenderli.", "da"),
+            Procedure.Manca(b, Spazio, Autore, ConConto()));
+
+        b.OgniMese = false;
+        Assert.Null(Procedure.Manca(b, Spazio, Autore, ConConto()));
+    }
+
+    [Fact]
     public void Senza_importo_la_cifra_non_cambia()
         => Assert.Equal(((decimal?)1000m, (decimal?)1000m),
             Procedure.Effetto(Parte(), Spazio, Dati([Carta("Conto", 1000, principale: true)]), Oggi));

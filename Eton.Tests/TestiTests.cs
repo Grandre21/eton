@@ -29,6 +29,15 @@ public class TestiTests
     public void Le_due_forme_arrivano_da_fuori_e_non_si_deducono()
         => Assert.Equal("1 spazio", Testi.Conteggio(1, "spazio", "spazi"));
 
+    // ---------- Elenca ----------
+
+    [Theory]
+    [InlineData("A", new[] { "A" })]
+    [InlineData("A e B", new[] { "A", "B" })]
+    [InlineData("A, B e C", new[] { "A", "B", "C" })]
+    public void Elenca_mette_le_virgole_e_la_e_prima_dell_ultimo(string atteso, string[] nomi)
+        => Assert.Equal(atteso, Testi.Elenca(nomi));
+
     // ---------- Data ----------
 
     // DateTimeKind.Local e non Utc: ToLocalTime su un valore già locale è l'identità, quindi il

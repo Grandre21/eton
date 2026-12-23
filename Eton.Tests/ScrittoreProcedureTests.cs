@@ -358,6 +358,21 @@ public class ScrittoreProcedureTests
         Assert.Null(b.Passaggio);
     }
 
+    [Fact]
+    public async Task Da_fuori_il_trasferimento_non_ha_una_carta_di_partenza()
+    {
+        var (archivio, _) = ConConto();
+        var b = Parte();
+        b.DaFuori = true;
+
+        Assert.Null(await new ScrittoreProcedure(archivio).SalvaAsync(Spazio, Autore, b, Oggi));
+
+        var salvadanaio = Assert.Single(archivio.Carte, c => c.Kind == TipoCarta.Risparmio);
+        var trasferimento = Assert.Single(archivio.Trasferimenti);
+        Assert.Equal(((Guid?)null, (Guid?)salvadanaio.Id, 50m),
+            (trasferimento.FromCardId, trasferimento.ToCardId, trasferimento.Amount));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("0")]

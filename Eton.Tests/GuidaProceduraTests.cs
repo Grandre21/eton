@@ -234,9 +234,38 @@ public class GuidaProceduraTests
     [Fact]
     public async Task Senza_un_conto_non_si_mette_da_parte()
     {
-        Assert.True((await Apri(Procedura.Parte, new(), new ArchivioFinto())).SenzaConto);
-        Assert.False((await Apri(Procedura.Parte, new(), ConConto().Item1)).SenzaConto);
+        var senza = await Apri(Procedura.Parte, new(), new ArchivioFinto());
+        var con = await Apri(Procedura.Parte, new(), ConConto().Item1);
+
+        Assert.True(senza.SenzaConto);
+        Assert.Null(senza.TestoAvanti);
+        Assert.False(con.SenzaConto);
+        Assert.Equal("Avanti", con.TestoAvanti);
         Assert.False((await Apri(Procedura.Meno, new(), new ArchivioFinto())).SenzaConto);
+    }
+
+    [Fact]
+    public async Task L_errore_di_quanto_serve_lo_dice_il_campo()
+    {
+        var (archivio, _) = ConConto();
+        var parte = await Apri(Procedura.Parte, new(), archivio);
+        parte.ScegliNome("Vacanze");
+        await parte.AvantiAsync(Oggi);
+        Assert.Null(parte.Selettore);
+        parte.Parte.Serve = "abc";
+
+        Assert.Null(await parte.AvantiAsync(Oggi));
+
+        Assert.Equal("serve", parte.Errore?.Campo);
+        Assert.Null(parte.FraseErrore);
+        Assert.Equal("[data-campo=serve] [aria-invalid=true]", parte.Selettore);
+
+        var meno = await Apri(Procedura.Meno, new(), new ArchivioFinto());
+        await meno.AvantiAsync(Oggi);
+
+        Assert.Equal("Tocca una categoria.", meno.FraseErrore);
+        Assert.Equal(meno.Errore?.Frase, meno.FraseErrore);
+        Assert.Equal("[data-campo=categoria]", meno.Selettore);
     }
 
     [Fact]
@@ -294,5 +323,25 @@ public class GuidaProceduraTests
         // La richiesta è consumata: non ricompare più tardi.
         bozza.Tentata = false;
         Assert.Equal("50", aiuto.Bozze("utente", Spazio).Parte.Importo);
+    }
+
+    [Fact]
+    public void Sposta_soldi_porta_anche_da_fuori()
+    {
+        var aiuto = new TiAiuto();
+        aiuto.Apri(null, Procedura.Parte, "80", daFuori: true);
+        var bozza = aiuto.Bozze("utente", Spazio).Parte;
+        Assert.Equal(("80", true, (Guid?)null), (bozza.Importo, bozza.DaFuori, bozza.Da));
+
+        var carta = Guid.NewGuid();
+        aiuto.Chiudi();
+        aiuto.Apri(null, Procedura.Parte, "80", carta);
+        bozza = aiuto.Bozze("utente", Spazio).Parte;
+        Assert.Equal(("80", false, (Guid?)carta), (bozza.Importo, bozza.DaFuori, bozza.Da));
+
+        aiuto.Chiudi();
+        aiuto.Apri(null, Procedura.Parte);
+        bozza = aiuto.Bozze("utente", Spazio).Parte;
+        Assert.Equal(("80", false, (Guid?)carta), (bozza.Importo, bozza.DaFuori, bozza.Da));
     }
 }
