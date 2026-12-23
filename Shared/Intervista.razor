@@ -3,24 +3,31 @@
 @using Logica = Eton.Services.Intervista
 @inject RicordoIntervista Ricordo
 @inject IArchivioIntervista Archivio
+@inject IArchivioProcedure ArchivioGuide
 @inject AuthStateService AuthState
 @inject IJSRuntime JS
 
 @* L'intervista iniziale: quanto c'è, cosa esce ogni mese, lo stipendio. Ciò che è completo si salva subito, ciò che è a metà
-   resta nel ricordo su questo dispositivo. Lo schermo è di Shared/CorniceGuidata.razor. *@
+   resta nel ricordo su questo dispositivo. Lo schermo è di Shared/CorniceGuidata.razor.
+   Al terzo passo si può aprire, nella stessa finestra, una procedura di «Ti aiuto io». *@
 @{
-    var righe = Pronta ? Righe() : new List<Riga>();
+    var righe = Pronta ? Righe() : new List<QuelloCheHoCapito.Riga>();
 }
 
 <CorniceGuidata @ref="cornice" Aperta="aperta" NomeAvanzamento="@Avanzamento" Passo="Numero" Passi="3" Titolo="@Titolo"
                 Frase="@Frase" Disegno="@Disegno" Centrata="Pronta && passo == PassoIntervista.Ciao" Occupato="occupato"
                 TestoAvanti="@TestoAvanti" TestoSalta="@TestoSalta"
                 MostraIndietro="Pronta && torna is null && passo != PassoIntervista.Ciao"
-                MostraSalta="Pronta && torna is null && passo != PassoIntervista.Aiuto"
+                MostraSalta="Pronta && torna is null"
                 MostraBasta="torna is null && passo is PassoIntervista.Soldi or PassoIntervista.Mese && righe.Count > 0"
                 OnAvanti="Avanti" OnIndietro="Indietro" OnSalta="Salta" OnBasta="Basta" OnChiudi="() => Chiudi()"
-                OnIndietroTelefono="IndietroTelefono" Errore="@errore?.Frase">
-    @if (Pronta)
+                OnIndietroTelefono="IndietroTelefono" Errore="@(guida is null ? errore?.Frase : guida.FraseErrore)">
+    @if (guida is { } g)
+    {
+        <PassoProcedura Guida="g" OnAvanza="Avanti" OnCambia="n => Naviga(() => g.VaiAAsync(n))" Fuoco="FuocoSu"
+                        OnScriviConto="() => VaiA(PassoIntervista.Soldi)" OnScritto="() => { }" />
+    }
+    else if (Pronta)
     {
         @if (passo == PassoIntervista.Soldi)
         {
@@ -101,35 +108,25 @@
             {
                 <button type="button" class="btn" data-campo="altro" @onclick="NuovaVoce"><Icona Nome="piu" />Altro</button>
             }
+            else if (torna is null)
+            {
+                <section class="scheda">
+                    <div class="scelte-grandi">
+                        <SceltaGrande Icona="misura" Titolo="Spendere meno in qualcosa" Sotto="Scegli tu il massimo al mese."
+                                      OnClick="() => ApriProcedura(Procedura.Meno)" />
+                        <SceltaGrande Icona="salvadanaio" Titolo="Mettere da parte per qualcosa" Sotto="Un viaggio, un imprevisto, un regalo."
+                                      OnClick="() => ApriProcedura(Procedura.Parte)" />
+                        <SceltaGrande Icona="spunta" Titolo="Per ora basta così" Sotto="Vediamo da dove parti." OnClick="Avanti" />
+                    </div>
+                </section>
+            }
         }
 
         @if (passo == PassoIntervista.Fine)
         {
             var aperte = stato.Voci.Append(stato.Stipendio).Where(v => v.Regola is null && v.Iniziata).ToList();
 
-            <div class="g-esito">
-                @if (!CifraLetta)
-                {
-                    <p>Sto rifacendo il conto…</p>
-                }
-                else if (Spendibile is not { } s)
-                {
-                    <p>Per dirti quanto puoi spendere mi manca una cosa sola: quanto hai adesso.</p>
-                    <button type="button" class="btn" @onclick="() => VaiA(PassoIntervista.Soldi)">Scrivi quanto hai</button>
-                }
-                else
-                {
-                    <p>@(s.SottoZero ? "Ti mancano" : "Puoi ancora spendere")</p>
-                    <p class="g-cifra @(s.SottoZero ? "neg" : null)"><Cifra Valore="Math.Abs(s.Cifra)" /><small>&#160;€</small></p>
-                    <p>@(s.SottoZero ? "per arrivare al" : "fino al") @s.FinoAl.Day</p>
-                    <p class="somma"><span>Hai adesso</span><span class="num"><Cifra Valore="s.Saldi" />&#160;€</span></p>
-                    <p class="somma"><span>Devono ancora uscire</span><span class="num">@(s.TotaleFisse > 0 ? "− " : null)<Cifra Valore="s.TotaleFisse" />&#160;€</span></p>
-                    @if (s.TotalePassaggi != 0)
-                    {
-                        <p class="somma"><span>Metti da parte</span><span class="num">−&#160;<Cifra Valore="s.TotalePassaggi" />&#160;€</span></p>
-                    }
-                }
-            </div>
+            <EsitoIntervista Spendibile="Spendibile" CifraLetta="CifraLetta" OnScriviSaldo="() => VaiA(PassoIntervista.Soldi)" />
 
             @if (aperte.Count > 0)
             {
@@ -147,40 +144,7 @@
 
         @if (torna is null && passo != PassoIntervista.Ciao && (passo != PassoIntervista.Fine || righe.Count > 0))
         {
-            <section class="scheda capito" aria-labelledby="intervista-capito">
-                <h3 id="intervista-capito">Quello che ho capito</h3>
-                @if (righe.Count == 0)
-                {
-                    <p class="spiega">Quello che mi dici lo trovi qui, e si corregge con un tocco.</p>
-                }
-                else
-                {
-                    <p class="spiega">Tocca una riga per correggerla.</p>
-                    <ul>
-                        @foreach (var r in righe)
-                        {
-                            <li @key="r.Id">
-                                @if (r.Correggi is { } correggi)
-                                {
-                                    <button type="button" class="riga-imp" @onclick="correggi">
-                                        <span class="ico-cat" aria-hidden="true"><Icona Nome="@r.Icona" /></span>
-                                        <span class="t"><b>@r.Nome</b><small>@r.Sotto</small></span>
-                                        <span class="dx num">@r.Importo €<Icona Nome="avanti" /></span>
-                                    </button>
-                                }
-                                else
-                                {
-                                    <div class="riga-imp">
-                                        <span class="ico-cat" aria-hidden="true"><Icona Nome="@r.Icona" /></span>
-                                        <span class="t"><b>@r.Nome</b><small>@r.Sotto</small></span>
-                                        <span class="dx num">@r.Importo €</span>
-                                    </div>
-                                }
-                            </li>
-                        }
-                    </ul>
-                }
-            </section>
+            <QuelloCheHoCapito Righe="righe" />
         }
     }
 </CorniceGuidata>
@@ -203,8 +167,7 @@
     [Parameter] public EventCallback OnChiusa { get; set; }
 
     [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
-
-    private sealed record Riga(Guid Id, string Nome, string Icona, string Sotto, string Importo, Func<Task>? Correggi);
+    [CascadingParameter] public TiAiuto Aiuto { get; set; } = default!;
 
     private CorniceGuidata? cornice;
     private ElementReference? invocante;
@@ -224,6 +187,10 @@
     private PassoIntervista? ferma, torna;
     private VoceMensile? voceAperta;
 
+    // La procedura aperta dal terzo passo, e la frase di quella appena salvata.
+    private GuidaProcedura? guida;
+    private string? detto;
+
     private Task inCorso = Task.CompletedTask;
     private readonly HashSet<object> falliti = [];
 
@@ -241,22 +208,25 @@
         _ => $"{(int)passo} di 3",
     };
 
-    private string Titolo => leggendo ? "Un momento…" : dati is null ? "Non riesco a leggere i tuoi dati"
+    private string Titolo => guida is not null ? guida.Titolo
+        : leggendo ? "Un momento…" : dati is null ? "Non riesco a leggere i tuoi dati"
         : passo != PassoIntervista.Ciao ? Logica.Titolo(passo)
         : nome is null ? "Ciao!" : $"Ciao {nome}";
 
-    private string? Frase => leggendo ? null : dati is null ? guasto : passo switch
+    private string? Frase => guida is not null ? guida.Frase : leggendo ? null : dati is null ? guasto : passo switch
     {
         PassoIntervista.Ciao => "Tre domande, e saprai quanto puoi ancora spendere fino a fine mese. Rispondi a quello che vuoi: il resto lo salti.",
         PassoIntervista.Soldi => "Per cominciare ne basta uno. Quanto c'è adesso: va bene anche «più o meno», si corregge quando vuoi.",
         PassoIntervista.Mese => "Tocca quelle che hai: le tolgo da quello che puoi spendere e le segno io, mese per mese.",
-        PassoIntervista.Aiuto => "Se vuoi. Altrimenti vediamo da dove parti.",
+        // In correzione non ci sono scelte sotto lo stipendio.
+        PassoIntervista.Aiuto => torna is not null ? "Se vuoi. Altrimenti vediamo da dove parti."
+            : detto ?? "Se vuoi, scegline una. Le ritrovi quando ti servono in «Ti aiuto io».",
         _ => Carte().Count > 0
             ? "È già tutto nella Home. Ogni voce si corregge quando vuoi, da qui o dalla sua pagina."
             : Righe().Count > 0 ? "Quello che hai scritto è salvato." : null,
     };
 
-    private string? Disegno => !Pronta ? null : passo switch
+    private string? Disegno => guida is not null ? guida.Disegno : !Pronta ? null : passo switch
     {
         PassoIntervista.Ciao => "saluto",
         PassoIntervista.Soldi => "conto",
@@ -264,15 +234,17 @@
         _ => null,
     };
 
-    private string? TestoAvanti => leggendo ? null : dati is null ? "Riprova" : torna is not null ? "Conferma" : passo switch
+    // Al terzo passo si va avanti dalle scelte, non dal piede.
+    private string? TestoAvanti => guida is not null ? guida.TestoAvanti
+        : leggendo ? null : dati is null ? "Riprova" : torna is not null ? "Conferma" : passo switch
     {
         PassoIntervista.Ciao => "Cominciamo",
-        PassoIntervista.Aiuto => "Vediamo da dove parti",
+        PassoIntervista.Aiuto => null,
         PassoIntervista.Fine => "Segna la prima spesa",
         _ => "Avanti",
     };
 
-    private string TestoSalta => passo switch
+    private string TestoSalta => guida?.TestoSalta ?? passo switch
     {
         PassoIntervista.Ciao => "Guardo prima in giro",
         PassoIntervista.Fine => "Vai alla Home",
@@ -348,6 +320,7 @@
         apertura++;
         var chiusura = cornice?.ChiudiAsync() ?? Task.CompletedTask;
         aperta = false;
+        (guida, detto) = (null, null);
         await chiusura;
         StateHasChanged();
         await OnChiusa.InvokeAsync();
@@ -400,6 +373,7 @@
 
         passo = nuovo;
         (voceAperta, chiede, errore) = (null, false, null);
+        (guida, detto) = (null, null);
         if (torna is null)
         {
             if (nuovo != PassoIntervista.Fine) ferma = null;
@@ -433,8 +407,58 @@
         return Task.CompletedTask;
     });
 
+    private Task ApriProcedura(Procedura quale) => Naviga(async () =>
+    {
+        (detto, errore) = (null, null);
+        var giro = apertura;
+        // Uno stipendio non salvato si ritenta prima: Riprova rimette la sua frase, che qui sopra è stata tolta.
+        if (!await Riprova()) return;
+        try
+        {
+            var nuova = new GuidaProcedura(quale, Aiuto.Bozze(utente!, SpazioId), ArchivioGuide, SpazioId, Autore!.Value);
+            await nuova.LeggiAsync();
+            if (giro == apertura) guida = nuova;
+        }
+        catch (Exception ex)
+        {
+            if (giro != apertura) return;
+            errore = new("Non riesco a leggere i tuoi dati: riprova fra un momento.");
+            Diagnostica.ErroreGestito($"[Intervista] Lettura fallita: {ex.Message}");
+        }
+    });
+
+    // Il primario e, con una procedura aperta, anche una tessera o una pillola toccata.
     private async Task Avanti()
     {
+        if (guida is { } g)
+        {
+            await Naviga(async () =>
+            {
+                var giro = apertura;
+                var esito = await g.AvantiAsync(Oggi);
+                if (esito is null)
+                {
+                    if (giro == apertura && g.Selettore is { } campo) cornice?.Fuoco(campo);
+                    return;
+                }
+
+                if (giro == apertura) (guida, detto) = (null, esito.Detto);
+                try
+                {
+                    var letti = await Archivio.LeggiAsync(SpazioId);
+                    if (giro == apertura) dati = letti;
+                }
+                catch (Exception ex)
+                {
+                    // È già salvato: restano i dati di prima.
+                    Diagnostica.ErroreGestito($"[Intervista] Lettura fallita: {ex.Message}");
+                }
+
+                await OnSalvato.InvokeAsync();
+            });
+            return;
+        }
+
         if (dati is null)
         {
             await Carica();
@@ -463,11 +487,14 @@
         });
     }
 
-    private Task Indietro() => Naviga(() =>
+    private Task Indietro() => Naviga(async () =>
     {
-        if (torna is not null) TornaIndietro();
+        if (guida is { } g)
+        {
+            if (!await g.IndietroAsync() && g.Errore is null) guida = null;
+        }
+        else if (torna is not null) TornaIndietro();
         else Vai(passo == PassoIntervista.Fine ? ferma ?? PassoIntervista.Aiuto : passo - 1);
-        return Task.CompletedTask;
     });
 
     private async Task<bool> IndietroTelefono()
@@ -483,9 +510,21 @@
         return true;
     }
 
-    private Task Salta() => passo is PassoIntervista.Ciao or PassoIntervista.Fine
-        ? Chiudi()
-        : Naviga(() =>
+    private Task Salta()
+    {
+        if (guida is { } g)
+        {
+            // Si lascia la procedura senza scrivere: la bozza resta.
+            return Naviga(async () =>
+            {
+                await g.VaiAAsync(1);
+                if (g.Errore is null) guida = null;
+            });
+        }
+
+        if (passo is PassoIntervista.Ciao or PassoIntervista.Fine) return Chiudi();
+
+        return Naviga(() =>
         {
             if (passo == PassoIntervista.Soldi)
             {
@@ -500,6 +539,7 @@
             Vai(passo + 1);
             return Task.CompletedTask;
         });
+    }
 
     private Task Basta() => Naviga(() =>
     {
@@ -581,6 +621,8 @@
         cornice?.Fuoco(manca.Campo == "nome" && c.Scelto.Length > 0 ? "[data-campo=nome][aria-pressed=true]" : $"[data-campo={manca.Campo}]");
         return false;
     }
+
+    private void FuocoSu(string selettore) => cornice?.Fuoco(selettore);
 
     // In fila, così «Avanti» li aspetta tutti.
     private void Accoda(object cosa) => inCorso = Dopo(inCorso, cosa);
@@ -784,7 +826,7 @@
         (voceAperta, chiede) = (null, false);
         Ricorda();
         if (torna is not null) TornaIndietro();
-        else cornice?.Fuoco(v.Entrata ? Selettore(v, "testa") : "[data-campo=altro]");
+        else cornice?.Fuoco(v.Libera ? "[data-campo=altro]" : Selettore(v, "testa"));
     });
 
     private List<VoceCarta> Carte() => CalcoliCarte.Elenco(SpazioId, dati!.Carte)
@@ -812,9 +854,10 @@
     }
 
     // «Quello che ho capito» si legge dai dati veri, non da ciò che è scritto nelle schede.
-    private List<Riga> Righe()
+    private List<QuelloCheHoCapito.Riga> Righe()
     {
-        var carte = Carte().Select(v => new Riga(v.Chiave, v.Nome, "spese", "quello che c'è adesso", Saldo(v.Chiave), () => CorreggiConto(v.Chiave)));
+        var carte = Carte().Select(v => new QuelloCheHoCapito.Riga(v.Chiave, v.Nome, "spese", "quello che c'è adesso", Saldo(v.Chiave),
+            EventCallback.Factory.Create(this, () => CorreggiConto(v.Chiave))));
         var regole = dati!.Carte.Regole
             .Where(r => r.SpaceId == SpazioId && !r.IsFund)
             .Select(r => (Regola: r, Prossima: CalcoliRicorrenti.Prossima(r, Oggi)))
@@ -824,7 +867,7 @@
         return [.. carte, .. regole];
     }
 
-    private Riga RigaDi(RecurringExpense r, DateTime prossima)
+    private QuelloCheHoCapito.Riga RigaDi(RecurringExpense r, DateTime prossima)
     {
         var voce = stato.Voci.Append(stato.Stipendio).FirstOrDefault(v => v.Regola == r.Id);
         var entrata = r.Kind == TipoMovimento.Entrata;
@@ -837,9 +880,11 @@
             sotto += $", questo mese non è ancora {(entrata ? "arrivato" : "uscito")}";
         else if (r.EveryMonths == 1 && prossima > fineMese)
             sotto += $", la prossima a {CalcoliSpese.NomeMese(prossima.Month)}";
+        if (r.PaidBy != Autore) sotto += ", di un'altra persona dello spazio";
 
         var icona = voce?.Icona
-            ?? (entrata ? "spese" : Logica.Nuova().Voci.FirstOrDefault(v => v.Nome.Equals(r.Description, StringComparison.OrdinalIgnoreCase))?.Icona ?? "altro");
-        return new(r.Id, r.Description, icona, sotto, (entrata ? "+" : "") + Denaro.Testo(r.Amount), voce is null ? null : () => CorreggiVoce(voce));
+            ?? (entrata ? "spese" : Logica.IconaDellaVoce(r.Description) ?? "altro");
+        return new(r.Id, r.Description, icona, sotto, (entrata ? "+" : "") + Denaro.Testo(r.Amount),
+            voce is null ? null : EventCallback.Factory.Create(this, () => CorreggiVoce(voce)));
     }
 }

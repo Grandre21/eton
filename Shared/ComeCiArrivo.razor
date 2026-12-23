@@ -32,8 +32,8 @@
             var inDisparte = altre.Where(c => c.Kind != TipoCarta.Pagamento).Select(c => c.Name).ToList();
             var tessere = altre.Where(c => c.Kind == TipoCarta.Pagamento).Select(c => c.Name).ToList();
             var fuori = new List<string>();
-            if (inDisparte.Count > 0) fuori.Add($"quello che c'è in {Elenca(inDisparte)}");
-            if (tessere.Count > 0) fuori.Add($"quello che c'è su {Elenca(tessere)}, che {(tessere.Count == 1 ? "è una tessera" : "sono tessere")}");
+            if (inDisparte.Count > 0) fuori.Add($"quello che c'è in {Testi.Elenca(inDisparte)}");
+            if (tessere.Count > 0) fuori.Add($"quello che c'è su {Testi.Elenca(tessere)}, che {(tessere.Count == 1 ? "è una tessera" : "sono tessere")}");
             fuori.Add("lo stipendio e le altre entrate che devono ancora arrivare");
             if (HaLimiti) fuori.Add("i tuoi limiti, che sono solo un promemoria");
 
@@ -45,7 +45,8 @@
                 {
                     var ora = s.Adesso[v.Carta!.Id];
                     <li>
-                        <a class="riga-s" href="expenses/budgets">
+                        <a class="riga-s con-icona" href="expenses/budgets">
+                            <span class="ico-cat" aria-hidden="true"><Icona Nome="spese" /></span>
                             <span class="voce">
                                 <span class="n">@v.Nome</span>
                                 <span class="sotto">Saldo controllato @Testi.IlGiorno(CalcoliSpendibile.ControllatoIl(v.Carta!))@(ora < 0 ? ". È sotto zero: se vuoi, dagli un'occhiata" : null)</span>
@@ -71,7 +72,8 @@
                     @foreach (var u in escono)
                     {
                         <li>
-                            <a class="riga-s" href="@u.Href">
+                            <a class="riga-s con-icona" href="@u.Href">
+                                <span class="ico-cat" aria-hidden="true"><Icona Nome="@u.Icona" /></span>
                                 <span class="voce"><span class="n">@u.Nome</span><span class="sotto">@u.Sotto</span></span>
                                 <span class="importo num"><span>−<Cifra Valore="u.Importo" />&#160;€</span><Icona Nome="avanti" /></span>
                             </a>
@@ -94,7 +96,8 @@
                     @foreach (var u in s.NonContate.Select(e => Uscita.Di(e, oggi)))
                     {
                         <li>
-                            <a class="riga-s" href="@u.Href">
+                            <a class="riga-s con-icona" href="@u.Href">
+                                <span class="ico-cat" aria-hidden="true"><Icona Nome="@u.Icona" /></span>
                                 <span class="voce"><span class="n">@u.Nome</span><span class="sotto">Tocca per dire con quale carta la paghi</span></span>
                                 <span class="importo num"><span><Cifra Valore="u.Importo" />&#160;€</span><Icona Nome="avanti" /></span>
                             </a>
@@ -149,10 +152,6 @@
             }
         }
     }
-
-    // «A», «A e B», «A, B e C».
-    private static string Elenca(List<string> nomi)
-        => nomi.Count == 1 ? nomi[0] : $"{string.Join(", ", nomi.SkipLast(1))} e {nomi[^1]}";
 
     private Task Tasto(KeyboardEventArgs e) => e.Key == "Escape" ? OnChiudi.InvokeAsync() : Task.CompletedTask;
 }

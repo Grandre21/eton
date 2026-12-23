@@ -118,6 +118,8 @@ else
 
     protected override string NomePlurale => "i limiti";
 
+    [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
+
     // Le due rotte sono la stessa pagina: passando dall'una all'altra il componente resta montato.
     private bool Limiti => Navigazione.ToBaseRelativePath(Navigazione.Uri).Split('?', '#')[0].TrimEnd('/').EndsWith("/limits", StringComparison.OrdinalIgnoreCase);
 
@@ -127,16 +129,27 @@ else
     {
         // Senza parametri Blazor non ridisegna da sé un componente che resta montato fra due rotte.
         Navigazione.LocationChanged += SuNavigazione;
+        // Prima di base: la lettura parte lì dentro, e un salvataggio che finisce mentre la pagina si apre non deve andare perso.
+        Pannello.Segnata += SuSegnata;
         await base.OnInitializedAsync();
     }
 
     public override void Dispose()
     {
         Navigazione.LocationChanged -= SuNavigazione;
+        Pannello.Segnata -= SuSegnata;
         base.Dispose();
     }
 
     private void SuNavigazione(object? sender, LocationChangedEventArgs e) => StateHasChanged();
+
+    // Un limite messo da «Ti aiuto io» va nell'elenco: si rilegge.
+    private void SuSegnata(EsitoSegna esito) => _ = InvokeAsync(async () =>
+    {
+        if (esito.SpazioId != spazioMostrato) return;
+
+        await RileggiERidisegna();
+    });
 
     private RenderFragment Riga(string href, string icona, string titolo, string spiegazione) => @<li>
         <a class="riga-imp" href="@href">

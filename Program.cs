@@ -30,6 +30,7 @@ builder.Services.AddSingleton(sp => new AllineatoreProfilo((IJSInProcessRuntime)
 builder.Services.AddSingleton(sp => new UltimaCarta((IJSInProcessRuntime)sp.GetRequiredService<IJSRuntime>()));
 builder.Services.AddSingleton(sp => new RicordoIntervista((IJSInProcessRuntime)sp.GetRequiredService<IJSRuntime>()));
 builder.Services.AddSingleton<IArchivioIntervista, ArchivioIntervista>();
+builder.Services.AddSingleton<IArchivioProcedure, ArchivioProcedure>();
 builder.Services.AddSingleton(sp => new RicordiGuide((IJSInProcessRuntime)sp.GetRequiredService<IJSRuntime>()));
 builder.Services.AddSingleton(sp => new Aspetto((IJSInProcessRuntime)sp.GetRequiredService<IJSRuntime>()));
 

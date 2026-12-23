@@ -506,7 +506,7 @@ else
             Diagnostica.ErroreGestito($"[Note] Spunta non salvata: {ex.Message}");
             if (mia != generazione) return false;
 
-            errore = "Non è stato possibile salvare la spunta: il database ha rifiutato la scrittura, oppure non è stato raggiunto. La casella è rimasta com'era: riprova fra un momento.";
+            errore = "Non è stato possibile salvare la spunta: può essere la connessione, oppure non hai il permesso di farlo. La casella è rimasta com'era: riprova fra un momento.";
         }
         finally
         {
@@ -565,7 +565,7 @@ else
             Diagnostica.ErroreGestito($"[Note] Salvataggio non riuscito: {ex.Message}");
             if (mia != generazione) return;
 
-            errore = "Non è stato possibile salvare: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
+            errore = "Non è stato possibile salvare: può essere la connessione, oppure non hai il permesso di farlo. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
         }
         finally
         {
@@ -718,7 +718,7 @@ else
             Diagnostica.ErroreGestito($"[Note] Sovrascrittura non riuscita: {ex.Message}");
             if (mia != generazione) return;
 
-            errore = "Non è stato possibile sovrascrivere: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
+            errore = "Non è stato possibile sovrascrivere: può essere la connessione, oppure non hai il permesso di farlo. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
         }
         finally
         {
@@ -754,7 +754,7 @@ else
             // lettura preventiva, DELETE, rilettura di conferma — quindi un'eccezione può scoppiare
             // DOPO una cancellazione riuscita, e la promessa sarebbe falsa in un caso raggiungibile.
             Diagnostica.ErroreGestito($"[Note] Eliminazione non riuscita: {ex.Message}");
-            errore = "Non è stato possibile eliminare: il database ha rifiutato la cancellazione, oppure non è stato raggiunto. Ricarica la pagina per vedere se la nota c'è ancora.";
+            errore = "Non è stato possibile eliminare: può essere la connessione, oppure non hai il permesso di farlo. Ricarica la pagina per vedere se la nota c'è ancora.";
             PortaAllEsito();
         }
         finally

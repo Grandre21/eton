@@ -12,7 +12,9 @@
 
    Il foglio di «Altro» è un popover nativo, senza JavaScript (come l'aiuto di
    Shared/TestataPagina.razor). Il Profilo sul telefono sta anche nella striscia in cima
-   (Shared/StrisciaTelefono.razor). *@
+   (Shared/StrisciaTelefono.razor).
+
+   «Ti aiuto io» (Shared/FoglioAiuto.razor) si apre dalla prima voce di «Altro» e, su schermo largo, dal piede. *@
 <nav class="nav-app" aria-label="Navigazione principale">
     <div class="nav-marchio">Eton</div>
 
@@ -32,6 +34,7 @@
         @* La chiave cambia a ogni tocco: il popover ricreato nasce chiuso, anche se la voce porta
            alla pagina in cui si è già. *@
         <div id="altro-voci" popover class="altro-voci" @key="aperture" @onclick="Chiudi">
+            <button type="button" aria-haspopup="dialog" @onclick="() => Aiuto.Apri(altro)">Ti aiuto io</button>
             <a href="spaces" aria-current="@(EAttiva("spaces") ? "page" : null)">Spazi</a>
             <a href="profile" aria-current="@(EAttiva("profile") ? "page" : null)">Profilo</a>
             <a href="privacy">Informativa sulla privacy</a>
@@ -47,6 +50,10 @@
     </div>
 
     <div class="nav-piede">
+        <button type="button" class="voce" aria-haspopup="dialog" @ref="aiutoLargo" @onclick="() => Aiuto.Apri(aiutoLargo)">
+            <span class="icona"><Icona Nome="spunta" /></span>
+            <span class="etichetta">Ti aiuto io</span>
+        </button>
         <SelettoreSpazio />
         @* L'etichetta non è visibile qui, ma resta nel documento perché è il nome accessibile di
            questo collegamento: Shared/Icona.razor tiene il proprio <svg> aria-hidden sempre e non
@@ -85,7 +92,9 @@
 
     // Quante volte si è toccato dentro il foglio di «Altro»: è la sua chiave.
     private int aperture;
-    private ElementReference altro;
+    private ElementReference altro, aiutoLargo;
+
+    [CascadingParameter] public TiAiuto Aiuto { get; set; } = default!;
 
     private bool AltroAcceso => EAttiva("spaces") || EAttiva("profile") || EAttiva("privacy");
 
@@ -104,8 +113,9 @@
     {
         var prima = Navigation.Uri;
         await Task.Yield();
-        // Il foglio ricreato porterebbe via il fuoco; se la pagina cambia, il fuoco è del titolo.
-        if (Navigation.Uri == prima) await altro.FocusAsync();
+        // Il foglio ricreato porterebbe via il fuoco; se la pagina cambia, il fuoco è del titolo, e con «Ti aiuto io»
+        // aperto è di quel foglio.
+        if (Navigation.Uri == prima && !Aiuto.Aperto) await altro.FocusAsync();
         aperture++;
     }
 

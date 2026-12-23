@@ -507,7 +507,7 @@
                 if (sparito is not null)
                     await OnElementoSparito.InvokeAsync(sparito);
                 else
-                    errore = "Non è stato possibile salvare: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
+                    errore = "Non è stato possibile salvare: può essere la connessione, oppure non hai il permesso di farlo. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
                 return;
             }
 
@@ -609,7 +609,7 @@
             if (miaGenerazione != generazione) return;
 
             Diagnostica.ErroreGestito($"[RecensioniElemento] Salvataggio della recensione non riuscito: {ex.Message}");
-            errore = "Non è stato possibile salvare: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
+            errore = "Non è stato possibile salvare: può essere la connessione, oppure non hai il permesso di farlo. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
         }
     }
 
@@ -757,7 +757,7 @@
             // conferma), quindi un'eccezione può scoppiare DOPO una cancellazione riuscita.
             // "La recensione è ancora al suo posto" sarebbe una promessa che non si può mantenere.
             Diagnostica.ErroreGestito($"[RecensioniElemento] Eliminazione della recensione non riuscita: {ex.Message}");
-            errore = "Non è stato possibile eliminare: il database ha rifiutato la cancellazione, oppure non è stato raggiunto. Ricarica la pagina per vedere se la recensione c'è ancora.";
+            errore = "Non è stato possibile eliminare: può essere la connessione, oppure non hai il permesso di farlo. Ricarica la pagina per vedere se la recensione c'è ancora.";
         }
         finally
         {

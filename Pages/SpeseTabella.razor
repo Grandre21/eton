@@ -607,7 +607,7 @@
         catch (Exception ex)
         {
             Diagnostica.ErroreGestito($"[Spese] Cella non salvata: {ex.Message}");
-            return new RispostaCella(EsitoCella.Chiusa, "Non è stato possibile salvare: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Riscrivi il valore e riprova fra un momento.");
+            return new RispostaCella(EsitoCella.Chiusa, "Non è stato possibile salvare: può essere la connessione, oppure non hai il permesso di farlo. Riscrivi il valore e riprova fra un momento.");
         }
     }
 
@@ -687,7 +687,7 @@
         {
             // Il conflitto resta: «Sovrascrivi con la mia» si può ripremere.
             Diagnostica.ErroreGestito($"[Spese] Sovrascrittura non riuscita: {ex.Message}");
-            avvisoPagina = "Non è stato possibile sovrascrivere: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Riprova fra un momento.";
+            avvisoPagina = "Non è stato possibile sovrascrivere: può essere la connessione, oppure non hai il permesso di farlo. Riprova fra un momento.";
         }
         finally
         {

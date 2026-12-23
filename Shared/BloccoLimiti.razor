@@ -10,7 +10,7 @@
     <section class="scheda blocco-limiti">
         <div class="capo-riga">
             <h2>I tuoi limiti</h2>
-            <a class="btn compatto" href="expenses/budgets/new?da=movimenti">Nuovo limite</a>
+            <button type="button" class="btn link" aria-haspopup="dialog" @ref="aggiungiLimite" @onclick="() => Aiuto.Apri(aggiungiLimite, Procedura.Meno)">Aggiungi un limite</button>
         </div>
 
         @if (!caricato)
@@ -166,6 +166,8 @@
     private bool PuoAndareAvanti => anno != DateTime.Now.Year || mese != DateTime.Now.Month;
 
     [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
+    [CascadingParameter] public TiAiuto Aiuto { get; set; } = default!;
+    private ElementReference aggiungiLimite;
 
     private IReadOnlyList<CategoryBudget> PartonoDopo
         => CalcoliBudget.PartonoDopo(budget, DateTime.Today);

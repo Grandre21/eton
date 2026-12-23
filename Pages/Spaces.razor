@@ -178,7 +178,7 @@ else
             // eccome: v. il commento nel try qui sopra, che spiega perché create_space non
             // deduplica sul nome.
             Diagnostica.ErroreGestito($"[Spazi] Creazione dello spazio non riuscita: {ex.Message}");
-            errore = "Non è stato possibile creare lo spazio: il database ha rifiutato la creazione, oppure non è stato raggiunto. Il nome che hai scritto è ancora qui: riprova fra un momento.";
+            errore = "Non è stato possibile creare lo spazio: può essere la connessione, oppure non hai il permesso di farlo. Il nome che hai scritto è ancora qui: riprova fra un momento.";
         }
         finally
         {
@@ -221,7 +221,7 @@ else
             // Il codice digitato è ancora nel campo: 'codice' si svuota solo dopo che EntraAsync è
             // andata a buon fine, quindi la promessa è vera in ogni ramo che arriva qui.
             Diagnostica.ErroreGestito($"[Spazi] Ingresso nello spazio non riuscito: {ex.Message}");
-            errore = "Non è stato possibile entrare nello spazio: il database ha rifiutato la richiesta, oppure non è stato raggiunto. Il codice che hai scritto è ancora qui: riprova fra un momento.";
+            errore = "Non è stato possibile entrare nello spazio: può essere la connessione, oppure non hai il permesso di farlo. Il codice che hai scritto è ancora qui: riprova fra un momento.";
         }
         finally
         {

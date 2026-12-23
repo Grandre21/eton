@@ -43,7 +43,7 @@
     /// <summary>L'invito da fare senza cifra; null finché non si sa.</summary>
     [Parameter] public InvitoHome? Invito { get; set; }
 
-    /// <summary>Il titolo del passo dove si era, per <see cref="InvitoHome.Riprendiamo"/>.</summary>
+    /// <summary>Il titolo del passo dove si era, per <see cref="InvitoHome.Riprendiamo"/>; null se si era al saluto.</summary>
     [Parameter] public string? Punto { get; set; }
 
     [Parameter] public EventCallback<ElementReference> OnGuida { get; set; }
@@ -55,7 +55,7 @@
 
     private string Spiega => Invito switch
     {
-        InvitoHome.Riprendiamo => $"Eri a «{Punto}» Quello che hai scritto è al suo posto.",
+        InvitoHome.Riprendiamo => Punto is null ? "Quello che hai scritto è al suo posto." : $"Eri a «{Punto}» Quello che hai scritto è al suo posto.",
         InvitoHome.Partiamo => "Tre domande brevi, e te lo dico. Rispondi a quello che vuoi.",
         _ => "Te lo dico appena so quanto hai adesso. Va bene anche «più o meno».",
     };

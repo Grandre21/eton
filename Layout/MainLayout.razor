@@ -15,6 +15,7 @@
      Home e le Spese lo aprono dai loro pulsanti, e così le schede di carte e fondi. IsFixed perché
      l'oggetto è creato una volta e non cambia mai: sono i suoi eventi a dire cosa succede. *@
   <CascadingValue Value="pannello" IsFixed="true">
+  <CascadingValue Value="aiuto" IsFixed="true">
     @* La navigazione precede il contenuto nel markup, e non è indifferente: sul telefono è disegnata
        in fondo allo schermo, ma chi usa un lettore di schermo o il tasto Tab la incontra per prima,
        che è l'ordine giusto — prima si sa dove si può andare, poi si legge dove si è. La posizione
@@ -22,7 +23,7 @@
 
        Il div attorno serve solo a renderla inerte mentre il pannello è aperto, e non cambia la
        disposizione: la barra è position: fixed (.nav-app in app.css). *@
-    <div inert="@pannello.Aperto">
+    <div inert="@(pannello.Aperto || aiuto.Aperto)">
         <Navigazione />
     </div>
 
@@ -30,7 +31,7 @@
        quello interno centra il contenuto nello spazio rimasto e gli dà una larghezza leggibile. Una
        sola scatola non può fare entrambe le cose, perché il margine sinistro servirebbe insieme a
        'margin-inline: auto' e il secondo annullerebbe il primo. *@
-    <div class="area-contenuto" inert="@pannello.Aperto">
+    <div class="area-contenuto" inert="@(pannello.Aperto || aiuto.Aperto)">
         <main class="app-layout">
             @* Fuori dal div con la chiave: resta la stessa da una pagina all'altra. *@
             <StrisciaTelefono />
@@ -62,19 +63,31 @@
     </div>
 
     <PannelloSpesa Stato="pannello" />
+    <FoglioAiuto />
+  </CascadingValue>
   </CascadingValue>
 </AuthRedirect>
 
 @code {
     private readonly SegnaSpesa pannello = new();
 
-    protected override void OnInitialized() => pannello.Cambiato += Ridisegna;
+    private readonly TiAiuto aiuto = new();
+
+    protected override void OnInitialized()
+    {
+        pannello.Cambiato += Ridisegna;
+        aiuto.Cambiato += Ridisegna;
+    }
 
     // Gli eventi arrivano da fuori dal ciclo di rendering del layout: senza InvokeAsync il lavoro
     // partirebbe sul thread sbagliato.
     private void Ridisegna() => _ = InvokeAsync(StateHasChanged);
 
-    public void Dispose() => pannello.Cambiato -= Ridisegna;
+    public void Dispose()
+    {
+        pannello.Cambiato -= Ridisegna;
+        aiuto.Cambiato -= Ridisegna;
+    }
 
     // Solo il percorso, senza query string né frammento: se la chiave includesse la query, un
     // cambio di filtro o di parametro sulla STESSA pagina ricreerebbe il nodo — perdendo lo stato

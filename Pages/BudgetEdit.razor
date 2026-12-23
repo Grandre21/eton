@@ -396,7 +396,7 @@ else
         catch (Exception ex)
         {
             Diagnostica.ErroreGestito($"[Budget] Salvataggio non riuscito: {ex.Message}");
-            errore = "Non è stato possibile salvare: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
+            errore = "Non è stato possibile salvare: può essere la connessione, oppure non hai il permesso di farlo. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
         }
         finally { occupato = false; }
     }
@@ -495,7 +495,7 @@ else
         catch (Exception ex)
         {
             Diagnostica.ErroreGestito($"[Budget] Sovrascrittura non riuscita: {ex.Message}");
-            errore = "Non è stato possibile sovrascrivere: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
+            errore = "Non è stato possibile sovrascrivere: può essere la connessione, oppure non hai il permesso di farlo. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
         }
         finally { occupato = false; }
     }
@@ -529,7 +529,7 @@ else
         catch (Exception ex)
         {
             Diagnostica.ErroreGestito($"[Budget] Chiusura non riuscita: {ex.Message}");
-            errore = "Non è stato possibile chiudere il limite: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Ricarica la pagina per vedere com'è adesso.";
+            errore = "Non è stato possibile chiudere il limite: può essere la connessione, oppure non hai il permesso di farlo. Ricarica la pagina per vedere com'è adesso.";
         }
         finally { occupato = false; }
     }
@@ -546,7 +546,7 @@ else
         catch (Exception ex)
         {
             Diagnostica.ErroreGestito($"[Budget] Eliminazione non riuscita: {ex.Message}");
-            errore = "Non è stato possibile eliminare il limite: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Ricarica la pagina per vedere com'è adesso.";
+            errore = "Non è stato possibile eliminare il limite: può essere la connessione, oppure non hai il permesso di farlo. Ricarica la pagina per vedere com'è adesso.";
         }
         finally { occupato = false; }
     }

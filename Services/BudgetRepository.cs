@@ -25,12 +25,12 @@ public class BudgetRepository
         return risposta.Models.FirstOrDefault();
     }
 
-    public async Task<CategoryBudget> CreaAsync(Guid spazioId, Guid autore, string categoria, decimal importo, string descrizione, DateTime inizio, DateTime? ultimoMese, Guid? carta)
+    public async Task<CategoryBudget> CreaAsync(Guid spazioId, Guid autore, string categoria, decimal importo, string descrizione, DateTime inizio, DateTime? ultimoMese, Guid? carta, Guid? id = null)
     {
         var client = await _supabase.GetClientAsync();
         var risposta = await client.From<CategoryBudget>().Insert(new CategoryBudget
         {
-            Id = Guid.NewGuid(), SpaceId = spazioId, CreatedBy = autore, Category = categoria,
+            Id = id ?? Guid.NewGuid(), SpaceId = spazioId, CreatedBy = autore, Category = categoria,
             Amount = importo, Description = descrizione.Trim(), CardId = carta,
             StartsOn = ExpenseRepository.PerIlDatabase(CalcoliBudget.PrimoDelMese(inizio)),
             EndsOn = ultimoMese is { } u ? ExpenseRepository.PerIlDatabase(CalcoliBudget.PrimoDelMese(u)) : null

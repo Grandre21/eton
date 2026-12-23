@@ -2,8 +2,9 @@
    di rottura della media query di wwwroot/css/app.css che mostra la barra a sinistra e .nav-piede. */
 .voci-largo { display: none; }
 
-/* «Altro» è un pulsante vestito come le altre voci. */
-.nav-voci button.voce {
+/* «Altro» e «Ti aiuto io» sono pulsanti vestiti come le altre voci. */
+.nav-voci button.voce,
+.nav-piede button.voce {
     border: 0;
     padding: 0;
     background: transparent;
@@ -26,7 +27,8 @@
 
 .altro-voci::backdrop { background: var(--velo); }
 
-.altro-voci a {
+.altro-voci a,
+.altro-voci button {
     display: flex;
     align-items: center;
     min-height: 56px;
@@ -37,8 +39,20 @@
     text-decoration: none;
 }
 
+.altro-voci button {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+}
+
 .altro-voci a:hover,
-.altro-voci a:active { background: var(--premi-tenue); }
+.altro-voci a:active,
+.altro-voci button:hover,
+.altro-voci button:active { background: var(--premi-tenue); }
 
 .altro-voci a[aria-current] { color: var(--premi-testo); font-weight: 600; background: var(--premi-tenue); }
 
@@ -57,6 +71,17 @@
 @media (min-width: 900px) {
     .voci-telefono { display: none; }
     .voci-largo { display: flex; }
+
+    /* «Ti aiuto io» ha la riga intera, sopra il selettore e il profilo. Forma e colori sono di .nav-app .voce in app.css:
+       qui si rimettono il rientro e il passaggio del mouse, che l'azzeramento in cima coprirebbe. */
+    .nav-piede { flex-wrap: wrap; }
+
+    .nav-piede button.voce {
+        flex: 0 0 100%;
+        padding: 0 var(--s4);
+    }
+
+    .nav-piede button.voce:hover { background: var(--scheda-2); }
 
     .nav-note {
         display: flex;

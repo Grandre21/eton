@@ -49,6 +49,8 @@ public sealed class StatoIntervista
     public bool Iniziata { get; set; }
     public bool Finita { get; set; }
     public bool InvitoChiuso { get; set; }
+    /// <summary>Quando è stata chiusa la proposta di controllare il saldo.</summary>
+    public DateTime? SaldoChiusoIl { get; set; }
     public ContoScritto Conto { get; set; } = new();
     // Solo uscite.
     public List<VoceMensile> Voci { get; set; } = [];
@@ -82,6 +84,10 @@ public static class Intervista
             new() { Nome = "Abbonamenti", Icona = "ripeti", Categoria = "Svago" }
         ]
     };
+
+    /// <summary>L'icona della voce di ogni mese con questo nome, senza badare alle maiuscole; null se non è una di quelle.</summary>
+    public static string? IconaDellaVoce(string descrizione)
+        => Nuova().Voci.FirstOrDefault(v => v.Nome.Equals(descrizione, StringComparison.OrdinalIgnoreCase))?.Icona;
 
     /// <summary>Il titolo di un passo; il saluto col nome lo aggiunge il componente.</summary>
     public static string Titolo(PassoIntervista passo) => passo switch
@@ -202,4 +208,8 @@ public static class Intervista
 
     public static bool SpazioVuoto(DatiIntervista dati, bool haCategorieUsate)
         => !haCategorieUsate && dati.Carte.Carte.Count == 0 && dati.Carte.Regole.Count == 0 && dati.Movimenti.Count == 0;
+
+    // Aver passato dei passi senza scrivere non conta: non c'è niente «al suo posto».
+    public static bool HaScritto(StatoIntervista s)
+        => s.Conto.Iniziato || s.Conto.Carta is not null || s.Voci.Append(s.Stipendio).Any(v => v.Iniziata || v.Regola is not null);
 }

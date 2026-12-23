@@ -591,7 +591,7 @@ else
             // esattamente ciò che non è stato scritto.
             Diagnostica.ErroreGestito($"[Elemento] Salvataggio non riuscito: {ex.Message}");
             if (mia != generazione) return;
-            errore = "Non è stato possibile salvare: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
+            errore = "Non è stato possibile salvare: può essere la connessione, oppure non hai il permesso di farlo. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
         }
         finally
         {
@@ -757,7 +757,7 @@ else
         {
             Diagnostica.ErroreGestito($"[Elemento] Sovrascrittura non riuscita: {ex.Message}");
             if (mia != generazione) return;
-            errore = "Non è stato possibile sovrascrivere: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
+            errore = "Non è stato possibile sovrascrivere: può essere la connessione, oppure non hai il permesso di farlo. Quello che hai scritto è ancora qui: riprova fra un momento, e non chiudere la pagina.";
         }
         finally
         {
@@ -794,7 +794,7 @@ else
             // scoppiare DOPO una cancellazione riuscita, e la promessa sarebbe falsa in un caso
             // raggiungibile.
             Diagnostica.ErroreGestito($"[Elemento] Eliminazione non riuscita: {ex.Message}");
-            errore = "Non è stato possibile eliminare: il database ha rifiutato la cancellazione, oppure non è stato raggiunto. Ricarica la pagina per vedere se l'elemento c'è ancora.";
+            errore = "Non è stato possibile eliminare: può essere la connessione, oppure non hai il permesso di farlo. Ricarica la pagina per vedere se l'elemento c'è ancora.";
             PortaAllEsito();
         }
         finally

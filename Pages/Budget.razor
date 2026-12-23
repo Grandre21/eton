@@ -6,6 +6,7 @@
 @inject CarteRepository Carte
 @inject SpaceRepository SpaziRepository
 @inject AuthStateService AuthState
+@inject NavigationManager Navigation
 
 <PageTitle>Carte — Eton</PageTitle>
 <TestataPagina Titolo="Carte">
@@ -172,7 +173,6 @@ else
                    OnChiudi="ChiudiPannelloCarta" OnSalvata="SuSalvato" OnInvocantePerso="FuocoDopoLaCarta" />
     <PannelloTrasferimento Aperto="@pannelloTrasferimentoAperto" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name" Voci="@vociTrasferibili"
                            Verso="@trasferimentoVerso" Da="@trasferimentoDa" Invocante="@invocante"
-                           CarteDelloSpazio="@(datiCarte?.Carte ?? [])" MioId="@mioId"
                            OnChiudi="ChiudiPannelloTrasferimento" OnSalvato="SuSalvato" />
     <PannelloAllineamento Aperto="@pannelloAllineamentoAperto" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name" Voce="@voceInAllineamento"
                           Dati="@datiCarte" Invocante="@invocante" OnChiudi="ChiudiPannelloAllineamento" OnSalvato="SuSalvato" />
@@ -207,7 +207,7 @@ else
     private bool mostraArchiviate;
     private ElementReference pulsanteSegna, pulsanteSegnaCorpo, pulsanteNuova, pulsanteArchiviate, pulsanteAllineaTutto, pulsantePromemoria;
 
-    // Dalla Home: /expenses/budgets?allinea=true apre la procedura «Allinea tutto» una volta sola, appena le carte sono lette.
+    // Dalla Home: /expenses/budgets?allinea=true apre la procedura «Allinea tutto», una volta per arrivo, appena le carte sono lette.
     [SupplyParameterFromQuery(Name = "allinea")] public bool? Allinea { get; set; }
     private bool allineaDaIndirizzoFatto;
 
@@ -270,13 +270,23 @@ else
     {
         // Prima di base: la lettura parte lì dentro, e un salvataggio che finisce mentre la pagina si apre non deve andare perso.
         Pannello.Segnata += SuSegnata;
+        Navigation.LocationChanged += SuNavigazione;
         await base.OnInitializedAsync();
     }
 
     public override void Dispose()
     {
         Pannello.Segnata -= SuSegnata;
+        Navigation.LocationChanged -= SuNavigazione;
         base.Dispose();
+    }
+
+    // «Il saldo non torna» di «Ti aiuto io» porta a ?allinea=true anche quando ci si è già sopra: i parametri non ripassano.
+    private void SuNavigazione(object? mittente, LocationChangedEventArgs e)
+    {
+        if (!e.Location.Contains("expenses/budgets") || !e.Location.Contains("allinea=true")) return;
+        allineaDaIndirizzoFatto = false;
+        _ = InvokeAsync(StateHasChanged);
     }
 
     // Una rilettura dello stesso spazio lascia a schermo le schede (e quelle aperte) finché i dati nuovi non sono tutti letti;
@@ -593,7 +603,7 @@ else
 
     private void ChiudiPannelloAllineaTutto() => pannelloAllineaTuttoAperto = false;
 
-    // L'indirizzo con ?allinea=true (dal promemoria della Home) apre la procedura appena le carte sono lette, una volta sola.
+    // L'indirizzo con ?allinea=true (dal promemoria della Home) apre la procedura appena le carte sono lette, una volta per arrivo.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);

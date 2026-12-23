@@ -121,7 +121,7 @@ else
         }
         @if (principale is { } p && !soloFondo)
         {
-            <p class="riepilogo-nota">Carta principale «@p.Nome»: saldo <span class="num"><Cifra Valore="p.Fondo is null ? p.SaldoOggi : p.Saldo" /> €</span> · <a href="expenses/budgets">Vedi le carte</a>@if (p.Fondo is null && p.Dopo != 0) { <text><br />Con quello già segnato per dopo: <span class="num"><Cifra Valore="p.Saldo" /> €</span></text> }</p>
+            <p class="riepilogo-nota">Carta principale «@p.Nome»: saldo <span class="num"><Cifra Valore="p.Fondo is null ? p.SaldoOggi : p.Saldo" /> €</span>. @if (p.Fondo is null && p.Dopo != 0) { <text><br />Con quello già segnato per dopo: <span class="num"><Cifra Valore="p.Saldo" /> €</span>.</text> } <a href="expenses/budgets">Vedi le carte</a></p>
         }
 
         <div class="chip-riga" role="group" aria-label="Filtri">

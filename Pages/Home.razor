@@ -88,14 +88,15 @@ else
                 @* Fuori dai rami qui sopra: l'intervista deve restare aperta anche quando la cifra compare. Senza cifra il
                    suo pulsante è quello del riquadro. *@
                 <InvitoIntervista @key="Spazi.Attivo.Id" @ref="invito" SpazioId="@Spazi.Attivo.Id" Spendibile="spendibile"
-                                  CifraLetta="@(dati is not null && erroreCifra is null)" OnSalvato="RileggiSpese" OnInvito="p => proposta = p" />
+                                  CifraLetta="@(dati is not null && erroreCifra is null)" OnSalvato="RileggiSpese" OnInvito="p => proposta = p"
+                                  Giorni="giorniAllineamento" Carte="dati?.Carte" />
 
                 @if (spendibile is not null || limiti is { Count: > 0 } || partonoDopo > 0)
                 {
                     <section class="scheda limiti" aria-labelledby="home-limiti">
                         <div class="capo-riga">
                             <h2 id="home-limiti">I tuoi limiti</h2>
-                            <a class="btn link" href="expenses/budgets/new">Aggiungi un limite</a>
+                            <button type="button" class="btn link" aria-haspopup="dialog" @ref="aggiungiLimite" @onclick="() => Aiuto.Apri(aggiungiLimite, Procedura.Meno)">Aggiungi un limite</button>
                         </div>
 
                         @if (limiti is null)
@@ -456,6 +457,8 @@ else
     // Il pulsante di TastoSegna: riceve indietro il fuoco.
     private ElementReference segna;
 
+    private ElementReference aggiungiLimite;
+
     private Guid? mioId;
     private Expense? spesaDelDettaglio;
     private Guid? fuocoSuRiga;
@@ -498,6 +501,8 @@ else
     // Il pannello «Segna una spesa» è uno solo e sta nel layout (Shared/PannelloSpesa.razor): qui si
     // apre e si ascolta l'esito.
     [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
+
+    [CascadingParameter] public TiAiuto Aiuto { get; set; } = default!;
 
     protected override async Task OnInitializedAsync()
     {
@@ -753,6 +758,13 @@ else
 
     private async Task RiprovaCifra()
     {
+        // Dopo un cambio di spazio senza rete mancano anche membri, note e collezioni: si rilegge tutto.
+        if (dettagliMancanti)
+        {
+            await Riprova();
+            return;
+        }
+
         erroreCifra = null;
         await RileggiSpese();
     }
@@ -829,18 +841,15 @@ else
     {
         var nomeCarta = dati?.Carte.FirstOrDefault(x => x.Id == s.CardId)?.Name;
         var nomeFondo = dati?.Regole.FirstOrDefault(x => x.Id == s.FundId)?.Description;
-        var parti = new[]
-        {
-            Testi.Maiuscola(Testi.IlGiorno(s.SpentOn)),
-            s.FundId is not null ? $"dal fondo {nomeFondo}".TrimEnd() : nomeCarta is null ? null : $"con {nomeCarta}",
-            Membro.Pagante(membri, s, mioId),
-        };
+        // Due pezzi che vanno a capo da soli, così il nome della carta non si tronca.
+        var quando = string.Join(", ", new[] { Testi.Maiuscola(Testi.IlGiorno(s.SpentOn)), Membro.Pagante(membri, s, mioId) }.Where(p => !string.IsNullOrEmpty(p)));
+        var con = s.FundId is not null ? $"dal fondo {nomeFondo}".TrimEnd() : nomeCarta is null ? null : $"con {nomeCarta}";
         return @<text>
             <button type="button" class="riga-s con-icona" @ref="righe[s.Id]" @onclick="() => spesaDelDettaglio = s">
                 <span class="ico-cat" aria-hidden="true">@CategorieSpesa.Iniziale(s.Category)</span>
                 <span class="voce">
                     <span class="n">@s.Description</span>
-                    <span class="sotto una-riga"><span class="solo-lettori">@s.Category, </span>@string.Join(", ", parti.Where(p => !string.IsNullOrEmpty(p)))</span>
+                    <span class="sotto"><span><span class="solo-lettori">@s.Category, </span>@quando</span>@if (con is not null) { <span>@con</span> }</span>
                 </span>
                 <span class="importo num @(s.FundId is null ? null : "dal-fondo")">−<Cifra Valore="s.Amount" />&#160;€</span>
             </button>

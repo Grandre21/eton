@@ -344,7 +344,7 @@ else
             // (una UPDATE), e la rilettura che potrebbe fallire dopo ha già il suo try annidato.
             // Se si arriva qui, la rinomina non è avvenuta.
             Diagnostica.ErroreGestito($"[Spazi] Rinomina non riuscita: {ex.Message}");
-            errore = "Non è stato possibile rinominare: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Il nome che hai scritto è ancora qui e lo spazio si chiama ancora come prima: riprova fra un momento.";
+            errore = "Non è stato possibile rinominare: può essere la connessione, oppure non hai il permesso di farlo. Il nome che hai scritto è ancora qui e lo spazio si chiama ancora come prima: riprova fra un momento.";
         }
         finally { occupato = salvando = false; }
     }
@@ -402,7 +402,7 @@ else
             // rimozione riuscita. Dire "è ancora nello spazio" sarebbe falso in un caso
             // raggiungibile, e l'unica azione onesta è guardare com'è adesso.
             Diagnostica.ErroreGestito($"[Spazi] Rimozione di un membro non riuscita: {ex.Message}");
-            errore = $"Non è stato possibile togliere {m.Nome} dallo spazio: il database ha rifiutato la cancellazione, oppure non è stato raggiunto. Ricarica la pagina per vedere chi ne fa parte adesso.";
+            errore = $"Non è stato possibile togliere {m.Nome} dallo spazio: può essere la connessione, oppure non hai il permesso di farlo. Ricarica la pagina per vedere chi ne fa parte adesso.";
         }
         finally { occupato = false; }
     }
@@ -441,7 +441,7 @@ else
             // Come in Rimuovi: EsciAsync fa DUE chiamate di rete, quindi l'eccezione può scoppiare
             // dopo un'uscita riuscita e nessuna promessa sullo stato sarebbe onesta.
             Diagnostica.ErroreGestito($"[Spazi] Uscita dallo spazio non riuscita: {ex.Message}");
-            errore = "Non è stato possibile uscire dallo spazio: il database ha rifiutato la cancellazione, oppure non è stato raggiunto. Ricarica la pagina per vedere se ne fai ancora parte.";
+            errore = "Non è stato possibile uscire dallo spazio: può essere la connessione, oppure non hai il permesso di farlo. Ricarica la pagina per vedere se ne fai ancora parte.";
         }
         finally { occupato = false; }
     }
@@ -480,7 +480,7 @@ else
             // TRE chiamate di rete — lettura preventiva, DELETE, rilettura di conferma — quindi
             // l'eccezione può scoppiare dopo una cancellazione riuscita.
             Diagnostica.ErroreGestito($"[Spazi] Eliminazione dello spazio non riuscita: {ex.Message}");
-            errore = "Non è stato possibile eliminare lo spazio: il database ha rifiutato la cancellazione, oppure non è stato raggiunto. Ricarica la pagina per vedere se lo spazio c'è ancora.";
+            errore = "Non è stato possibile eliminare lo spazio: può essere la connessione, oppure non hai il permesso di farlo. Ricarica la pagina per vedere se lo spazio c'è ancora.";
             portaAllErrore = true;
         }
         finally { occupato = false; }
@@ -611,7 +611,7 @@ else
             // Nessuna promessa sullo stato: la risposta può perdersi dopo un cambio riuscito, e
             // dire "il codice è ancora quello di prima" sarebbe falso in un caso raggiungibile.
             Diagnostica.ErroreGestito($"[Spazi] Cambio del codice invito non riuscito: {ex.Message}");
-            errore = "Non è stato possibile cambiare il codice: il database ha rifiutato la richiesta, oppure non è stato raggiunto. Ricarica la pagina per vedere qual è il codice adesso.";
+            errore = "Non è stato possibile cambiare il codice: può essere la connessione, oppure non hai il permesso di farlo. Ricarica la pagina per vedere qual è il codice adesso.";
         }
         finally { occupato = false; }
     }

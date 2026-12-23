@@ -1,0 +1,270 @@
+@using Eton.Models
+
+@* Il corpo del passo di una procedura guidata: le risposte già date e le domande del passo. Titolo, frase, errore e
+   pulsanti di piede li mette chi ospita (Shared/CorniceGuidata). *@
+@if (Guida.Dati is { } dati)
+{
+    if (Guida.SenzaConto)
+    {
+        <section class="scheda">
+            <p>@Procedure.ServeUnConto</p>
+            <button type="button" class="btn primario pieno" @onclick="() => OnScriviConto.InvokeAsync()">Scrivi quanto hai</button>
+        </section>
+    }
+    else
+    {
+        foreach (var r in Risposte(dati).Take(Guida.Numero - 1))
+        {
+            <button type="button" class="cambia-riga" @onclick="() => OnCambia.InvokeAsync(r.Passo)">
+                <span>@r.Domanda <b>@r.Risposta</b></span>
+                <span class="az">Cambia<span class="solo-lettori"> @r.Cosa</span></span>
+            </button>
+        }
+
+        switch (Guida.Quale, Guida.Numero)
+        {
+            case (Procedura.Meno, 1):
+                <section class="scheda">
+                    <fieldset class="scelta-categoria tessere" aria-describedby="@Descritto("categoria")">
+                        <legend class="solo-lettori">Categoria</legend>
+                        @foreach (var categoria in CategorieSpesa.Di(TipoMovimento.Spesa, dati.Personali)
+                            .Where(c => !dati.Limiti.Any(l => l.EndsOn is null && l.Id != Guida.Meno.Limite && l.Category == c)))
+                        {
+                            <button type="button" class="tessera-tocco" data-campo="categoria" @key="categoria"
+                                    aria-pressed="@Premuto(Guida.Meno.Scelta == categoria)" @onclick="() => Scegli(categoria)">
+                                <span class="ico-cat" aria-hidden="true">@CategorieSpesa.Iniziale(categoria)</span>
+                                <span>@categoria</span>
+                            </button>
+                        }
+                        <button type="button" class="tessera-altre nuova" data-campo="categoria"
+                                aria-expanded="@Premuto(Guida.Meno.Scelta == Procedure.Altro)" @onclick="ScriviCategoria">
+                            <Icona Nome="piu" />Scrivi una categoria nuova
+                        </button>
+                    </fieldset>
+                    @if (Guida.Meno.Scelta == Procedure.Altro)
+                    {
+                        <div class="nuova-categoria">
+                            <label>
+                                <span class="solo-lettori">Nome della categoria nuova</span>
+                                <input type="text" data-campo="libera" maxlength="30" placeholder="Medicine, animali…" autocomplete="off"
+                                       enterkeyhint="done" aria-invalid="@Invalido("libera")" aria-describedby="@Descritto("libera")"
+                                       @bind="Guida.Meno.Libera" @bind:event="oninput" @bind:after="Scritto"
+                                       @onkeydown="@(e => CampoInput.EInvio(e) ? OnAvanza.InvokeAsync() : Task.CompletedTask)" />
+                            </label>
+                            <button type="button" class="btn" @onclick="() => OnAvanza.InvokeAsync()">Usa</button>
+                        </div>
+                    }
+                </section>
+                break;
+
+            case (Procedura.Meno, 2):
+                var vera = Procedure.CategoriaVera(Guida.Meno.Categoria, dati.Personali);
+                var speso = Procedure.Speso(vera, dati, DateTime.Today);
+                var mese = CalcoliSpese.NomeMese(DateTime.Today.Month);
+                <section class="scheda">
+                    <span class="etichetta-campo" aria-hidden="true">Al massimo, ogni mese</span>
+                    <label class="quanto medio">
+                        <span class="solo-lettori">Al massimo, ogni mese</span>
+                        <input type="text" inputmode="decimal" enterkeyhint="done" data-campo="importo" placeholder="0,00" autocomplete="off"
+                               aria-invalid="@Invalido("importo")" aria-describedby="@Descritto("importo")"
+                               @bind="Guida.Meno.Importo" @bind:event="oninput" @bind:after="Scritto" />
+                        <span class="euro" aria-hidden="true">€</span>
+                    </label>
+                    <p class="spiega">
+                        @(speso != 0
+                            ? $"Per saperti regolare: a {mese} in {vera} hai segnato finora {TestiSegna.Euro(speso)}."
+                            : $"A {mese} in {vera} non hai ancora segnato niente.")
+                    </p>
+                </section>
+                break;
+
+            case (Procedura.Parte, 1):
+                var salvadanai = Procedure.Salvadanai(Guida.SpazioId, dati.Carte);
+                <section class="scheda">
+                    <fieldset aria-describedby="@Descritto("nome")">
+                        <legend class="solo-lettori">Per che cosa</legend>
+                        <div class="g-nomi">
+                            @foreach (var carta in salvadanai)
+                            {
+                                <button type="button" class="btn" data-campo="nome" @key="carta.Id"
+                                        aria-pressed="@Premuto(Guida.Parte.Salvadanaio == carta.Id)" @onclick="() => Scegli(carta)">@carta.Name</button>
+                            }
+                            @foreach (var nome in Procedure.NomiParte.Where(n => salvadanai.All(c => !c.Name.Equals(n, StringComparison.OrdinalIgnoreCase))))
+                            {
+                                <button type="button" class="btn" data-campo="nome" @key="nome"
+                                        aria-pressed="@Premuto(Guida.Parte.Scelto == nome)" @onclick="() => Scegli(nome)">@nome</button>
+                            }
+                            <button type="button" class="btn" data-campo="nome" aria-pressed="@Premuto(Guida.Parte.Scelto == Procedure.Altro)"
+                                    aria-expanded="@Premuto(Guida.Parte.Scelto == Procedure.Altro)" @onclick="ScriviNome">Altro</button>
+                        </div>
+                    </fieldset>
+                    @if (Guida.Parte.Scelto == Procedure.Altro)
+                    {
+                        <label class="campo">
+                            <span class="etichetta-campo">Come lo chiami</span>
+                            <input type="text" data-campo="libero" maxlength="40" placeholder="Bici nuova, dentista…" autocomplete="off"
+                                   enterkeyhint="done" aria-invalid="@Invalido("libero")" aria-describedby="@Descritto("libero")"
+                                   @bind="Guida.Parte.Libero" @bind:event="oninput" @bind:after="Scritto" />
+                        </label>
+                    }
+                </section>
+                break;
+
+            case (Procedura.Parte, 2):
+                <section class="scheda">
+                    <div class="campi-spesa campi-ricorrente" role="group" aria-label="Quanto serve ed entro quando" data-campo="serve">
+                        <CampiObiettivo @bind-Importo="Guida.Parte.Serve" @bind-Importo:after="Scritto"
+                                        @bind-Entro="Guida.Parte.Entro" @bind-Entro:after="Scritto"
+                                        EntroSalvato="dati.Carte.Carte.FirstOrDefault(c => c.Id == Guida.Parte.Salvadanaio)?.ObiettivoEntro" />
+                    </div>
+                </section>
+                break;
+
+            case (Procedura.Parte, 3):
+                var partenze = CalcoliRicorrenti.CarteSceglibili(Guida.SpazioId, dati.Carte.Carte);
+                <section class="scheda">
+                    <span class="etichetta-campo" aria-hidden="true">Adesso</span>
+                    <label class="quanto medio">
+                        <span class="solo-lettori">Quanto metti adesso</span>
+                        <input type="text" inputmode="decimal" enterkeyhint="done" data-campo="importo" placeholder="0,00" autocomplete="off"
+                               aria-invalid="@Invalido("importo")" aria-describedby="@Descritto("importo")"
+                               @bind="Guida.Parte.Importo" @bind:event="oninput" @bind:after="Scritto" />
+                        <span class="euro" aria-hidden="true">€</span>
+                    </label>
+                    <fieldset class="poi">
+                        <legend class="etichetta-campo">Poi</legend>
+                        <div class="segmenti">
+                            <button type="button" aria-pressed="@Premuto(!Guida.Parte.OgniMese)" @onclick="() => Ripeti(false)">Una volta</button>
+                            <button type="button" aria-pressed="@Premuto(Guida.Parte.OgniMese)" @onclick="() => Ripeti(true)">Ogni mese</button>
+                        </div>
+                    </fieldset>
+                    @if (Guida.Parte.OgniMese)
+                    {
+                        <label class="campo">
+                            <span class="etichetta-campo">Da @CalcoliSpese.NomeMese(DateTime.Today.AddMonths(1).Month), che giorno</span>
+                            <select @bind="Guida.Parte.Giorno" @bind:after="Scritto">
+                                @for (var i = 1; i <= 28; i++)
+                                {
+                                    <option value="@i">@TestiSegna.Il(i)</option>
+                                }
+                            </select>
+                        </label>
+                    }
+                    @if (partenze.Count > 1 || Guida.Parte.DaFuori || Guida.Parte.Da is not null)
+                    {
+                        <label class="campo">
+                            <span class="etichetta-campo">Da dove li prendi</span>
+                            <select data-campo="da" aria-invalid="@Invalido("da")" aria-describedby="@Descritto("da")"
+                                    @bind:get="Procedure.Partenza(Guida.Parte, Guida.SpazioId, dati.Carte)?.Id.ToString() ?? string.Empty"
+                                    @bind:set="CambiaPartenza">
+                                <option value="">@Testi.DaFuori</option>
+                                @foreach (var carta in partenze)
+                                {
+                                    <option value="@carta.Id">@carta.Name</option>
+                                }
+                            </select>
+                        </label>
+                    }
+                </section>
+                break;
+
+            default:
+                <section class="g-esito">
+                    @foreach (var frase in Guida.Quale == Procedura.Meno
+                        ? Procedure.Riepilogo(Guida.Meno, Guida.SpazioId, dati, DateTime.Today)
+                        : Procedure.Riepilogo(Guida.Parte, Guida.SpazioId, dati, DateTime.Today))
+                    {
+                        <p>@frase</p>
+                    }
+                </section>
+                break;
+        }
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public GuidaProcedura Guida { get; set; } = default!;
+    /// <summary>Il passo è risposto: chi ospita manda avanti.</summary>
+    [Parameter] public EventCallback OnAvanza { get; set; }
+    /// <summary>Il passo da rivedere, da 1.</summary>
+    [Parameter] public EventCallback<int> OnCambia { get; set; }
+    /// <summary>Il selettore CSS dell'elemento che deve prendere il fuoco.</summary>
+    [Parameter] public EventCallback<string> Fuoco { get; set; }
+    [Parameter] public EventCallback OnScriviConto { get; set; }
+    /// <summary>Si è corretto un campo che aveva un errore: chi ospita si ridisegna e la frase sparisce.</summary>
+    [Parameter] public EventCallback OnScritto { get; set; }
+
+    // Le risposte già date, nell'ordine dei passi. Pigro: ciò che non serve ancora non si calcola.
+    private IEnumerable<(string Domanda, string Risposta, int Passo, string Cosa)> Risposte(DatiProcedure dati)
+    {
+        if (Guida.Quale == Procedura.Meno)
+        {
+            yield return ("In che cosa:", Procedure.CategoriaVera(Guida.Meno.Categoria, dati.Personali), 1, "la categoria");
+            Denaro.Prova(Guida.Meno.Importo, out var massimo);
+            yield return ("Al massimo:", $"{TestiSegna.Euro(massimo)} al mese", 2, "la cifra");
+        }
+        else
+        {
+            yield return ("Per:", Guida.NomeParte, 1, "il nome");
+            var serve = CalcoliObiettivo.Leggi(Guida.Parte.Serve);
+            var entro = Guida.Parte.Entro is { } data ? $"entro {CalcoliSpese.NomeMese(data.Month)} {data.Year}" : null;
+            yield return ("Quanto serve:",
+                serve is { } obiettivo ? $"{TestiSegna.Euro(obiettivo)} {entro}" : entro is null ? "non lo so ancora" : $"non lo so, {entro}",
+                2, "quanto serve ed entro quando");
+            var adesso = !Denaro.Prova(Guida.Parte.Importo, out var messi) ? "niente"
+                : TestiSegna.Euro(messi) + (Guida.Parte.OgniMese ? $", poi ogni mese {TestiSegna.Il(Guida.Parte.Giorno)}" : ", una volta");
+            yield return ("Adesso:", adesso, 3, "quanto metti adesso");
+        }
+    }
+
+    private string? Invalido(string campo) => Guida.Errore?.Campo == campo ? "true" : null;
+
+    private string? Descritto(string campo) => Guida.Errore?.Campo == campo ? CorniceGuidata.IdErrore : null;
+
+    private static string Premuto(bool si) => si ? "true" : "false";
+
+    private Task Scritto()
+    {
+        if (Guida.Errore is null) return Task.CompletedTask;
+        Guida.Scritto();
+        return OnScritto.InvokeAsync();
+    }
+
+    private Task Scegli(string scelta)
+    {
+        if (Guida.Quale == Procedura.Meno) Guida.ScegliCategoria(scelta);
+        else Guida.ScegliNome(scelta);
+        return OnAvanza.InvokeAsync();
+    }
+
+    private Task Scegli(Card salvadanaio)
+    {
+        Guida.ScegliSalvadanaio(salvadanaio);
+        return OnAvanza.InvokeAsync();
+    }
+
+    private Task ScriviCategoria()
+    {
+        Guida.ScegliCategoria(Procedure.Altro);
+        return Fuoco.InvokeAsync("[data-campo=libera]");
+    }
+
+    private Task ScriviNome()
+    {
+        Guida.ScegliNome(Procedure.Altro);
+        return Fuoco.InvokeAsync("[data-campo=libero]");
+    }
+
+    private Task Ripeti(bool ogniMese)
+    {
+        Guida.Parte.OgniMese = ogniMese;
+        return Scritto();
+    }
+
+    private Task CambiaPartenza(string? carta)
+    {
+        Guida.Parte.DaFuori = string.IsNullOrEmpty(carta);
+        Guida.Parte.Da = Guid.TryParse(carta, out var id) ? id : null;
+        return Scritto();
+    }
+}

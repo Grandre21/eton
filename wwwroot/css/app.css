@@ -1141,6 +1141,9 @@ label.campo + .azioni, label.campo + .testo-tenue { margin-top: var(--s4); }
 .testata-indietro:hover { text-decoration: underline; }
 .testata-indietro .icona-svg { width: 20px; height: 20px; }
 
+/* Il «?» sporge sopra la riga del titolo (margine negativo, v. sotto): senza questo stacco finirebbe sotto il link. */
+.testata-indietro + .testata-riga { margin-top: calc((var(--tocco) - var(--riga-titolo)) / 2); }
+
 .testata-frase {
     max-width: 58ch;
     margin: var(--s2) 0 0;
@@ -2608,7 +2611,8 @@ button.pastiglia {
 /* Testo per gli screen reader, invisibile sullo schermo: display:none e visibility:hidden
    lo toglierebbero anche a loro. */
 .solo-lettori,
-.intestazione.solo-stretto .etichetta-piccola {
+.intestazione.solo-stretto .etichetta-piccola,
+body.con-tastiera .scelta-categoria.tessere > .legenda-categorie {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -2805,6 +2809,50 @@ button.pastiglia {
     cursor: pointer;
 }
 
+.tessera-altre.nuova {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 56px;
+    color: var(--premi-testo);
+    font-size: var(--t-sm);
+}
+
+.tessera-altre.nuova svg { width: 26px; height: 26px; }
+
+.tessera-altre:hover { background: var(--premi-tenue); }
+
+/* La tessera che salva al tocco: un pulsante con l'aspetto della .tessera a scelta. */
+.tessera-tocco {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: 64px;
+    padding: var(--s2) var(--s1);
+    border: 0;
+    border-radius: 18px;
+    background: var(--scheda-2);
+    box-shadow: inset 0 0 0 1px var(--bordo-campo);
+    color: var(--testo);
+    font: 600 .875rem/1.2 var(--prosa);
+    text-align: center;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.tessera-tocco:hover { background: var(--premi-tenue); }
+
+/* Le domande guidate: l'esito in evidenza, i nomi da toccare e le scelte a tutta larghezza. */
+.g-esito { padding: 22px; border-radius: 28px; background: var(--eroe); }
+.g-esito p { margin: 0; }
+.g-nomi { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.g-nomi .btn { min-height: var(--tocco); }
+.scelte-grandi { display: grid; gap: var(--s2); }
+
 /* «Pagata con X — Cambia»: una riga che apre le altre scelte. */
 .cambia-riga {
     display: flex;
@@ -2917,6 +2965,10 @@ button.pastiglia {
 
     .pannello-spesa .maniglia { display: none; }
     .pannello-piede { padding-bottom: var(--s5); }
+    /* Lo spazio della barra di scorrimento si riserva nel corpo e nel piede, così campi e pulsante restano larghi uguali.
+       Il piede si allarga come il corpo, o il suo overflow:hidden taglierebbe il contorno del fuoco. */
+    .pannello-corpo, .pannello-spesa .pannello-piede { scrollbar-gutter: stable; }
+    .pannello-spesa .pannello-piede { overflow: hidden; margin-inline: calc(-1 * var(--s2)); padding-inline: var(--s2); }
     /* Da qui la barra sta a sinistra: in basso non c'è niente di fisso. */
     html { scroll-padding-bottom: auto; }
     .segna-largo { display: inline-flex; }

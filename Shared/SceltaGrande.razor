@@ -1,0 +1,23 @@
+@* Una scelta grande: icona, titolo e la frase che la spiega. Con Href è un collegamento. *@
+@if (Href is null)
+{
+    <button type="button" class="scelta-g" @onclick="OnClick">
+        <span class="ico-cat" aria-hidden="true"><Icona Nome="@Icona" /></span>
+        <span><b>@Titolo</b><small>@Sotto</small></span>
+    </button>
+}
+else
+{
+    <a class="scelta-g" href="@Href" @onclick="OnClick">
+        <span class="ico-cat" aria-hidden="true"><Icona Nome="@Icona" /></span>
+        <span><b>@Titolo</b><small>@Sotto</small></span>
+    </a>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Icona { get; set; } = "";
+    [Parameter, EditorRequired] public string Titolo { get; set; } = "";
+    [Parameter, EditorRequired] public string Sotto { get; set; } = "";
+    [Parameter] public EventCallback OnClick { get; set; }
+    [Parameter] public string? Href { get; set; }
+}
