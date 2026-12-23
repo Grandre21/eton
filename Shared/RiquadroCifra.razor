@@ -16,7 +16,7 @@
             <a class="btn pieno secondario" href="expenses/budgets"><Icona Nome="scambio" /> Sposta soldi</a>
         </div>
         <div class="sotto-saldo">
-            <button type="button" class="btn link" @onclick="() => OnComeCiArrivo.InvokeAsync(cifra)">Come ci arrivo</button>
+            <button type="button" class="btn link" @ref="come" @onclick="() => OnComeCiArrivo.InvokeAsync(come)">Come ci arrivo</button>
             <a class="btn link" href="expenses/budgets?allinea=true">Il saldo non è giusto?</a>
         </div>
     }
@@ -52,7 +52,7 @@
 
     [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
 
-    private ElementReference cifra, segna, guida;
+    private ElementReference cifra, come, segna, guida;
 
     private static string Controllo(Spendibile s)
     {

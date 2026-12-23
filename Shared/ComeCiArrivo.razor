@@ -20,7 +20,6 @@
                 .Concat(s.Passaggi.Select(p => Uscita.Di(p, dati.Carte)))
                 .OrderBy(u => u.Data)
                 .ToList();
-            var rimesse = s.SpeseFutureRimesse;
 
             // Le carte in uso che la cifra non conta, e il resto che non c'è dentro.
             var altre = CalcoliCarte.Elenco(s.Carte[0].Carta!.SpaceId, dati)
@@ -44,36 +43,32 @@
             <ul class="righe-s">
                 @foreach (var v in s.Carte)
                 {
+                    var ora = s.Adesso[v.Carta!.Id];
+                    var frasi = new List<string> { $"Saldo controllato {Testi.IlGiorno(CalcoliSpendibile.ControllatoIl(v.Carta!))}" };
+                    if (ora != v.Saldo) frasi.Add($"In «Carte» leggi {(v.Saldo < 0 ? CalcoliSpese.ConSegno(v.Saldo) : Denaro.Testo(v.Saldo))}\u00a0€, che conta già anche i movimenti con una data futura");
+                    if (ora < 0) frasi.Add("È sotto zero: se vuoi, dagli un'occhiata");
                     <li>
-                        <div class="riga-s">
+                        <a class="riga-s" href="expenses/budgets">
                             <span class="voce">
                                 <span class="n">@v.Nome</span>
-                                <span class="sotto">Saldo controllato @Testi.IlGiorno(CalcoliSpendibile.ControllatoIl(v.Carta!))@(v.Saldo < 0 ? ". È sotto zero: se vuoi, dagli un'occhiata" : null)</span>
+                                <span class="sotto">@string.Join(". ", frasi)</span>
                             </span>
-                            <span class="importo num"><Cifra Valore="v.Saldo" />&#160;€</span>
-                        </div>
+                            <span class="importo num"><span><Cifra Valore="ora" />&#160;€</span><Icona Nome="avanti" /></span>
+                        </a>
                     </li>
                 }
             </ul>
-            @if (s.NonArrivate > 0)
+            @if (s.Carte.Count > 1)
             {
-                <p class="somma minore"><span>Soldi con una data futura, non ancora arrivati</span><span class="num">−&#160;<Cifra Valore="s.NonArrivate" />&#160;€</span></p>
-            }
-            @if (rimesse > 0)
-            {
-                <p class="somma minore"><span>Spese con una data futura, rimesse nel saldo: le trovi qui sotto</span><span class="num">+&#160;<Cifra Valore="rimesse" />&#160;€</span></p>
-            }
-            @if (s.Carte.Count > 1 || s.NonArrivate > 0 || rimesse > 0)
-            {
-                <p class="somma"><span>In tutto</span><span class="num"><Cifra Valore="s.Saldi" />&#160;€</span></p>
+                <p class="somma"><span>In tutto</span><span class="num"><Cifra Valore="s.Adesso.Values.Sum()" />&#160;€</span></p>
             }
 
             <h3>Deve ancora uscire entro il @s.FinoAl.Day</h3>
-            @if (escono.Count == 0)
+            @if (escono.Count == 0 && s.AltreUsciteFuture == 0)
             {
                 <p class="spiega">Niente.</p>
             }
-            else
+            else if (escono.Count > 0)
             {
                 <ul class="righe-s">
                     @foreach (var u in escono)
@@ -81,11 +76,16 @@
                         <li>
                             <a class="riga-s" href="@u.Href">
                                 <span class="voce"><span class="n">@u.Nome</span><span class="sotto">@u.Sotto</span></span>
-                                <span class="importo num">−<Cifra Valore="u.Importo" />&#160;€</span>
+                                <span class="importo num"><span>−<Cifra Valore="u.Importo" />&#160;€</span><Icona Nome="avanti" /></span>
                             </a>
                         </li>
                     }
                 </ul>
+            }
+
+            @if (s.AltreUsciteFuture > 0)
+            {
+                <p class="somma minore"><span>Altre spese e spostamenti con una data futura</span><span class="num">−<Cifra Valore="s.AltreUsciteFuture" />&#160;€</span></p>
             }
 
             <p class="somma fine"><span>@(s.SottoZero ? "Ti mancano" : "Puoi ancora spendere")</span><span class="num"><Cifra Valore="Math.Abs(s.Cifra)" />&#160;€</span></p>
@@ -99,7 +99,7 @@
                         <li>
                             <a class="riga-s" href="@u.Href">
                                 <span class="voce"><span class="n">@u.Nome</span><span class="sotto">Tocca per dire con quale carta la paghi</span></span>
-                                <span class="importo num"><Cifra Valore="u.Importo" />&#160;€</span>
+                                <span class="importo num"><span><Cifra Valore="u.Importo" />&#160;€</span><Icona Nome="avanti" /></span>
                             </a>
                         </li>
                     }
