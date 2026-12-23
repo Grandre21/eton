@@ -70,7 +70,7 @@ else
             <p class="spiega">@(Tipo == TipoMovimento.Entrata ? "Un'entrata non può diventare una spesa. Se hai sbagliato, elimina questa e poi segna una spesa." : "Una spesa non può diventare un'entrata. Se hai sbagliato, elimina questa e poi segna un'entrata.")</p>
         </div>
         @{
-            RenderFragment etichettaImporto = @<span class="etichetta-campo">Importo</span>;
+            RenderFragment etichettaImporto = @<span class="etichetta-campo">Quanto</span>;
         }
         @* Chi non può intervenire legge un testo, non un campo spento: un <input> mostra la
            grammatica di chi digita — nessun separatore delle migliaia, nessun simbolo — e chi
@@ -94,8 +94,11 @@ else
                    sbaglio, e su alcuni browser rifiuta la virgola in silenzio svuotando il campo.
                    inputmode="decimal" porta la tastiera numerica sul telefono senza portarsi dietro
                    niente di tutto questo. *@
-                <input class="importo-spesa dato" type="text" inputmode="decimal"
-                       placeholder="0,00" @bind="importoTesto" @bind:event="oninput" disabled="@(occupato || !PuoIntervenire)" />
+                <span class="quanto">
+                    <input class="importo-spesa dato" type="text" inputmode="decimal"
+                           placeholder="0,00" @bind="importoTesto" @bind:event="oninput" disabled="@(occupato || !PuoIntervenire)" />
+                    <span class="euro" aria-hidden="true">€</span>
+                </span>
             </label>
         }
         else
@@ -111,8 +114,8 @@ else
         }
 
         <label class="campo">
-            <span class="etichetta-campo">Descrizione</span>
-            <input class="descrizione-spesa" type="text" maxlength="200" placeholder="Facoltativa"
+            <span class="etichetta-campo">Descrizione <small>facoltativo</small></span>
+            <input class="descrizione-spesa" type="text" maxlength="200" placeholder="Se la lasci vuota vale la categoria"
                    @bind="descrizione" @bind:event="oninput" disabled="@(occupato || !PuoIntervenire)" />
         </label>
 
@@ -166,25 +169,26 @@ else
         }
     </div>
 
-    @* Bottoni e non radio nascosti: la pastiglia è già disegnata e uno stile su un radio nascosto
-       sarebbe un secondo modo di fare la stessa cosa. Il costo è di accessibilità — un gruppo di
-       bottoni non si naviga con le frecce come un gruppo di radio — e aria-pressed è il minimo che
-       rende leggibile lo stato a chi ascolta la pagina. *@
-    <fieldset class="scelta-categoria">
+    <fieldset class="scelta-categoria tessere">
         <legend class="etichetta-campo">Categoria</legend>
         @foreach (var c in CategorieSpesa.Di(Tipo, personali))
         {
-            <button type="button" class="pastiglia @(c == categoria ? "accesa" : "")"
-                    aria-pressed="@(c == categoria ? "true" : "false")" @onclick="() => ScegliCategoria(c)" disabled="@(occupato || !PuoIntervenire)">@c</button>
+            <label class="tessera" @key="c">
+                <input type="radio" name="categoria-spesa-modifica" checked="@(c == categoria)" @onchange="() => ScegliCategoria(c)" disabled="@(occupato || !PuoIntervenire)" />
+                <span>@c</span>
+            </label>
         }
         @* Categoria non nell'elenco dello spazio — una personale tolta dopo che questa spesa è
            stata salvata, o l'elenco fisso che cambierà ancora — mostrata come
-           pastiglia in più, sempre accesa: senza, nessuna pastiglia risulterebbe accesa e chi
+           tessera in più, sempre scelta: senza, nessuna risulterebbe scelta e chi
            guarda non vedrebbe quale categoria è impostata. Stesso trattamento riservato da
            CampoInput.razor a un'opzione rimossa da un elenco a scelta. *@
         @if (!CategorieSpesa.Conosciuta(categoria, Tipo, personali))
         {
-            <button type="button" class="pastiglia accesa" aria-pressed="true" disabled="@(occupato || !PuoIntervenire)">@categoria</button>
+            <label class="tessera">
+                <input type="radio" name="categoria-spesa-modifica" checked disabled="@(occupato || !PuoIntervenire)" />
+                <span>@categoria</span>
+            </label>
         }
     </fieldset>
     @if (Tipo == TipoMovimento.Spesa)

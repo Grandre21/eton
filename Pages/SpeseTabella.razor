@@ -10,14 +10,21 @@
 
 <PageTitle>Spese in tabella — Eton</PageTitle>
 
-<TestataPagina Titolo="Spese in tabella">
+<TestataPagina Titolo="Spese">
     <Azione>
-        <div class="tabella-larga">
-            <Tutorial Chiave="spese-tabella" Passi="PassiTutorial" />
+        <div class="azioni">
+            <div class="tabella-larga">
+                <Tutorial Chiave="spese-tabella" Passi="PassiTutorial" />
+            </div>
+            @if (Spazi.Attivo is not null)
+            {
+                <button type="button" class="btn primario compatto segna-largo" @ref="pulsanteSegna" @onclick="() => Pannello.Apri(pulsanteSegna)"><span aria-hidden="true">+</span> Segna una spesa</button>
+            }
+            <a class="btn compatto" href="expenses/settings"><Icona Nome="ingranaggio" /> Impostazioni</a>
         </div>
     </Azione>
     <Aiuto>
-        <p>Ogni riga è una spesa o un'entrata. «registrata» è una spesa vera; «prevista» è una ricorrente già dovuta che diventa una spesa vera quando chi la paga apre Eton; «in arrivo» è una ricorrente che deve ancora cadere.</p>
+        <p>Ogni riga è una spesa o un'entrata. «registrata» è una spesa vera; «prevista» è una voce di «Ogni mese» già dovuta che diventa una spesa vera quando chi la paga apre Eton; «in arrivo» è una voce di «Ogni mese» che deve ancora cadere.</p>
         <p>Il riepilogo in fondo dà spese, entrate e saldo; le entrate non si sommano alle spese.</p>
         <p>Le previste contano nel totale, perché la spesa c'è già; quelle in arrivo no, perché non sono ancora dovute.</p>
         <p>Una riga si modifica solo se l'hai pagata tu o se lo spazio è tuo. Previste e in arrivo non si modificano e non si selezionano.</p>
@@ -34,11 +41,11 @@
     </Aiuto>
 </TestataPagina>
 
-<NavigazioneSpese Attiva="expenses/table" />
+<NavigazioneSpese Attiva="expenses" />
 
 <div class="tabella-stretta vuoto">
-    <p>La tabella è pensata per uno schermo largo. Per segnare una spesa usa il registro.</p>
-    <a class="btn primario" href="expenses">Vai al registro</a>
+    <p>La tabella è pensata per uno schermo largo. Qui usa l'elenco.</p>
+    <a class="btn primario" href="expenses">Vai all'elenco</a>
 </div>
 
 <div class="tabella-larga">
@@ -64,7 +71,7 @@
             <div class="errore" role="alert">@errore</div>
         }
 
-        <p class="sottotitolo">In <strong>@Spazi.Attivo.Name</strong></p>
+        <p class="sottotitolo in-spazio">In <strong>@Spazi.Attivo.Name</strong></p>
 
         <div class="strumenti">
             <div class="strumenti-riga">
@@ -165,6 +172,11 @@
                     }
                 </div>
             </fieldset>
+        </div>
+
+        <div class="interruttore-vista" role="group" aria-label="Come vederli">
+            <a href="expenses">Elenco</a>
+            <a href="expenses/table" aria-current="page">Tabella</a>
         </div>
 
         @if (esitoMassa is not null)
@@ -316,6 +328,8 @@
     protected override string NomePlurale => "le spese";
 
     [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
+
+    private ElementReference pulsanteSegna;
 
     protected override async Task OnInitializedAsync()
     {

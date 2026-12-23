@@ -1,23 +1,24 @@
-/* Le pillole della sotto-navigazione (guida dell'area spese, 2026-12-17). Vanno a capo a ogni larghezza: niente di tagliato sul telefono.
-   12px fra le righe. */
 .sotto-nav {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--s3) var(--s1);
-    padding: 6px 0;
-    margin: 0 0 var(--s5);
+    gap: var(--s1);
+    max-width: 440px;
+    padding: var(--s1);
+    margin: 0 0 var(--s4);
+    border-radius: var(--raggio-pieno);
+    background: var(--scheda);
+    box-shadow: var(--ombra);
 }
 
 .pill-nav {
-    flex: none;
+    flex: 1;
     display: inline-flex;
     align-items: center;
-    height: var(--tocco);
-    padding: 0 14px;
+    justify-content: center;
+    min-height: var(--tocco);
     border-radius: var(--raggio-pieno);
     color: var(--testo-tenue);
-    font: 500 var(--t-sm)/1 var(--prosa);
-    white-space: nowrap;
+    font: 500 var(--t-sm)/1.2 var(--prosa);
+    text-align: center;
     text-decoration: none;
     transition: background-color var(--breve) var(--moto), color var(--breve) var(--moto);
 }
@@ -25,11 +26,3 @@
 .pill-nav:hover { color: var(--testo); background: var(--premi-tenue); }
 
 .pill-nav[aria-current="page"] { color: var(--premi-testo); background: var(--premi-tenue); font-weight: 600; }
-
-/* La voce «Vista tabella» solo su schermo largo: sotto i 40rem la pagina mostra solo un avviso. */
-.sotto-nav a.solo-largo { display: none; }
-.sotto-nav a.solo-largo[aria-current="page"] { display: inline-flex; }
-
-@media (min-width: 40rem) {
-    .sotto-nav a.solo-largo { display: inline-flex; }
-}

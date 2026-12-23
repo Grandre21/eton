@@ -193,7 +193,7 @@ public class SegnaSpesaTests
 
         var esito = EsitoSegna.Ricorrente(Guid.NewGuid(), TipoMovimento.Spesa, dati);
 
-        Assert.Equal("Ricorrente creata", esito.Titolo);
+        Assert.Equal("Segnata ogni mese", esito.Titolo);
         Assert.Equal("Affitto, ogni mese, il 5", esito.Dettaglio);
         Assert.True(esito.Regola);
     }
@@ -350,7 +350,7 @@ public class PagataConTests
     [Fact]
     public void Etichetta_e_Spiega_di_una_carta_archiviata_restano_come_prima()
     {
-        Assert.Equal("Revolut (archiviata)", PagataCon.Etichetta(Revolut()));
+        Assert.Equal("Revolut (nascosta)", PagataCon.Etichetta(Revolut()));
         Assert.Equal("Conta nel mese come sempre, e scala il saldo di «Revolut».", PagataCon.Spiega(Revolut()));
     }
 
@@ -517,9 +517,9 @@ public class PagataConTests
     {
         var fondo = new VoceCarta(null, Fondo(), 0);
 
-        Assert.Equal("Una spesa ricorrente si paga solo con una carta, non con un fondo: al posto di «Satispay» ora è scelta «Revolut».",
+        Assert.Equal("Una spesa di ogni mese si paga solo con una carta, non con un fondo: al posto di «Satispay» ora è scelta «Revolut».",
             PagataCon.FondoLasciato(fondo, Revolut(), FormaSpesa.Ricorrente));
-        Assert.Equal("Una spesa ricorrente si paga solo con una carta, non con un fondo: al posto di «Satispay» ora è scelto «Contanti o altro».",
+        Assert.Equal("Una spesa di ogni mese si paga solo con una carta, non con un fondo: al posto di «Satispay» ora è scelto «Contanti o altro».",
             PagataCon.FondoLasciato(fondo, null, FormaSpesa.Ricorrente));
 
         Assert.Null(PagataCon.FondoLasciato(null, Revolut(), FormaSpesa.Ricorrente));

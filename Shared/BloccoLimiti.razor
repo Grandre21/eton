@@ -1,0 +1,283 @@
+@using Eton.Models
+@inherits PaginaRegistro
+@inject BudgetRepository Repository
+@inject ExpenseRepository Spese
+@inject CarteRepository Carte
+
+@* I limiti di spesa dentro Movimenti: un blocco a sé, che legge da solo i limiti del mese e le loro ultime spese. *@
+@if (!caricato || Spazi.Attivo is not null)
+{
+    <section class="scheda blocco-limiti">
+        <div class="capo-riga">
+            <h2>I tuoi limiti</h2>
+            <a class="btn compatto" href="expenses/budgets/new">Nuovo limite</a>
+        </div>
+
+        @if (!caricato)
+        {
+            <Scheletro Righe="2" />
+        }
+        else if (errore is not null)
+        {
+            <div class="errore" role="alert">@errore</div>
+            <button type="button" class="btn compatto" @onclick="Riprova" disabled="@rileggendo">Riprova</button>
+        }
+        else if (rileggendo && annoLetto == 0)
+        {
+            <Scheletro Righe="2" />
+        }
+        else if (budget.Count == 0)
+        {
+            <p class="spiega">Un limite è il massimo che vuoi spendere al mese per una cosa, per esempio il bar. Ancora non ne hai.</p>
+        }
+        else
+        {
+            <Richiudibile Forma="FormaRichiudibile.Sezione" Livello="3">
+                <Testa>
+                    <span class="t">
+                        <b>@Titolo</b>
+                        @if (!MeseCambiato)
+                        {
+                            <small>@Nomi</small>
+                        }
+                    </span>
+                </Testa>
+                <ChildContent>
+                    <div class="mese-limiti">
+                        <span>@CalcoliSpese.NomeMese(mese) <span class="num">@anno</span></span>
+                        <div class="navigazione-mese">
+                            <button type="button" class="btn compatto" @onclick="MesePrecedente" disabled="@rileggendo" aria-label="Mese precedente">‹</button>
+                            <button type="button" class="btn compatto" @onclick="MeseSuccessivo" disabled="@(!PuoAndareAvanti || rileggendo)" aria-label="Mese successivo">›</button>
+                        </div>
+                    </div>
+
+                    @if (MeseCambiato)
+                    {
+                        <Scheletro Righe="2" />
+                    }
+                    else if (stati.Count == 0)
+                    {
+                        <p class="spiega">Nessun limite in questo mese.</p>
+                    }
+                    else
+                    {
+                        <p class="spiega">In tutto: spesi <Cifra Valore="stati.Sum(s => s.Speso)" />&#160;€ di <Cifra Valore="stati.Sum(s => s.Budget.Amount)" />&#160;€.</p>
+                        <div class="griglia-lim">
+                            @foreach (var s in stati)
+                            {
+                                var categoria = s.Budget.Category;
+                                var ultime = CalcoliBudget.UltimeSpese(righe, categoria);
+                                var oltre = s.Residuo < 0;
+                                <Richiudibile @key="s.Budget.Id" Forma="FormaRichiudibile.Scheda" Livello="3">
+                                    <Testa>
+                                        <span class="bf-testa">
+                                            <span class="bf-nome">@categoria</span>
+                                            <span class="bf-rimasto @(oltre ? "neg" : null)">@(oltre ? "oltre di" : "restano") <span class="rimasto @CalcoliBudget.ClasseRimasto(s.Residuo)"><Cifra Valore="Math.Abs(s.Residuo)" /></span>&#160;€ @(oltre ? null : "di " + Denaro.Testo(s.Budget.Amount))</span>
+                                            <span class="barra"><span class="riempimento @(oltre ? "oltre" : null)" style="width: @(s.Quota)%"></span></span>
+                                        </span>
+                                    </Testa>
+                                    <ChildContent>
+                                        <p class="spiega">Spesi <Cifra Valore="s.Speso" />&#160;€.@(CalcoliBudget.TestoCarta(s.Budget, carte) is { } con ? " Di solito " + con + "." : null)</p>
+                                        <p class="spiega">@(string.IsNullOrEmpty(s.Budget.Description) ? null : s.Budget.Description + " · ")@CalcoliBudget.TestoPeriodo(s.Budget.StartsOn, s.Budget.EndsOn)</p>
+                                        @if (ultime.Count > 0)
+                                        {
+                                            <ul class="righe-s">
+                                                @foreach (var spesa in ultime)
+                                                {
+                                                    <li>
+                                                        @if (previste.Contains(spesa.Id))
+                                                        {
+                                                            <span class="riga-s prevista">
+                                                                <span class="voce"><span class="n">@spesa.Description</span><span class="sotto"><span>@Testi.DataSola(spesa.SpentOn) · prevista</span></span></span>
+                                                                <span class="importo num"><Cifra Valore="-spesa.Amount" />&#160;€</span>
+                                                            </span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <a class="riga-s" href="expenses/@spesa.Id">
+                                                                <span class="voce"><span class="n">@spesa.Description</span><span class="sotto"><span>@Testi.DataSola(spesa.SpentOn)</span></span></span>
+                                                                <span class="importo num"><Cifra Valore="-spesa.Amount" />&#160;€</span>
+                                                            </a>
+                                                        }
+                                                    </li>
+                                                }
+                                            </ul>
+                                        }
+                                        else
+                                        {
+                                            <p class="spiega">Nessuna spesa ancora in @CalcoliSpese.NomeMese(mese).</p>
+                                        }
+                                        <div class="bf-azioni">
+                                            @* Il pannello segna con la data di oggi: il pulsante c'è solo nel mese corrente. Resta acceso anche durante
+                                               la rilettura, perché anche la pagina attorno può rendere il fuoco, e deve trovarlo acceso. *@
+                                            @if (!PuoAndareAvanti)
+                                            {
+                                                <button type="button" class="btn compatto primario" @ref="pulsantiSegna[s.Budget.Id]" @onclick="() => SegnaDalLimite(s.Budget.Id, categoria)">Segna una spesa</button>
+                                            }
+                                            <a class="btn compatto" href="@CalcoliBudget.IndirizzoSpeseDelMese(anno, mese, categoria)">Vedi tutte</a>
+                                            <a class="btn compatto" href="expenses/budgets/@s.Budget.Id">Cambia questo limite</a>
+                                        </div>
+                                    </ChildContent>
+                                </Richiudibile>
+                            }
+                        </div>
+                    }
+
+                    @if (PartonoDopo.Count > 0)
+                    {
+                        <h4>Partono più avanti</h4>
+                        <ul class="registro">
+                            @foreach (var b in PartonoDopo)
+                            {
+                                <li>
+                                    <a class="riga riga-spesa" href="expenses/budgets/@b.Id">
+                                        <span class="descrizione">@b.Category@(string.IsNullOrEmpty(b.Description) ? "" : " · " + b.Description)</span>
+                                        <span class="meta">@(CalcoliBudget.TestoCarta(b, carte) is { } con ? con + " · " : null)@CalcoliBudget.TestoPeriodo(b.StartsOn, b.EndsOn)</span>
+                                        <span class="importo dato">@Denaro.Testo(b.Amount)&#160;€</span>
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    }
+
+                    <p class="spiega">Anche le spese di ogni mese contano nel limite della loro categoria: un affitto in «Casa» lo consuma dal giorno in cui scade.</p>
+                    <a class="btn compatto" href="expenses/settings/limits">Cambia i limiti</a>
+                </ChildContent>
+            </Richiudibile>
+        }
+    </section>
+}
+
+@code {
+    private IReadOnlyList<CategoryBudget> budget = [];
+    private IReadOnlyList<StatoBudget> stati = [];
+    private IReadOnlyList<Expense> righe = [];
+    private IReadOnlySet<Guid> previste = new HashSet<Guid>();
+    private IReadOnlyList<Card> carte = [];
+    // «Segna una spesa» di ogni limite, per id: riporta il fuoco al pulsante alla chiusura del pannello.
+    private readonly Dictionary<Guid, ElementReference> pulsantiSegna = new();
+    private int anno = DateTime.Today.Year, mese = DateTime.Today.Month;
+
+    // Il mese di cui i dati a schermo sono stati letti: con lo stesso mese le schede restano durante la rilettura, con un altro no.
+    private int annoLetto, meseLetto;
+    private Guid? spazioLetto;
+    private bool MeseCambiato => rileggendo && (anno, mese) != (annoLetto, meseLetto);
+    protected override string NomePlurale => "i limiti";
+    private bool PuoAndareAvanti => anno != DateTime.Now.Year || mese != DateTime.Now.Month;
+
+    [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
+
+    private IReadOnlyList<CategoryBudget> PartonoDopo
+        => budget.Where(b => b.StartsOn.Date > CalcoliBudget.PrimoDelMese(DateTime.Today)).ToList();
+
+    private string Titolo
+    {
+        get
+        {
+            var quando = PuoAndareAvanti ? $"a {CalcoliSpese.NomeMese(mese)} {anno}" : "in corso";
+            return MeseCambiato ? $"{CalcoliSpese.NomeMese(mese)} {anno}" : stati.Count == 0 ? $"Nessuno {quando}" : $"{stati.Count} {quando}";
+        }
+    }
+
+    private string Nomi => string.Join(", ", stati.Select(s => s.Budget.Category)
+        .Concat(PartonoDopo.Select(b => $"{b.Category} da {CalcoliSpese.NomeMese(b.StartsOn.Month)}")));
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Prima di base: la lettura parte lì dentro, e un salvataggio che finisce mentre la pagina si apre non deve andare perso.
+        Pannello.Segnata += SuSegnata;
+        await base.OnInitializedAsync();
+    }
+
+    public override void Dispose()
+    {
+        Pannello.Segnata -= SuSegnata;
+        base.Dispose();
+    }
+
+    protected override async Task Leggi(Space attivo)
+    {
+        if (attivo.Id != spazioLetto)
+        {
+            budget = [];
+            stati = [];
+            righe = [];
+            previste = new HashSet<Guid>();
+            carte = [];
+            pulsantiSegna.Clear();
+            annoLetto = meseLetto = 0;
+            spazioLetto = attivo.Id;
+        }
+
+        try
+        {
+            var lettiBudget = await Repository.ElencaAsync(attivo.Id);
+            var primo = new DateTime(anno, mese, 1);
+            var ultimo = new DateTime(anno, mese, DateTime.DaysInMonth(anno, mese));
+            var periodo = await Spese.ElencaConPrevisteAsync(attivo.Id, primo, ultimo);
+            var riepilogo = CalcoliSpese.PerMese(periodo.Righe, anno, mese);
+            var letti = CalcoliBudget.DelMese(lettiBudget, riepilogo, anno, mese);
+
+            budget = lettiBudget;
+            righe = periodo.Righe;
+            previste = periodo.Previste;
+            stati = letti;
+            annoLetto = anno;
+            meseLetto = mese;
+        }
+        catch (Exception ex)
+        {
+            budget = [];
+            stati = [];
+            righe = [];
+            previste = new HashSet<Guid>();
+            annoLetto = meseLetto = 0;
+            SegnalaNonLetti(ex);
+        }
+
+        // Try separato: senza le carte manca solo «Di solito con».
+        try
+        {
+            carte = await Carte.ElencaAsync(attivo.Id);
+        }
+        catch (Exception ex)
+        {
+            Diagnostica.ErroreGestito($"[Budget] Carte non lette: {ex.Message}");
+            carte = [];
+        }
+    }
+
+    private void SegnaDalLimite(Guid id, string categoria)
+        => Pannello.Apri(pulsantiSegna.TryGetValue(id, out var r) ? r : null, categoria);
+
+    // Una spesa segnata dal pannello cambia i numeri dei limiti: si rilegge il mese.
+    private void SuSegnata(EsitoSegna esito) => _ = InvokeAsync(async () =>
+    {
+        if (esito.SpazioId != spazioMostrato) return;
+
+        await RileggiERidisegna();
+    });
+
+    protected override async Task Riprova() => await RileggiInCoda();
+
+    // Per la pagina attorno, quando cambia i limiti senza passare dal pannello.
+    public Task Rileggi() => RileggiERidisegna();
+
+    private async Task MesePrecedente()
+    {
+        if (!rileggendo)
+        {
+            if (mese == 1) { anno--; mese = 12; } else { mese--; }
+        }
+        await RileggiInCoda();
+    }
+
+    private async Task MeseSuccessivo()
+    {
+        if (!rileggendo)
+        {
+            if (mese == 12) { anno++; mese = 1; } else { mese++; }
+        }
+        await RileggiInCoda();
+    }
+}

@@ -137,7 +137,7 @@ else
 
     @if (CalcoliCarte.ServePromemoria(giorniAllineamento))
     {
-        <p class="avvertenza"><Icona Nome="avviso" /><span>Sono passati @giorniAllineamento giorni dall'ultimo allineamento.</span> <a class="btn compatto" href="expenses/budgets?allinea=true">Allinea tutto</a></p>
+        <p class="avvertenza"><Icona Nome="avviso" /><span>Sono passati @giorniAllineamento giorni dall'ultimo controllo dei saldi.</span> <a class="btn compatto" href="expenses/budgets?allinea=true">Controlla i saldi</a></p>
     }
 
     @* La scheda dei fondi (guida dell'area spese, §6): solo i fondi che hanno già uno stato e che non
@@ -146,7 +146,7 @@ else
     @if (fondiHome?.Where(f => f.Stato is not null).ToList() is { Count: > 0 } conStato)
     {
         <section class="fondi-home-blocco">
-            <div class="testa-registro"><span>Fondi</span><a href="expenses/budgets">Carte e budget</a></div>
+            <div class="testa-registro"><span>Fondi</span><a href="expenses/budgets">Carte</a></div>
             <ul class="fondi-home">
                 @foreach (var (fondo, stato) in conStato)
                 {

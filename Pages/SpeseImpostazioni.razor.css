@@ -1,0 +1,44 @@
+/* L'elenco a righe: icona, titolo con la spiegazione sotto, freccia. */
+
+.elenco-imp {
+    list-style: none;
+    margin: 0;
+    padding: var(--s3) 20px;
+    border-radius: var(--raggio);
+    background: var(--scheda);
+    box-shadow: var(--ombra);
+}
+
+.riga-imp {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--s3);
+    width: calc(100% + 16px);
+    min-height: 64px;
+    margin: 0 -8px;
+    padding: var(--s2);
+    border-radius: var(--raggio-m);
+    color: var(--testo);
+    text-decoration: none;
+}
+.riga-imp:hover { background: var(--premi-tenue); }
+.riga-imp:focus-visible { outline-offset: -2px; }
+
+.riga-imp ::deep > svg { width: 18px; height: 18px; color: var(--testo-tenue); }
+
+.t { min-width: 0; overflow-wrap: anywhere; }
+.t b { display: block; font-weight: 600; }
+.t small {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--s2);
+    color: var(--testo-tenue);
+    font-size: var(--t-sm);
+}
+
+.dx { display: flex; align-items: center; gap: var(--s2); }
+.dx ::deep > svg { width: 18px; height: 18px; color: var(--testo-tenue); }
+.imp { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.nuovo { max-width: 420px; margin-bottom: var(--s4); }

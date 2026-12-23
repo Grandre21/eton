@@ -13,16 +13,16 @@
     <div class="maniglia" aria-hidden="true"></div>
     <div class="pannello-testa">
         <div>
-            <p class="pannello-etichetta">In @NomeSpazio@(finito || passi.Count == 0 ? null : $" · passo {indice + 1} di {passi.Count}")</p>
-            <h2 id="@idTitolo">Allinea tutto</h2>
+            <h2 id="@idTitolo">@Titolo</h2>
+            <p class="pannello-etichetta">@(Passo is null ? null : $"Carta {indice + 1} di {passi.Count} · ")In @NomeSpazio</p>
         </div>
-        <button type="button" class="btn compatto" @onclick="ChiudiSeLibero" disabled="@occupato">Chiudi</button>
+        <button type="button" class="btn chiudi-x" aria-label="Chiudi" @onclick="ChiudiSeLibero" disabled="@occupato"><span aria-hidden="true">×</span></button>
     </div>
     <div class="pannello-corpo"><fieldset disabled="@occupato">
         <div class="campi-spesa campi-ricorrente">
             @if (passi.Count == 0)
             {
-                <p class="spiega">Non c'è niente da allineare: crea una carta per cominciare.</p>
+                <p class="spiega">Non c'è niente da controllare: crea una carta per cominciare.</p>
             }
             else if (finito)
             {
@@ -55,26 +55,22 @@
                 var nelle = CalcoliCarte.NelleSezioni(carta.Id, Dati, DateTime.Today);
                 var haSezioni = nelle is not (null, null);
                 var motivoTotale = comprende == true ? CalcoliCarte.MotivoTotaleBloccato(carta.Id, Dati, DateTime.Today) : null;
-                <p class="spiega"><strong>@voce.Nome</strong> · @(carta.Kind == TipoCarta.Risparmio ? "salvadanaio" : "carta"). Scrivi il saldo che vedi nella banca o nell'app@(haSezioni ? $", poi di' se comprende anche {CalcoliCarte.SoldiDaParte(nelle)}" : null): Eton registra la differenza come un movimento da fuori o verso fuori.</p>
-
-                if (!haSezioni)
-                {
-                    <dl class="allineamento">
-                        <div>
-                            <dt>In Eton adesso</dt>
-                            <dd class="num">@(inEton < 0 ? "−" : null)<Cifra Valore="Math.Abs(inEton)" />&#160;€</dd>
-                        </div>
-                    </dl>
-                }
-
                 <label class="campo">
-                    <span class="etichetta-campo">Saldo vero</span>
-                    <input class="importo-spesa dato" type="text" inputmode="decimal" placeholder="0,00" @bind="testo" @bind:event="oninput" @ref="campo" />
+                    <span class="etichetta-campo">Quanto c'è adesso</span>
+                    <span class="quanto">
+                        <input class="importo-spesa dato" type="text" inputmode="decimal" placeholder="0,00" @bind="testo" @bind:event="oninput" @ref="campo" />
+                        <span class="euro" aria-hidden="true">€</span>
+                    </span>
                 </label>
                 @if (testo.Length > 0 && !CalcoliCarte.ProvaSaldo(testo, out _))
                 {
                     <p class="errore-campo">Scrivi un importo, per esempio 1234,56 o −20.</p>
                 }
+                @if (!haSezioni)
+                {
+                    <p class="in-eton">In Eton risultano <b>@(inEton < 0 ? "−" : null)<Cifra Valore="Math.Abs(inEton)" />&#160;€</b></p>
+                }
+                <p class="spiega">Saldo vero: la cifra che leggi in banca o nella sua app.</p>
                 @if (motivo is not null)
                 {
                     <p class="errore-campo">@motivo</p>
@@ -98,11 +94,11 @@
                 <div aria-live="polite">
                     @if (vero is not null && mancaScelta)
                     {
-                        <p class="spiega">Manca solo la scelta: la cifra della banca comprende anche @CalcoliCarte.SoldiDaParte(nelle)?</p>
+                        <p class="spiega">Manca solo la scelta: dove stanno @CalcoliCarte.SoldiDaParte(nelle)?</p>
                     }
                     else if (differenza == 0)
                     {
-                        <p class="spiega">Il saldo è già giusto: non c'è niente da allineare.</p>
+                        <p class="spiega">Il saldo è già giusto: non c'è niente da correggere.</p>
                     }
                     else if (vero is { } scritto && differenza is { } scarto)
                     {
@@ -120,6 +116,7 @@
                                 <dd><span class="num @(scarto > 0 ? "verde" : null)">@(scarto > 0 ? "+" : "−")<Cifra Valore="Math.Abs(scarto)" />&#160;€</span> · @(scarto > 0 ? "entra da fuori" : "esce verso fuori")</dd>
                             </div>
                         </dl>
+                        <p class="spiega">Segno la differenza come un movimento da fuori o verso fuori: non conta nelle spese del mese.</p>
                         @* La cifra è ancora quella già confermata: se ora non torna, sono cambiate le sezioni. *@
                         @* Con occupato la pagina sta rileggendo, e i dati sono ancora quelli di prima della conferma. *@
                         if (!occupato && totali.TryGetValue(passo.Chiave, out var confermato) && confermato == testo && comprende == true)
@@ -134,22 +131,30 @@
             }
             else
             {
-                <p class="spiega"><strong>@voce.Nome</strong> · investimento. Scrivi quanto vale oggi.</p>
-
                 <dl class="allineamento">
                     <div>
                         <dt>Versato</dt>
                         <dd class="num"><Cifra Valore="voce.Saldo" />&#160;€</dd>
                     </div>
                     <div>
-                        <dt>Valore segnato</dt>
-                        <dd class="num">@(carta is { Valore: { } segnato, ValoreAl: { } segnatoAl } ? $"{Denaro.Testo(segnato)} € al {Testi.DataSola(segnatoAl)}" : "mai segnato")</dd>
+                        <dt>Valore adesso</dt>
+                        <dd class="num">@(voce.ValoreOggi is { } adesso ? $"{Denaro.Testo(adesso)} €" : "mai segnato")</dd>
                     </div>
+                    @if (carta is { Valore: { } segnato, ValoreAl: { } segnatoAl })
+                    {
+                        <div>
+                            <dt>Ultimo valore segnato</dt>
+                            <dd class="num">@($"{Denaro.Testo(segnato)} € al {Testi.DataSola(segnatoAl)}")</dd>
+                        </div>
+                    }
                 </dl>
 
                 <label class="campo">
-                    <span class="etichetta-campo">Valore di oggi</span>
-                    <input class="importo-spesa dato" type="text" inputmode="decimal" placeholder="0,00" @bind="testo" @bind:event="oninput" @ref="campo" />
+                    <span class="etichetta-campo">Quanto vale adesso</span>
+                    <span class="quanto">
+                        <input class="importo-spesa dato" type="text" inputmode="decimal" placeholder="0,00" @bind="testo" @bind:event="oninput" @ref="campo" />
+                        <span class="euro" aria-hidden="true">€</span>
+                    </span>
                 </label>
                 @if (testo.Length > 0 && !CalcoliCarte.ProvaValore(testo, out _))
                 {
@@ -196,11 +201,11 @@
         {
             <div class="azioni">
                 <button type="button" class="btn compatto" @onclick="Indietro" disabled="@(occupato || indice == 0)">Indietro</button>
-                <button type="button" class="btn compatto" @onclick="Salta" disabled="@occupato" @ref="pulsanteFuoco">Salta</button>
+                <button type="button" class="btn compatto" @onclick="Salta" disabled="@occupato" @ref="pulsanteFuoco">Salta questa carta</button>
             </div>
             <button type="button" class="btn primario pieno @(occupato ? "occupato" : null)" aria-busy="@(occupato ? "true" : null)"
                     @onclick="Conferma" disabled="@(occupato || !PuoConfermare)">
-                @(occupato ? "Salvo…" : "Conferma")
+                @(occupato ? "Salvo…" : TestoConferma())
             </button>
         }
     </div>
@@ -268,7 +273,15 @@
             : SaldoLetto is not null && (comprende is not null || !HaSezioni(carta)) && CalcoliCarte.MotivoAllineamentoBloccato(carta, DateTime.Today) is null
                 && (comprende != true || CalcoliCarte.MotivoTotaleBloccato(carta.Id, Dati, DateTime.Today) is null));
 
-    private bool HaSezioni(Card carta) => Dati is not null && CalcoliCarte.NelleSezioni(carta.Id, Dati, DateTime.Today) is not (null, null);
+    private string Titolo => Passo is not { } p ? "Controlla i saldi"
+        : p.Investimento ? $"Quanto vale adesso {p.Nome}?" : $"Quanto c'è adesso su {p.Nome}?";
+
+    private string TestoConferma() => Passo is { Investimento: false } && PuoConfermare && Corrente is { Carta: { } carta } && SaldoLetto is { } vero
+        && CalcoliCarte.DifferenzaAllineamento(carta.Id, Dati!, DateTime.Today, vero, comprende == true) == 0
+            ? "Torna: è giusto così"
+            : "Conferma";
+
+    private bool HaSezioni(Card carta) =>Dati is not null && CalcoliCarte.NelleSezioni(carta.Id, Dati, DateTime.Today) is not (null, null);
 
     private static string Importo(decimal importo) => (importo < 0 ? "−" : "") + Denaro.Testo(Math.Abs(importo)) + " €";
 

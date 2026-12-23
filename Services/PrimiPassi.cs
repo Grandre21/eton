@@ -84,7 +84,7 @@ public static class PrimiPassi
             if (Esistente(riga, regole, oggi) is not { } esistente) continue;
             Denaro.Prova(riga.Importo, out var importo);
             if (importo != esistente.Amount || riga.Giorno != esistente.DayOfMonth)
-                return $"C'è già «{esistente.Description}», {Denaro.Testo(esistente.Amount)} € il {esistente.DayOfMonth}: cambiala dalla pagina Ricorrenti, oppure usa un altro nome.";
+                return $"C'è già «{esistente.Description}», {Denaro.Testo(esistente.Amount)} € il {esistente.DayOfMonth}: cambiala da «Ogni mese», oppure usa un altro nome.";
         }
 
         return null;
@@ -120,7 +120,7 @@ public static class PrimiPassi
         [
             ("Carta", Principale(dati.Carte)?.Name ?? PerOraNiente),
             ("Ogni mese", gruppi.Count > 0 ? string.Join(" · ", gruppi) : PerOraNiente),
-            ("Budget", Elenco(dati.Budget.Where(b => b.EndsOn is null).Select(b => b.Category))),
+            ("Limiti", Elenco(dati.Budget.Where(b => b.EndsOn is null).Select(b => b.Category))),
         ];
     }
 }

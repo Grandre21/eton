@@ -153,7 +153,7 @@ public static class PagataCon
     public static string Etichetta(VoceCarta v) => v.Fondo is { IsFund: true } ? v.Nome + " (fondo)"
         : v.Fondo is not null ? v.Nome + " (non più un fondo)"
         : v.Carta is { EliminataIl: not null } ? v.Nome + " (eliminata)"
-        : v.Carta is { Archived: true } ? v.Nome + " (archiviata)"
+        : v.Carta is { Archived: true } ? v.Nome + " (nascosta)"
         : v.Nome;
 
     /// <summary>Le voci che si possono scegliere in «Pagata con»: tutte le carte non archiviate e tutti i fondi,
@@ -172,7 +172,7 @@ public static class PagataCon
     public static string Spiega(VoceCarta v, DateTime? data = null)
     {
         if (v.Fondo is not null)
-            return $"Scala quello che resta di «{v.Nome}» e non si somma di nuovo al mese né ai budget: quei soldi sono già usciti con la ricarica.";
+            return $"Scala quello che resta di «{v.Nome}» e non si somma di nuovo al mese né ai limiti: quei soldi sono già usciti con la ricarica.";
         if (v.Carta is { EliminataIl: not null })
             return $"Conta nel mese come sempre. «{v.Nome}» è stata eliminata, e il suo saldo non si vede più.";
         if (data is { } d && v.Carta is { } carta && CalcoliCarte.PrimaDelSaldoIniziale(carta, d))
@@ -197,7 +197,7 @@ public static class PagataCon
     public static string? FondoLasciato(VoceCarta? prima, VoceCarta? ora, FormaSpesa forma = FormaSpesa.ARate)
     {
         if (prima?.Fondo is null) return null;
-        var chi = forma == FormaSpesa.Ricorrente ? "Una spesa ricorrente" : "A rate";
+        var chi = forma == FormaSpesa.Ricorrente ? "Una spesa di ogni mese" : "A rate";
         var alPosto = ora is null ? $"ora è scelto «{TestoNessuna}»" : $"ora è scelta «{ora.Nome}»";
         return $"{chi} si paga solo con una carta, non con un fondo: al posto di «{prima.Nome}» {alPosto}.";
     }
@@ -237,7 +237,7 @@ public sealed record EsitoSegna(Guid SpazioId, Expense? Creata, string Tipo, str
         => new(spazioId, null, TipoMovimento.Spesa, "Piano a rate creato", CalcoliRicorrenti.TestoRate(totale, rate) + Con(pagataCon, ", "));
 
     public static EsitoSegna Ricorrente(Guid spazioId, string tipo, DatiRegola dati, string? pagataCon = null)
-        => new(spazioId, null, tipo, "Ricorrente creata",
+        => new(spazioId, null, tipo, "Segnata ogni mese",
             $"{dati.Descrizione.Trim()}, {CalcoliRicorrenti.Cadenza(dati.OgniMesi, dati.Giorno, dati.Inizio)}{Con(pagataCon, ", ")}");
 
     private static string Con(string? pagataCon, string separatore) => pagataCon is null ? "" : $"{separatore}con {pagataCon}";

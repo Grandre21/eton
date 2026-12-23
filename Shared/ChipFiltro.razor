@@ -1,5 +1,5 @@
-@* Un filtro del registro (guida dell'area spese, 2026-12-17): un chip che apre un popover con le opzioni.
-   Le opzioni le scrive chi lo usa dentro ChildContent, con la classe «opz» (stilata qui con ::deep).
+@* Un filtro del registro: un chip che apre un popover. Il contenuto lo scrive chi lo usa dentro ChildContent; le classi
+   «opz», «campo», «spiega» e «azioni-f» sono stilate qui con ::deep.
 
    Il velo trasparente sotto il popover chiude con un clic fuori; Escape chiude da sola. Dopo una chiusura
    o una scelta il fuoco torna sul chip, ma lo decide la pagina (MettiFuoco): qui si sa solo quando si apre,
@@ -7,7 +7,7 @@
 <div class="chip-box">
     <button type="button" class="chip @(ConValore ? "con-valore" : null)" aria-haspopup="dialog" aria-expanded="@(Aperto ? "true" : "false")"
             @ref="bottone" @onclick="OnInverti" @onkeydown="Tasto">
-        <span>@Etichetta</span>
+        <span class="@(SoloValore ? "solo-lettori" : null)">@(Valore is null ? Etichetta : $"{Etichetta}:")</span>
         @if (Valore is not null)
         {
             <b>@Valore</b>
@@ -17,7 +17,7 @@
     @if (Aperto)
     {
         <div class="fuori" @onclick="OnChiudi"></div>
-        <div class="popover" role="dialog" aria-label="@Etichetta" tabindex="-1" @ref="popover" @onkeydown="Tasto">@ChildContent</div>
+        <div class="popover @(Foglio ? "filtri" : null)" role="dialog" aria-label="@Etichetta" tabindex="-1" @ref="popover" @onkeydown="Tasto">@ChildContent</div>
     }
 </div>
 
@@ -25,7 +25,13 @@
     [Parameter, EditorRequired] public string Etichetta { get; set; } = "";
     [Parameter] public string? Valore { get; set; }
 
-    // Vero quando il filtro è acceso: il chip prende il fondo blu tenue.
+    // L'etichetta resta solo per i lettori di schermo: a vista c'è il valore.
+    [Parameter] public bool SoloValore { get; set; }
+
+    // Il popover con più campi: sotto 900px è un foglio dal basso.
+    [Parameter] public bool Foglio { get; set; }
+
+    // Vero quando il filtro è acceso: il chip prende il fondo tenue.
     [Parameter] public bool ConValore { get; set; }
     [Parameter] public bool Aperto { get; set; }
     [Parameter] public EventCallback OnInverti { get; set; }

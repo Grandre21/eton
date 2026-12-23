@@ -1,5 +1,5 @@
-@* Per una carta con sezioni, in «Allinea saldo» e «Allinea tutto»: cosa c'è in Eton, voce per voce, e se la cifra della banca
-   comprende anche i soldi da parte. Il disponibile è il saldo della carta, da cui le sezioni sono già tolte. *@
+@* Per una carta con sezioni, nel controllo del saldo di una carta e di tutte: cosa c'è in Eton, voce per voce, e se la cifra
+   della banca comprende anche i soldi da parte. Il disponibile è il saldo della carta, da cui le sezioni sono già tolte. *@
 <dl class="allineamento">
     <div>
         <dt>Disponibile in Eton</dt>
@@ -21,21 +21,15 @@
     }
 </dl>
 
-<fieldset class="scelta-forma">
-    <legend class="etichetta-campo">La cifra della banca comprende anche @CalcoliCarte.SoldiDaParte((Salvadanai, Investimenti))?</legend>
-    <label class="scelta">
-        <input type="radio" name="@nome" checked="@(Comprende == true)" @onchange="() => ComprendeChanged.InvokeAsync(true)" />
-        <span class="testi">
-            <span class="titolo">Sì, è il totale</span>
-            <span class="spiega">La banca mostra tutto insieme.</span>
-        </span>
-    </label>
-    <label class="scelta">
+<fieldset class="scelta-categoria tessere due">
+    <legend class="etichetta-campo">E @CalcoliCarte.SoldiDaParte((Salvadanai, Investimenti)), dove stanno?</legend>
+    <label class="tessera">
         <input type="radio" name="@nome" checked="@(Comprende == false)" @onchange="() => ComprendeChanged.InvokeAsync(false)" />
-        <span class="testi">
-            <span class="titolo">No, è solo il disponibile</span>
-            <span class="spiega">La banca mostra i soldi da parte altrove.</span>
-        </span>
+        <span><b>Sono un conto a parte</b><small>la banca li mostra altrove</small></span>
+    </label>
+    <label class="tessera">
+        <input type="radio" name="@nome" checked="@(Comprende == true)" @onchange="() => ComprendeChanged.InvokeAsync(true)" />
+        <span><b>Sono dentro questa cifra</b><small>la banca mostra tutto insieme</small></span>
     </label>
 </fieldset>
 

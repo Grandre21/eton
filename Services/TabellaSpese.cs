@@ -330,10 +330,10 @@ public static class TabellaSpese
     };
 
     /// <summary>«registrata», «prevista», «in arrivo»; una registrata nata da una regola ricorrente
-    /// porta il segno «registrata · ricorrente».</summary>
+    /// porta il segno «registrata · ogni mese».</summary>
     public static string TestoStato(RigaSpesa riga) => riga.Stato switch
     {
-        StatoSpesa.Registrata => riga.Spesa.RecurringId is null ? "registrata" : "registrata · ricorrente",
+        StatoSpesa.Registrata => riga.Spesa.RecurringId is null ? "registrata" : "registrata · ogni mese",
         StatoSpesa.Prevista => "prevista",
         _ => "in arrivo"
     };

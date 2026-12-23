@@ -1,0 +1,184 @@
+UNITÀ: 60 — ESITO: FATTO
+
+GATE: mcp__synapse__test root=G:\Sviluppo\Eton\.claude\worktrees\nice-northcutt-29ae04 → test: 0 failed, 1194 passed, 0 skipped (con main dentro e i due ritocchi, stesso codice del commit)
+
+COMMIT: 612c4cc8760a824abf271e00f4906d1fb92e1ccb su `SYS/nice-northcutt-29ae04`. Il 23/12: 6886877 unione di main (4d0b38b) · 03d17f1 nove scritte · 612c4cc «In <spazio>» solo su schermo largo · 932419d brief. Il 22/12: 0d18c09 area spese, preceduto da efa8232 `app.css` · 9a01378 `Icona.razor` · 3d5ddfd `Richiudibile.razor.css` · e65b695 `SegnaSpesa.cs`. Nessun push.
+
+FATTO per codice e test. **Nessuno ha ancora visto il risultato in un browser**: i passi sono in `SCOSTAMENTI`, «Prova nel browser».
+
+**Unione con main fatta nel ramo** (main a 4d0b38b; ora main è a 05f2a47, che aggiunge solo file in `handoff/prova-59-62`). In `Shared/Icona.razor` resta una sola icona «indietro», quella della 61 (`:105`), usata anche dai collegamenti di Categorie e Impostazioni delle spese. In `wwwroot/css/app.css` la fascia di fondo vale per `.testa-registro` e `.rich-sezione` (`:785`, `:791`). `PIANO.md` e `CODA.md` sono quelli di main. Nessun'altra regola CSS doppia con valori diversi; gli effetti fra le due unità da guardare a schermo sono i passi 28-32.
+
+## TOCCATI
+
+File comuni con la 61, in commit separati: `wwwroot/css/app.css` +133/−22 · `Shared/Icona.razor` +25/−4 · `Shared/Richiudibile.razor.css` +16/−16 · `Shared/SegnaSpesa.cs` +4/−4 (con `Eton.Tests/SegnaSpesaTests.cs` +4/−4).
+
+Pagine: `Pages/Spese.razor` +152/−151 · `Pages/Spese.razor.css` +64/−18 · `Pages/SpeseTabella.razor` +21/−7 · `Pages/SpeseTabella.razor.css` +47/−15 · `Pages/SpeseImpostazioni.razor` +173/−0 (nuovo) · `Pages/SpeseImpostazioni.razor.css` +44/−0 (nuovo) · `Pages/SpesaEdit.razor` +18/−14 · `Pages/Budget.razor` +177/−399 · `Pages/Budget.razor.css` +25/−49 · `Pages/BudgetEdit.razor` +40/−37 · `Pages/Ricorrenti.razor` +156/−97 · `Pages/Ricorrenti.razor.css` +69/−42 · `Pages/RicorrenteEdit.razor` +44/−47 · `Pages/Categorie.razor` +7/−5
+
+Componenti: `Shared/BloccoLimiti.razor` +283/−0 (nuovo) · `Shared/BloccoLimiti.razor.css` +27/−0 (nuovo) · `Shared/BancaComprende.razor` +10/−16 · `Shared/ChipFiltro.razor` +11/−5 · `Shared/ChipFiltro.razor.css` +35/−48 · `Shared/DettaglioSpesa.razor` +6/−4 · `Shared/DettaglioSpesa.razor.css` +24/−27 · `Shared/Griglia.razor` +12/−8 · `Shared/Griglia.razor.css` +65/−46 · `Shared/NavigazioneSpese.razor` +8/−15 · `Shared/NavigazioneSpese.razor.css` +12/−19 · `Shared/PannelloAllineaTutto.razor` +42/−29 · `Shared/PannelloAllineamento.razor` +48/−24 · `Shared/PannelloAllineamento.razor.css` +1/−20 · `Shared/PannelloCarta.razor` +34/−28 · `Shared/PannelloPassaggio.razor` +43/−35 · `Shared/PannelloSpesa.razor` +150/−119 · `Shared/PannelloTrasferimento.razor` +47/−37 · `Shared/PannelloValore.razor` +32/−21 · `Shared/RiepilogoPeriodo.razor` +8/−5 · `Shared/RiepilogoPeriodo.razor.css` +16/−16 · `Shared/SchedaCarta.razor` +88/−80 · `Shared/SchedaCarta.razor.css` +14/−0
+
+Calcoli e testi: `Services/CalcoliCarte.cs` +32/−18 · `Services/CalcoliPassaggi.cs` +11/−11 · `Services/CalcoliRicorrenti.cs` +2/−2 · `Services/TabellaSpese.cs` +2/−2 · `wwwroot/js/pannelli.js` +6/−0
+Test: `Eton.Tests/CalcoliCarteTests.cs` +31/−13 · `Eton.Tests/CalcoliPassaggiTests.cs` +22/−22 · `Eton.Tests/CartaRicorrentiTests.cs` +2/−2 · `Eton.Tests/SchedaCartaTests.cs` +9/−2
+
+Riapertura del 23/12, oltre all'unione. Scritte: `Pages/Home.razor` +2/−2 · `Pages/SpaceDetail.razor` +1/−1 · `Services/PrimiPassi.cs` +2/−2 · `Shared/InvitoPrimiPassi.razor` +1/−1 · `Shared/PannelloPrimiPassi.razor` +3/−3 · `Eton.Tests/PrimiPassiTests.cs` +1/−1. «In <spazio>»: `wwwroot/css/app.css` +4/−0 · `Pages/Budget.razor`, `Categorie`, `Ricorrenti`, `Spese`, `SpeseImpostazioni`, `SpeseTabella` +1/−1 ciascuna.
+
+## REVIEW
+
+    review: tutta l'area spese (brief 1-6) — 46 files changed, 2269 insertions(+), 1521 deletions(-) · 4 create mode · 0 dichiarazioni/endpoint
+      bug-hunter      RILIEVI: 4   (pagine: BH1-BH4)
+                      NON VERIFICABILE — per live-testing/ui-critic: nella Griglia, ora che la casella sta in una label, Maiusc+clic sull'area della label fuori dalla casella deve ancora selezionare l'intervallo, senza selezionare testo.
+      bug-hunter      RILIEVI: 3   (pannelli: BH5-BH7)
+                      NON VERIFICABILE — per live-testing/ui-critic: il nuovo ascoltatore `click` di wwwroot/js/pannelli.js:116-118 scorre il corpo anche al clic su un `select` sopra il riquadro `aria-live` (controllare che la tendina non si chiuda); titoli lunghi e «Segna …, e poi ogni mese» a tastiera aperta.
+      conformity      RILIEVI: 8
+                      NON VERIFICABILE — per live-testing/ui-critic: se l'interruttore Elenco/Tabella cambia misura passando da una pagina all'altra.
+      threat-hunter   RILIEVI: 0
+      backend-expert  RILIEVI: 5
+      test rosso      InvestimentiDi_e_NelleSezioni_danno_lo_stesso_valore_quando_si_versa_dopo_il_valore_segnato: Assert.Equal() Failure: Values differ Expected: 270 Actual:   230
+      checker         VERDETTI: fondati 10 · infondati 0 · fuori scope 1 · non verificabili 0
+                      FIX (7 rilievi corretti + BE3, BE5, X1, X2): risolti 11 · non risolti 0 · non verificabili 0 (BE1=BH2, non ricontato)
+                      ROSSO: confermati 1 · non confermati 0 · non verificabili 0
+
+    review: correzioni (brief 7 e 8) — cumulativo 46 files changed, 2269 insertions(+), 1521 deletions(-) → 51 files changed, 2352 insertions(+), 1605 deletions(-)
+      revisori        non lanciati: il mandato chiede un solo giro di revisori e una verifica delle correzioni; le correzioni le ha verificate il checker, voce qui sopra
+
+    review: riapertura (brief 9, 10 e 11) — 13 files changed, 20 insertions(+), 16 deletions(-), più la risoluzione dei conflitti
+      revisori        non lanciati: il coordinatore chiede un solo `checker` e «Nessun altro revisore»
+      checker         VERDETTI: risolti 4 · non risolti 1 · non verificabili 0 — C1 fondato
+                      (non risolto: le nove scritte sono giuste, ma «budget» si legge ancora in Privacy e Profilo, fuori dal perimetro: vedi FUORI SCOPE)
+
+`backend-expert`, `conformity` e `threat-hunter` hanno letto l'intero diff; i due `bug-hunter` se lo sono diviso fra pagine e pannelli.
+
+## CONTRATTI
+
+- `public decimal? ValoreOggi { get; init; }` in `VoceCarta` — `Services/CalcoliCarte.cs:44`: il valore di oggi di un investimento, null se non segnato. Per 63-66.
+- `private static decimal? ValoreCon(Card c, DatiCarte dati, decimal saldo)` — `Services/CalcoliCarte.cs`: la formula, una volta sola.
+- `public Task Rileggi() => RileggiERidisegna();` — `Shared/BloccoLimiti.razor:264`: chi scrive dati da Movimenti senza passare dal pannello della spesa deve chiamarlo.
+- `<BloccoLimiti />` — nessun parametro, sta in `Pages/Spese.razor`.
+- Rotte nuove: `expenses/settings`, `expenses/settings/limits`. Tutte le vecchie restano; `expenses/budgets` ora è la pagina «Carte».
+
+## ADJUDICA
+
+- bug-hunter BH1: fondato → corretto — dopo «Primi passi» i limiti restavano quelli di prima — `if (bloccoLimiti is not null) await bloccoLimiti.Rileggi();` — verificato: risolto — Pages/Spese.razor:477
+- bug-hunter BH2: fondato → corretto — per il giorno 8 e 11 il titolo usciva «Il8 marzo» — `{ } d => Maiuscola(IlGiorno(d, (d - oggi).Days > 300))` — verificato: risolto — Pages/Ricorrenti.razor:177
+- bug-hunter BH3: fondato → corretto — cinque messaggi d'errore senza lo spazio dopo «:» o «,» — «si può solo far finire, altrimenti» — verificato: risolto — Pages/RicorrenteEdit.razor:983
+- bug-hunter BH4: fuori scope — testi di Home e Primi passi che rimandano a nomi vecchi — `«Primi passi» è in fondo a «Carte e budget».` (il 23/12 il coordinatore li ha messi nel perimetro: le nove scritte sono corrette in 03d17f1)
+- bug-hunter BH5: fondato → corretto — «È la prima proposta» era falso — `Te la propongo quando segni una spesa, se non ne hai usata un'altra di recente.` — verificato: risolto — Shared/PannelloCarta.razor:94
+- bug-hunter BH6: fondato → corretto — frasi con «archivia/riattiva» sotto «Nascondi»/«Rimetti in uso» — `"È nascosta: rimettila in uso per allinearla."` — verificato: risolto — Services/CalcoliCarte.cs:200
+- bug-hunter BH7: fondato → corretto — stesso difetto di BH3 — verificato: risolto — Pages/RicorrenteEdit.razor:983
+- conformity CF1: fuori scope — stesso difetto di BH4
+- conformity CF2: fondato → corretto — stesso difetto di BH6 in altri file — verificato: risolto — Services/CalcoliCarte.cs:200
+- conformity CF3: fondato → corretto — «budget» e «ricorrente» ancora leggibili — `"registrata · ogni mese"` — verificato: risolto — Services/TabellaSpese.cs:336
+- conformity CF4: fondato → corretto — stesso difetto di BH3 — verificato: risolto — Pages/RicorrenteEdit.razor:983
+- conformity CF5: fondato → non corretto (pulizia, in FUORI SCOPE) — `class="btn chiudi-dtt"`
+- conformity CF6: fondato → non corretto (pulizia, in FUORI SCOPE) — `grid-template-columns: 44px minmax(0, 1fr) auto;`
+- conformity CF7: fondato → non corretto (pulizia, in FUORI SCOPE) — `.azioni-c { display: flex; flex-wrap: wrap; … }`
+- conformity CF8: fondato → corretto — «+» in due testate su quattro — `<span aria-hidden="true">+</span> Segna una spesa` — verificato: risolto — Pages/Spese.razor:19
+- backend-expert BE1: fondato → corretto — stesso difetto di BH2 — verificato: risolto — Pages/Ricorrenti.razor:177
+- backend-expert BE2: fondato → non corretto (struttura, in FUORI SCOPE) — `private bool Limiti => Navigazione.ToBaseRelativePath(…)`
+- backend-expert BE3: fondato → corretto — la formula degli investimenti era scritta due volte — `var valore = investimenti.Sum(v => v.ValoreOggi ?? v.Saldo);` — verificato: risolto — Services/CalcoliCarte.cs:293
+- backend-expert BE4: fondato → non corretto (struttura, in FUORI SCOPE) — `@if (previste.Contains(spesa.Id))`
+- backend-expert BE5: fondato → corretto — ricerca rifatta a mano — `var scelta = PagataCon.Voce(corrente, VociSceglibili);` — verificato: risolto — Shared/PannelloSpesa.razor:63
+
+Nessun rilievo infondato, quindi nessuna riverifica a campione. Due correzioni mie, senza rilievo: dopo una spesa segnata da un limite si resta in Movimenti (verificato: risolto — Pages/Spese.razor:468); la fascia di fondo dietro le sezioni richiudibili (verificato: risolto — wwwroot/css/app.css ~719).
+
+## FUORI SCOPE
+
+**Chiusi il 23/12**: le nove scritte con i nomi vecchi (03d17f1) e «In <spazio>» doppio sul telefono (612c4cc).
+
+**Parole vecchie ancora leggibili, trovate dal `checker` fuori dal perimetro.** Non rimandano a pagine che hanno cambiato nome:
+- `Pages/Privacy.razor:38` «le spese, le spese ricorrenti e i budget» → «le spese, le voci di ogni mese e i limiti». È l'informativa: il testo va deciso con l'utente.
+- `Pages/Profile.razor:92` «note, collezioni, voti, spese e budget» → «… spese e limiti».
+- `Shared/PannelloAllineamento.razor:43` «Manca la data dell'allineamento.», e la nota predefinita «Allineamento» (`:142`, `:196`, `Shared/PannelloAllineaTutto.razor:446`), mentre i pulsanti dicono «Controlla». La nota finisce nei dati salvati: prima di cambiarla va visto chi la legge.
+
+**Due modi di tornare indietro**: nelle pagine della 61 è un collegamento sopra il titolo (`Indietro` di `Shared/TestataPagina.razor:37`), in Categorie, Impostazioni delle spese e Limiti è un pulsante sotto il titolo (`Pages/Categorie.razor:19`, `Pages/SpeseImpostazioni.razor:27` e `:41`). Funziona; raccomando di passare anche queste tre a `Indietro`.
+
+**Un difetto del mandato che non sta in questi file**: il tocco che si perde durante «Salva» è in `Pages/NoteEdit.razor` (`if (occupato && spunteInCorso == 0) return false;`), pagina della 61. Nei pannelli spese, a lettura, non c'è: durante il salvataggio i campi sono spenti, velo ed Esc non chiudono e il pulsante dice «Salvo…».
+
+**Ciò che la pagina di riferimento mostra e l'app non sa fare: non è finto, manca** (63-66): la cifra «Puoi ancora spendere»; la carta su cui arriva un'entrata; gli obiettivi; «Ti aiuto io» e le procedure guidate; la spesa salvata toccando la categoria; il riquadro «È arrivata / L'ho pagata»; «Finisce dopo quante volte» e «Ricarica una tessera» nel modulo di ogni mese; la scelta del mese da cui parte un limite; il filtro per carta; le icone di categoria; i disegni negli stati vuoti; «Altrove»; «li tengo a parte» automatico; il dettaglio aperto dalla tabella.
+
+**Pulizia rimandata**: `SpeseImpostazioni` contiene due pagine in un componente e il menu legge i limiti senza mostrarli (BE2); le righe delle ultime spese sono scritte due volte, in `BloccoLimiti` e `Budget` (BE4); la «×» del dettaglio ha un disegno suo (CF5); `.riga-imp` e `.voce-mese` rifanno la riga comune (CF6); `.interruttore-vista`, `.azioni-c`, `.fuori` copiate (CF7); `Services/DopoSegna.cs` non è più usato dall'app, solo da `Eton.Tests/DopoSegnaTests.cs` (non cancellati: non li ho creati io); la lettura di `/expenses?categoria=` in `Spese.razor` non è più raggiunta da nessun collegamento; `Shared/PannelloAllineamento.razor.css` quasi vuoto; `--dettaglio-largo` in `app.css` senza usi; commenti che dicono ancora «Archivia/Riattiva/Trasferisci».
+
+**Testo impreciso accettato**: «È anche quella da cui parte «Sposta soldi»» (`PannelloCarta.razor:94`) non vale aprendo da un salvadanaio di un'altra carta o dalla principale stessa.
+
+**Pacchetto con vulnerabilità nota (gravità alta, avviso di NuGet)**: `Microsoft.Extensions.Validation` 10.0.10, preesistente. Aggiornarlo è una dipendenza: la decide l'utente.
+
+## SCOSTAMENTI
+
+- **Riaperta il 23/12/2026** dal coordinatore `local_60dd27d5-940a-47dc-9bd1-5ab5e7cc403c` con un messaggio fra sessioni, dopo il FATTO del 22/12: unire main (4d0b38b) nel ramo, correggere le nove scritte, nascondere «In <spazio>» sotto 900px. Durante la riapertura la prima riga di questo file è rimasta `FATTO` invece di tornare `in corso`.
+- Fuori dal `PERIMETRO` del mandato, per quelle sole righe e con lo stesso messaggio («Questi file ora sono nel tuo perimetro per quelle sole righe»): `Pages/Home.razor`, `Pages/SpaceDetail.razor`, `Shared/PannelloPrimiPassi.razor`, `Shared/InvitoPrimiPassi.razor`, `Services/PrimiPassi.cs`, più `Eton.Tests/PrimiPassiTests.cs`. Gli altri file nuovi del ramo arrivano da main con l'unione.
+- File comuni con la 61 toccati: `app.css` (stili comuni dei pannelli, tasto fisso, tastiera, fascia di fondo), `Icona.razor` (sei icone), `Richiudibile.razor.css`, `SegnaSpesa.cs` (solo parole).- `Services/CalcoliPassaggi.cs`, `CalcoliRicorrenti.cs`, `TabellaSpese.cs`: cambiano solo le frasi che si leggono, nessun calcolo. L'unico calcolo cambiato è il valore degli investimenti, con il suo test.
+- «N in corso» nei limiti è chiuso all'apertura anche su schermo largo: `Richiudibile` non sa aprirsi in base alla larghezza senza JavaScript.
+- I test hanno avuto due giri rossi durante le correzioni (5 poi 3 falliti): solo spazi mancanti nelle frasi attese di `CalcoliPassaggiTests.cs`, corretti dall'autore.
+- LAVORO NUOVO parcheggiato, da `local_60dd27d5-940a-47dc-9bd1-5ab5e7cc403c` (coordinatore) per messaggio fra sessioni: «Un solo ritocco, se sei ancora nelle correzioni: la 61 mette in cima a ogni pagina, sotto 900px, una striscia con lo spazio in uso (`Shared/StrisciaTelefono.razor`), quindi «In <spazio>» sotto il titolo delle pagine spese diventa un doppione sul telefono. Toglilo sotto 900px se è una riga di stile; se hai già chiuso il giro, scrivilo solo fra i residui. L'elenco delle parole vecchie rimaste in Home e Primi passi mettilo nel resoconto, file per file: lo porto a 63 e 65.» Il giro era chiuso: fatto il 23/12, alla riapertura.
+
+### Prova nel browser (la fa il capo)
+
+Salvo dove dico altro, ogni passo si fa a 390 px e a 1280 px, in Luce, Sera e Colori (Profilo → Aspetto). In tutti: nessun testo illeggibile, nessuno scorrimento laterale della pagina, fuoco sempre visibile con Tab.
+
+Movimenti (`/expenses`)
+1. Apri la pagina → tre voci: «Movimenti», «Carte», «Ogni mese». Dall'alto: i limiti, il riepilogo su fondo colorato, i filtri, le spese divise per giorno. Nessuna cifra «Puoi ancora spendere».
+2. 1280: in alto «+ Segna una spesa» e «Impostazioni», niente tasto fisso in basso. 390: il contrario, tasto fisso in basso e nessun pulsante doppio in testata.
+3. Tocca «Cerca o filtra» → a 390 si apre un foglio dal basso, a 1280 un riquadro sotto il pulsante; scegli una categoria → l'elenco si restringe; Esc chiude e il fuoco torna sul pulsante.
+4. A 900 px di larghezza apri il filtro del periodo → «Dal» e «Al» si vedono interi, niente li copre.
+5. A 1280 confronta i bordi di limiti e riepilogo → stesso allineamento e stesso spazio sopra e sotto; le righe del riepilogo hanno margini uguali fra loro.
+6. Apri «N in corso» nei limiti → si vedono i limiti con barra e quanto resta. Premi «Segna una spesa» su uno → il pannello ha già la categoria; salva → resti in Movimenti e la cifra del limite è aggiornata.
+7. Tocca una spesa → il dettaglio si apre (di fianco a 1280, sopra la pagina a 390); chiudilo → il fuoco torna sulla riga.
+8. Spazio senza limiti: fai «Primi passi» mettendo un limite → chiuso il pannello, il limite compare subito senza ricaricare.
+
+Tabella (`/expenses/table`)
+9. Passa da «Elenco» a «Tabella» e ritorno (da 640 px) → l'interruttore non cambia misura né posto.
+10. 1280: spunta una riga, poi Maiusc+clic su un'altra, anche appena fuori dal quadratino → si seleziona l'intervallo e nessun testo si evidenzia.
+11. Una spesa nata da una voce di ogni mese ha stato «registrata · ogni mese».
+
+Carte (`/expenses/budgets`)
+12. Apri la pagina → titolo «Carte», nessun limite qui; su ogni carta «Segna una spesa» e «Altro»; sotto «Altro» ci sono tutte le azioni di prima (modifica, sposta soldi, controlla il saldo, spostamenti automatici, nascondi).
+13. Investimento con un valore segnato e un versamento fatto dopo: la cifra in Carte e quella nel controllo del saldo della carta che lo contiene sono uguali (esempio: valore 230 segnato il 10, versati 40 il 12 → 270 in tutti e due).
+14. «Controlla il saldo», a 1280x800: scrivi il saldo vero, esci dal campo, tornaci → la riga «Differenza» resta tutta visibile sopra il pulsante.
+15. Stesso pannello col saldo identico e la data di oggi → il pulsante dice «Torna: è giusto così»; premilo → si chiude, il saldo non cambia, la carta risulta controllata oggi.
+16. «Controlla tutti i saldi, uno alla volta», in fondo alla pagina (dopo 30 giorni senza controlli anche «Controlla i saldi» nell'avviso in alto) → passa le carte una alla volta e alla fine lo dice.
+17. Carta con un salvadanaio in uso: «Altro» → «Modifica» → «Nascondi» è spento e la frase parla di «salvadanai» e di «nascondili», mai di archiviare o di sezioni.
+
+Ogni mese (`/expenses/recurring`)
+18. Apri la pagina → voci in ordine di giorno e «Quanto fa al mese». Una voce che cade l'8 o l'11 → il titolo è «L'8 …» / «L'11 …».
+19. Apri una voce, cambia l'importo, salva → «Salvo…» sul pulsante, poi l'elenco aggiornato; a 390 il tasto fisso non copre il modulo.
+
+Impostazioni (`/expenses/settings`)
+20. Dal pulsante «Impostazioni» → cinque righe (Carte, Limiti, Spostamenti automatici, Arrotonda e metti da parte, Categorie), ognuna porta alla pagina giusta.
+21. «Limiti» → elenco, tocca una riga, cambiala, salva; in tutto il giro si legge «limite» e mai «budget».
+22. «Categorie» → rinominane una, poi torna → si torna alle impostazioni.
+
+Pannelli con la tastiera aperta (telefono vero, o 390x430 px)
+23. In ciascuno dei pannelli — spesa, carta, sposta soldi, spostamento automatico, controlla il saldo, controlla i saldi, valore — tocca ogni campo → il campo resta visibile e si arriva sempre al pulsante che salva.
+24. Pannello della spesa con «Ogni mese» e una descrizione lunga → il pulsante «Segna …, e poi ogni mese» non esce dallo schermo.
+25. Nel pannello «Sposta soldi» e negli altri con una tendina: clic sulla tendina → si apre e resta aperta.
+26. Durante «Salvo…» tocca fuori dal pannello e premi Esc → non si chiude, e i campi sono spenti.
+27. Solo tastiera, 1280: Tab e Maiusc+Tab su Movimenti, Carte, Ogni mese, Impostazioni, Tabella → ordine naturale, fuoco visibile, nessun punto dove si resta bloccati.
+
+Dopo l'unione con la 61
+28. 390, sei pagine (Movimenti, Tabella, Carte, Ogni mese, Impostazioni, Categorie) → lo spazio in uso si legge solo nella striscia in cima, non sotto il titolo, e il contenuto non è attaccato al titolo. 1280: «In <spazio>» c'è.
+29. 1280 e oltre: le pagine spese ora arrivano a 1120 px invece di 860 → righe e cifre si leggono ancora bene, soprattutto in Ogni mese, Categorie e Impostazioni, che restano a una colonna.
+30. Fra 900 e 1000 px, Movimenti, Carte e Ogni mese → i due pulsanti della testata non schiacciano il titolo («Ogni mese» su una riga).
+31. Impostazioni e Categorie → la freccia dei collegamenti per tornare è quella con l'asta, allineata al testo.
+32. Profilo, sezione degli agenti, «Non più attive» (se c'è) → margini interni regolari.
+
+## DECISIONI DELL'UTENTE QUI
+
+nessuna
+
+## DA RATIFICARE
+
+- «Torna: è giusto così» quando il saldo è già giusto: segna la carta come controllata oggi, senza movimenti. Raccomando di tenerlo (è nella pagina di riferimento); si annulla rimettendo il pulsante spento con differenza 0.
+- Dopo una spesa segnata da un limite si resta in Movimenti, dove ora stanno i limiti. Raccomando di tenerlo; si annulla rimettendo la navigazione in `SuSegnata`.
+- Su schermo largo il tasto fisso sparisce dove la testata ha già «Segna una spesa». Raccomando di tenerlo; è una regola sola in `app.css`.
+- Restano due note che la pagina di riferimento non ha: «Da spendere nei limiti» e «Carta principale» nel riepilogo, per non perdere informazioni. Raccomando di tenerle fino alla 63.
+- «N in corso» dei limiti chiuso all'apertura anche su schermo largo. Raccomando di decidere dopo averlo visto.
+
+## SEGNALAZIONI
+
+STATO: aperta
+DA: unità 60 di Eton, side session in un worktree
+INNESCO: fine turno di una sessione-unità mentre in `handoff/PIANO.md` della radice un'altra unità è ancora IN CORSO con resoconto FATTO
+Cosa è successo: l'avviso chiede all'unità di aggiornare `handoff/PIANO.md`, che è del capo e sta nel NON TOCCARE del suo mandato.
+Perché: l'hook non distingue il capo da una sessione-unità aperta come side.
+Proposta: farlo scattare solo per la sessione che è il capo di quel piano.
+
+NOTE: nessuna — i fatti da ricordare sono già scritti nel codice o si leggono dal diff e dal resoconto.

@@ -1,3 +1,17 @@
+.azioni-c { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); }
+
+.bf-azioni { display: flex; flex-wrap: wrap; gap: var(--s2); padding-top: var(--s3); }
+
+.bf-vuoto { margin: 0; padding: var(--s2) 0; font-size: var(--t-sm); color: var(--testo-tenue); }
+
+.bf-riporto {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: var(--t-sm);
+    color: var(--testo-tenue);
+}
+
 .carta-persone { list-style: none; margin: 0 0 var(--s1); padding: 0; }
 
 .carta-persone li {

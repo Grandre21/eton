@@ -1,77 +1,53 @@
-.mese-bf { margin: 0 0 var(--s3); }
-
-.griglia-bf { display: grid; gap: var(--s3); grid-template-columns: minmax(0, 1fr); }
+.griglia-carte { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); margin-bottom: var(--s3); }
 
 @media (min-width: 1100px) {
-    .griglia-bf { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    .griglia-carte { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }
 
-.griglia-bf ::deep .testa-rich { grid-template-columns: 20px minmax(0, 1fr); align-items: start; padding: var(--s4); }
+.griglia-carte > .scheda { margin: 0; min-width: 0; }
 
-.griglia-bf ::deep .testa-rich > .freccia { margin-top: 3px; }
+.nome-c { font-weight: 600; overflow-wrap: anywhere; }
 
-.bf-testa { display: grid; gap: var(--s1); min-width: 0; }
-
-.bf-nome {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: var(--s1) var(--s3);
-    font-weight: 500;
-    font-size: var(--t-md);
-    overflow-wrap: anywhere;
-}
-
-.bf-nome small { font-weight: 400; font-size: var(--t-xs); color: var(--testo-fioco); }
-
-.bf-rimasto {
-    font: var(--p-cifra) var(--t-xl)/1.1 var(--f-cifra);
+.saldo-c {
+    font-size: var(--t-2xl);
+    font-weight: 700;
+    letter-spacing: -.035em;
+    line-height: 1.25;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -.02em;
+    white-space: nowrap;
 }
 
-.bf-rimasto small {
-    font-size: max(12px, .5em);
-    color: var(--testo-tenue);
-    letter-spacing: 0;
-    font-family: var(--prosa);
-}
+.sezioni-c { list-style: none; margin: var(--s4) 0 0; padding: 0; }
 
-.bf-di { font-size: var(--t-sm); color: var(--testo-tenue); }
+.sezioni-c ::deep .rich-scheda { background: transparent; box-shadow: none; }
 
-.bf-sezioni { display: grid; gap: var(--s2); padding: var(--s2) 0 0; }
+.sezioni-c ::deep .testa-rich { min-height: 64px; padding-inline: var(--s2); }
 
-.bf-sezioni .bf-rimasto { font-size: var(--t-lg); }
+.azioni-c { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); }
 
-.bf-testa .barra { display: block; height: 2px; margin: var(--s2) 0 0; border-radius: 0; background: var(--bordo-forte); }
+.bf-azioni { display: flex; flex-wrap: wrap; gap: var(--s2); padding-top: var(--s3); }
 
-.bf-riporto,
-.griglia-bf ::deep .bf-riporto {
+.bf-riporto {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     gap: var(--s3);
     min-height: 44px;
-    align-items: center;
-    padding: 0 var(--s2);
-    margin-bottom: var(--s1);
-    border-radius: var(--raggio-s);
-    background: var(--superficie);
     font-size: var(--t-sm);
     color: var(--testo-tenue);
 }
 
 .bf-riporto .num { color: var(--testo); }
 
-.bf-periodo { margin: 0 0 var(--s2); padding: 0 var(--s2); font-size: var(--t-xs); color: var(--testo-fioco); }
+.bf-periodo { margin: 0 0 var(--s2); font-size: var(--t-xs); color: var(--testo-tenue); }
 
-.bf-azioni,
-.griglia-bf ::deep .bf-azioni { display: flex; flex-wrap: wrap; gap: var(--s2); padding: var(--s3) var(--s2) var(--s2); }
+.bf-vuoto { margin: 0; padding: var(--s2) 0; font-size: var(--t-sm); color: var(--testo-tenue); }
 
-.bf-vuoto,
-.griglia-bf ::deep .bf-vuoto { margin: 0; padding: var(--s2); font-size: var(--t-sm); color: var(--testo-tenue); }
+.barra { display: block; margin-bottom: var(--s3); }
 
-.avvertenza { margin: 0 0 var(--s3); padding: 0 var(--s2); }
+.avvertenza { margin: 0 0 var(--s3); }
 
-.legenda-bf { margin-top: var(--s5); }
-.primi-passi { margin-top: var(--s3); }
+/* Il testo fuori dalle schede ha dietro il fondo di pagina sfumato, sopra la rete. */
+.fuori { background: var(--sfondo); box-shadow: 0 0 10px 10px var(--sfondo); border-radius: 8px; }
+
+.azioni-carte { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s4); }

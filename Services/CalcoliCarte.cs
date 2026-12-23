@@ -39,6 +39,10 @@ public sealed record VoceCarta(Card? Carta, RecurringExpense? Fondo, decimal Sal
     public IReadOnlyList<VoceCarta> Sezioni { get; init; } = [];
     public bool Sezione => Carta is { } c && c.Kind != TipoCarta.Pagamento;
 
+    /// <summary>Quanto vale oggi un investimento con un valore segnato: quello, più ciò che è entrato o uscito dopo il suo giorno.
+    /// Null per tutto il resto. La riempie <see cref="CalcoliCarte.Elenco"/>.</summary>
+    public decimal? ValoreOggi { get; init; }
+
     /// <summary>Quanto c'è nei salvadanai non archiviati: già tolto dal saldo della carta, che resta il disponibile.</summary>
     public decimal Salvadanai => Sezioni.Where(s => !s.Archiviata && s.Carta!.Kind == TipoCarta.Risparmio).Sum(s => s.Saldo);
     /// <summary>Quanto è stato versato negli investimenti non archiviati, non quanto valgono oggi.</summary>
@@ -48,8 +52,8 @@ public sealed record VoceCarta(Card? Carta, RecurringExpense? Fondo, decimal Sal
 
 public sealed record TotalePersona(Guid? Chi, decimal Entrate, decimal Uscite) { public decimal Netto => Entrate - Uscite; }
 
-/// <summary>I totali degli investimenti attivi di una carta. Valore: quello segnato, o il versato per chi non ne ha
-/// (<see cref="SenzaValore"/> li conta). Percentuale null se il versato non è maggiore di zero.</summary>
+/// <summary>I totali degli investimenti attivi di una carta. Valore: quello di oggi (<see cref="VoceCarta.ValoreOggi"/>), o il
+/// versato per chi non ne ha uno segnato (<see cref="SenzaValore"/> li conta). Percentuale null se il versato non è maggiore di zero.</summary>
 public sealed record TotaliInvestimenti(decimal Versato, decimal Valore, decimal Guadagno, decimal? Percentuale, int SenzaValore);
 
 /// <summary>
@@ -81,7 +85,11 @@ public static class CalcoliCarte
                 .ThenBy(c => c.Archived)
                 .ThenBy(c => SchemaCampi.ChiaveConfronto(c.Name), StringComparer.Ordinal)
                 .ThenBy(c => c.Id)
-                .Select(c => new VoceCarta(c, null, SaldoDi(c, null)))
+                .Select(c =>
+                {
+                    var saldo = SaldoDi(c, null);
+                    return new VoceCarta(c, null, saldo) { ValoreOggi = ValoreCon(c, dati, saldo) };
+                })
                 .ToList();
 
         var voci = new List<VoceCarta>();
@@ -141,7 +149,7 @@ public static class CalcoliCarte
     /// <summary>Quanto c'è nelle sezioni della carta non archiviate e non eliminate alla fine del giorno <paramref name="data"/>:
     /// i salvadanai col loro saldo; gli investimenti col valore segnato entro quel giorno, più ciò che è entrato o uscito dopo il
     /// giorno del valore (quello dello stesso giorno è già dentro), o, senza, col versato. Null se la carta non ha sezioni di quel
-    /// tipo. Vale solo per il confronto col totale della banca: le pagine delle carte mostrano il valore segnato com'è.</summary>
+    /// tipo.</summary>
     public static (decimal? Salvadanai, decimal? Investimenti) NelleSezioni(Guid cartaId, DatiCarte dati, DateTime data)
     {
         decimal? Somma(string tipo, Func<Card, decimal> quanto)
@@ -151,10 +159,16 @@ public static class CalcoliCarte
         }
 
         return (Somma(TipoCarta.Risparmio, c => SaldoAFineDi(c.Id, dati, data)),
-            Somma(TipoCarta.Investimento, c => c is { Valore: { } valore, ValoreAl: { } al } && al.Date <= data.Date
-                ? valore + SaldoAFineDi(c.Id, dati, data) - SaldoAFineDi(c.Id, dati, al)
-                : SaldoAFineDi(c.Id, dati, data)));
+            Somma(TipoCarta.Investimento, c =>
+            {
+                var saldo = SaldoAFineDi(c.Id, dati, data);
+                return c.ValoreAl is { } al && al.Date <= data.Date ? ValoreCon(c, dati, saldo) ?? saldo : saldo;
+            }));
     }
+
+    // Il valore di un investimento con un saldo dato: quello segnato più ciò che è entrato o uscito dopo il suo giorno; null se non è segnato.
+    private static decimal? ValoreCon(Card c, DatiCarte dati, decimal saldo)
+        => c is { Kind: TipoCarta.Investimento, Valore: { } valore, ValoreAl: { } al } ? valore + saldo - SaldoAFineDi(c.Id, dati, al) : null;
 
     // Le sezioni che fanno parte del totale di una carta.
     private static IEnumerable<Card> SezioniCheContano(Guid cartaId, DatiCarte dati)
@@ -183,7 +197,7 @@ public static class CalcoliCarte
     public static string? MotivoAllineamentoBloccato(Card carta, DateTime data)
     {
         if (carta.FundId is not null) return "Questa carta ha il saldo del suo fondo: non si allinea.";
-        if (carta.Archived) return "È archiviata: riattivala per allinearla.";
+        if (carta.Archived) return "È nascosta: rimettila in uso per allinearla.";
         return PrimaDelSaldoIniziale(carta, data)
             ? $"Prima del saldo iniziale ({Testi.DataSola(carta.OpeningBalanceOn)}) non si allinea: scegli quel giorno o uno dopo."
             : null;
@@ -271,12 +285,12 @@ public static class CalcoliCarte
     }
 
     /// <summary>I totali degli investimenti fra <paramref name="sezioni"/>: conta solo chi è un investimento non archiviato. Il versato
-    /// è il saldo, il valore è quello segnato o, per chi non ne ha, il versato.</summary>
+    /// è il saldo, il valore è quello di oggi (<see cref="VoceCarta.ValoreOggi"/>) o, per chi non ne ha uno segnato, il versato.</summary>
     public static TotaliInvestimenti InvestimentiDi(IEnumerable<VoceCarta> sezioni)
     {
         var investimenti = sezioni.Where(v => v.Carta is { Kind: TipoCarta.Investimento, Archived: false }).ToList();
         var versato = investimenti.Sum(v => v.Saldo);
-        var valore = investimenti.Sum(v => v.Carta!.Valore ?? v.Saldo);
+        var valore = investimenti.Sum(v => v.ValoreOggi ?? v.Saldo);
         var (euro, percentuale) = Guadagno(versato, valore);
         return new TotaliInvestimenti(versato, valore, euro, percentuale, investimenti.Count(v => v.Carta!.Valore is null));
     }
@@ -348,18 +362,18 @@ public static class CalcoliCarte
 
         if (!carta.Archived)
             return !voce.Sezione && voce.Sezioni.Any(s => !s.Archiviata)
-                ? "Ha delle sezioni attive: archiviale prima, o spostale in un'altra carta."
+                ? "Ha dei salvadanai o degli investimenti in uso: nascondili prima, o spostali in un'altra carta."
                 : null;
 
         if (voce.Sezione && elenco.FirstOrDefault(v => v.Chiave == carta.ParentId) is { Archiviata: true })
-            return "La carta che lo contiene è archiviata: riattiva prima quella.";
+            return "La carta che lo contiene è nascosta: rimetti in uso prima quella.";
 
         if (CartaColNome(carta.Name, carta.CreatedBy, carta.Id, tutte.Select(v => v.Carta).OfType<Card>().ToList()) is not { } altra) return null;
 
-        // Si nomina il tipo di chi ha già il nome; gli accordi del resto («cambiale», «riattivala») sono della carta archiviata.
+        // Si nomina il tipo di chi ha già il nome; gli accordi del resto («cambiale», «rimettila») sono della carta archiviata.
         var quale = ConIndeterminativo(altra.Kind) + (altra.Kind == TipoCarta.Pagamento ? " attiva" : " attivo");
-        if (!voce.Sezione) return $"C'è già {quale} con questo nome: cambiale nome qui sopra e premi «Salva», poi riattivala.";
-        return $"C'è già {quale} con questo nome: cambiagli nome qui sopra e premi «Salva», poi riattivalo.";
+        if (!voce.Sezione) return $"C'è già {quale} con questo nome: cambiale nome qui sopra e premi «Salva», poi rimettila in uso.";
+        return $"C'è già {quale} con questo nome: cambiagli nome qui sopra e premi «Salva», poi rimettilo in uso.";
     }
 
     /// <summary>La frase che dice quanto sparisce dal saldo totale archiviando la carta, o <c>null</c>: la carta non c'è, è già archiviata
@@ -374,13 +388,13 @@ public static class CalcoliCarte
         var saldo = voce.Saldo;
         var cifra = saldo < 0 ? CalcoliSpese.ConSegno(saldo) : Denaro.Testo(saldo);
         var testo = voce.Sezione
-            ? $"{(carta.Kind == TipoCarta.Investimento ? "Il versato" : "Il saldo")} è di {cifra} €: se lo archivi, non si conta più nel saldo totale finché resta archiviato."
-            : $"Il saldo è di {cifra} €: se la archivi, non si conta più nel saldo totale finché resta archiviata.";
+            ? $"{(carta.Kind == TipoCarta.Investimento ? "Il versato" : "Il saldo")} è di {cifra} €: se lo nascondi, non si conta più nel saldo totale finché resta nascosto."
+            : $"Il saldo è di {cifra} €: se la nascondi, non si conta più nel saldo totale finché resta nascosta.";
         string? dove = null;
         if (saldo > 0 && voce.Sezione) dove = "nella carta che lo contiene";
         else if (saldo > 0 && tutte.Any(v => v.Carta is { Archived: false } e && e.Id != cartaId)) dove = "in un'altra carta";
 
-        return dove is null ? testo : $"{testo} Se vuoi continuare a contarlo, trasferiscilo prima {dove}.";
+        return dove is null ? testo : $"{testo} Se vuoi continuare a contarlo, spostalo prima {dove}.";
     }
 
     /// <summary>La carta principale dell'elenco, o <c>null</c> se nessuna lo è.</summary>

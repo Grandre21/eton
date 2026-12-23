@@ -5,21 +5,22 @@
 @inject ExpenseRepository Spese
 @inject CarteRepository Carte
 
-<PageTitle>Spese ricorrenti — Eton</PageTitle>
+<PageTitle>Ogni mese — Eton</PageTitle>
 
-<TestataPagina Titolo="Spese ricorrenti">
+<TestataPagina Titolo="Ogni mese">
     <Azione>
         @if (Spazi.Attivo is not null)
         {
-            <a class="btn primario compatto" href="expenses/recurring/new">Nuova ricorrente</a>
+            <button type="button" class="btn primario compatto segna-largo" @ref="pulsanteSegna" @onclick="() => Pannello.Apri(pulsanteSegna)"><span aria-hidden="true">+</span> Segna una spesa</button>
         }
+        <a class="btn compatto" href="expenses/settings"><Icona Nome="ingranaggio" /> Impostazioni</a>
     </Azione>
     <Aiuto>
-        <p>Le entrate ricorrenti, come lo stipendio, stanno in un gruppo a sé: non entrano nei totali delle spese né nella quota da mettere da parte.</p>
-        <p>Una spesa ricorrente si segna da sola nel registro, nel mese in cui è dovuta, quando chi la paga apre Eton: fino ad allora gli altri membri la vedono come «prevista».</p>
-        <p>Una spesa ricorrente può fare da fondo, come la ricarica di Satispay: le spese pagate da lì non si sommano di nuovo al mese, e nella ricorrente vedi quanto ne resta.</p>
-        <p>Una spesa ricorrente può uscire da una carta: ogni volta che si segna ne scala il saldo. Se la carta viene archiviata, le spese nascono senza carta, e la riga lo dice.</p>
-        <p>Per fermarla la si termina, e le spese già segnate restano. Eliminarla si può solo finché non ne ha segnata nessuna.</p>
+        <p>Le entrate, come lo stipendio, non entrano nei totali delle uscite né nella quota da mettere da parte.</p>
+        <p>Un'uscita si segna da sola fra i movimenti, nel mese in cui è dovuta, quando chi la paga apre Eton: fino ad allora gli altri membri la vedono come «prevista».</p>
+        <p>Una voce può fare da fondo, come la ricarica di Satispay: le spese pagate da lì non si sommano di nuovo al mese, e nella voce vedi quanto ne resta.</p>
+        <p>Una voce può uscire da una carta: ogni volta che si segna ne scala il saldo. Se la carta viene nascosta, le spese nascono senza carta, e la riga lo dice.</p>
+        <p>Per fermarla la fai finire, e le volte già segnate restano. Eliminarla si può solo finché non ne ha segnata nessuna.</p>
     </Aiuto>
 </TestataPagina>
 
@@ -36,7 +37,7 @@ else if (Spazi.Attivo is null && errore is not null)
 else if (Spazi.Attivo is null)
 {
     <div class="vuoto">
-        <p>Serve uno spazio prima di poter dichiarare una spesa ricorrente.</p>
+        <p>Serve uno spazio prima di poter scrivere una voce di ogni mese.</p>
         <a class="btn primario" href="spaces">Vai agli spazi</a>
     </div>
 }
@@ -47,49 +48,73 @@ else
         <div class="errore" role="alert">@errore</div>
     }
 
-    <p class="sottotitolo">In <strong>@Spazi.Attivo.Name</strong></p>
-
-    @* quota resta 0 finché la lettura non riesce, e senza annuali o periodiche *@
-    @if (quota > 0)
-    {
-        <p class="quota">Per annuali e periodiche, metti da parte <strong class="dato">@Denaro.Testo(quota)&#160;€</strong> al mese</p>
-    }
+    <div class="introduzione">
+        <p class="sottotitolo in-spazio">In <strong>@Spazi.Attivo.Name</strong></p>
+        <p class="spiega">Lo scrivi una volta, e nel giorno giusto lo segna Eton.</p>
+        <details class="come-funziona">
+            <summary><Icona Nome="avanti" /> Come funziona</summary>
+            <p class="spiega">
+                Qui sta quello che torna sempre uguale, come l'affitto. Una voce si segna da sola quando chi la paga o la riceve apre Eton.
+                @* quota resta 0 finché la lettura non riesce, e senza annuali o periodiche *@
+                @if (quota > 0)
+                {
+                    <text> Per le voci che non arrivano ogni mese metti da parte <strong class="dato">@Denaro.Testo(quota)&#160;€</strong> al mese.</text>
+                }
+            </p>
+        </details>
+    </div>
 
     @if (datiNonLetti)
     {
         <div class="vuoto">
-            <p>Non sono riuscito a leggere le spese ricorrenti di questo spazio.</p>
+            <p>Non sono riuscito a leggere le voci di ogni mese di questo spazio.</p>
             <button class="btn" @onclick="Riprova">Riprova</button>
-        </div>
-    }
-    else if (regole.Count == 0)
-    {
-        <div class="vuoto">
-            <span class="icona-vuoto"><Icona Nome="spese" /></span>
-            <p>Ancora nessuna spesa ricorrente qui.</p>
-            <p class="spiega">L'affitto, una bolletta, un abbonamento, lo stipendio: la dichiari una volta, e compare da sola nel registro nel mese in cui è dovuta.</p>
-            <a class="btn primario" href="expenses/recurring/new">Nuova ricorrente</a>
         </div>
     }
     else
     {
-        @foreach (var s in sezioni)
+        <a class="btn primario pieno aggiungi" href="expenses/recurring/new"><span aria-hidden="true">+</span> Aggiungi una voce</a>
+
+        @if (regole.Count == 0)
         {
-            var entrate = s.Sezione == SezioneRicorrenti.Entrate;
-            <Richiudibile @key="s.Sezione" Forma="FormaRichiudibile.Sezione" Livello="2" ApertaAllInizio="@(s.Sezione != SezioneRicorrenti.Terminate)">
-                <Testa>
-                    <span class="t"><b>@Titolo(s.Sezione)</b><small>@Testi.Conteggio(s.Regole.Count, "voce", "voci")</small></span>
-                    @if (s.TotaleMensile is { } totale)
+            <section class="scheda">
+                <div class="vuoto">
+                    <span class="icona-vuoto"><Icona Nome="spese" /></span>
+                    <p>Ancora nessuna. Affitto, abbonamenti e stipendio li scrivi una volta sola.</p>
+                </div>
+            </section>
+        }
+        else
+        {
+            @foreach (var gruppo in PerGiorno())
+            {
+                <h2 class="h-giorno" @key="@($"titolo {gruppo.Key}")">@gruppo.Key</h2>
+                <ul class="elenco-voci" @key="gruppo.Key">
+                    @foreach (var (regola, quando) in gruppo)
                     {
-                        <span class="tot"><span class="@(entrate ? "verde" : null)">@(totale == 0 ? null : entrate ? "+" : "−")<Cifra Valore="Math.Abs(totale)" /></span> <span class="fioco">€ al mese</span></span>
+                        <li @key="regola.Id">@Voce(regola, quando)</li>
                     }
-                </Testa>
-                <ChildContent>
-                    <ul class="griglia-ric">
-                        @foreach (var r in s.Regole) { @Voce(r) }
-                    </ul>
-                </ChildContent>
-            </Richiudibile>
+                </ul>
+            }
+
+            var conTotale = sezioni.Where(s => s.TotaleMensile is not null).ToList();
+            @if (conTotale.Count > 0)
+            {
+                <details class="scheda totali">
+                    <summary><Icona Nome="avanti" /> Quanto fa al mese</summary>
+                    <dl>
+                        @foreach (var s in conTotale)
+                        {
+                            var entrate = s.Sezione == SezioneRicorrenti.Entrate;
+                            var totale = s.TotaleMensile!.Value;
+                            <div>
+                                <dt>@Titolo(s.Sezione), @Testi.Conteggio(s.Regole.Count, "voce", "voci")</dt>
+                                <dd class="@(entrate ? "verde" : null)">@(entrate && totale != 0 ? "+" : null)<Cifra Valore="totale" />&#160;€</dd>
+                            </div>
+                        }
+                    </dl>
+                </details>
+            }
         }
     }
 }
@@ -102,8 +127,9 @@ else
     private decimal quota;
     private Guid? spazioLetto;
     private DateTime oggi = DateTime.Today;
+    private ElementReference pulsanteSegna;
 
-    protected override string NomePlurale => "le spese ricorrenti";
+    protected override string NomePlurale => "le voci di ogni mese";
 
     [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
 
@@ -134,65 +160,97 @@ else
         SezioneRicorrenti.UsciteFisse => "Uscite fisse",
         SezioneRicorrenti.Entrate => "Entrate",
         SezioneRicorrenti.Rate => "Rate",
-        SezioneRicorrenti.Terminate => "Terminate",
+        SezioneRicorrenti.Terminate => "Finite",
         _ => throw new ArgumentOutOfRangeException(nameof(s))
     };
 
-    private RenderFragment Voce(RecurringExpense r)
+    // L'elenco si legge come un calendario: il titolo è il giorno. È solo presentazione, i totali restano quelli di SezioniRicorrenti.
+    private IEnumerable<IGrouping<string, (RecurringExpense Regola, DateTime? Quando)>> PerGiorno()
+        => regole.Select(r => (Regola: r, Quando: Quando(r)))
+            .OrderBy(x => x.Quando ?? DateTime.MaxValue)
+            .ThenBy(x => SchemaCampi.ChiaveConfronto(x.Regola.Description), StringComparer.Ordinal)
+            .GroupBy(x => x.Quando switch
+            {
+                null => "Finite",
+                { } d when d < oggi => "Da segnare",
+                { } d when d == oggi => "Oggi",
+                { } d => Maiuscola(IlGiorno(d, (d - oggi).Days > 300))
+            });
+
+    // La prima volta passata e non ancora fra i movimenti, se c'è; se no la prossima da oggi in poi. null = finita.
+    private DateTime? Quando(RecurringExpense r)
     {
-        // null = regola terminata; 'oggi' è lo stesso giorno delle sezioni
-        var prossima = CalcoliRicorrenti.Prossima(r, oggi);
+        var ieri = oggi.AddDays(-1);
+        var mancanti = CalcoliRicorrenti.Dovuti(r.StartsOn, r.EndsOn, r.EveryMonths, r.DayOfMonth, r.MaterializedThrough, r.StartsOn, ieri);
+        return mancanti.Count > 0 ? mancanti[0].Data : CalcoliRicorrenti.Prossima(r, ieri);
+    }
+
+    // «il 5 gennaio», «l'8 marzo».
+    private static string IlGiorno(DateTime d, bool conAnno)
+        => $"{(d.Day is 8 or 11 ? "l'" : "il ")}{d.Day} {CalcoliSpese.NomeMese(d.Month)}{(conAnno ? $" {d.Year}" : "")}";
+
+    // La riga sotto il nome: il giorno è già il titolo, quindi restano il ritardo, quale rata, ogni quanto e con che cosa.
+    private string Sotto(RecurringExpense r, DateTime? quando, Card? carta)
+    {
+        if (quando is not { } data) return "Finita";
+
+        var entrata = r.Kind == TipoMovimento.Entrata;
+        var pezzi = new List<string>();
+        if (data < oggi) pezzi.Add($"doveva {(entrata ? "entrare" : "uscire")} {IlGiorno(data, data.Year != oggi.Year)}");
+        if (r.Installments is { } rate)
+        {
+            var numero = CalcoliRicorrenti.NumeroRata(r, data);
+            pezzi.Add($"rata {numero} di {rate}{(numero == rate ? ", l'ultima" : "")}");
+        }
+        else if (r.EveryMonths > 1)
+        {
+            pezzi.Add(r.EveryMonths == 12 ? "ogni anno" : $"ogni {r.EveryMonths} mesi");
+        }
+
+        if (entrata) pezzi.Add("entrata");
+        else if (carta is not null) pezzi.Add($"con {carta.Name}");
+        else if (r.CardId is null && !r.IsFund) pezzi.Add(PagataCon.TestoNessuna.ToLowerInvariant());
+
+        return Maiuscola(string.Join(", ", pezzi));
+    }
+
+    private static string Maiuscola(string testo) => testo.Length == 0 ? testo : char.ToUpperInvariant(testo[0]) + testo[1..];
+
+    private RenderFragment Voce(RecurringExpense r, DateTime? quando)
+    {
         var piano = CalcoliRicorrenti.Stato(r, oggi);
         var entrata = r.Kind == TipoMovimento.Entrata;
         // Solo i fondi hanno uno stato (StatiDeiFondiAsync elenca solo le regole IsFund).
         var stato = stati.GetValueOrDefault(r.Id);
-        return @<li>
-            <a class="scheda-voce @(prossima is null ? "terminata" : null)" href="expenses/recurring/@r.Id">
-                <span class="ico-cat" aria-hidden="true">@CategorieSpesa.Iniziale(r.Category)</span>
-                <span class="t">
-                    <b>@r.Description</b>
-                    <small>
-                        @if (r.IsFund)
-                        {
-                            <span class="segno-fondo">fondo</span>
-                        }
-                        @if (stato is not null)
-                        {
-                            <span>rimasti <span class="num rimasto @CalcoliBudget.ClasseRimasto(stato.Rimasto)"><Cifra Valore="stato.Rimasto" />&#160;€</span></span>
-                        }
-                        @if (stato is { SottoSoglia: true })
-                        {
-                            <span class="sotto-soglia"><Icona Nome="avviso" /> sotto il 20%</span>
-                        }
-                        @if (piano is not null && prossima is { } dataRata)
-                        {
-                            <span class="pill-rata">rata @piano.Pagate/@piano.Rate</span>
-                            <span>prossima il @Testi.DataSola(dataRata)@(piano.Restano == 1 ? ", l'ultima" : "")</span>
-                        }
-                        else if (prossima is { } data)
-                        {
-                            <span>@(entrata ? "prossimo accredito" : "prossimo addebito") il @Testi.DataSola(data)</span>
-                            <span>· @CalcoliRicorrenti.Cadenza(r.EveryMonths, r.DayOfMonth, r.StartsOn)</span>
-                        }
-                        else
-                        {
-                            <span>terminata</span>
-                        }
-                        @if (carte.FirstOrDefault(c => c.Id == r.CardId) is { } cartaUsata)
-                        {
-                            @if (CalcoliRicorrenti.AvvisoCarta(cartaUsata) is { } avvisoCarta)
-                            {
-                                <span class="sotto-soglia"><Icona Nome="avviso" /> @avvisoCarta</span>
-                            }
-                            else
-                            {
-                                <span>· @cartaUsata.Name</span>
-                            }
-                        }
-                    </small>
-                </span>
+        var carta = carte.FirstOrDefault(c => c.Id == r.CardId);
+        var avvisoCarta = carta is null ? null : CalcoliRicorrenti.AvvisoCarta(carta);
+        return @<a class="voce-mese @(quando is null ? "finita" : null)" href="expenses/recurring/@r.Id">
+            <span class="ico-cat" aria-hidden="true">@CategorieSpesa.Iniziale(r.Category)</span>
+            <span class="t">
+                <b>@r.Description</b>
+                <small>
+                    <span>@Sotto(r, quando, avvisoCarta is null ? carta : null)</span>
+                    @if (r.IsFund)
+                    {
+                        <span class="segno-fondo">fondo</span>
+                    }
+                    @if (stato is not null)
+                    {
+                        <span>rimasti <span class="num rimasto @CalcoliBudget.ClasseRimasto(stato.Rimasto)"><Cifra Valore="stato.Rimasto" />&#160;€</span></span>
+                    }
+                    @if (stato is { SottoSoglia: true })
+                    {
+                        <span class="sotto-soglia"><Icona Nome="avviso" /> sotto il 20%</span>
+                    }
+                    @if (avvisoCarta is not null)
+                    {
+                        <span class="sotto-soglia"><Icona Nome="avviso" /> @avvisoCarta</span>
+                    }
+                </small>
+            </span>
+            <span class="dx">
                 <span class="imp @(entrata ? "verde" : null)">
-                    @(entrata ? "+" : "−")<Cifra Valore="r.Amount" />&#160;€
+                    @(entrata ? "+" : null)<Cifra Valore="r.Amount" />&#160;€
                     @if (piano is not null)
                     {
                         <small>al mese, restano <Cifra Valore="piano.Residuo" />&#160;€</small>
@@ -202,12 +260,13 @@ else
                         <small>ricarica</small>
                     }
                 </span>
-                @if (piano is not null)
-                {
-                    <span class="barra"><span class="riempimento" style="width: @((int)Math.Round(piano.Pagate * 100m / piano.Rate))%"></span></span>
-                }
-            </a>
-        </li>;
+                <Icona Nome="avanti" />
+            </span>
+            @if (piano is not null)
+            {
+                <span class="barra"><span class="riempimento" style="width: @((int)Math.Round(piano.Pagate * 100m / piano.Rate))%"></span></span>
+            }
+        </a>;
     }
 
     protected override async Task Leggi(Space attivo)

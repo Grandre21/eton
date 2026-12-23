@@ -198,7 +198,7 @@
                         </div>
                     }
                 </dl>
-                <p class="spiega">Non serve segnare tutto, e il passato lascialo dov'è: segna quello che ti interessa da oggi. Una volta al mese apri «Carte e budget» e premi «Allinea tutto»: scrivi il saldo vero e i conti tornano.</p>
+                <p class="spiega">Non serve segnare tutto, e il passato lascialo dov'è: segna quello che ti interessa da oggi. Una volta al mese apri «Carte» e premi «Controlla tutti i saldi, uno alla volta»: scrivi il saldo vero e i conti tornano.</p>
             }
         </div>
     </fieldset></div>
@@ -257,7 +257,7 @@
     [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
 
     private static readonly string[] Domande =
-        ["Dove tieni i soldi?", "Cosa esce o entra da solo ogni mese?", "Vuoi un budget per qualcosa?", "Segna la prima spesa"];
+        ["Dove tieni i soldi?", "Cosa esce o entra da solo ogni mese?", "Vuoi un limite per qualcosa?", "Segna la prima spesa"];
 
     private readonly string idTitolo = "pannello-primi-passi-" + Guid.NewGuid().ToString("N")[..8];
 
@@ -523,7 +523,7 @@
 
         if (indice == 2 && !CalcoliBudget.CategorieDisponibili(d.Budget, personali).Contains(categoria, StringComparer.Ordinal))
         {
-            errore = $"C'è già un budget per {categoria}.";
+            errore = $"C'è già un limite per {categoria}.";
             categoria = "";
             return null;
         }

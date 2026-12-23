@@ -54,6 +54,8 @@ public class SchedaCartaTests
         using var banco = new Banco(servizi);
 
         await banco.Rendi(Parametri(conto, new DatiCarte([conto, casa], [], [], []) { Passaggi = [vecchia] }, passaggio));
+        // I passaggi stanno sotto «Altro».
+        await banco.Clic(await banco.ClicAltro());
         await banco.Rendi(Parametri(conto, new DatiCarte([conto, casa], [], [], []) { Passaggi = [nuova, vecchia] }, passaggio));
 
         await banco.Clic((await banco.ClicPassaggi())[0]);
@@ -88,7 +90,12 @@ public class SchedaCartaTests
         public Task Clic(ulong gestore) => Dispatcher.InvokeAsync(() => DispatchEventAsync(gestore, null, new MouseEventArgs()));
 
         // I gestori del clic dei pulsanti dei passaggi, nell'ordine a schermo: i soli button con classe «riga-s» e senza aria-expanded.
-        public Task<List<ulong>> ClicPassaggi() => Dispatcher.InvokeAsync(() =>
+        public Task<List<ulong>> ClicPassaggi() => Gestori("riga-s", conEspansione: false);
+
+        // «Altro»: il solo button «btn» con aria-expanded.
+        public async Task<ulong> ClicAltro() => Assert.Single(await Gestori("btn compatto", conEspansione: true));
+
+        private Task<List<ulong>> Gestori(string cercata, bool conEspansione) => Dispatcher.InvokeAsync(() =>
         {
             var frame = GetCurrentRenderTreeFrames(radice);
             var gestori = new List<ulong>();
@@ -103,7 +110,7 @@ public class SchedaCartaTests
                     else if (nome == "aria-expanded") espanso = true;
                     else if (nome == "onclick") clic = frame.Array[j].AttributeEventHandlerId;
                 }
-                if (classe == "riga-s" && !espanso && clic != 0) gestori.Add(clic);
+                if (classe == cercata && espanso == conEspansione && clic != 0) gestori.Add(clic);
             }
             return gestori;
         });

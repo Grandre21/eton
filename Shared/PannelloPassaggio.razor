@@ -3,18 +3,18 @@
 @inject PassaggiRepository Passaggi
 @inject AuthStateService AuthState
 
-@* «Passaggio automatico»: stessa struttura di Shared/PannelloTrasferimento.razor (sempre nel DOM, chiuso con la classe e con inert),
-   stili globali di app.css. Le carte di un passaggio non si cambiano: per cambiarle si elimina e se ne crea un altro. *@
+@* «Spostamento automatico»: stessa struttura di Shared/PannelloTrasferimento.razor (sempre nel DOM, chiuso con la classe e con inert),
+   stili globali di app.css. Le carte di uno spostamento non si cambiano: per cambiarle si elimina e se ne crea un altro. *@
 <div class="velo-pannello @(Aperto ? "aperto" : null)" @onclick="ChiudiSeLibero"></div>
 <aside class="pannello-spesa @(Aperto ? "aperto" : null)" role="dialog" aria-modal="true"
        aria-labelledby="@idTitolo" inert="@(!Aperto)" @onkeydown="Tasto">
     <div class="maniglia" aria-hidden="true"></div>
     <div class="pannello-testa">
         <div>
-            <p class="pannello-etichetta">In @NomeSpazio</p>
-            <h2 id="@idTitolo">@(corrente is null ? "Nuovo passaggio automatico" : "Passaggio automatico")</h2>
+            <h2 id="@idTitolo">@(corrente is null ? "Nuovo spostamento automatico" : "Spostamento automatico")</h2>
+            <p class="pannello-etichetta">Eton lo segna da solo nel giorno che scegli. In banca i soldi li sposti tu. In @NomeSpazio.</p>
         </div>
-        <button type="button" class="btn compatto" @onclick="ChiudiSeLibero" disabled="@occupato">Chiudi</button>
+        <button type="button" class="btn chiudi-x" aria-label="Chiudi" @onclick="ChiudiSeLibero" disabled="@occupato"><span aria-hidden="true">×</span></button>
     </div>
     <div class="pannello-corpo"><fieldset disabled="@occupato">
         <div class="campi-spesa campi-ricorrente">
@@ -24,7 +24,7 @@
             }
 
             <label class="campo">
-                <span class="etichetta-campo">Da</span>
+                <span class="etichetta-campo">Prendili da</span>
                 <select @bind="da" @ref="campoDa" disabled="@(corrente is not null)">
                     @foreach (var v in Voci)
                     {
@@ -39,7 +39,7 @@
             </label>
 
             <label class="campo">
-                <span class="etichetta-campo">Verso</span>
+                <span class="etichetta-campo">Mettili in</span>
                 <select @bind="verso" disabled="@(corrente is not null)">
                     @foreach (var v in Voci.Where(v => v.Fondo is null))
                     {
@@ -53,7 +53,7 @@
             </label>
             @if (corrente is not null)
             {
-                <p class="spiega">Le carte non si cambiano: per cambiarle elimina il passaggio e creane un altro.</p>
+                <p class="spiega">Per usare altre carte elimina questo spostamento e creane uno nuovo.</p>
             }
             @if (da is not null && da == verso)
             {
@@ -61,20 +61,23 @@
             }
             else if (FuoriDallaMadre)
             {
-                <p class="errore-campo">Da una sezione i soldi tornano solo alla carta che la contiene.</p>
+                <p class="errore-campo">Da un salvadanaio i soldi tornano solo alla carta che lo contiene.</p>
             }
 
             <label class="campo">
                 <span class="etichetta-campo">Quanto</span>
                 <select @bind="modo" @ref="campoQuanto">
-                    <option value="@ModoPassaggio.Fisso">Una cifra fissa</option>
-                    <option value="@ModoPassaggio.Rabbocco">Riempi fino a una cifra</option>
+                    <option value="@ModoPassaggio.Fisso">Sempre la stessa cifra</option>
+                    <option value="@ModoPassaggio.Rabbocco">Quello che manca per arrivare a una cifra</option>
                 </select>
             </label>
 
             <label class="campo">
-                <span class="etichetta-campo">@(modo == ModoPassaggio.Rabbocco ? "Fino a" : "Importo")</span>
-                <input class="importo-spesa dato" type="text" inputmode="decimal" placeholder="0,00" @bind="importo" @bind:event="oninput" />
+                <span class="etichetta-campo">@(modo == ModoPassaggio.Rabbocco ? "Fino a" : "Cifra")</span>
+                <span class="quanto">
+                    <input class="importo-spesa dato" type="text" inputmode="decimal" placeholder="0,00" @bind="importo" @bind:event="oninput" />
+                    <span class="euro" aria-hidden="true">€</span>
+                </span>
             </label>
             @if (Testi.MessaggioImporto(Denaro.Verifica(importo, out _)) is string erroreImporto)
             {
@@ -82,18 +85,18 @@
             }
 
             <label class="campo">
-                <span class="etichetta-campo">Ogni</span>
+                <span class="etichetta-campo">Ogni quanto</span>
                 <select @bind="Ogni">
-                    <option value="@CadenzaPassaggio.Mensile">Mese</option>
-                    <option value="@CadenzaPassaggio.Settimanale">Settimana</option>
-                    <option value="@DueSettimane">Due settimane</option>
+                    <option value="@CadenzaPassaggio.Mensile">Ogni mese</option>
+                    <option value="@CadenzaPassaggio.Settimanale">Ogni settimana</option>
+                    <option value="@DueSettimane">Ogni due settimane</option>
                 </select>
             </label>
 
             @if (cadenza == CadenzaPassaggio.Mensile)
             {
                 <label class="campo">
-                    <span class="etichetta-campo">Il giorno</span>
+                    <span class="etichetta-campo">Giorno del mese</span>
                     <input class="dato" type="number" inputmode="numeric" min="1" max="31" @bind="giornoMese" @bind:event="oninput" />
                 </label>
                 @if (!GiornoMeseValido)
@@ -104,7 +107,7 @@
             else
             {
                 <label class="campo">
-                    <span class="etichetta-campo">Il giorno</span>
+                    <span class="etichetta-campo">Giorno della settimana</span>
                     <select @bind="giornoSettimana">
                         @for (var i = 0; i < CalcoliPassaggi.Giorni.Count; i++)
                         {
@@ -118,11 +121,6 @@
                 }
             }
 
-            <label class="campo">
-                <span class="etichetta-campo">A partire dal</span>
-                @* Come in Shared/PannelloSpesa.razor: min e max sono solo un aiuto del browser, la guardia vera è DataRagionevole. *@
-                <input class="dato" type="date" min="2000-01-01" max="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")" @bind="data" />
-            </label>
             @if (data is null)
             {
                 <p class="errore-campo">Manca la data di partenza.</p>
@@ -132,20 +130,30 @@
                 <p class="errore-campo">L'anno non è verosimile: dev'essere fra il 2000 e l'anno prossimo.</p>
             }
 
-            <label class="campo">
-                <span class="etichetta-campo">Nota</span>
-                <input type="text" maxlength="150" placeholder="Facoltativa" @bind="nota" @bind:event="oninput" />
-            </label>
+            <p class="spiega">Non conta come spesa. Con «Quello che manca» passa solo quanto serve alla carta di arrivo per arrivare a quella cifra: se ce l'ha già, non passa niente.</p>
 
-            <p class="spiega">Si fa da solo quando è il giorno, e non conta nel mese. Con «Riempi fino a» passa solo quanto manca alla carta di arrivo per arrivare a quella cifra: se ce l'ha già, non passa niente.</p>
+            <details class="piu-dettagli">
+                <summary>Aggiungi dettagli <small>facoltativo</small></summary>
+                <div>
+                    <label class="campo">
+                        <span class="etichetta-campo">A partire dal</span>
+                        @* Come in Shared/PannelloSpesa.razor: min e max sono solo un aiuto del browser, la guardia vera è DataRagionevole. *@
+                        <input class="dato" type="date" min="2000-01-01" max="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")" @bind="data" />
+                    </label>
+                    <label class="campo">
+                        <span class="etichetta-campo">Nota <small>facoltativo</small></span>
+                        <input type="text" maxlength="150" @bind="nota" @bind:event="oninput" />
+                    </label>
+                </div>
+            </details>
         </div>
 
         @if (corrente is { } gestito)
         {
             <div class="pannello-staccato">
-                <ConfermaAzione Etichetta="Elimina il passaggio" EtichettaConferma="Sì, eliminalo" Occupato="@occupato"
+                <ConfermaAzione Etichetta="Elimina questo spostamento automatico" EtichettaConferma="Sì, eliminalo" Occupato="@occupato"
                                 OnConferma="Elimina" Chiave="@aperture" />
-                <p class="spiega">I trasferimenti già fatti restano.</p>
+                <p class="spiega">Quelli già fatti restano.</p>
             </div>
         }
     </fieldset></div>
@@ -156,7 +164,7 @@
         }
         <button type="button" class="btn primario pieno @(occupato ? "occupato" : null)" aria-busy="@(occupato ? "true" : null)"
                 @onclick="Salva" disabled="@(occupato || !ModuloValido)">
-            @(occupato ? "Salvo…" : "Salva")
+            @(occupato ? "Salvo…" : corrente is null ? "Crea lo spostamento" : "Salva")
         </button>
     </div>
 </aside>
@@ -192,7 +200,7 @@
 
     private const string DueSettimane = "due-settimane";
 
-    // Il select «Ogni» ha tre voci ma la regola due campi (cadenza e settimane): qui si traducono l'una nell'altra.
+    // Il select «Ogni quanto» ha tre voci ma la regola due campi (cadenza e settimane): qui si traducono l'una nell'altra.
     private string Ogni
     {
         get => cadenza == CadenzaPassaggio.Settimanale && settimane == 2 ? DueSettimane : cadenza;
@@ -376,7 +384,7 @@
                 await OnSalvato.InvokeAsync();
                 return false;
             case EsitoSalvataggio.Sparita:
-                errore = "Questo passaggio non c'è più.";
+                errore = "Questo spostamento non c'è più.";
                 await OnSalvato.InvokeAsync();
                 return false;
             default:

@@ -16,17 +16,17 @@
     <Aiuto>
         @if (TipoNoto)
         {
-            <p>@(tipo == TipoMovimento.Entrata ? "L'entrata" : "La spesa") ricorrente segna da sola @UnNomeTipo nel mese in cui è dovuta, quando @Titolare apre Eton.</p>
-            <p>Se qualcun altro salva questa @NomeTipo ricorrente mentre la modifichi, o se nel frattempo Eton ci segna @UnNomeTipo del mese, il salvataggio si ferma e ti fa scegliere fra ricaricare la versione più recente e sovrascrivere con la tua.</p>
+            <p>Questa voce segna da sola @UnNomeTipo nel mese in cui è dovuta, quando @Titolare apre Eton.</p>
+            <p>Se qualcun altro salva questa voce mentre la modifichi, o se nel frattempo Eton ci segna @UnNomeTipo del mese, il salvataggio si ferma e ti fa scegliere fra ricaricare la versione più recente e sovrascrivere con la tua.</p>
         }
         else
         {
-            <p>Una ricorrente si segna da sola nel mese in cui è dovuta, quando chi la paga o la riceve apre Eton.</p>
-            <p>Se qualcun altro salva questa ricorrente mentre la modifichi, o se nel frattempo Eton ci segna il movimento del mese, il salvataggio si ferma e ti fa scegliere fra ricaricare la versione più recente e sovrascrivere con la tua.</p>
+            <p>Una voce di ogni mese si segna da sola nel mese in cui è dovuta, quando chi la paga o la riceve apre Eton.</p>
+            <p>Se qualcun altro salva questa voce mentre la modifichi, o se nel frattempo Eton ci segna il movimento del mese, il salvataggio si ferma e ti fa scegliere fra ricaricare la versione più recente e sovrascrivere con la tua.</p>
         }
         @if (tipo == TipoMovimento.Spesa)
         {
-            <p>Una spesa ricorrente può fare da fondo, come la ricarica di Satispay: le spese pagate da lì le segni da qui con «Segna una spesa», o scegliendo il fondo in «Pagata con», e qui vedi quanto ne resta.</p>
+            <p>Un'uscita di ogni mese può fare da fondo, come la ricarica di Satispay: le spese pagate da lì le segni da qui con «Segna una spesa», o scegliendo il fondo fra i modi di pagare, e qui vedi quanto ne resta.</p>
         }
         <p>Uscendo con modifiche non salvate arriva una domanda: il lavoro in corso non si perde per sbaglio.</p>
     </Aiuto>
@@ -39,15 +39,15 @@
 else if (sparita)
 {
     <div class="vuoto">
-        <p>Questa ricorrente non c'è più: l'ha cancellata qualcuno, oppure non fai più parte dello spazio.</p>
-        <a class="btn" href="expenses/recurring">Torna alle ricorrenti</a>
+        <p>Questa voce non c'è più: l'ha cancellata qualcuno, oppure non fai più parte dello spazio.</p>
+        <a class="btn" href="expenses/recurring">Torna a Ogni mese</a>
     </div>
 }
 else if (regola is null && !Nuova)
 {
     <div class="vuoto">
         <div class="errore" role="alert">@errore</div>
-        <a class="btn" href="expenses/recurring">Torna alle ricorrenti</a>
+        <a class="btn" href="expenses/recurring">Torna a Ogni mese</a>
     </div>
 }
 else
@@ -59,7 +59,7 @@ else
         @* Qui il conflitto è frequente e atteso, non un caso raro: ogni materializzazione alza
            version. Si mostra sempre, non si sopprime. SovrascriviAbilitato in più su Valido &&
            PuoIntervenire: v. Pages/SpesaEdit.razor:41-53 per il perché di entrambe le condizioni. *@
-        <SchedaConflitto Premessa="@($"Mentre la modificavi, questa {NomeTipo} ricorrente è cambiata.")" Occupato="@occupato" SovrascriviAbilitato="@(Valido && PuoIntervenire)"
+        <SchedaConflitto Premessa="@("Mentre la modificavi, questa voce è cambiata.")" Occupato="@occupato" SovrascriviAbilitato="@(Valido && PuoIntervenire)"
                          OnRicarica="Ricarica" OnSovrascrivi="Sovrascrivi" />
     }
 
@@ -144,28 +144,28 @@ else
     @* Stessa regola di Services/Permessi.cs (la RLS di recurring_expenses ha la forma di expenses), ma senza un Oggetto dedicato lì: quando se ne aggiunge uno, questa frase va spostata in Permessi.Spiegazione. *@
     @if (!PuoIntervenire)
     {
-        <p class="spiega">Questa @NomeTipo ricorrente l'ha dichiarata qualcun altro: può modificarla, terminarla o cancellarla solo @Titolare, o chi possiede lo spazio.</p>
+        <p class="spiega">Questa voce l'ha dichiarata qualcun altro: può modificarla, farla finire o cancellarla solo @Titolare, o chi possiede lo spazio.</p>
     }
 
     @if (Bloccato)
     {
-        <p class="spiega">Il piano è partito: si possono cambiare solo descrizione e categoria, oppure terminarlo se l'hai estinto prima.</p>
+        <p class="spiega">Il piano è partito: si possono cambiare solo «Che cos'è» e la categoria, oppure fermarlo se l'hai estinto prima.</p>
     }
 
     @if (Nuova)
     {
         <fieldset class="scelta-categoria">
-            <legend class="etichetta-campo">Tipo</legend>
+            <legend class="etichetta-campo">Entra o esce?</legend>
             @foreach (var t in new[] { TipoMovimento.Spesa, TipoMovimento.Entrata })
             {
                 <button type="button" class="pastiglia @(t == tipo ? "accesa" : "")"
-                        aria-pressed="@(t == tipo ? "true" : "false")" @onclick="() => ScegliTipo(t)" disabled="@occupato">@TipoMovimento.Testo(t)</button>
+                        aria-pressed="@(t == tipo ? "true" : "false")" @onclick="() => ScegliTipo(t)" disabled="@occupato">@(t == TipoMovimento.Entrata ? "Entra" : "Esce")</button>
             }
         </fieldset>
     }
     else
     {
-        <div class="campo campo-lettura"><span class="etichetta-campo">Tipo</span><p>@TipoMovimento.Testo(tipo)</p></div>
+        <div class="campo campo-lettura"><span class="etichetta-campo">Entra o esce?</span><p>@(tipo == TipoMovimento.Entrata ? "Entra" : "Esce")</p></div>
     }
     <div class="campi-spesa campi-ricorrente" @oninput="TogliAvviso">
         @if (Piano)
@@ -207,7 +207,7 @@ else
         }
         else
         {
-            RenderFragment etichettaImporto = @<span class="etichetta-campo">Importo</span>;
+            RenderFragment etichettaImporto = @<span class="etichetta-campo">Quanto ogni volta</span>;
             @* v. Pages/SpesaEdit.razor:68-81 per il perché delle due rese (Denaro.Testo in lettura,
                Denaro.TestoDigitabile nel campo modificabile) e per il perché di .campo-lettura. *@
             @if (PuoIntervenire)
@@ -235,13 +235,13 @@ else
         }
 
         <label class="campo">
-            <span class="etichetta-campo">Descrizione</span>
-            <input class="descrizione-spesa" type="text" maxlength="@(Piano ? CalcoliRicorrenti.DescrizioneMassimaPiano : 200)" placeholder="Per cosa?"
+            <span class="etichetta-campo">Che cos'è</span>
+            <input class="descrizione-spesa" type="text" maxlength="@(Piano ? CalcoliRicorrenti.DescrizioneMassimaPiano : 200)" placeholder="Affitto, telefono, stipendio…"
                    @bind="descrizione" @bind:event="oninput" disabled="@(occupato || !PuoIntervenire)" />
         </label>
         @if (Piano && descrizione.Trim().Length > CalcoliRicorrenti.DescrizioneMassimaPiano)
         {
-            <p class="errore-campo">Per un piano la descrizione sta in @CalcoliRicorrenti.DescrizioneMassimaPiano caratteri: il resto serve a «rata k/N».</p>
+            <p class="errore-campo">Per un piano «Che cos'è» sta in @CalcoliRicorrenti.DescrizioneMassimaPiano caratteri: il resto serve a «rata k/N».</p>
         }
 
         @if (!Piano)
@@ -279,7 +279,7 @@ else
         }
 
         <label class="campo">
-            <span class="etichetta-campo">@(Piano ? "Prima rata" : "Dal")</span>
+            <span class="etichetta-campo">@(Piano ? "Prima rata" : "Parte dal")</span>
             @* min/max sono solo un aiuto per il browser, la guardia vera è DataRagionevole qui
                sotto: v. Pages/SpesaEdit.razor:113-126, 202-218 per il perché di entrambi e per
                DateTime? invece di DateTime. *@
@@ -292,7 +292,7 @@ else
             <p class="errore-campo">Non è una data valida: dev'essere fra il 2000 e un anno da oggi.</p>
         }
         @* Anche in modifica finché la regola non ha segnato niente: MaterializzaAsync parte da StartsOn
-           se il watermark è nullo, quindi spostare «Dal» nel passato riempie i mesi trascorsi. *@
+           se il watermark è nullo, quindi spostare «Parte dal» nel passato riempie i mesi trascorsi. *@
         @if (Nuova || (PuoIntervenire && (conflitto ?? regola)?.MaterializedThrough is null))
         {
             <p class="spiega">Se la data è già passata, le @NomeTipoPlurale dei mesi trascorsi si segnano da sole: controlla che sia quella giusta.</p>
@@ -328,7 +328,7 @@ else
         @if (PuoIntervenire)
         {
             <label class="campo" @oninput="TogliAvviso">
-                <span class="etichetta-campo">Pagata con</span>
+                <span class="etichetta-campo">Con quale carta</span>
                 <select @bind="carta" disabled="@(occupato || !PuoIntervenire)">
                     <option value="">@PagataCon.TestoNessuna</option>
                     @foreach (var c in Sceglibili)
@@ -345,7 +345,7 @@ else
         else
         {
             <div class="campo campo-lettura">
-                <span class="etichetta-campo">Pagata con</span>
+                <span class="etichetta-campo">Con quale carta</span>
                 <p>@(Scelta?.Name ?? PagataCon.TestoNessuna)</p>
             </div>
         }
@@ -393,7 +393,7 @@ else
     {
         <p class="testo-tenue">
             @(Nuova
-                ? "Scrivi importo e descrizione per poterla salvare."
+                ? "Scrivi quanto e che cos'è per poterla salvare."
                 : "Non c'è niente da salvare: non hai ancora cambiato niente.")
         </p>
     }
@@ -421,10 +421,10 @@ else
             @if (attiva)
             {
                 <ConfermaAzione Chiave="@Id" Occupato="@(occupato || conflitto is not null)" OnConferma="Termina"
-                                Titolo="@(Piano ? "Ferma il piano" : $"Termina questa {NomeTipo} ricorrente")"
+                                Titolo="@(Piano ? "Ferma il piano" : "Falla finire adesso")"
                                 Spiegazione="@($"Da domani non segna più {NomeTipoPlurale}. Le {NomeTipoPlurale} già segnate restano.")"
-                                Etichetta="@(Piano ? "Ferma il piano" : "Termina")"
-                                EtichettaConferma="@(Piano ? "Sì, ferma il piano" : "Sì, termina")"
+                                Etichetta="@(Piano ? "Ferma il piano" : "Falla finire")"
+                                EtichettaConferma="@(Piano ? "Sì, ferma il piano" : "Sì, falla finire")"
                                 Perdita="@(Piano
                                     ? "Fermando il piano, le rate che mancano non verranno più segnate. Non si può riavviare: servirebbe un piano nuovo."
                                     : "Non si può riattivare: per riprendere dovrai crearne una nuova.")" />
@@ -435,7 +435,7 @@ else
             }
             else
             {
-                <p class="testo-tenue">Terminata il @Testi.DataSola(regola!.EndsOn!.Value): dopo quella data non segna più @NomeTipoPlurale. Le @NomeTipoPlurale già segnate restano.</p>
+                <p class="testo-tenue">Finita il @Testi.DataSola(regola!.EndsOn!.Value): dopo quella data non segna più @NomeTipoPlurale. Le @NomeTipoPlurale già segnate restano.</p>
             }
         }
         @* MaterializedThrough nullo vuol dire nessuna spesa scritta: ExpenseRepository.MaterializzaAsync
@@ -448,13 +448,13 @@ else
         @if ((conflitto ?? regola)?.MaterializedThrough is null)
         {
             <ConfermaAzione Chiave="@Id" Occupato="@(occupato || conflitto is not null)" OnConferma="Elimina"
-                            Titolo="@(Piano ? "Elimina il piano" : $"Elimina questa {NomeTipo} ricorrente")"
+                            Titolo="@(Piano ? "Elimina il piano" : "Elimina questa voce")"
                             Spiegazione="@($"Non ha ancora segnato nessuna {NomeTipo}, quindi si può anche eliminare.")"
                             Perdita="Sparisce dall'elenco con tutte le sue impostazioni. Non si può annullare." />
         }
         else
         {
-            <p class="testo-tenue">Non si può eliminare: ha già segnato delle @NomeTipoPlurale, e cancellarla toglierebbe loro la provenienza. Terminarla basta a fermarla.</p>
+            <p class="testo-tenue">Non si può eliminare: ha già segnato delle @NomeTipoPlurale, e cancellarla toglierebbe loro la provenienza. Basta farla finire.</p>
         }
     }
 }
@@ -479,12 +479,12 @@ else
     private int giorno = DateTime.Today.Day;
     private bool fondo;
 
-    // Le carte dello spazio, per «Pagata con»; carteNonLette dice che la lettura è fallita e la carta della regola resta com'è.
+    // Le carte dello spazio, per «Con quale carta»; carteNonLette dice che la lettura è fallita e la carta della regola resta com'è.
     private IReadOnlyList<Card> carte = [];
     private bool carteNonLette;
     private Guid? carta;
 
-    // Le carte che «Pagata con» offre, la carta che la regola ha adesso (anche se non è più sceglibile) e quella selezionata ora.
+    // Le carte che «Con quale carta» offre, la carta che la regola ha adesso (anche se non è più sceglibile) e quella selezionata ora.
     private IReadOnlyList<Card> Sceglibili => CalcoliRicorrenti.CarteSceglibili(regola?.SpaceId ?? Spazi.Attivo?.Id ?? Guid.Empty, carte);
     private Card? CartaAttuale => carte.FirstOrDefault(c => c.Id == regola?.CardId);
     private bool AttualeFuori => CartaAttuale is { } attuale && !CalcoliRicorrenti.CartaUsabile(attuale);
@@ -511,7 +511,7 @@ else
     private string? errore, avviso;
     private int generazione;
 
-    // «Salvata.» vale finché non si tocca altro: non è legata a Cambiata, perché «Terminata…» può comparire con modifiche in corso.
+    // «Salvata.» vale finché non si tocca altro: non è legata a Cambiata, perché «Finita…» può comparire con modifiche in corso.
     // Input, select, data e casella emettono tutti «input», che risale fino al contenitore: .campi-spesa e i due controlli che stanno fuori.
     private void TogliAvviso() => avviso = null;
 
@@ -533,10 +533,7 @@ else
     // «una spesa» o «un'entrata», per i testi che nominano un movimento da segnare.
     private string UnNomeTipo => tipo == TipoMovimento.Entrata ? "un'entrata" : "una spesa";
 
-    // «la spesa» o «l'entrata», per i testi che nominano la regola con l'articolo.
-    private string LaNomeTipo => tipo == TipoMovimento.Entrata ? "l'entrata" : "la spesa";
-
-    // «chi la paga» o «chi la riceve»: la persona a cui la ricorrente appartiene.
+    // «chi la paga» o «chi la riceve»: la persona a cui la voce appartiene.
     private string Titolare => tipo == TipoMovimento.Entrata ? "chi la riceve" : "chi la paga";
 
     // Finché la regola non è caricata (caricamento, errore in apertura, regola sparita), tipo è ancora il default Spesa.
@@ -546,9 +543,9 @@ else
     {
         get
         {
-            if (!Nuova && !TipoNoto) return "Ricorrente";
+            if (!Nuova && !TipoNoto) return "Voce di ogni mese";
             if (!string.IsNullOrWhiteSpace(descrizione)) return descrizione;
-            return Nuova ? $"Nuova {NomeTipo} ricorrente" : $"{TipoMovimento.Testo(tipo)} ricorrente";
+            return Nuova ? "Nuova voce di ogni mese" : "Voce di ogni mese";
         }
     }
 
@@ -691,13 +688,13 @@ else
             // Il testo dell'eccezione NON va all'utente, solo in console: v. il commento nel catch
             // di Pages/NoteEdit.razor:230-235. Vale per tutti i catch qui sotto.
             Diagnostica.ErroreGestito($"[Ricorrenti] Apertura non riuscita: {ex.Message}");
-            errore = "Non è stato possibile aprire questa ricorrente: può essere la connessione, oppure il tuo accesso a questo spazio che è cambiato. Riprova fra un momento.";
+            errore = "Non è stato possibile aprire questa voce: può essere la connessione, oppure il tuo accesso a questo spazio che è cambiato. Riprova fra un momento.";
         }
 
         caricato = true;
     }
 
-    // Le carte dello spazio: un errore non blocca la pagina, si dice sotto «Pagata con» e va in console.
+    // Le carte dello spazio: un errore non blocca la pagina, si dice sotto «Con quale carta» e va in console.
     // Una lettura partita per una regola che poi è cambiata si scarta, come in CaricaFondoAsync.
     private async Task CaricaCarteAsync(Guid? spazio)
     {
@@ -784,7 +781,7 @@ else
         var attivo = await Spazi.AssicuraCaricatoAsync();
         if (attivo is null)
         {
-            errore = $"Serve uno spazio attivo per creare {UnNomeTipo} ricorrente.";
+            errore = "Serve uno spazio attivo per creare una voce di ogni mese.";
             return;
         }
 
@@ -865,7 +862,7 @@ else
             case EsitoSalvataggio.Rifiutata:
                 // v. il commento sul caso Rifiutata in Pages/NoteEdit.razor:313-320: con
                 // PuoIntervenire attivo, arrivare qui vuol dire che quel pre-controllo è stantio.
-                errore = $"Non hai più il permesso di modificare questa {NomeTipo} ricorrente: può essere cambiato qualcosa nello spazio. Ricarica la pagina.";
+                errore = "Non hai più il permesso di modificare questa voce: può essere cambiato qualcosa nello spazio. Ricarica la pagina.";
                 break;
 
             case EsitoSalvataggio.Sparita:
@@ -938,7 +935,7 @@ else
                     // salvate che Termina non deve scartare.
                     regola = esito.Aggiornata;
                     await CaricaFondoAsync();
-                    avviso = $"Terminata: da domani non segna più {NomeTipoPlurale}.";
+                    avviso = $"Finita: da domani non segna più {NomeTipoPlurale}.";
                     break;
 
                 case EsitoSalvataggio.Conflitto:
@@ -946,7 +943,7 @@ else
                     break;
 
                 case EsitoSalvataggio.Rifiutata:
-                    errore = $"Non hai più il permesso di terminare questa {NomeTipo} ricorrente: può essere cambiato qualcosa nello spazio. Ricarica la pagina.";
+                    errore = "Non hai più il permesso di far finire questa voce: può essere cambiato qualcosa nello spazio. Ricarica la pagina.";
                     break;
 
                 case EsitoSalvataggio.Sparita:
@@ -957,7 +954,7 @@ else
         catch (Exception ex)
         {
             Diagnostica.ErroreGestito($"[Ricorrenti] Terminazione non riuscita: {ex.Message}");
-            errore = $"Non è stato possibile terminare {LaNomeTipo} ricorrente: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Ricarica la pagina per vedere com'è adesso.";
+            errore = "Non è stato possibile far finire questa voce: il database ha rifiutato la scrittura, oppure non è stato raggiunto. Ricarica la pagina per vedere com'è adesso.";
         }
         finally
         {
@@ -975,7 +972,7 @@ else
                 Esci("expenses/recurring");
                 return;
             }
-            errore = $"Non è stato possibile eliminare {LaNomeTipo} ricorrente: può cancellarla solo {Titolare}, o chi possiede lo spazio. Può anche darsi che qualcun altro l'abbia già eliminata: ricarica la pagina per vedere com'è adesso.";
+            errore = $"Non è stato possibile eliminare questa voce: può cancellarla solo {Titolare}, o chi possiede lo spazio. Può anche darsi che qualcun altro l'abbia già eliminata: ricarica la pagina per vedere com'è adesso.";
         }
         catch (Exception ex)
         {
@@ -983,7 +980,7 @@ else
             // RecurringExpenseRepository.EliminaAsync. Una regola che ha già generato occorrenze
             // non si elimina, si termina.
             Diagnostica.ErroreGestito($"[Ricorrenti] Eliminazione non riuscita: {ex.Message}");
-            errore = $"Non è stato possibile eliminare {LaNomeTipo} ricorrente: se nel frattempo ha segnato delle {NomeTipoPlurale} si può solo terminare, altrimenti il database non è stato raggiunto. Ricarica la pagina per vedere com'è adesso.";
+            errore = $"Non è stato possibile eliminare questa voce: se nel frattempo ha segnato delle {NomeTipoPlurale} si può solo far finire, altrimenti il database non è stato raggiunto. Ricarica la pagina per vedere com'è adesso.";
         }
         finally
         {

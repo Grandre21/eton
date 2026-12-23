@@ -604,6 +604,24 @@ public class CalcoliCarteTests
     }
 
     [Fact]
+    public void InvestimentiDi_e_NelleSezioni_danno_lo_stesso_valore_quando_si_versa_dopo_il_valore_segnato()
+    {
+        var madre = Carta("Madre", iniziale: 1000);
+        var titoli = Carta("Titoli", tipo: TipoCarta.Investimento, madre: madre);
+        titoli.Valore = 230m;
+        titoli.ValoreAl = new DateTime(2026, 9, 10);
+        var dati = Dati([madre, titoli], trasferimenti: [Trasferimento(madre, titoli, 200, 9, 5), Trasferimento(madre, titoli, 40, 9, 12)]);
+
+        var voce = Assert.Single(CalcoliCarte.Elenco(Spazio, dati));
+        var totali = CalcoliCarte.InvestimentiDi(voce.Sezioni);
+
+        // I 40 versati dopo il 10 non stanno nel valore segnato quel giorno: 230 + 40, contro 240 versati.
+        Assert.Equal(270m, totali.Valore);
+        Assert.Equal((decimal?)totali.Valore, CalcoliCarte.NelleSezioni(madre.Id, dati, new DateTime(2026, 9, 30)).Investimenti);
+        Assert.Equal(30m, totali.Guadagno);
+    }
+
+    [Fact]
     public void NelleSezioni_ignora_archiviate_eliminate_e_altre_carte()
     {
         var madre = Carta("Madre");
@@ -912,7 +930,7 @@ public class CalcoliCarteTests
         archiviato.Valore = 9999m;
 
         var totali = CalcoliCarte.InvestimentiDi([
-            new VoceCarta(conValore, null, 1000m), new VoceCarta(senzaValore, null, 500m),
+            new VoceCarta(conValore, null, 1000m) { ValoreOggi = 1200m }, new VoceCarta(senzaValore, null, 500m),
             new VoceCarta(salvadanaio, null, 300m), new VoceCarta(archiviato, null, 700m)]);
 
         Assert.Equal(1500m, totali.Versato);
@@ -1226,7 +1244,7 @@ public class CalcoliCarteTests
         Assert.NotNull(CalcoliCarte.CartaColNome("vacanze", autore, null, [madre, sezione]));
     }
 
-    private const string FraseNomeInUso = "C'è già una carta attiva con questo nome: cambiale nome qui sopra e premi «Salva», poi riattivala.";
+    private const string FraseNomeInUso = "C'è già una carta attiva con questo nome: cambiale nome qui sopra e premi «Salva», poi rimettila in uso.";
 
     private static IReadOnlyList<VoceCarta> ElencoConArchiviate(params Card[] carte)
         => CalcoliCarte.Elenco(Spazio, Dati(carte), conArchiviate: true);
@@ -1267,7 +1285,7 @@ public class CalcoliCarteTests
         var cartaArchiviata = CartaDi(autore, "vacanze", archiviata: true);
 
         Assert.Equal(
-            $"C'è già un {parola} attivo con questo nome: cambiale nome qui sopra e premi «Salva», poi riattivala.",
+            $"C'è già un {parola} attivo con questo nome: cambiale nome qui sopra e premi «Salva», poi rimettila in uso.",
             CalcoliCarte.MotivoArchiviazioneBloccata(cartaArchiviata.Id, ElencoConArchiviate(madre, sezione, cartaArchiviata)));
     }
 
@@ -1291,19 +1309,19 @@ public class CalcoliCarteTests
         var stessaMadre = Sezione("vacanze", madre);
         var altraSezione = Sezione("VACANZE", altraMadre);
 
-        var frase = $"C'è già un {parola} attivo con questo nome: cambiagli nome qui sopra e premi «Salva», poi riattivalo.";
+        var frase = $"C'è già un {parola} attivo con questo nome: cambiagli nome qui sopra e premi «Salva», poi rimettilo in uso.";
         Assert.Equal(frase, CalcoliCarte.MotivoArchiviazioneBloccata(vecchia.Id, ElencoConArchiviate(madre, vecchia, stessaMadre)));
         Assert.Equal(frase, CalcoliCarte.MotivoArchiviazioneBloccata(vecchia.Id, ElencoConArchiviate(madre, altraMadre, vecchia, altraSezione)));
 
         // Il nome è di una carta di pagamento vera: resta «una carta».
         var quellaCarta = CartaDi(autore, "vacanze");
-        Assert.Equal("C'è già una carta attiva con questo nome: cambiagli nome qui sopra e premi «Salva», poi riattivalo.",
+        Assert.Equal("C'è già una carta attiva con questo nome: cambiagli nome qui sopra e premi «Salva», poi rimettilo in uso.",
             CalcoliCarte.MotivoArchiviazioneBloccata(vecchia.Id, ElencoConArchiviate(madre, vecchia, quellaCarta)));
 
         // Con la madre archiviata prima va riattivata lei: la frase di sempre vince su quella del nome.
         var madreArchiviata = Carta("Madre vecchia", archiviata: true);
         var dellaMadreArchiviata = Sezione("Vacanze", madreArchiviata, archiviata: true);
-        Assert.Equal("La carta che lo contiene è archiviata: riattiva prima quella.",
+        Assert.Equal("La carta che lo contiene è nascosta: rimetti in uso prima quella.",
             CalcoliCarte.MotivoArchiviazioneBloccata(dellaMadreArchiviata.Id, ElencoConArchiviate(madre, madreArchiviata, dellaMadreArchiviata, stessaMadre)));
     }
 
@@ -1327,25 +1345,25 @@ public class CalcoliCarteTests
     [Fact]
     public void Archiviando_con_dei_soldi_dentro_l_avviso_dice_quanto_e_come_non_perderli()
     {
-        const string suggerimentoCarta = " Se vuoi continuare a contarlo, trasferiscilo prima in un'altra carta.";
-        const string suggerimentoMadre = " Se vuoi continuare a contarlo, trasferiscilo prima nella carta che lo contiene.";
+        const string suggerimentoCarta = " Se vuoi continuare a contarlo, spostalo prima in un'altra carta.";
+        const string suggerimentoMadre = " Se vuoi continuare a contarlo, spostalo prima nella carta che lo contiene.";
 
         var carta = Carta("Conto", iniziale: 1284.50m);
         var altra = Carta("Altra");
         Assert.Equal(
-            "Il saldo è di 1.284,50 €: se la archivi, non si conta più nel saldo totale finché resta archiviata." + suggerimentoCarta,
+            "Il saldo è di 1.284,50 €: se la nascondi, non si conta più nel saldo totale finché resta nascosta." + suggerimentoCarta,
             CalcoliCarte.AvvisoSaldoArchiviando(carta.Id, CalcoliCarte.Elenco(Spazio, Dati([carta, altra]), conArchiviate: true)));
 
         // Unica carta attiva: non c'è dove trasferirlo, quindi niente suggerimento.
         var altraArchiviata = Carta("Vecchia", archiviata: true);
         Assert.Equal(
-            "Il saldo è di 1.284,50 €: se la archivi, non si conta più nel saldo totale finché resta archiviata.",
+            "Il saldo è di 1.284,50 €: se la nascondi, non si conta più nel saldo totale finché resta nascosta.",
             CalcoliCarte.AvvisoSaldoArchiviando(carta.Id, CalcoliCarte.Elenco(Spazio, Dati([carta, altraArchiviata]), conArchiviate: true)));
 
         var madre = Carta("Madre");
         var salvadanaio = Carta("Vacanze", iniziale: 2, tipo: TipoCarta.Risparmio, madre: madre);
         Assert.Equal(
-            "Il saldo è di 2,00 €: se lo archivi, non si conta più nel saldo totale finché resta archiviato." + suggerimentoMadre,
+            "Il saldo è di 2,00 €: se lo nascondi, non si conta più nel saldo totale finché resta nascosto." + suggerimentoMadre,
             CalcoliCarte.AvvisoSaldoArchiviando(salvadanaio.Id, CalcoliCarte.Elenco(Spazio, Dati([madre, salvadanaio]), conArchiviate: true)));
 
         // Il valore segnato di un investimento non conta nel totale: conta il versato.
@@ -1353,13 +1371,13 @@ public class CalcoliCarteTests
         investimento.Valore = 130m;
         investimento.ValoreAl = Oggi;
         Assert.Equal(
-            "Il versato è di 100,00 €: se lo archivi, non si conta più nel saldo totale finché resta archiviato." + suggerimentoMadre,
+            "Il versato è di 100,00 €: se lo nascondi, non si conta più nel saldo totale finché resta nascosto." + suggerimentoMadre,
             CalcoliCarte.AvvisoSaldoArchiviando(investimento.Id, CalcoliCarte.Elenco(Spazio, Dati([madre, investimento]), conArchiviate: true)));
 
         // Il segno è il meno vero (U+2212), come in CalcoliSpese.ConSegno; con un saldo negativo non c'è nulla da trasferire.
         var inRosso = Carta("In rosso", iniziale: -5);
         Assert.Equal(
-            "Il saldo è di −5,00 €: se la archivi, non si conta più nel saldo totale finché resta archiviata.",
+            "Il saldo è di −5,00 €: se la nascondi, non si conta più nel saldo totale finché resta nascosta.",
             CalcoliCarte.AvvisoSaldoArchiviando(inRosso.Id, CalcoliCarte.Elenco(Spazio, Dati([inRosso, altra]), conArchiviate: true)));
     }
 

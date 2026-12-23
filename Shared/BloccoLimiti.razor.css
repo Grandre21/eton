@@ -1,0 +1,27 @@
+.blocco-limiti { padding-block: var(--s3); margin-bottom: var(--s4); }
+
+.capo-riga { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s3); margin-bottom: var(--s2); }
+.capo-riga h2 { margin: 0; }
+
+.mese-limiti { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin-bottom: var(--s3); font-weight: 600; }
+
+.griglia-lim { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); margin-bottom: var(--s3); }
+
+@media (min-width: 1100px) {
+    .griglia-lim { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+
+.griglia-lim ::deep .rich-scheda { background: var(--scheda-2); box-shadow: none; }
+.griglia-lim ::deep .testa-rich { grid-template-columns: 20px minmax(0, 1fr); }
+
+.bf-testa { display: grid; grid-column: 2 / -1; gap: 2px; min-width: 0; }
+.bf-testa .barra { display: block; margin-top: 6px; }
+.bf-nome { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.bf-rimasto { font-size: var(--t-sm); color: var(--testo-tenue); font-variant-numeric: tabular-nums; }
+.bf-rimasto .rimasto { font-weight: 600; font-size: var(--t-md); }
+.bf-rimasto.neg,
+.bf-rimasto.neg .rimasto { color: var(--errore); font-weight: 700; }
+
+.bf-azioni { display: flex; flex-wrap: wrap; gap: var(--s2); padding-top: var(--s2); }
+
+h4 { margin: var(--s4) 0 var(--s2); font-size: var(--t-md); font-weight: 600; }

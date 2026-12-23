@@ -9,9 +9,8 @@
    La tastiera alla Excel — frecce fra le celle, Invio per modificare, Tab per passare alla
    successiva — è una decisione dell'utente presa contro il parere tecnico (spec §5.2). La logica
    dei tasti sta in Services/TastieraGriglia.cs, il JavaScript (wwwroot/js/griglia.js) serve solo a
-   fermare il comportamento del browser e a spostare il fuoco.
-
-   La resa (Griglia.razor.css) è provvisoria: la rifà la 2.1-bis. *@
+   fermare il comportamento del browser e a spostare il fuoco. *@
+<div class="tabella-box">
 <table @ref="tabella" class="griglia">
     <caption class="solo-lettori">@Didascalia</caption>
     <thead data-tutorial="@AncoraIntestazioni">
@@ -19,8 +18,10 @@
             @if (colonnaSelezione)
             {
                 <th scope="col" class="griglia-casella" data-tutorial="@AncoraSelezione">
-                    <input type="checkbox" aria-label="Seleziona tutte le righe mostrate"
-                           checked="@TutteSelezionate()" disabled="@(chiaviSelezionabili.Count == 0)" @onclick="AlternaTutteAsync" />
+                    <label class="griglia-sel">
+                        <input type="checkbox" aria-label="Seleziona tutte le righe mostrate"
+                               checked="@TutteSelezionate()" disabled="@(chiaviSelezionabili.Count == 0)" @onclick="AlternaTutteAsync" />
+                    </label>
                 </th>
             }
             @foreach (var colonna in Colonne)
@@ -94,9 +95,11 @@
                             <td class="griglia-casella">
                                 @if (Selezionabile(riga))
                                 {
-                                    <input type="checkbox" tabindex="-1" aria-label="Seleziona la riga"
-                                           checked="@Selezione.Contains(chiave)"
-                                           @onclick="(MouseEventArgs e) => ClicRigaAsync(chiave, e)" />
+                                    <label class="griglia-sel">
+                                        <input type="checkbox" tabindex="-1" aria-label="Seleziona la riga"
+                                               checked="@Selezione.Contains(chiave)"
+                                               @onclick="(MouseEventArgs e) => ClicRigaAsync(chiave, e)" />
+                                    </label>
                                 }
                             </td>
                         }
@@ -188,6 +191,7 @@
     }
 </table>
 @if (avviso is { } notaPersa && !chiaviMostrate.Contains(notaPersa.Riga)) { <p class="griglia-avviso" role="status">@notaPersa.Testo</p> }
+</div>
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<ColonnaGriglia<T>> Colonne { get; set; } = [];
