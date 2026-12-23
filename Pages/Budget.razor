@@ -610,7 +610,9 @@ else
         if (Allinea == true && !allineaDaIndirizzoFatto && caricato && !datiNonLetti && datiCarte is not null && Spazi.Attivo is not null)
         {
             allineaDaIndirizzoFatto = true;
-            invocante = null;
+            // Alla chiusura il fuoco va sul pulsante che apre lo stesso pannello. Mai reso, il suo riferimento è vuoto
+            // e FocusAsync lancerebbe un'eccezione che il pannello non cattura.
+            invocante = pulsanteAllineaTutto.Context is null ? null : pulsanteAllineaTutto;
             pannelloAllineaTuttoAperto = true;
             StateHasChanged();
         }

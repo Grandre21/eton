@@ -202,8 +202,11 @@
         }
     }
 
+    /// <summary>Vero se il passo cambiato in quell'istante (TickCount64) è ancora troppo fresco: il tocco è il secondo di un doppio.</summary>
+    internal static bool AppenaCambiato(long alle) => Environment.TickCount64 - alle < FinestraDoppioTocco;
+
     private Task DalPiede(EventCallback azione)
-        => Occupato || Environment.TickCount64 - cambiatoAlle < FinestraDoppioTocco ? Task.CompletedTask : azione.InvokeAsync();
+        => Occupato || AppenaCambiato(cambiatoAlle) ? Task.CompletedTask : azione.InvokeAsync();
 
     [JSInvokable]
     public async Task<bool> IndietroTelefono()

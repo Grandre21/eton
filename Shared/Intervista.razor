@@ -331,15 +331,8 @@
         await inCorso;
         // Riaperta nel frattempo: il fuoco è della finestra.
         if (aperta) return;
-        try
-        {
-            // Già fuori dalla finestra (il browser, o la persona che si è spostata): non si tocca.
-            if (await JS.InvokeAsync<bool>("document.body.matches", ":has(:focus:not(dialog.guida *))")) return;
-        }
-        catch (JSException)
-        {
-            // Un browser senza :has() rifiuta il selettore: si procede come se il fuoco non fosse altrove.
-        }
+        // Già fuori dalla finestra (il browser, o la persona che si è spostata): non si tocca.
+        if (await PannelloSpesa.FuocoAltroveAsync(JS, "dialog.guida *")) return;
 
         if (invocante is { } i)
         {
@@ -676,7 +669,7 @@
         catch (Exception ex)
         {
             falliti.Add(cosa);
-            Fallito(ex);
+            Fallito(ex, cosa);
             // Anche a metà qualcosa può essere stato scritto: il legame va tenuto.
             Ricorda();
         }
@@ -684,11 +677,14 @@
         StateHasChanged();
     }
 
-    private void Fallito(Exception ex)
+    private void Fallito(Exception ex, object? cosa = null)
     {
         errore = new(ex is PostgrestException p && LimitiCampi.Messaggio(p.Content) is { } leggibile
             ? leggibile
-            : "Non è stato possibile salvare: riprova fra un momento. Quello che hai scritto è ancora qui.");
+            // Lo stipendio si salva anche da un'altra scelta: la frase deve dire che cosa manca.
+            : cosa is VoceMensile { Entrata: true }
+                ? "Lo stipendio non è ancora salvato: riprova fra un momento. Quello che hai scritto è ancora qui."
+                : "Non è stato possibile salvare: riprova fra un momento. Quello che hai scritto è ancora qui.");
         Diagnostica.ErroreGestito($"[Intervista] Salvataggio fallito: {ex.Message}");
     }
 

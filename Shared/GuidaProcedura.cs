@@ -89,6 +89,14 @@ public sealed class GuidaProcedura(Procedura quale, BozzeProcedura bozze, IArchi
         && !Dati.Carte.Carte.Any(c => c.Id == Parte.Salvadanaio)
         && CalcoliCarte.Madri(CalcoliCarte.Elenco(spazioId, Dati.Carte), null).Count == 0;
 
+    /// <summary>Il selettore CSS del campo scritto a mano del primo passo, quando è quello in uso; se no null.</summary>
+    public string? CampoDaRiprendere => Dati is null || SenzaConto || Numero != 1 ? null : quale switch
+    {
+        Procedura.Meno when Meno.Scelta == Procedure.Altro => "[data-campo=libera]",
+        Procedura.Parte when Parte.Scelto == Procedure.Altro => "[data-campo=libero]",
+        _ => null
+    };
+
     public async Task LeggiAsync() => Dati = await archivio.LeggiAsync(spazioId);
 
     /// <summary>Al passo dopo o, da «Va bene così?», salva. Torna l'esito solo se ha salvato.</summary>

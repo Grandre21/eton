@@ -183,7 +183,7 @@ else if (CifraLetta && Spendibile is not null && letto && !chiusaOra && Procedur
         Pannello.Mostra(new AvvisoSegna.Avviso
         {
             Esito = EsitoSegna.DaRileggere(SpazioId),
-            Testo = _ => "Va bene. Quando vuoi, trovi tutto in «Ti aiuto io», sotto Altro.",
+            Testo = _ => "Va bene. Quando vuoi, trovi tutto in «Ti aiuto io», nel menu.",
         });
         // La X sparisce con il blocco: il fuoco non resta nel vuoto.
         return PannelloSpesa.FuocoAlSegnaAsync(JS);

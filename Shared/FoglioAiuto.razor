@@ -225,8 +225,12 @@
         var chiusura = cornice?.ChiudiAsync() ?? Task.CompletedTask;
         Aiuto.Chiudi();
         await chiusura;
+        // Senza una finestra da chiudere si è ancora dentro l'evento: prima il ridisegno che toglie inert da menu e pagina.
+        await Task.Yield();
         // Riaperto nel frattempo: il fuoco è suo.
         if (Aiuto.Aperto) return;
+        // Un altro pannello può averlo già preso: «Il saldo non torna» toccato stando già su Carte.
+        if (await PannelloSpesa.FuocoAltroveAsync(JS, "[aria-labelledby='aiuto-titolo'] *, dialog.guida *")) return;
 
         if (Aiuto.Invocante is { } invocante)
         {

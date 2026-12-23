@@ -115,6 +115,7 @@
 
 @media (max-width: 399px) {
     .g-foglio ::deep .scheda { padding: 16px; }
+    .g-foglio ::deep .tessera-tocco, .g-foglio ::deep .tessera-altre { font-size: .8125rem; }
 }
 
 .campo-in-mezzo .g-piede { display: none; }
