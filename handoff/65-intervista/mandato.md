@@ -16,6 +16,10 @@ COSA DEVE ESSERE VERO:
 6. Sostituisce i primi passi di oggi: niente due partenze guidate insieme.
 7. La cornice è un componente a sé, che la 66 riusa così com'è. L'informativa cita ciò che resta in questo browser.
 
+8. Commit a sé, difetti lievi dalla prova del 23/12: in un elemento di una collezione senza campi manca lo spazio in «ancora campi.Aggiungine.»; dopo
+   un'eliminazione fallita (nota, elemento, collezione, spazio) il fuoco va su `body` e nell'elemento resta il vecchio «Salvato.»; la conferma
+   della collezione non dice «Non si può annullare». Per questo sono tuoi `Pages/NoteEdit.razor`, `ItemEdit.razor`, `CollectionEdit.razor`, `SpaceDetail.razor`.
+
 PERIMETRO: componenti nuovi, `Pages/Home*` (solo l'invito), `Shared/*PrimiPassi*`, `Services/PrimiPassi.cs`, `Pages/Privacy.razor`, instradamento e
 `Layout/` se servono, `Eton.Tests/`, `handoff/65-intervista/`.
 CONTRATTI: calcoli della 62; Home della 63; ciò che si mette da parte della 64. Firme nei loro resoconti. Le due voci del passo 4 della guida («ti

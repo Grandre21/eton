@@ -16,10 +16,10 @@ Fila approvata: 2026-12-22 utente (chat): «puoi avviare tutte le sessioni manca
 scrivono insieme, a file disgiunti, ognuna nel suo worktree (la 59 nella cartella principale):
 1. chiuse e unite in main: 59 (tre aspetti) e 62 (dati), non pubblicate;
 2. 60 (area spese) e 61 (altre pagine) chiuse e unite in main (b34c58f); ripresa: 2026-12-23 utente (chat): «riprendi il lavoro»;
-3. in corso: prova nel browser (`handoff/prova-59-62/`), correzioni, poi la prima pubblicazione (script della 62 già lanciati dall'utente il 2026-12-22);
-4. 63 (Home, spesa in due gesti, «Arriva su» per le entrate) e 64 (obiettivi, schermate);
+3. chiusa: prova nel browser (`handoff/prova-59-62/`), correzioni, prima pubblicazione di 59-62 (a7e3293, 2026-12-23);
+4. in corso dal 2026-12-23: 63 (Home, spesa in due gesti, «Arriva su» per le entrate) e 64 (obiettivi, schermate);
 5. 65 (intervista), poi 66 («Ti aiuto io»).
-Nessun push prima del punto 3.
+Prossima pubblicazione dopo la prova nel browser di 63 e 64.
 
 Quota: 2026-12-21 utente (chat): «non preoccuparti della quota, procedi pure».
 
