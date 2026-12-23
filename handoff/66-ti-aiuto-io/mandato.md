@@ -35,7 +35,7 @@ NON TOCCARE: `supabase/`, `docs/`, `storico/`, `handoff/PIANO.md`, `handoff/CODA
 Un file fuori elenco che serve davvero va dichiarato in `SCOSTAMENTI`.
 GUIDA: `docs/direzione-visiva.md`, da leggere per intero, e `docs/direzione-visiva.html`, la pagina approvata: se differiscono valgono i valori
 della pagina. Tono dei testi §7, divieti §8, tastiera §6. Tutto si legge in Luce, Sera e Colori.
-STATO: da aggiornare al lancio. Lavori in un worktree tuo, sul tuo branch; committi lì, solo i tuoi file. **Nessun push, nessuna unione in
+STATO: 65 e 67 unite e pubblicate (e949505), 1319 test verdi su main. Leggi i loro resoconti e `handoff/prova-65/esito.md`, `handoff/prova-67/esito.md`; la 65 consiglia di dividere `Shared/Intervista.razor` prima di aggiungervi molto. Lavori in un worktree tuo, sul tuo branch; committi lì, solo i tuoi file. **Nessun push, nessuna unione in
 main**: le fa il capo.
 
 PROVA NEL BROWSER: la fa il capo con l'app di prova. Non avviare Docker né l'app. In `SCOSTAMENTI` l'elenco esatto dei passi col
