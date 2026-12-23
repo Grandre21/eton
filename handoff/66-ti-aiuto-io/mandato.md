@@ -20,7 +20,10 @@ COSA DEVE ESSERE VERO:
    Dalla prova della 65: l'invito dice «Eri a «Ciao!» Quello che hai scritto è al suo posto.» se si torna al saluto senza aver scritto niente;
    negli errori di eliminazione «il database ha rifiutato la cancellazione» diventa una frase in parole normali;
    in uno spazio condiviso «Quello che ho capito» mostra la spesa di un altro membro senza dire di chi è, e quella riga non si tocca benché sopra
-   ci sia scritto «Tocca una riga per correggerla».
+   ci sia scritto «Tocca una riga per correggerla»;
+   dopo «Segna la prima spesa» in fondo all'intervista il fuoco resta sul body: va su «Quanto», come da «Segna una spesa» della Home (visto due
+   volte nel browser, sempre riproducibile, la 65 non ne ha trovato la causa); dopo «Lascia perdere questa voce» il fuoco va su «+ Altro» in
+   fondo, non sulla voce lasciata.
 7. Lo stipendio detto nell'intervista resta raggiungibile dove la 65 lo ha messo (terzo passo): le due procedure gli si aggiungono, non lo tolgono.
 
 PERIMETRO: componenti nuovi, `Shared/Navigazione*`, i punti d'ingresso in `Pages/Home*`, `Pages/Spese*`, `Pages/Budget*`, `Shared/PannelloTrasferimento.razor`,

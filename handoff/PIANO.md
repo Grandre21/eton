@@ -51,7 +51,7 @@ centro di controllo di gestione»
   mostrava anche i movimenti con data futura, diverso da «Hai adesso» e da «Controlla il saldo».
 - 2026-12-23 `da ratificare` (unità 67): sei scelte in `handoff/67-saldo-di-oggi/resoconto.md`: anche obiettivi, investimenti e avviso di chi archivia
   contano fino a oggi; i fondi no.
-- 2026-12-23 `da ratificare` (unità 65, dopo la prova): chiudendo l'intervista con Esc o X una risposta completa si salva davvero, una incompleta resta
+- 2026-12-23 `da ratificare` (unità 65, dopo la prova): chiudendo l'intervista (Esc, X, «Salta», indietro) una risposta completa si salva davvero, una incompleta resta
   solo sul dispositivo.
 - 2026-12-23 `da ratificare` (unità 65): dieci scelte dell'intervista, in `handoff/65-intervista/resoconto.md` («DA RATIFICARE»); le più visibili:
   si apre da sola una volta sola e solo su uno spazio vuoto, lo stipendio sta nel terzo passo, l'indietro del telefono torna alla domanda prima.
@@ -484,9 +484,9 @@ sull'Informativa. Le pagine coi dati in produzione le guarda l'utente: è la pro
 dall'utente il 2026-12-23, da main; poi unione, prova nel browser, pubblicazione; poi 65 (col mandato aggiornato coi difetti lievi) e 66.
 Confermato in produzione: 2026-12-23 utente (chat), alla domanda «Home, Spese e Carte si aprono con i tuoi dati?»: «Sì, tutto bene». Gli script
 della 62 sono quindi a posto. La risposta riguarda le pagine: le voci `da ratificare` restano aperte, e la prova dal telefono non è ancora riferita.
-controllo contesto 2026-12-23 13:56: nulla
-**ADESSO (2026-12-23 13:56)**: 65 chiusa e unita in main (d75d686, 1314 test verdi su main), NON pubblicata; prova nel browser in corso
-(`handoff/prova-65/brief.md`: percorso A, interruzioni B; utenti finti di `prepara_65.py`). Le correzioni le fa la sua sessione sul suo ramo. Poi:
+controllo contesto 2026-12-23 14:38: nulla
+**ADESSO (2026-12-23 14:38)**: 65 e 67 unite in main (7ffdb48, 1319 test verdi), NON pubblicate. 65 provata (`handoff/prova-65/esito.md`); prova
+della 67 in corso (`handoff/prova-67/brief.md`, 390 e 1280 px, app di prova su 285675f). Poi, un solo
 sì dell'utente per pubblicare; app di prova e Supabase locale spenti; «puoi» all'altro coordinatore per Qwen, poi a quello di Synapse; infine la 66,
 che tocca gli stessi file dell'intervista e per questo parte dopo le correzioni. Chiarito all'utente: l'entrata su Hype segnata prima della
 pubblicazione va collegata a mano alla carta («Arriva su»), manca la sua conferma.
