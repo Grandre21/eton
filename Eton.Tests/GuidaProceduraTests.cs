@@ -55,7 +55,7 @@ public class GuidaProceduraTests
     private static async Task<GuidaProcedura> Apri(Procedura quale, BozzeProcedura bozze, IArchivioProcedure archivio)
     {
         var guida = new GuidaProcedura(quale, bozze, archivio, Spazio, Autore);
-        await guida.LeggiAsync();
+        await guida.ApriAsync();
         return guida;
     }
 
@@ -372,5 +372,76 @@ public class GuidaProceduraTests
         aiuto.Apri(null, Procedura.Parte);
         bozza = aiuto.Bozze("utente", Spazio).Parte;
         Assert.Equal(("80", false, (Guid?)carta), (bozza.Importo, bozza.DaFuori, bozza.Da));
+    }
+
+    // «Mettili da parte» rimasto a metà, col trasferimento da 50 già scritto; il secondo conto è quello di «Sposta soldi».
+    private static async Task<(ArchivioFinto, TiAiuto, Card)> RimastaAMeta()
+    {
+        var (archivio, _) = ConConto();
+        var secondo = Carta("Secondo", TipoCarta.Pagamento);
+        secondo.OpeningBalance = 1000;
+        archivio.Carte.Add(secondo);
+
+        var aiuto = new TiAiuto();
+        var guida = await ParteAllaFine(aiuto.Bozze("utente", Spazio), archivio);
+        archivio.Guasto = (nameof(IArchivioProcedure.TrasferisciAsync), true);
+        Assert.Null(await guida.AvantiAsync(Oggi));
+        Assert.Equal(50, Assert.Single(archivio.Trasferimenti).Amount);
+        return (archivio, aiuto, secondo);
+    }
+
+    [Fact]
+    public async Task Sposta_soldi_su_una_bozza_scritta_a_meta_la_disfa_e_porta_la_cifra_nuova()
+    {
+        var (archivio, aiuto, secondo) = await RimastaAMeta();
+
+        aiuto.Apri(null, Procedura.Parte, "80", secondo.Id);
+        var guida = await Apri(Procedura.Parte, aiuto.Bozze("utente", Spazio), archivio);
+
+        Assert.Equal(("80", (Guid?)secondo.Id, 4), (guida.Parte.Importo, guida.Parte.Da, guida.Numero));
+        Assert.Null(guida.Errore);
+        Assert.Empty(archivio.Trasferimenti);
+
+        Assert.NotNull(await guida.AvantiAsync(Oggi));
+        var trasferimento = Assert.Single(archivio.Trasferimenti);
+        Assert.Equal((80m, (Guid?)secondo.Id), (trasferimento.Amount, trasferimento.FromCardId));
+        Assert.Single(archivio.Carte, c => c.Kind == TipoCarta.Risparmio);
+    }
+
+    [Fact]
+    public async Task Se_la_meta_scritta_non_si_toglie_la_cifra_vecchia_non_si_salva()
+    {
+        var (archivio, aiuto, secondo) = await RimastaAMeta();
+        archivio.Guasto = (nameof(IArchivioProcedure.AnnullaTrasferimentoAsync), false);
+
+        aiuto.Apri(null, Procedura.Parte, "80", secondo.Id);
+        var guida = await Apri(Procedura.Parte, aiuto.Bozze("utente", Spazio), archivio);
+
+        Assert.Equal(NonTolta, guida.Errore?.Frase);
+
+        Assert.Null(await guida.AvantiAsync(Oggi));
+        Assert.Equal("80", guida.Parte.Importo);
+        Assert.Empty(archivio.Trasferimenti);
+
+        Assert.NotNull(await guida.AvantiAsync(Oggi));
+        Assert.Equal(80, Assert.Single(archivio.Trasferimenti).Amount);
+    }
+
+    [Fact]
+    public async Task Un_secondo_Sposta_soldi_senza_cifra_tiene_quella_in_attesa()
+    {
+        var (archivio, aiuto, secondo) = await RimastaAMeta();
+        archivio.Guasto = (nameof(IArchivioProcedure.AnnullaTrasferimentoAsync), false);
+
+        aiuto.Apri(null, Procedura.Parte, "80");
+        var guida = await Apri(Procedura.Parte, aiuto.Bozze("utente", Spazio), archivio);
+        Assert.Equal(NonTolta, guida.Errore?.Frase);
+
+        aiuto.Chiudi();
+        aiuto.Apri(null, Procedura.Parte, null, secondo.Id);
+        guida = await Apri(Procedura.Parte, aiuto.Bozze("utente", Spazio), archivio);
+
+        Assert.Equal(("80", (Guid?)secondo.Id), (guida.Parte.Importo, guida.Parte.Da));
+        Assert.Null(guida.Errore);
     }
 }
