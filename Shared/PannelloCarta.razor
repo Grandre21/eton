@@ -20,7 +20,7 @@
         <div class="campi-spesa campi-ricorrente">
             <label class="campo">
                 <span class="etichetta-campo">Nome</span>
-                <input type="text" maxlength="40" autocomplete="off" placeholder="Conto, prepagata, contanti…" @bind="nome" @bind:event="oninput" @ref="campoNome" readonly="@(creata is not null)" />
+                <input class="@Bloccato" type="text" maxlength="40" autocomplete="off" placeholder="Conto, prepagata, contanti…" @bind="nome" @bind:event="oninput" @ref="campoNome" readonly="@(creata is not null)" />
             </label>
             @if (Omonima is { } omonima)
             {
@@ -32,8 +32,8 @@
             {
                 <label class="campo">
                     <span class="etichetta-campo">Che cos'è</span>
-                    <select @bind="tipo" disabled="@(creata is not null)">
-                        <option value="@TipoCarta.Pagamento">Un conto, una carta o contanti: ci pago</option>
+                    <select class="@Bloccato" @bind="tipo" disabled="@(creata is not null)">
+                        <option value="@TipoCarta.Pagamento">Conto, carta o contanti: ci pago</option>
                         <option value="@TipoCarta.Risparmio">Un salvadanaio: soldi messi da parte</option>
                         <option value="@TipoCarta.Investimento">Un investimento</option>
                     </select>
@@ -44,7 +44,7 @@
             {
                 <label class="campo">
                     <span class="etichetta-campo">Dentro quale carta</span>
-                    <select @bind="madre" disabled="@(creata is not null)">
+                    <select class="@Bloccato" @bind="madre" disabled="@(creata is not null)">
                         @if (MadreAttualeFuoriElenco)
                         {
                             <option value="@madre">La carta di adesso</option>
@@ -62,7 +62,7 @@
             {
                 <label class="campo">
                     <span class="etichetta-campo">@(tipo == TipoCarta.Investimento ? "Quanto hai versato finora" : "Quanto c'è adesso?")</span>
-                    <input class="dato" type="text" inputmode="decimal" placeholder="0,00" @bind="saldo" @bind:event="oninput" disabled="@(creata is not null)" />
+                    <input class="dato @Bloccato" type="text" inputmode="decimal" placeholder="0,00" @bind="saldo" @bind:event="oninput" disabled="@(creata is not null)" />
                 </label>
                 <p class="spiega">@(IsSezione ? "Può essere zero." : "Può essere zero o negativo.")</p>
                 @if (Testi.MessaggioImporto(EsitoSaldo(out _)) is string erroreSaldo)
@@ -73,7 +73,7 @@
                 <label class="campo">
                     <span class="etichetta-campo">Alla data</span>
                     @* Come in Shared/PannelloSpesa.razor: min e max sono solo un aiuto del browser, la guardia vera è DataRagionevole. *@
-                    <input class="dato" type="date" min="2000-01-01" max="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")" @bind="dataSaldo" disabled="@(creata is not null)" />
+                    <input class="dato @Bloccato" type="date" min="2000-01-01" max="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")" @bind="dataSaldo" disabled="@(creata is not null)" />
                 </label>
                 @if (dataSaldo is null)
                 {
@@ -247,6 +247,7 @@
     private bool SaldoValido => EsitoSaldo(out _) == EsitoImporto.Valido;
     private bool DataRagionevole => dataSaldo is { } d && d.Year >= 2000 && d.Year <= DateTime.Today.Year + 1;
     private bool IsSezione => tipo != TipoCarta.Pagamento;
+    private string? Bloccato => creata is not null ? "bloccato" : null;
 
     private Guid? Autore => Carta is null ? MioId : corrente?.CreatedBy;
 

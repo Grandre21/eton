@@ -32,7 +32,7 @@
 
             <label class="campo">
                 <span class="etichetta-campo">Prendili da</span>
-                <select @bind="da">
+                <select @bind="da" @bind:after="LasciaLaDestinazione">
                     <option value="">Da fuori (stipendio, contanti…)</option>
                     @foreach (var v in Voci)
                     {
@@ -43,7 +43,7 @@
 
             <fieldset class="scelta-categoria tessere due">
                 <legend class="etichetta-campo">Mettili in</legend>
-                @foreach (var v in Voci)
+                @foreach (var v in Voci.Where(v => v.Chiave.ToString() != da))
                 {
                     var chiave = v.Chiave.ToString();
                     <label class="tessera" @key="chiave">
@@ -59,20 +59,21 @@
                     </label>
                 }
             </fieldset>
-            @if (da != "" && da == verso)
+            @if (verso == "")
             {
-                <p class="errore-campo">Scegli due carte diverse.</p>
+                <p class="spiega">Scegli dove metterli.</p>
             }
 
             @if (verso == Nuovo)
             {
                 <label class="campo">
                     <span class="etichetta-campo">Per che cosa metti da parte?</span>
-                    <input type="text" maxlength="40" autocomplete="off" placeholder="Vacanze, regali…" @bind="nome" @bind:event="oninput" />
+                    <input type="text" maxlength="40" autocomplete="off" placeholder="Vacanze, regali…" @bind="nome" @bind:event="oninput"
+                           aria-invalid="@(Omonima is null ? null : "true")" aria-describedby="@(Omonima is null ? null : idErroreNome)" />
                 </label>
                 @if (Omonima is { } omonima)
                 {
-                    <p class="errore-campo">Hai già @CalcoliCarte.ConIndeterminativo(omonima.Kind) con questo nome: scegline uno diverso.</p>
+                    <p class="errore-campo" id="@idErroreNome">Hai già @CalcoliCarte.ConIndeterminativo(omonima.Kind) con questo nome: scegline uno diverso.</p>
                 }
                 <CampiObiettivo @bind-Importo="obiettivo" @bind-Entro="entro" />
                 <p class="spiega">Nasce come salvadanaio dentro «@MadreDelNuovo?.Nome». Qui lo segni soltanto: in banca i soldi li sposti tu.</p>
@@ -144,6 +145,7 @@
     [Parameter] public EventCallback OnSalvato { get; set; }
 
     private readonly string idTitolo = "pannello-trasferimento-" + Guid.NewGuid().ToString("N")[..8];
+    private readonly string idErroreNome = "errore-nome-trasferimento-" + Guid.NewGuid().ToString("N")[..8];
 
     // Una stringa e non un Guid?: il select lega testo, "" in «Prendili da» è «Da fuori». Si converte in Salva.
     private string da = "";
@@ -189,6 +191,7 @@
         errore = null;
         da = Da?.ToString() ?? "";
         verso = Verso?.ToString() ?? Voci.FirstOrDefault()?.Chiave.ToString() ?? "";
+        LasciaLaDestinazione();
         importo = "";
         data = DateTime.Today;
         nota = "";
@@ -196,6 +199,13 @@
         obiettivo = "";
         entro = null;
         mettiFuoco = true;
+    }
+
+    // La stessa carta non può stare in «Prendili da» e «Mettili in»: la destinazione resta da scegliere. Non se ne prende
+    // un'altra al posto della persona, i soldi andrebbero dove non ha detto.
+    private void LasciaLaDestinazione()
+    {
+        if (verso == da) verso = "";
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

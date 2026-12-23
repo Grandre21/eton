@@ -16,6 +16,7 @@ TOCCATI:
 - Shared/SchedaCarta.razor → +2/−2
 - handoff/64-obiettivi-da-parte/brief-implementer-1.md, -2.md, -3.md (nuovi)
 - Seguito del 2026-12-23, chiesto dal capo dopo l'unione di 63 e 64 (brief-implementer-4.md, nuovo): Pages/Budget.razor → +15/−3, Pages/Budget.razor.css → +3/−0, Shared/SchedaCarta.razor → +1/−1
+- Seguito del 2026-12-23, dopo la prova nel browser (brief-implementer-5.md, nuovo): Shared/PannelloCarta.razor → +7/−6, Shared/PannelloTrasferimento.razor → +16/−6, wwwroot/css/app.css → +3/−0 (una regola nuova, `.bloccato`, permessa dal capo)
 
 REVIEW:
 
@@ -51,6 +52,16 @@ REVIEW:
                       · 0 create mode · 0 dichiarazioni/endpoint
       checker         nessuna istruttoria
 
+    review: brief 5 — quattro ritocchi dopo la prova nel browser
+      bug-hunter      RILIEVI: 0
+                      NON VERIFICABILE — per live-testing/ui-critic: che i cinque campi bloccati abbiano davvero lo stesso aspetto, in particolare il campo data e i `select` disabilitati.
+      conformity      RILIEVI: 0
+                      NON VERIFICABILE — per live-testing/ui-critic: se `.bloccato` rende davvero uguali `input` readonly, `select` e `date` disabilitati, soprattutto su iOS, e se l'opzione accorciata entra in 390 px.
+      threat-hunter   RILIEVI: 0
+      backend-expert  non lanciato — 3 files changed, 26 insertions(+), 12 deletions(-)
+                      · 0 create mode · 0 dichiarazioni/endpoint
+      checker         nessuna istruttoria
+
 CONTRATTI:
 - `public async Task<bool> AggiornaObiettivoAsync(Guid cartaId, decimal? obiettivo, DateTime? entro)` — Services/CarteRepository.cs:243 (della 62, invariata, usata dai due pannelli)
 - `public static StatoObiettivo? Stato(Card carta, decimal saldo, DateTime oggi)` — Services/CalcoliObiettivo.cs:12 (della 62, invariata; le frasi nuove la usano e non ricalcolano)
@@ -83,7 +94,7 @@ FUORI SCOPE:
 - La scheda di un fondo non elenca gli spostamenti automatici che ne partono: si vedono e si modificano dalla scheda della carta di arrivo.
 
 GATE: mcp__synapse__test root=G:\Sviluppo\Eton\.claude\worktrees\62-dati-entrate-obiettivi-7662eb → test: 0 failed, 1222 passed, 0 skipped
-(dopo il brief 4, sul ramo portato a 2552e6c; prima dell'unione erano 1206)
+(dopo il brief 5, sul ramo portato a d1a48d9; stesso esito dopo il brief 4; prima dell'unione erano 1206)
 
 SCOSTAMENTI:
 - Punto 6, «Altro» del fondo (buoni pasto). «Controlla il saldo» manca **per un motivo**: il saldo di quella carta è quello del fondo, e il database rifiuta di allinearlo (`check_card_transfer`, 20261219300000_allinea_saldo.sql; `CalcoliCarte.MotivoAllineamentoBloccato`). Non aggiunto; il motivo è ora nel commento. «Spostamento automatico» mancava **senza motivo**: il database rifiuta un fondo solo come carta di arrivo (20261219100000_passaggi_ricorrenti.sql:134-144). Aggiunto, solo se il fondo ha una carta non archiviata.
@@ -97,6 +108,15 @@ SCOSTAMENTI:
 - Brief 4, limite noto: aprendo il pannello durante il caricamento in uno spazio senza carte, a lettura finita il pulsante sparisce e alla chiusura il fuoco non ha dove tornare. Finestra molto stretta, non corretto.
 - Variabili di stile tolte dalla 63 (58e5556): nessun css o razor le usa più. Restano senza definizione nei css solo `--alto-visibile` e `--tastiera`, che non sono fra quelle tolte.
 - `mcp__synapse__diagnostics` ha dato 0 errori su un tag rotto (`<aclass`), poi visto dalla build e corretto: qui fa fede solo la build.
+- Brief 5, punto 1: la voce ora è «Conto, carta o contanti: ci pago». La pagina approvata (docs/direzione-visiva.html:2443) ha ancora la frase lunga: `docs/` non è nel mio perimetro.
+- Brief 5, punto 4: in «Sposta soldi» la carta scelta in «Prendili da» non compare in «Mettili in»; se era lei la destinazione, la scelta si svuota e sotto c'è «Scegli dove metterli.», senza rosso. Non se ne propone un'altra: i soldi andrebbero dove la persona non ha detto.
+- Visti e non corretti, fuori dalla richiesta: `Shared/PannelloPassaggio.razor:58-60` ha ancora «Scegli due carte diverse.» coi suoi due menu; il nome già usato in «Nuova carta» (`Shared/PannelloCarta.razor`) non ha `aria-invalid`; in «Sposta soldi», se la destinazione sparisce dall'elenco a pannello aperto (rilettura fallita, carta nascosta da altri), nessuna tessera è scelta ma il pulsante resta acceso (c'era già prima).
+
+**Passi per riprovare il brief 5** (a 390 px)
+a. «Aggiungi una carta o un salvadanaio»: «Che cos'è» mostra per intero «Conto, carta o contanti: ci pago».
+b. Lì, tipo «Un salvadanaio», nome e cifra in «Quanto ti serve», con la sola PATCH su `cards` bloccata in rete: dopo «Crea» i cinque campi (nome, «Che cos'è», «Dentro quale carta», «Quanto c'è adesso?», «Alla data») hanno lo stesso fondo spento e lo stesso testo tenue, leggibile, in Luce, Sera e Colori. «Quanto ti serve» ed «Entro quando» restano normali.
+c. «Sposta soldi» → «Qualcosa di nuovo», col nome di un salvadanaio già tuo: il campo ha il bordo d'errore e `aria-invalid="true"`, e `aria-describedby` porta alla frase sotto. Cambiando nome spariscono tutti e tre.
+d. «Sposta soldi» dalla scheda di una carta, poi in «Prendili da» scegli la stessa carta di «Mettili in»: la sua tessera sparisce, nessuna è scelta, si legge «Scegli dove metterli.» e il pulsante è spento. Scegli una tessera: la frase sparisce e, con una cifra, il pulsante si accende. Rimetti «Da fuori»: la tessera torna.
 
 **Passi per la prova nel browser** (dati di prova su uno spazio di sviluppo con un conto principale, un fondo con carta e almeno 200 € sul conto). I passi 1-12 a 390 px, aspetto Colori; poi il passo 13.
 1. «Carte»: c'è un solo pulsante pieno, «Segna una spesa», a tutta larghezza sotto le voci di navigazione; da 900px sta invece in testata e quello del corpo sparisce. Aprilo e chiudilo con Esc: il fuoco torna lì. In uno spazio senza carte non c'è, e il pulsante pieno è «Aggiungi una carta o un salvadanaio». Dentro le schede, «Segna una spesa» e «Sposta soldi» sono secondari. «In <spazio>» ha dietro la striscia di sfondo.
@@ -126,5 +146,6 @@ SEGNALAZIONI: nessuna
 
 NOTE: nessuna — ciò che non è ovvio è già scritto nei commenti del codice o nel tuo resoconto.
 NOTE (brief 4): mcp-synapse-diagnostics-pu-dare-0-errori-7229aec0 (solo su questo PC)
+NOTE (brief 5): nessuna — i due fatti non ovvi sono già commentati nel CSS e nel codice
 
-COMMIT: 09917e69b71cc2aba2eda77e3a26244ec5a05abc, poi 84fe664f35b1d354adfdf70720dba64d389a2ab3 (brief 4)
+COMMIT: 09917e69b71cc2aba2eda77e3a26244ec5a05abc, poi 84fe664f35b1d354adfdf70720dba64d389a2ab3 (brief 4) e 2f59a38afd041857ecbf128db8af0a8adc8faa56 (brief 5)
