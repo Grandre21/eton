@@ -101,7 +101,7 @@ else
 
         @if (campi.Count == 0)
         {
-            <p class="testo-tenue">Questa collezione non ha ancora campi.@if (Permessi.PuoIntervenire(mioId, collezione.OwnerId, collezione.SpaceId, Spazi.Elenco)) {<text> <a href="collections/@Id/edit">Aggiungine</a>.</text>}</p>
+            <p class="testo-tenue">Questa collezione non ha ancora campi.@if (Permessi.PuoIntervenire(mioId, collezione.OwnerId, collezione.SpaceId, Spazi.Elenco)) {<text>@(" ")<a href="collections/@Id/edit">Aggiungine</a>.</text>}</p>
         }
         else
         {
@@ -768,7 +768,7 @@ else
 
     private async Task Elimina()
     {
-        occupato = true; errore = null;
+        occupato = true; errore = avviso = null;
         try
         {
             if (await Repository.EliminaAsync(ItemId!.Value))
@@ -784,6 +784,7 @@ else
             // Spiegazione() testualmente perché apre affermando che l'elemento è di qualcun altro,
             // e qui è una delle due ipotesi, non un fatto.
             errore = "Non è stato possibile eliminare l'elemento: può cancellarlo solo chi l'ha aggiunto, o chi possiede lo spazio. Può anche darsi che qualcun altro l'abbia già eliminato: ricarica la pagina per vedere com'è adesso.";
+            PortaAllEsito();
         }
         catch (Exception ex)
         {
@@ -794,6 +795,7 @@ else
             // raggiungibile.
             Diagnostica.ErroreGestito($"[Elemento] Eliminazione non riuscita: {ex.Message}");
             errore = "Non è stato possibile eliminare: il database ha rifiutato la cancellazione, oppure non è stato raggiunto. Ricarica la pagina per vedere se l'elemento c'è ancora.";
+            PortaAllEsito();
         }
         finally
         {
