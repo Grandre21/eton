@@ -79,29 +79,6 @@
     /* --- area spese --- */
     --dettaglio-largo: 424px;
     --decimali: .72em;
-
-    /* --- nomi di prima, per i fogli non ancora passati ai nuovi --- */
-    --superficie: var(--scheda);
-    --superficie-alta: var(--scheda-2);
-    --sfondo-alt: var(--scheda-2);
-    --bordo: var(--filo);
-    --bordo-forte: var(--filo);
-    --testo-fioco: var(--testo-tenue);
-    --accento: var(--premi-testo);
-    --accento-scuro: var(--premi-su);
-    --accento-tenue: var(--premi-tenue);
-    --secondario: var(--bene);
-    --secondario-tenue: var(--bene-tenue);
-    --mono: var(--prosa);
-    --f-num: var(--prosa);
-    --f-cifra: var(--prosa);
-    --p-cifra: 700;
-    --transizione: var(--breve) var(--moto);
-    --curva-colore: var(--moto);
-    --curva-moto: var(--moto);
-    --curva-dissolvenza: var(--moto);
-    --durata-rapida: var(--breve);
-    --hover-riga: var(--premi-tenue);
 }
 
 @media (min-width: 480px) {

@@ -11,5 +11,5 @@
     z-index: -1;
     pointer-events: none;
     opacity: var(--neurale-intensita);
-    transition: opacity 600ms var(--curva-dissolvenza);
+    transition: opacity 600ms var(--moto);
 }
