@@ -121,8 +121,16 @@
             var utente = await AuthState.GetUserIdAsync();
             if (Guid.TryParse(utente, out var autore))
             {
-                var nuova = new GuidaProcedura(quale, Aiuto.Bozze(utente, spazio), Archivio, spazio, autore);
-                await nuova.LeggiAsync();
+                var bozze = Aiuto.Bozze(utente, spazio);
+                var nuova = new GuidaProcedura(quale, bozze, Archivio, spazio, autore);
+                // Un riporto in attesa annulla scritture: intanto il foglio non si chiude.
+                if (bozze.Riporto is not null)
+                {
+                    occupato = true;
+                    StateHasChanged();
+                }
+
+                await nuova.ApriAsync();
                 if (giro != apertura) return;
                 guida = nuova;
             }
@@ -139,7 +147,14 @@
         }
 
         if (giro != apertura) return;
-        leggendo = false;
+        (leggendo, occupato) = (false, false);
+        // Come in Avanti: di uno spazio lasciato non si mostra niente.
+        if (Spazi.Attivo?.Id != spazio)
+        {
+            await Chiudi();
+            return;
+        }
+
         StateHasChanged();
     }
 
@@ -173,9 +188,8 @@
         }
 
         await Chiudi();
-        Pannello.Annuncia(EsitoSegna.DaRileggere(spazio));
-        // Il fuoco è già tornato a chi ha aperto il foglio: a pagina riletta andrebbe a chi aveva aperto il pannello della spesa.
-        Pannello.ScordaFuoco();
+        // La pagina che rilegge spegne i suoi pulsanti e il fuoco si perde: a rilettura finita lo rende di nuovo il foglio.
+        Pannello.Annuncia(EsitoSegna.DaRileggere(spazio), () => _ = InvokeAsync(RendiFuoco));
         Pannello.Mostra(new AvvisoSegna.Avviso
         {
             Esito = EsitoSegna.DaRileggere(spazio),
@@ -227,6 +241,11 @@
         await chiusura;
         // Senza una finestra da chiudere si è ancora dentro l'evento: prima il ridisegno che toglie inert da menu e pagina.
         await Task.Yield();
+        await RendiFuoco();
+    }
+
+    private async Task RendiFuoco()
+    {
         // Riaperto nel frattempo: il fuoco è suo.
         if (Aiuto.Aperto) return;
         // Un altro pannello può averlo già preso: «Il saldo non torna» toccato stando già su Carte.

@@ -12,9 +12,7 @@ public sealed class TiAiuto
     private readonly Dictionary<(string Utente, Guid Spazio), BozzeProcedura> bozze = [];
 
     // La cifra e la provenienza di «Sposta soldi»: chi apre non dice di chi è la bozza, le riceve la prima che viene chiesta.
-    private string? importoDaRiportare;
-    private Guid? daDaRiportare;
-    private bool daFuoriDaRiportare;
+    private (string? Importo, Guid? Da, bool DaFuori)? daRiportare;
     private PassoIntervista? richiesto;
 
     public bool Aperto { get; private set; }
@@ -37,7 +35,7 @@ public sealed class TiAiuto
     {
         if (Aperto) return;
         (Invocante, Quale, Aperto) = (invocante, quale, true);
-        (importoDaRiportare, daDaRiportare, daFuoriDaRiportare) = (importo, da, daFuori);
+        daRiportare = string.IsNullOrWhiteSpace(importo) && da is null && !daFuori ? null : (importo, da, daFuori);
         Cambiato?.Invoke();
     }
 
@@ -59,15 +57,22 @@ public sealed class TiAiuto
     public BozzeProcedura Bozze(string utente, Guid spazio)
     {
         if (!bozze.TryGetValue((utente, spazio), out var sue)) bozze[(utente, spazio)] = sue = new();
-        // Di una bozza già iniziata cambiano solo la cifra e la provenienza; su una scritta a metà, con la cifra di prima, nessuna.
-        if (sue.Parte is not { Tentata: true, Finita: false })
+        // Di una bozza già iniziata cambiano solo la cifra e la provenienza; su una scritta a metà aspettano che
+        // GuidaProcedura abbia tolto ciò che era scritto con quelle di prima.
+        if (daRiportare is { } nuovo)
         {
-            if (!string.IsNullOrWhiteSpace(importoDaRiportare)) sue.Parte.Importo = importoDaRiportare;
-            if (daFuoriDaRiportare) (sue.Parte.Da, sue.Parte.DaFuori) = (null, true);
-            else if (daDaRiportare is { } carta) (sue.Parte.Da, sue.Parte.DaFuori) = (carta, false);
+            // Ciò che il nuovo non dice resta quello ancora in attesa.
+            if (sue.Riporto is { } attesa)
+            {
+                if (string.IsNullOrWhiteSpace(nuovo.Importo)) nuovo.Importo = attesa.Importo;
+                if (nuovo.Da is null && !nuovo.DaFuori) (nuovo.Da, nuovo.DaFuori) = (attesa.Da, attesa.DaFuori);
+            }
+
+            sue.Riporto = nuovo;
+            if (sue.Parte is not { Tentata: true, Finita: false }) sue.Riporta();
         }
 
-        (importoDaRiportare, daDaRiportare, daFuoriDaRiportare) = (null, null, false);
+        daRiportare = null;
         return sue;
     }
 

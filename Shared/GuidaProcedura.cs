@@ -13,6 +13,17 @@ public sealed class BozzeProcedura
     public BozzaParte Parte { get; set; } = new();
     // Quella che ha già visto «Va bene così?»: da lì in poi ogni Avanti ci torna.
     internal BozzaParte? Riepilogata { get; set; }
+    // Ciò che «Sposta soldi» ha portato e che non è ancora nella bozza.
+    internal (string? Importo, Guid? Da, bool DaFuori)? Riporto { get; set; }
+
+    internal void Riporta()
+    {
+        if (Riporto is not { } riporto) return;
+        if (!string.IsNullOrWhiteSpace(riporto.Importo)) Parte.Importo = riporto.Importo;
+        if (riporto.DaFuori) (Parte.Da, Parte.DaFuori) = (null, true);
+        else if (riporto.Da is { } carta) (Parte.Da, Parte.DaFuori) = (carta, false);
+        Riporto = null;
+    }
 }
 
 /// <summary>Ciò che resta di una procedura salvata: la frase dell'avviso, quella detta a voce e «Annulla».</summary>
@@ -97,13 +108,27 @@ public sealed class GuidaProcedura(Procedura quale, BozzeProcedura bozze, IArchi
         _ => null
     };
 
-    public async Task LeggiAsync() => Dati = await archivio.LeggiAsync(spazioId);
+    /// <summary>Legge i dati e, se «Sposta soldi» ha portato una cifra, la mette nella bozza togliendo prima la metà già scritta.</summary>
+    public async Task ApriAsync()
+    {
+        await LeggiAsync();
+        if (quale == Procedura.Parte && bozze.Riporto is not null) await VaiAAsync(Numero);
+    }
+
+    private async Task LeggiAsync() => Dati = await archivio.LeggiAsync(spazioId);
 
     /// <summary>Al passo dopo o, da «Va bene così?», salva. Torna l'esito solo se ha salvato.</summary>
     public async Task<EsitoProcedura?> AvantiAsync(DateTime oggi)
     {
         if (Dati is not { } dati) return null;
         Errore = null;
+
+        // La cifra nuova aspetta ancora: quella vecchia non si salva, e la nuova si vede prima di confermarla.
+        if (quale == Procedura.Parte && bozze.Riporto is not null)
+        {
+            await VaiAAsync(Numero);
+            return null;
+        }
 
         if (Numero < Totale)
         {
@@ -258,6 +283,7 @@ public sealed class GuidaProcedura(Procedura quale, BozzeProcedura bozze, IArchi
             await RileggiAsync();
         }
 
+        if (quale == Procedura.Parte) bozze.Riporta();
         if (quale == Procedura.Meno) Meno.Passo = (PassoMeno)(passo - 1);
         else Parte.Passo = (PassoParte)(passo - 1);
     }

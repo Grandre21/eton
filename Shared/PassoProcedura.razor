@@ -37,7 +37,7 @@
                             </button>
                         }
                         <button type="button" class="tessera-altre nuova" data-campo="categoria"
-                                aria-expanded="@Premuto(Guida.Meno.Scelta == Procedure.Altro)" @onclick="ScriviCategoria">
+                                aria-expanded="@Premuto(Guida.Meno.Scelta == Procedure.Altro)" @onclick="() => Scegli(Procedure.Altro)">
                             <Icona Nome="piu" />Scrivi una categoria nuova
                         </button>
                     </fieldset>
@@ -95,7 +95,7 @@
                                         aria-pressed="@Premuto(Guida.Parte.Scelto == nome)" @onclick="() => Scegli(nome)">@nome</button>
                             }
                             <button type="button" class="btn" data-campo="nome" aria-pressed="@Premuto(Guida.Parte.Scelto == Procedure.Altro)"
-                                    aria-expanded="@Premuto(Guida.Parte.Scelto == Procedure.Altro)" @onclick="ScriviNome">Altro</button>
+                                    aria-expanded="@Premuto(Guida.Parte.Scelto == Procedure.Altro)" @onclick="() => Scegli(Procedure.Altro)">Altro</button>
                         </div>
                     </fieldset>
                     @if (Guida.Parte.Scelto == Procedure.Altro)
@@ -254,7 +254,8 @@
         if (Scartato) return Task.CompletedTask;
         if (Guida.Quale == Procedura.Meno) Guida.ScegliCategoria(scelta);
         else Guida.ScegliNome(scelta);
-        return OnAvanza.InvokeAsync();
+        // «Altro» apre il campo da scrivere: si va avanti solo dopo averlo compilato.
+        return scelta == Procedure.Altro ? Fuoco.InvokeAsync(Guida.CampoDaRiprendere) : OnAvanza.InvokeAsync();
     }
 
     private Task Scegli(Card salvadanaio)
@@ -262,20 +263,6 @@
         if (Scartato) return Task.CompletedTask;
         Guida.ScegliSalvadanaio(salvadanaio);
         return OnAvanza.InvokeAsync();
-    }
-
-    private Task ScriviCategoria()
-    {
-        if (Scartato) return Task.CompletedTask;
-        Guida.ScegliCategoria(Procedure.Altro);
-        return Fuoco.InvokeAsync("[data-campo=libera]");
-    }
-
-    private Task ScriviNome()
-    {
-        if (Scartato) return Task.CompletedTask;
-        Guida.ScegliNome(Procedure.Altro);
-        return Fuoco.InvokeAsync("[data-campo=libero]");
     }
 
     private Task Ripeti(bool ogniMese)

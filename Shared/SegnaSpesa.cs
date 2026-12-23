@@ -30,8 +30,9 @@ public sealed class SegnaSpesa
     /// <summary>Ascoltato dalle pagine che mostrano spese, saldi o fondi, che alla notizia rileggono ciò che mostrano.</summary>
     public event Action<EsitoSegna>? Segnata;
 
-    /// <summary>Dopo una spesa segnata il fuoco aspetta che la pagina abbia finito di rileggere: vero finché non gliel'ha detto.</summary>
-    private bool fuocoInSospeso;
+    /// <summary>Dopo una spesa segnata il fuoco aspetta che la pagina abbia finito di rileggere: chi lo rende allora, null se non
+    /// c'è niente in sospeso.</summary>
+    private Action? fuocoInSospeso;
 
     /// <summary>La pagina ha finito di rileggere dopo una spesa e i suoi pulsanti sono di nuovo accesi: il pannello rende il fuoco.</summary>
     public event Action? FuocoDaRendere;
@@ -44,7 +45,7 @@ public sealed class SegnaSpesa
     public void Apri(ElementReference? invocante, string? categoria = null, Guid? fondo = null, Guid? carta = null)
     {
         if (Aperto) return;
-        fuocoInSospeso = false;
+        ScordaFuoco();
         Invocante = invocante;
         Categoria = categoria;
         Fondo = fondo;
@@ -60,21 +61,22 @@ public sealed class SegnaSpesa
         Cambiato?.Invoke();
     }
 
-    public void Annuncia(EsitoSegna esito)
+    public void Annuncia(EsitoSegna esito, Action? rendiFuoco = null)
     {
-        fuocoInSospeso = true;
+        // Se nessuna pagina rilegge, chi annuncia con il suo fuoco l'ha già reso.
+        fuocoInSospeso = rendiFuoco is null ? () => FuocoDaRendere?.Invoke() : Segnata is null ? null : rendiFuoco;
         Segnata?.Invoke(esito);
     }
 
     /// <summary>Si lascia la pagina: sulla nuova il fuoco lo mette FocusOnNavigate.</summary>
-    public void ScordaFuoco() => fuocoInSospeso = false;
+    public void ScordaFuoco() => fuocoInSospeso = null;
 
     /// <summary>La pagina ha finito di rileggere: se è appena stata segnata una spesa chiede di rendere il fuoco, una volta sola.</summary>
     public void PaginaPronta()
     {
-        if (!fuocoInSospeso) return;
-        fuocoInSospeso = false;
-        FuocoDaRendere?.Invoke();
+        var rendi = fuocoInSospeso;
+        ScordaFuoco();
+        rendi?.Invoke();
     }
 }
 

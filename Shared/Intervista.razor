@@ -409,7 +409,7 @@
         try
         {
             var nuova = new GuidaProcedura(quale, Aiuto.Bozze(utente!, SpazioId), ArchivioGuide, SpazioId, Autore!.Value);
-            await nuova.LeggiAsync();
+            await nuova.ApriAsync();
             if (giro == apertura) guida = nuova;
         }
         catch (Exception ex)
