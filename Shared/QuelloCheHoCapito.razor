@@ -1,0 +1,50 @@
+@* «Quello che ho capito»: le righe di ciò che l'intervista sa già. Mostra e basta: quando compare e che cosa fa il tocco su
+   una riga li decide chi lo usa. *@
+<section class="scheda capito" aria-labelledby="intervista-capito">
+    <h3 id="intervista-capito">Quello che ho capito</h3>
+    @if (Righe.Count == 0)
+    {
+        <p class="spiega">Quello che mi dici lo trovi qui, e si corregge con un tocco.</p>
+    }
+    else
+    {
+        @if (Righe.All(r => r.Correggi is not null))
+        {
+            <p class="spiega">Tocca una riga per correggerla.</p>
+        }
+        else if (Righe.Any(r => r.Correggi is not null))
+        {
+            <p class="spiega">Le righe con la freccia si correggono con un tocco.</p>
+        }
+        <ul>
+            @foreach (var r in Righe)
+            {
+                <li @key="r.Id">
+                    @if (r.Correggi is { } correggi)
+                    {
+                        <button type="button" class="riga-imp" @onclick="correggi">
+                            <span class="ico-cat" aria-hidden="true"><Icona Nome="@r.Icona" /></span>
+                            <span class="t"><b>@r.Nome</b><small>@r.Sotto</small></span>
+                            <span class="dx num">@r.Importo €<Icona Nome="avanti" /></span>
+                        </button>
+                    }
+                    else
+                    {
+                        <div class="riga-imp">
+                            <span class="ico-cat" aria-hidden="true"><Icona Nome="@r.Icona" /></span>
+                            <span class="t"><b>@r.Nome</b><small>@r.Sotto</small></span>
+                            <span class="dx num">@r.Importo €</span>
+                        </div>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    /// <summary>Una riga; senza <paramref name="Correggi"/> si legge e non si tocca.</summary>
+    public sealed record Riga(Guid Id, string Nome, string Icona, string Sotto, string Importo, EventCallback? Correggi);
+
+    [Parameter, EditorRequired] public IReadOnlyList<Riga> Righe { get; set; } = [];
+}

@@ -9,7 +9,7 @@
 @* L'intervista iniziale: quanto c'è, cosa esce ogni mese, lo stipendio. Ciò che è completo si salva subito, ciò che è a metà
    resta nel ricordo su questo dispositivo. Lo schermo è di Shared/CorniceGuidata.razor. *@
 @{
-    var righe = Pronta ? Righe() : new List<Riga>();
+    var righe = Pronta ? Righe() : new List<QuelloCheHoCapito.Riga>();
 }
 
 <CorniceGuidata @ref="cornice" Aperta="aperta" NomeAvanzamento="@Avanzamento" Passo="Numero" Passi="3" Titolo="@Titolo"
@@ -107,29 +107,7 @@
         {
             var aperte = stato.Voci.Append(stato.Stipendio).Where(v => v.Regola is null && v.Iniziata).ToList();
 
-            <div class="g-esito">
-                @if (!CifraLetta)
-                {
-                    <p>Sto rifacendo il conto…</p>
-                }
-                else if (Spendibile is not { } s)
-                {
-                    <p>Per dirti quanto puoi spendere mi manca una cosa sola: quanto hai adesso.</p>
-                    <button type="button" class="btn" @onclick="() => VaiA(PassoIntervista.Soldi)">Scrivi quanto hai</button>
-                }
-                else
-                {
-                    <p>@(s.SottoZero ? "Ti mancano" : "Puoi ancora spendere")</p>
-                    <p class="g-cifra @(s.SottoZero ? "neg" : null)"><Cifra Valore="Math.Abs(s.Cifra)" /><small>&#160;€</small></p>
-                    <p>@(s.SottoZero ? "per arrivare al" : "fino al") @s.FinoAl.Day</p>
-                    <p class="somma"><span>Hai adesso</span><span class="num"><Cifra Valore="s.Saldi" />&#160;€</span></p>
-                    <p class="somma"><span>Devono ancora uscire</span><span class="num">@(s.TotaleFisse > 0 ? "− " : null)<Cifra Valore="s.TotaleFisse" />&#160;€</span></p>
-                    @if (s.TotalePassaggi != 0)
-                    {
-                        <p class="somma"><span>Metti da parte</span><span class="num">−&#160;<Cifra Valore="s.TotalePassaggi" />&#160;€</span></p>
-                    }
-                }
-            </div>
+            <EsitoIntervista Spendibile="Spendibile" CifraLetta="CifraLetta" OnScriviSaldo="() => VaiA(PassoIntervista.Soldi)" />
 
             @if (aperte.Count > 0)
             {
@@ -147,47 +125,7 @@
 
         @if (torna is null && passo != PassoIntervista.Ciao && (passo != PassoIntervista.Fine || righe.Count > 0))
         {
-            <section class="scheda capito" aria-labelledby="intervista-capito">
-                <h3 id="intervista-capito">Quello che ho capito</h3>
-                @if (righe.Count == 0)
-                {
-                    <p class="spiega">Quello che mi dici lo trovi qui, e si corregge con un tocco.</p>
-                }
-                else
-                {
-                    @if (righe.All(r => r.Correggi is not null))
-                    {
-                        <p class="spiega">Tocca una riga per correggerla.</p>
-                    }
-                    else if (righe.Any(r => r.Correggi is not null))
-                    {
-                        <p class="spiega">Le righe con la freccia si correggono con un tocco.</p>
-                    }
-                    <ul>
-                        @foreach (var r in righe)
-                        {
-                            <li @key="r.Id">
-                                @if (r.Correggi is { } correggi)
-                                {
-                                    <button type="button" class="riga-imp" @onclick="correggi">
-                                        <span class="ico-cat" aria-hidden="true"><Icona Nome="@r.Icona" /></span>
-                                        <span class="t"><b>@r.Nome</b><small>@r.Sotto</small></span>
-                                        <span class="dx num">@r.Importo €<Icona Nome="avanti" /></span>
-                                    </button>
-                                }
-                                else
-                                {
-                                    <div class="riga-imp">
-                                        <span class="ico-cat" aria-hidden="true"><Icona Nome="@r.Icona" /></span>
-                                        <span class="t"><b>@r.Nome</b><small>@r.Sotto</small></span>
-                                        <span class="dx num">@r.Importo €</span>
-                                    </div>
-                                }
-                            </li>
-                        }
-                    </ul>
-                }
-            </section>
+            <QuelloCheHoCapito Righe="righe" />
         }
     }
 </CorniceGuidata>
@@ -210,8 +148,6 @@
     [Parameter] public EventCallback OnChiusa { get; set; }
 
     [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
-
-    private sealed record Riga(Guid Id, string Nome, string Icona, string Sotto, string Importo, Func<Task>? Correggi);
 
     private CorniceGuidata? cornice;
     private ElementReference? invocante;
@@ -819,9 +755,10 @@
     }
 
     // «Quello che ho capito» si legge dai dati veri, non da ciò che è scritto nelle schede.
-    private List<Riga> Righe()
+    private List<QuelloCheHoCapito.Riga> Righe()
     {
-        var carte = Carte().Select(v => new Riga(v.Chiave, v.Nome, "spese", "quello che c'è adesso", Saldo(v.Chiave), () => CorreggiConto(v.Chiave)));
+        var carte = Carte().Select(v => new QuelloCheHoCapito.Riga(v.Chiave, v.Nome, "spese", "quello che c'è adesso", Saldo(v.Chiave),
+            EventCallback.Factory.Create(this, () => CorreggiConto(v.Chiave))));
         var regole = dati!.Carte.Regole
             .Where(r => r.SpaceId == SpazioId && !r.IsFund)
             .Select(r => (Regola: r, Prossima: CalcoliRicorrenti.Prossima(r, Oggi)))
@@ -831,7 +768,7 @@
         return [.. carte, .. regole];
     }
 
-    private Riga RigaDi(RecurringExpense r, DateTime prossima)
+    private QuelloCheHoCapito.Riga RigaDi(RecurringExpense r, DateTime prossima)
     {
         var voce = stato.Voci.Append(stato.Stipendio).FirstOrDefault(v => v.Regola == r.Id);
         var entrata = r.Kind == TipoMovimento.Entrata;
@@ -848,6 +785,7 @@
 
         var icona = voce?.Icona
             ?? (entrata ? "spese" : Logica.IconaDellaVoce(r.Description) ?? "altro");
-        return new(r.Id, r.Description, icona, sotto, (entrata ? "+" : "") + Denaro.Testo(r.Amount), voce is null ? null : () => CorreggiVoce(voce));
+        return new(r.Id, r.Description, icona, sotto, (entrata ? "+" : "") + Denaro.Testo(r.Amount),
+            voce is null ? null : EventCallback.Factory.Create(this, () => CorreggiVoce(voce)));
     }
 }

@@ -1,0 +1,35 @@
+@* Il riquadro dell'ultimo passo dell'intervista: quanto si può spendere, o la sola cosa che manca per dirlo. Mostra e basta:
+   il passo a cui portare lo decide chi lo usa. *@
+<div class="g-esito">
+    @if (!CifraLetta)
+    {
+        <p>Sto rifacendo il conto…</p>
+    }
+    else if (Spendibile is not { } s)
+    {
+        <p>Per dirti quanto puoi spendere mi manca una cosa sola: quanto hai adesso.</p>
+        <button type="button" class="btn" @onclick="OnScriviSaldo">Scrivi quanto hai</button>
+    }
+    else
+    {
+        <p>@(s.SottoZero ? "Ti mancano" : "Puoi ancora spendere")</p>
+        <p class="g-cifra @(s.SottoZero ? "neg" : null)"><Cifra Valore="Math.Abs(s.Cifra)" /><small>&#160;€</small></p>
+        <p>@(s.SottoZero ? "per arrivare al" : "fino al") @s.FinoAl.Day</p>
+        <p class="somma"><span>Hai adesso</span><span class="num"><Cifra Valore="s.Saldi" />&#160;€</span></p>
+        <p class="somma"><span>Devono ancora uscire</span><span class="num">@(s.TotaleFisse > 0 ? "− " : null)<Cifra Valore="s.TotaleFisse" />&#160;€</span></p>
+        @if (s.TotalePassaggi != 0)
+        {
+            <p class="somma"><span>Metti da parte</span><span class="num">−&#160;<Cifra Valore="s.TotalePassaggi" />&#160;€</span></p>
+        }
+    }
+</div>
+
+@code {
+    /// <summary>La cifra della pagina; null senza carte di pagamento.</summary>
+    [Parameter] public Spendibile? Spendibile { get; set; }
+
+    /// <summary>La pagina ha letto i dati: solo allora <see cref="Spendibile"/> dice il vero.</summary>
+    [Parameter] public bool CifraLetta { get; set; }
+
+    [Parameter] public EventCallback OnScriviSaldo { get; set; }
+}

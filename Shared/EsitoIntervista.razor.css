@@ -1,0 +1,9 @@
+.g-esito { padding: 22px; border-radius: 28px; background: var(--eroe); }
+.g-esito p { margin: 0; }
+.g-esito .btn { margin-top: var(--s3); }
+.g-cifra { font-size: var(--t-cifra); font-weight: 700; letter-spacing: -.045em; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.g-cifra.neg { color: var(--errore); }
+.g-cifra small { font-size: .6em; font-weight: 600; letter-spacing: 0; }
+.g-cifra ::deep .dec { font-size: .6em; }
+.g-esito .somma { display: flex; justify-content: space-between; gap: var(--s3); margin-top: var(--s2); font-weight: 600; }
+.g-esito .somma .num { white-space: nowrap; }
