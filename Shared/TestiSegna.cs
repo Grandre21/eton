@@ -101,12 +101,13 @@ public static class TestiSegna
 
         var (giornoPrima, mese) = (prima.Inizio.Day, Mese(prima.Inizio));
         var attesa = entrata ? "Da ricevere" : "Da pagare";
+        var scritto = prima.SegnaSubito ?? prima.Inizio;
         var quando = (prima.Futura, rate > 0) switch
         {
             (true, false) => $"La prima: {giornoPrima} {mese}.",
             (true, true) => $"La prima: {Euro(rata)} {Testi.IlGiorno(prima.Inizio, conAnno: false)}.",
-            (false, false) => $"{attesa} {Dal(giornoPrima)} {mese}.",
-            (false, true) => $"{attesa}: {Euro(rata)} {Dal(giornoPrima)} {mese}."
+            (false, false) => $"{attesa} {Testi.IlGiorno(scritto, conAnno: false)}.",
+            (false, true) => $"{attesa}: {Euro(rata)} {Testi.IlGiorno(scritto, conAnno: false)}."
         };
         return $"{nome}, {(rate > 0 ? $"{rate} rate" : ognuna)}, {ConCarta(carta)}. {quando}";
     }

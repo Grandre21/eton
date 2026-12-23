@@ -442,6 +442,52 @@ public class CalcoliSpendibileTests
     }
 
     [Fact]
+    public void Adesso_non_comprende_un_entrata_futura_che_il_saldo_della_carta_conta()
+    {
+        var x = Carta(iniziale: 474.40m);
+        var dati = Dati([x], spese: [Movimento(x, 50, Oggi.AddDays(1), TipoMovimento.Entrata)]);
+
+        var s = Calcola(dati);
+
+        Assert.Equal(524.40m, s.Carte[0].Saldo);
+        Assert.Equal(474.40m, s.Adesso[x.Id]);
+    }
+
+    [Fact]
+    public void Adesso_per_carta_somma_a_Saldi_anche_con_spese_e_spostamenti_futuri()
+    {
+        var x = Carta("X", iniziale: 1000);
+        var y = Carta("Y", iniziale: 100);
+        var dati = Dati([x, y],
+            spese: [Movimento(x, 30, Oggi.AddDays(6)), Movimento(y, 50, Oggi.AddDays(1), TipoMovimento.Entrata)],
+            trasferimenti: [Trasferimento(x, y, 200, Oggi.AddDays(2)), Trasferimento(null, y, 10, Oggi.AddDays(2))]);
+
+        var s = Calcola(dati);
+
+        Assert.Equal(1000m, s.Adesso[x.Id]);
+        Assert.Equal(100m, s.Adesso[y.Id]);
+        Assert.Equal(1100m, s.Saldi);
+        Assert.Equal(0m, s.AltreUsciteFuture);
+    }
+
+    [Fact]
+    public void Adesso_rimette_anche_le_uscite_future_che_la_cifra_tiene_gia_tolte()
+    {
+        var x = Carta("X", iniziale: 1000);
+        var salvadanaio = Carta("Vacanze", tipo: TipoCarta.Risparmio, madre: x);
+        var dati = Dati([x, salvadanaio],
+            spese: [Movimento(x, 300, new DateTime(2026, 10, 2)), Movimento(x, 50, Oggi.AddDays(2), TipoMovimento.Entrata)],
+            trasferimenti: [Trasferimento(x, salvadanaio, 200, Oggi.AddDays(1))]);
+
+        var s = Calcola(dati);
+
+        Assert.Equal(1000m, s.Adesso[x.Id]);
+        Assert.Equal(500m, s.Saldi);
+        Assert.Equal(500m, s.AltreUsciteFuture);
+        Assert.Equal(500m, s.Cifra);
+    }
+
+    [Fact]
     public void Una_spesa_futura_con_carta_sta_fra_le_fisse_e_la_cifra_non_cambia()
     {
         var x = Carta(iniziale: 1000);

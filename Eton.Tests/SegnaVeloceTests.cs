@@ -85,7 +85,7 @@ public class SegnaVeloceTests
 
     [Fact]
     public void Una_data_futura_ricordata_torna_a_oggi()
-        => Assert.Equal(Oggi, SegnaVeloce.DataAllApertura(Oggi.AddDays(40), Oggi, false));
+        => Assert.Equal(Oggi, SegnaVeloce.DataAllApertura(Oggi.AddDays(40), Oggi, false, true));
 
     [Theory]
     [InlineData(-1)]
@@ -94,7 +94,7 @@ public class SegnaVeloceTests
     {
         var ricordata = Oggi.AddDays(giorni);
 
-        Assert.Equal(ricordata, SegnaVeloce.DataAllApertura(ricordata, Oggi, false));
+        Assert.Equal(ricordata, SegnaVeloce.DataAllApertura(ricordata, Oggi, false, true));
     }
 
     [Fact]
@@ -102,10 +102,18 @@ public class SegnaVeloceTests
     {
         var ricordata = Oggi.AddDays(40);
 
-        Assert.Equal(ricordata, SegnaVeloce.DataAllApertura(ricordata, Oggi, true));
+        Assert.Equal(ricordata, SegnaVeloce.DataAllApertura(ricordata, Oggi, true, false));
     }
 
     [Fact]
     public void Una_data_vuota_resta_vuota()
-        => Assert.Null(SegnaVeloce.DataAllApertura(null, Oggi, false));
+        => Assert.Null(SegnaVeloce.DataAllApertura(null, Oggi, true, false));
+
+    [Fact]
+    public void Una_bozza_abbandonata_senza_importo_riparte_da_oggi()
+    {
+        Assert.Equal(Oggi, SegnaVeloce.DataAllApertura(Oggi.AddDays(-1), Oggi, false, false));
+        Assert.Equal(Oggi, SegnaVeloce.DataAllApertura(Oggi.AddDays(3), Oggi, false, false));
+        Assert.Equal(Oggi, SegnaVeloce.DataAllApertura(null, Oggi, false, false));
+    }
 }

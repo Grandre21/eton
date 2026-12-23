@@ -775,7 +775,7 @@ label.campo > :is(span, .etichetta-campo, .etichetta-piccola):first-child {
 }
 
 /* Il testo che sta fuori dalle schede ha dietro il fondo di pagina sfumato, sopra la rete. */
-.testata, .barra-elenco, .testa-registro, .vuoto, .rich-sezione, .in-spazio, .introduzione {
+.testata, .barra-elenco, .testa-registro, .vuoto, .rich-sezione, .in-spazio, .introduzione, .griglia-due .capo-riga {
     background: var(--sfondo);
     box-shadow: 0 0 10px 10px var(--sfondo);
     border-radius: var(--s2);
@@ -1635,45 +1635,6 @@ label.campo + .azioni, label.campo + .testo-tenue { margin-top: var(--s4); }
    scheda non c'è più — teneva due trattamenti diversi per la stessa cosa, ed è
    esattamente il genere di doppione che fa divergere le pagine col tempo. */
 
-/* Il collegamento nella testata di un registro ("Tutte"): sta in fondo alla riga,
-   dove finirebbe la colonna dei voti se ci fosse. Non è una micro-etichetta come
-   il resto della testata — è l'unica cosa premibile lì dentro, quindi non eredita
-   il colore tenue, altrimenti sembrerebbe un'intestazione. */
-/* Era premibile quanto il testo che contiene, cioè 32 × 20. Le sei proprietà in fondo
-   portano l'area a 48 di altezza e 56 di larghezza — i 32 del testo più i due --s3 di
-   padding — senza spostare di un pixel ciò che si vede: i margini negativi RESTITUISCONO
-   al layout esattamente lo spazio che padding e min-height gli hanno preso, quindi il
-   testo resta dov'era. Senza di essi i due margini sembrano un errore, ed è l'unica
-   ragione per cui questo commento esiste. Il solo padding verticale sarebbe stata la
-   strada più corta, ma da --s3 dà 44,15px: passa WCAG e resta sotto il pavimento che
-   questo file dichiara in --tocco.
-   Non la shorthand `margin`, e non `margin-inline`: azzererebbero il margin-left:auto che
-   spinge il link in fondo alla testata. Il link è ancorato a destra da quello, quindi
-   basta compensare il lato che ancorato non è.
-   Il selettore tocca esattamente i due «Tutte» della Home (Pages/Home.razor, i due <a>…Tutte</a> dentro .testa-registro):
-   sono gli unici <a> dentro una .testa-registro di tutto il progetto, quindi nessun'altra testata
-   lo aggancia. Delle altre sei, cinque contengono solo <span>; la sesta è Pages/Spese.razor
-   (class="navigazione-mese"), che ha due <button class="btn compatto"> già alti var(--tocco) per
-   via di .btn — questo selettore non li tocca, e lì non cresce niente. Le due della Home crescono
-   di ~3,9px, perché il margin-box del link passa da 20,15 a 24 — è atteso e accettato, non un
-   difetto da inseguire. */
-.testa-registro a {
-    margin-left: auto;
-    color: var(--premi-testo);
-    text-decoration: none;
-    font-family: var(--prosa);
-    font-size: var(--t-sm);
-    font-weight: 500;
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--tocco);
-    padding-inline: var(--s3);
-    margin-inline-end: calc(var(--s3) * -1);
-    margin-block: calc(var(--s3) * -1);
-}
-
-.testa-registro a:hover { text-decoration: underline; }
-
 /* ------------------------------------------------------------- membri --- */
 
 .membro { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) 0; }
@@ -2399,7 +2360,7 @@ button.pastiglia {
 
 .striscia-spese .etichetta-piccola { margin: 0; }
 .striscia-spese .totale { font-size: var(--t-xl); font-weight: 700; font-variant-numeric: tabular-nums; }
-.striscia-spese .cime { margin-left: auto; color: var(--testo-tenue); font-size: var(--t-sm); }
+.striscia-spese .cime { flex-basis: 100%; color: var(--testo-tenue); font-size: var(--t-sm); }
 
 /* Il Profilo nella striscia del telefono: un tondo di 44px in un bersaglio da --tocco. Sparisce su
    schermo largo insieme a .solo-stretto, nella media query più sotto. */

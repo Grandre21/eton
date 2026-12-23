@@ -87,10 +87,19 @@ public class TestiSegnaTests
             TestiSegna.ConfermaRipetizione("Affitto", 500m, 15, "Revolut", Prima(15), SeiDicembre));
         Assert.Equal($"Bici, 3 rate, con Revolut. La prima: 33,33{E} il 15 dicembre.",
             TestiSegna.ConfermaRipetizione("Bici", 100m, 15, "Revolut", Prima(15), SeiDicembre, rate: 3));
-        Assert.Equal($"Affitto, 500,00{E} il 5 del mese, con Revolut. Da pagare dal 5 dicembre.",
-            TestiSegna.ConfermaRipetizione("Affitto", 500m, 5, "Revolut", Prima(5, false), SeiDicembre));
 
         Assert.Equal("Annullato: tutto come prima.", TestiSegna.ConfermaAnnullata(null));
         Assert.Equal($"Annullato: tutto come prima. Restano 412,30{E}.", TestiSegna.ConfermaAnnullata(412.30m));
+    }
+
+    [Fact]
+    public void Un_ripetuto_ancora_da_uscire_dice_la_data_del_movimento()
+    {
+        Assert.Equal($"Affitto, 500,00{E} il 5 del mese, con Revolut. Da pagare il 31 dicembre.",
+            TestiSegna.ConfermaRipetizione("Affitto", 500m, 5, "Revolut", Prima(5, false), SeiDicembre));
+        Assert.Equal($"Stipendio, 500,00{E} il 5 del mese, con Revolut. Da ricevere il 31 dicembre.",
+            TestiSegna.ConfermaRipetizione("Stipendio", 500m, 5, "Revolut", Prima(5, false), SeiDicembre, entrata: true));
+        Assert.Equal($"Bici, 3 rate, con Revolut. Da pagare: 33,33{E} il 31 dicembre.",
+            TestiSegna.ConfermaRipetizione("Bici", 100m, 5, "Revolut", Prima(5, false), SeiDicembre, rate: 3));
     }
 }
