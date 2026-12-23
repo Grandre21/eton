@@ -1,0 +1,168 @@
+@using Logica = Eton.Services.Intervista
+
+@* Una voce di ogni mese dell'intervista: chiusa dice come sta, aperta la si scrive. Vale per le uscite e per lo stipendio. *@
+<li class="g-voce @(Completa ? "fatta" : null)" data-voce="@Chiave">
+    <button type="button" class="g-voce-b" data-campo="testa" aria-expanded="@(Aperta ? "true" : "false")" @onclick="OnTocca">
+        <span class="ico-cat" aria-hidden="true"><Icona Nome="@Voce.Icona" /></span>
+        <span>
+            <b>@(Voce.Nome.Trim().Length > 0 ? Voce.Nome.Trim() : "Un'altra cosa")</b>
+            <small>@Sottotitolo</small>
+        </span>
+        <span class="g-segno"><Icona Nome="@(Completa ? "spunta" : Aperta ? "giu" : "piu")" /></span>
+    </button>
+
+    @if (Aperta)
+    {
+        <div class="g-voce-corpo">
+            @if (Voce.Entrata)
+            {
+                <p>
+                    @if (Conto is null)
+                    {
+                        @:Quando mi dici dove tieni i soldi, lo metto lì.
+                    }
+                    else
+                    {
+                        @:Arriva su <b>@Conto</b>
+                    }
+                </p>
+            }
+            @if (Voce.Libera)
+            {
+                <label class="campo">
+                    <span class="etichetta-campo">Che cos'è</span>
+                    <input type="text" data-campo="nome" maxlength="60" placeholder="Palestra, assicurazione…" autocomplete="off"
+                           enterkeyhint="next" aria-invalid="@Invalido("nome")" aria-describedby="@Descritto("nome")"
+                           @bind="Voce.Nome" @bind:after="Cambiata" />
+                </label>
+            }
+            <div class="g-coppia">
+                <div>
+                    <span class="etichetta-campo" aria-hidden="true">Quanto</span>
+                    <label class="quanto medio">
+                        <span class="solo-lettori">Quanto, ogni mese</span>
+                        <input type="text" inputmode="decimal" enterkeyhint="done" data-campo="importo" placeholder="0,00" autocomplete="off"
+                               aria-invalid="@Invalido("importo")" aria-describedby="@Descritto("importo")"
+                               @bind="Voce.Importo" @bind:after="Cambiata" />
+                        <span class="euro" aria-hidden="true">€</span>
+                    </label>
+                </div>
+                <label class="campo">
+                    <span class="etichetta-campo">Che giorno</span>
+                    <select data-campo="giorno" aria-invalid="@Invalido("giorno")" aria-describedby="@Descritto("giorno")"
+                            @bind:get="Voce.Giorno" @bind:set="ScegliGiorno">
+                        <option value="0">Scegli</option>
+                        @for (var g = 1; g <= 31; g++)
+                        {
+                            <option value="@g">@TestiSegna.Il(g)</option>
+                        }
+                    </select>
+                </label>
+            </div>
+
+            @if (Logica.ChiedeSeUscita(Voce, Oggi))
+            {
+                <fieldset class="g-domanda @(SiChiede ? "chiede" : null)" aria-describedby="@($"g-dom-{Chiave}")">
+                    <legend>@(Voce.Entrata ? "Questo mese è già arrivato?" : "Questo mese è già uscito?")</legend>
+                    <div class="scelte-riga">
+                        <button type="button" class="btn" data-campo="risposta" aria-pressed="@(Voce.GiaUscita == true ? "true" : "false")"
+                                @onclick="() => OnRisposta.InvokeAsync(true)">@(Voce.Entrata ? "Sì, già arrivato" : "Sì, già uscito")</button>
+                        <button type="button" class="btn" data-campo="risposta" aria-pressed="@(Voce.GiaUscita == false ? "true" : "false")"
+                                @onclick="() => OnRisposta.InvokeAsync(false)">No, non ancora</button>
+                    </div>
+                    <p class="spiega" id="@($"g-dom-{Chiave}")">@Spiegazione</p>
+                    @if (SiChiede)
+                    {
+                        <button type="button" class="btn link" @onclick="OnTogli">Lascia perdere questa voce</button>
+                    }
+                </fieldset>
+            }
+
+            @if (!Voce.DaPrima && (Voce.Regola is not null || Voce.Libera && !(Chiede && Manca == MancaVoce.Risposta)))
+            {
+                <button type="button" class="btn link" @onclick="OnTogli">Togli questa voce</button>
+            }
+        </div>
+    }
+</li>
+
+@code {
+    [Parameter, EditorRequired] public VoceMensile Voce { get; set; } = default!;
+
+    /// <summary>Il valore di data-voce, con cui la pagina la ritrova per darle il fuoco.</summary>
+    [Parameter, EditorRequired] public string Chiave { get; set; } = "";
+
+    [Parameter] public bool Aperta { get; set; }
+
+    /// <summary>Ci si è fermati qui: la domanda senza risposta si evidenzia.</summary>
+    [Parameter] public bool Chiede { get; set; }
+
+    /// <summary>Il data-campo di cui parla l'errore mostrato; null se nessuno.</summary>
+    [Parameter] public string? CampoErrato { get; set; }
+
+    [Parameter, EditorRequired] public DateTime Oggi { get; set; }
+
+    /// <summary>Da che giorno vale il saldo del conto da cui passa la voce.</summary>
+    [Parameter] public DateTime? SaldoDal { get; set; }
+
+    /// <summary>Il conto su cui arriva un'entrata; null se non c'è ancora.</summary>
+    [Parameter] public string? Conto { get; set; }
+
+    [Parameter] public EventCallback OnTocca { get; set; }
+    [Parameter] public EventCallback OnCambio { get; set; }
+    [Parameter] public EventCallback<bool> OnRisposta { get; set; }
+    [Parameter] public EventCallback OnTogli { get; set; }
+
+    private MancaVoce Manca => Logica.Manca(Voce, Oggi);
+    private bool Completa => Manca == MancaVoce.Niente;
+    private bool SiChiede => Chiede && Voce.GiaUscita is null;
+
+    private string Sottotitolo => Manca switch
+    {
+        MancaVoce.NonIniziata => Voce.Entrata ? "Arriva ogni mese, e lo segno io" : "Tocca se ce l'hai",
+        MancaVoce.Risposta => $"Manca una risposta: finché non la dai non {Pronome} segno",
+        MancaVoce.Nome => "Manca il nome",
+        MancaVoce.Importo => "Manca quanto",
+        MancaVoce.Giorno => "Manca che giorno",
+        _ => $"{(Denaro.Prova(Voce.Importo, out var importo) ? Denaro.Testo(importo) : Voce.Importo)} €, {TestiSegna.Il(Voce.Giorno)} di ogni mese",
+    };
+
+    private string Pronome => Voce.Entrata ? "lo" : "la";
+
+    private string Spiegazione
+    {
+        get
+        {
+            var data = PrimaVolta.DataDelMese(Voce.Giorno, Oggi);
+            if (Voce.GiaUscita is not { } uscita)
+            {
+                var quando = data == Oggi.Date ? "È oggi" : $"{Testi.Maiuscola(TestiSegna.Il(Voce.Giorno))} è già passato";
+                return Chiede
+                    ? $"{quando}: dimmi solo questo, oppure {(Voce.Entrata ? "lascialo" : "lasciala")} perdere."
+                    : $"{quando}: finché non rispondi non {Pronome} segno.";
+            }
+
+            if (!uscita) return Voce.Entrata ? "Allora lo segno a fine mese." : "Allora lo tolgo da quello che puoi spendere.";
+
+            if (Logica.Quando(Voce, Oggi, SaldoDal)?.SegnaSubito is not null)
+                return Voce.Entrata ? "Allora lo aggiungo a quello che hai." : "Allora lo tolgo da quello che hai.";
+
+            var riparto = $"riparto {TestiSegna.Dal(Voce.Giorno)} {CalcoliSpese.NomeMese(Oggi.AddMonths(1).Month)}.";
+            return Voce.Entrata ? $"Allora non lo aggiungo: {riparto}" : $"Allora non lo tolgo: {riparto}";
+        }
+    }
+
+    private string? Invalido(string campo) => CampoErrato == campo ? "true" : null;
+    private string? Descritto(string campo) => CampoErrato == campo ? CorniceGuidata.IdErrore : null;
+
+    private Task Cambiata() => OnCambio.InvokeAsync();
+
+    private Task ScegliGiorno(int giorno)
+    {
+        // Un altro giorno chiede un'altra risposta, se prima non si chiedeva o se non si chiede più.
+        var chiedeva = Logica.ChiedeSeUscita(Voce, Oggi);
+        Voce.Giorno = giorno;
+        if (!chiedeva || !Logica.ChiedeSeUscita(Voce, Oggi)) Voce.GiaUscita = null;
+        return Cambiata();
+    }
+}

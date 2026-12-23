@@ -110,11 +110,32 @@
             <circle cx="12" cy="12" r="1.5" />
             <circle cx="19" cy="12" r="1.5" />
             break;
+
+        // Le voci di ogni mese nell'intervista iniziale (Shared/VoceOgniMese.razor).
+        case "bolletta":
+            <path d="M13 3 6 13h5l-1 8 7-10h-5z" />
+            break;
+        case "telefono":
+            <rect x="7" y="3" width="10" height="18" rx="2" />
+            <path d="M11 18h2" />
+            break;
+        case "ripeti":
+            <path d="M17 2l3 3-3 3" />
+            <path d="M4 11V9a4 4 0 0 1 4-4h12" />
+            <path d="M7 22l-3-3 3-3" />
+            <path d="M20 13v2a4 4 0 0 1-4 4H4" />
+            break;
+        case "piu":
+            <path d="M12 5v14M5 12h14" />
+            break;
+        case "giu":
+            <path d="M6 9l6 6 6-6" />
+            break;
     }
 </svg>
 
 @code {
-    /// <summary>Nome dell'icona: casa, note, collezioni, gruppo, persona, spese, voto, commento, avviso, avanti, indietro, budget, scambio, salvadanaio, ingranaggio, spunta, altro.</summary>
+    /// <summary>Nome dell'icona: casa, note, collezioni, gruppo, persona, spese, voto, commento, avviso, avanti, indietro, budget, scambio, salvadanaio, ingranaggio, spunta, altro, bolletta, telefono, ripeti, piu, giu.</summary>
     /// <remarks>
     /// Una stringa e non un enum: le icone si citano solo dal markup, dove un enum andrebbe
     /// comunque scritto per esteso, e un nome sconosciuto qui non rompe niente — lo switch non

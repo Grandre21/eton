@@ -17,8 +17,15 @@ public sealed record PrimaVolta(DateTime Inizio, DateTime? SegnaSubito, bool Fut
     /// <summary>Se il giorno di questo mese è passato, solo chi usa l'app sa se il movimento c'è già stato.</summary>
     public static bool ChiedeSeGiaUscito(int giorno, DateTime oggi) => DataDelMese(giorno, oggi) < oggi.Date;
 
+    /// <summary>La data di un movimento che deve ancora uscire: l'ultimo del mese, o domani se oggi è l'ultimo.</summary>
+    public static DateTime DataDaUscire(DateTime oggi)
+    {
+        var fineMese = DataDelMese(31, oggi);
+        return fineMese > oggi.Date ? fineMese : oggi.Date.AddDays(1);
+    }
+
     /// <summary>Null se serve la risposta a «È già uscito?» e non c'è. Se non è ancora uscito, quello di questo mese si scrive con
-    /// una data futura (l'ultimo del mese, o domani se oggi è l'ultimo): resta fra le cose da pagare.</summary>
+    /// una data futura (<see cref="DataDaUscire"/>): resta fra le cose da pagare.</summary>
     public static PrimaVolta? Di(int giorno, DateTime oggi, bool? giaUscito)
     {
         var data = DataDelMese(giorno, oggi);
@@ -26,9 +33,6 @@ public sealed record PrimaVolta(DateTime Inizio, DateTime? SegnaSubito, bool Fut
         if (data == adesso) return new(data, data, false);
         if (data > adesso) return new(data, null, true);
         if (giaUscito is not { } uscito) return null;
-        if (uscito) return new(data, data, false);
-
-        var fineMese = DataDelMese(31, oggi);
-        return new(data, fineMese > adesso ? fineMese : adesso.AddDays(1), false);
+        return new(data, uscito ? data : DataDaUscire(oggi), false);
     }
 }

@@ -152,8 +152,6 @@ else
                 }
             </div>
         }
-
-        <button type="button" class="btn compatto" @ref="pulsantePrimiPassi" @onclick="() => ApriPrimiPassi(pulsantePrimiPassi)" disabled="@rileggendo">Primi passi</button>
     }
 
     @* I pannelli stanno fuori dai rami dei dati: sono sempre nel DOM, chiusi, come quello di «Segna una spesa». *@
@@ -178,8 +176,6 @@ else
     <PannelloPassaggio Aperto="@pannelloPassaggioAperto" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name" Voci="@vociTrasferibili"
                        Carte="@(datiCarte?.Carte ?? [])" Regola="@passaggioInGestione" Da="@passaggioDa" Invocante="@invocante"
                        OnChiudi="ChiudiPannelloPassaggio" OnSalvato="SuSalvato" />
-    <PannelloPrimiPassi @key="Spazi.Attivo.Id" Aperto="@pannelloPrimiPassiAperto" SpazioId="@Spazi.Attivo.Id" NomeSpazio="@Spazi.Attivo.Name"
-                        Invocante="@invocante" OnChiudi="ChiudiPannelloPrimiPassi" OnSalvato="SuSalvato" />
 }
 
 @code {
@@ -201,13 +197,13 @@ else
     private bool spazioCondiviso;
     private Guid? mioId;
     private bool mostraArchiviate;
-    private ElementReference pulsanteSegna, pulsanteSegnaCorpo, pulsanteNuova, pulsanteArchiviate, pulsanteAllineaTutto, pulsantePromemoria, pulsantePrimiPassi;
+    private ElementReference pulsanteSegna, pulsanteSegnaCorpo, pulsanteNuova, pulsanteArchiviate, pulsanteAllineaTutto, pulsantePromemoria;
 
     // Dalla Home: /expenses/budgets?allinea=true apre la procedura «Allinea tutto» una volta sola, appena le carte sono lette.
     [SupplyParameterFromQuery(Name = "allinea")] public bool? Allinea { get; set; }
     private bool allineaDaIndirizzoFatto;
 
-    private bool pannelloCartaAperto, pannelloTrasferimentoAperto, pannelloPassaggioAperto, pannelloAllineamentoAperto, pannelloValoreAperto, pannelloAllineaTuttoAperto, pannelloPrimiPassiAperto;
+    private bool pannelloCartaAperto, pannelloTrasferimentoAperto, pannelloPassaggioAperto, pannelloAllineamentoAperto, pannelloValoreAperto, pannelloAllineaTuttoAperto;
     private Card? cartaInGestione;
     private VoceCarta? voceInAllineamento, voceInValore;
     private Guid? trasferimentoVerso, trasferimentoDa;
@@ -291,7 +287,7 @@ else
             vociTrasferibili = [];
             membri = [];
             mostraArchiviate = false;
-            pannelloCartaAperto = pannelloTrasferimentoAperto = pannelloPassaggioAperto = pannelloAllineamentoAperto = pannelloValoreAperto = pannelloAllineaTuttoAperto = pannelloPrimiPassiAperto = false;
+            pannelloCartaAperto = pannelloTrasferimentoAperto = pannelloPassaggioAperto = pannelloAllineamentoAperto = pannelloValoreAperto = pannelloAllineaTuttoAperto = false;
             passaggioInGestione = null;
             passaggioDa = null;
             spazioLetto = attivo.Id;
@@ -550,12 +546,6 @@ else
         pannelloAllineaTuttoAperto = true;
     }
 
-    private void ApriPrimiPassi(ElementReference chiamante)
-    {
-        invocante = chiamante;
-        pannelloPrimiPassiAperto = true;
-    }
-
     // Un passaggio nuovo parte dalla carta della scheda; uno esistente si apre con le sue carte.
     private void ApriPassaggio(VoceCarta voce, (CardTransferRule? Regola, ElementReference Riferimento) e)
     {
@@ -589,8 +579,6 @@ else
     private void ChiudiPannelloValore() => pannelloValoreAperto = false;
 
     private void ChiudiPannelloAllineaTutto() => pannelloAllineaTuttoAperto = false;
-
-    private void ChiudiPannelloPrimiPassi() => pannelloPrimiPassiAperto = false;
 
     // L'indirizzo con ?allinea=true (dal promemoria della Home) apre la procedura appena le carte sono lette, una volta sola.
     protected override async Task OnAfterRenderAsync(bool firstRender)

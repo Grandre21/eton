@@ -57,7 +57,7 @@ else
 {
     @if (errore is not null)
     {
-        <div class="errore" role="alert">@errore</div>
+        <div class="errore" role="alert" @ref="riquadroErrore" tabindex="-1">@errore</div>
     }
     @if (avviso is not null)
     {
@@ -196,6 +196,8 @@ else
     private string nome = "";
     private string? errore, avviso, codice;
     private int generazione;
+    private ElementReference riquadroErrore;
+    private bool portaAllErrore;
 
     // Ripiego identico a quello che il <PageTitle> aveva prima in linea: la testata sta fuori dalla
     // catena @if, quindi deve avere un titolo anche quando `spazio` è ancora null — durante il
@@ -446,7 +448,7 @@ else
 
     private async Task Elimina()
     {
-        occupato = true; errore = null;
+        occupato = true; errore = avviso = null;
         try
         {
             if (!await Repository.EliminaAsync(Id))
@@ -457,6 +459,7 @@ else
                 // personale, terza condizione della policy, è escluso dal markup: il riquadro
                 // "Elimina lo spazio" vive dentro @if (!spazio.IsPersonal).
                 errore = "Non è stato possibile eliminare lo spazio: può eliminarlo solo chi lo possiede, e può anche darsi che non ci sia già più, eliminato da un altro dispositivo. Ricarica la pagina per vedere com'è adesso.";
+                portaAllErrore = true;
                 return;
             }
 
@@ -478,6 +481,7 @@ else
             // l'eccezione può scoppiare dopo una cancellazione riuscita.
             Diagnostica.ErroreGestito($"[Spazi] Eliminazione dello spazio non riuscita: {ex.Message}");
             errore = "Non è stato possibile eliminare lo spazio: il database ha rifiutato la cancellazione, oppure non è stato raggiunto. Ricarica la pagina per vedere se lo spazio c'è ancora.";
+            portaAllErrore = true;
         }
         finally { occupato = false; }
     }
@@ -492,6 +496,20 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (portaAllErrore)
+        {
+            portaAllErrore = false;
+            try
+            {
+                await riquadroErrore.FocusAsync();
+            }
+            catch (Exception ex)
+            {
+                // Il fuoco è un aiuto: l'errore resta comunque a schermo.
+                Diagnostica.ErroreGestito($"[Spazi] Fuoco sull'esito non riuscito: {ex.Message}");
+            }
+        }
+
         if (!firstRender) return;
 
         try

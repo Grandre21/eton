@@ -126,5 +126,5 @@ public static class TestiSegna
     // «il 5», «l'8»; «dal 5», «dall'8»: otto e undici cominciano per vocale.
     public static string Il(int giorno) => (giorno is 8 or 11 ? "l'" : "il ") + giorno;
     private static string Del(int giorno) => (giorno is 8 or 11 ? "dell'" : "del ") + giorno;
-    private static string Dal(int giorno) => (giorno is 8 or 11 ? "dall'" : "dal ") + giorno;
+    public static string Dal(int giorno) => (giorno is 8 or 11 ? "dall'" : "dal ") + giorno;
 }

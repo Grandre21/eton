@@ -1,0 +1,230 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* La cornice delle domande a schermo intero: un <dialog> sempre nel DOM, con testata, corpo che scorre e piede. Non sa niente
+   di cosa si chiede. Non si chiama «Pannello»: PannelliTests pretende altro da quei file. *@
+<dialog class="guida" aria-labelledby="@idTitolo" @ref="dialogo">
+    @if (Aperta)
+    {
+        <div class="g-testa">
+            <p class="g-avanza">
+                <span>@NomeAvanzamento</span>
+                @if (Passo > 0)
+                {
+                    <span class="g-punti" aria-hidden="true">
+                        @for (var i = 1; i <= Passi; i++)
+                        {
+                            <i class="@(i <= Passo ? "on" : null)"></i>
+                        }
+                    </span>
+                }
+            </p>
+            <button type="button" class="btn chiudi-x" aria-label="Chiudi: riprendi quando vuoi" disabled="@Occupato"
+                    @onclick="OnChiudi"><span aria-hidden="true">×</span></button>
+        </div>
+
+        <div class="g-corpo @(Centrata ? "centrato" : null)">
+            <div class="g-foglio" @key="Titolo">
+                <div class="g-capo">
+                    @if (Disegno is not null)
+                    {
+                        <Disegno Nome="@Disegno" />
+                    }
+                    <h2 id="@idTitolo" tabindex="-1">@Titolo</h2>
+                    @if (Frase is not null)
+                    {
+                        <p class="frase">@Frase</p>
+                    }
+                </div>
+                @ChildContent
+                @if (Errore is not null)
+                {
+                    <p class="errore-campo g-errore" id="@IdErrore" role="alert">@Errore</p>
+                }
+            </div>
+        </div>
+
+        <div class="g-piede">
+            <div>
+                @if (TestoAvanti is not null)
+                {
+                    <button type="button" class="btn primario pieno @(Occupato ? "occupato" : null)" aria-busy="@(Occupato ? "true" : null)"
+                            disabled="@Occupato" @onclick="() => DalPiede(OnAvanti)">@(Occupato ? "Salvo…" : TestoAvanti)</button>
+                }
+                <div class="g-sotto">
+                    @if (MostraIndietro)
+                    {
+                        <button type="button" class="btn link" disabled="@Occupato" @onclick="() => DalPiede(OnIndietro)">Indietro</button>
+                    }
+                    @if (MostraSalta)
+                    {
+                        <button type="button" class="btn link" disabled="@Occupato" @onclick="() => DalPiede(OnSalta)">@TestoSalta</button>
+                    }
+                    @if (MostraBasta)
+                    {
+                        <button type="button" class="btn link" disabled="@Occupato" @onclick="() => DalPiede(OnBasta)">Basta così</button>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</dialog>
+
+@code {
+    /// <summary>L'id dell'errore, per l'aria-describedby dei campi di chi la usa.</summary>
+    public const string IdErrore = "guida-errore";
+
+    private const long FinestraDoppioTocco = 400;
+
+    [Parameter] public bool Aperta { get; set; }
+    [Parameter] public string NomeAvanzamento { get; set; } = "";
+    /// <summary>0 = senza segni di avanzamento.</summary>
+    [Parameter] public int Passo { get; set; }
+    [Parameter] public int Passi { get; set; }
+    [Parameter] public string Titolo { get; set; } = "";
+    [Parameter] public string? Frase { get; set; }
+    [Parameter] public string? Disegno { get; set; }
+    /// <summary>Titolo, disegno e piede al centro: la schermata di benvenuto.</summary>
+    [Parameter] public bool Centrata { get; set; }
+    [Parameter] public bool Occupato { get; set; }
+    /// <summary>Null = niente pulsante primario.</summary>
+    [Parameter] public string? TestoAvanti { get; set; }
+    [Parameter] public bool MostraIndietro { get; set; }
+    [Parameter] public bool MostraSalta { get; set; }
+    [Parameter] public bool MostraBasta { get; set; }
+    [Parameter] public string TestoSalta { get; set; } = "Salta";
+    [Parameter] public EventCallback OnAvanti { get; set; }
+    [Parameter] public EventCallback OnIndietro { get; set; }
+    [Parameter] public EventCallback OnSalta { get; set; }
+    [Parameter] public EventCallback OnBasta { get; set; }
+    [Parameter] public EventCallback OnChiudi { get; set; }
+
+    /// <summary>Vero se è rimasta aperta. Non è un EventCallback perché torna un valore: chi la usa si ridisegna da sé.</summary>
+    [Parameter] public Func<Task<bool>>? OnIndietroTelefono { get; set; }
+
+    [Parameter] public string? Errore { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private readonly string idTitolo = $"guida-titolo-{Guid.NewGuid():N}";
+    private ElementReference dialogo;
+    private IJSObjectReference? modulo, guida;
+    private DotNetObjectReference<CorniceGuidata>? riferimento;
+    private bool eraAperta, smontata;
+    private string? titoloMostrato, erroreMostrato, daFocalizzare;
+    private (string, string?) passoVisto;
+    private long cambiatoAlle;
+
+    /// <summary>Al prossimo disegno il fuoco va sull'elemento del selettore CSS invece che sul titolo.</summary>
+    public void Fuoco(string selettore) => daFocalizzare = selettore;
+
+    /// <summary>Chiude e consuma la voce di cronologia: dopo si può navigare o aprire altro.</summary>
+    public async Task ChiudiAsync()
+    {
+        if (guida is not { } aperta) return;
+        guida = null;
+        await Chiudi(aperta);
+    }
+
+    protected override void OnParametersSet()
+    {
+        // Anche il solo testo del primario: tornando da una correzione il titolo può restare lo stesso.
+        if (passoVisto == (Titolo, TestoAvanti)) return;
+        passoVisto = (Titolo, TestoAvanti);
+        cambiatoAlle = Environment.TickCount64;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!Aperta)
+        {
+            if (!eraAperta) return;
+            eraAperta = false;
+            await ChiudiAsync();
+            return;
+        }
+
+        if (!eraAperta)
+        {
+            eraAperta = true;
+            titoloMostrato = erroreMostrato = null;
+            await Apri();
+        }
+
+        if (guida is not { } aperta) return;
+
+        var passoNuovo = titoloMostrato != Titolo;
+        titoloMostrato = Titolo;
+        var fuoco = daFocalizzare ?? (passoNuovo ? "h2" : null);
+        daFocalizzare = null;
+        var erroreNuovo = Errore is not null && Errore != erroreMostrato;
+        erroreMostrato = Errore;
+        if (fuoco is null && !erroreNuovo) return;
+
+        try
+        {
+            await aperta.InvokeVoidAsync("mostra", fuoco, erroreNuovo, passoNuovo);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        {
+        }
+    }
+
+    private async Task Apri()
+    {
+        try
+        {
+            modulo ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/cornice.js");
+            riferimento ??= DotNetObjectReference.Create(this);
+            var aperta = await modulo.InvokeAsync<IJSObjectReference>("apri", dialogo, riferimento);
+            // Chiusa mentre il modulo arrivava.
+            if (!Aperta || smontata) await Chiudi(aperta);
+            else guida = aperta;
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        {
+            Diagnostica.ErroreGestito($"[CorniceGuidata] La finestra non si è aperta: {ex.Message}");
+        }
+    }
+
+    private static async Task Chiudi(IJSObjectReference aperta)
+    {
+        try
+        {
+            await aperta.InvokeVoidAsync("chiudi");
+            await aperta.DisposeAsync();
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        {
+        }
+    }
+
+    private Task DalPiede(EventCallback azione)
+        => Occupato || Environment.TickCount64 - cambiatoAlle < FinestraDoppioTocco ? Task.CompletedTask : azione.InvokeAsync();
+
+    [JSInvokable]
+    public async Task<bool> IndietroTelefono()
+    {
+        if (Occupato) return true;
+        if (OnIndietroTelefono is not null) return await OnIndietroTelefono();
+        await OnChiudi.InvokeAsync();
+        return false;
+    }
+
+    [JSInvokable]
+    public Task Annulla() => Occupato ? Task.CompletedTask : OnChiudi.InvokeAsync();
+
+    public async ValueTask DisposeAsync()
+    {
+        smontata = true;
+        await ChiudiAsync();
+        riferimento?.Dispose();
+        if (modulo is null) return;
+        try
+        {
+            await modulo.DisposeAsync();
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        {
+        }
+    }
+}

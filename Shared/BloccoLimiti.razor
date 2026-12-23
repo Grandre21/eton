@@ -260,9 +260,6 @@
 
     protected override async Task Riprova() => await RileggiInCoda();
 
-    // Per la pagina attorno, quando cambia i limiti senza passare dal pannello.
-    public Task Rileggi() => RileggiERidisegna();
-
     private async Task MesePrecedente()
     {
         if (!rileggendo)

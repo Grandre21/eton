@@ -49,6 +49,16 @@ public class RicordiGuideTests
     }
 
     [Fact]
+    public void All_uscita_sparisce_il_ricordo_dell_intervista()
+    {
+        var archivio = new ArchivioFinto("eton.intervista", "eton.spazio");
+
+        new RicordiGuide(archivio).Dimentica();
+
+        Assert.Equal(new[] { "eton.spazio" }, archivio.Chiavi);
+    }
+
+    [Fact]
     public void Se_il_browser_rifiuta_l_uscita_prosegue()
     {
         var guide = new RicordiGuide(new ArchivioFinto("eton.primi-passi") { Rifiuta = true });

@@ -12,8 +12,8 @@
    Services/BrowserSessionHandler.cs, lo spazio in uso da Services/SpaceStateService.cs, l'ultima
    carta per spazio da Services/UltimaCarta.cs, l'impronta di nome e foto (eton.profilo) da
    Services/AllineatoreProfilo.cs, l'aspetto scelto (eton.aspetto) da Services/Aspetto.cs e
-   wwwroot/js/aspetto.js, le guide già viste (eton.tutorial.*, eton.primi-passi) da Shared/Tutorial.razor
-   e Shared/InvitoPrimiPassi.razor, la loro cancellazione con «Esci» da Services/RicordiGuide.cs, la pagina
+   wwwroot/js/aspetto.js, le guide già viste (eton.tutorial.*) da Shared/Tutorial.razor, l'intervista
+   iniziale (eton.intervista) da Services/RicordoIntervista.cs, la loro cancellazione con «Esci» da Services/RicordiGuide.cs, la pagina
    richiesta prima di entrare (eton.rotta-richiesta) da Services/RottaRichiesta.cs e Shared/AuthRedirect.razor,
    il codice di verifica dell'accesso da Services/PkceStore.cs, i dati scritti dall'utente dalle tabelle di
    supabase/migrations/. I segnaposto fra parentesi quadre (titolare, email, regione, data, copie di
@@ -36,7 +36,7 @@
         <ul>
             <li>Dal tuo account Google: nome, indirizzo email e l'indirizzo della foto del profilo. Eton non riceve la tua password di Google.</li>
             <li>Ciò che scrivi tu: gli spazi e chi ne fa parte, le note, le collezioni con i loro elementi, i voti e le recensioni, le spese, le spese ricorrenti e i budget.</li>
-            <li>Sul tuo dispositivo, nella memoria del browser: la sessione d'accesso, lo spazio che stavi usando, l'ultima carta con cui hai segnato una spesa in ciascuno spazio (per riproportela), il tuo profilo (eton.profilo: il codice del tuo account, il tuo nome e l'indirizzo della tua foto, per aggiornarli per gli altri membri solo quando cambiano), per pochi istanti durante l'accesso un codice di verifica, e la pagina che avevi chiesto prima di entrare (eton.rotta-richiesta: sparisce appena entri, o chiudendo la scheda). Con «Esci» tutto questo si cancella, insieme ai segni delle guide già viste; resta solo l'aspetto scelto nel Profilo (eton.aspetto), finché non cancelli i dati del sito dal browser.</li>
+            <li>Sul tuo dispositivo, nella memoria del browser: la sessione d'accesso, lo spazio che stavi usando, l'ultima carta con cui hai segnato una spesa in ciascuno spazio (per riproportela), il tuo profilo (eton.profilo: il codice del tuo account, il tuo nome e l'indirizzo della tua foto, per aggiornarli per gli altri membri solo quando cambiano), per pochi istanti durante l'accesso un codice di verifica, la pagina che avevi chiesto prima di entrare (eton.rotta-richiesta: sparisce appena entri, o chiudendo la scheda), e a che punto è l'intervista iniziale, con ciò che vi hai scritto a metà (eton.intervista). Con «Esci» tutto questo si cancella, insieme ai segni delle guide già viste; resta solo l'aspetto scelto nel Profilo (eton.aspetto), finché non cancelli i dati del sito dal browser.</li>
         </ul>
     </section>
 

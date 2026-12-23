@@ -1,0 +1,47 @@
+.g-voce { border-radius: var(--raggio); background: var(--scheda); box-shadow: var(--ombra); scroll-margin: 12px; }
+
+.g-voce-b {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 28px;
+    align-items: center;
+    gap: var(--s3);
+    width: 100%;
+    min-height: 68px;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: var(--raggio);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.g-voce-b b { display: block; line-height: 1.3; }
+.g-voce-b small { display: block; font-size: var(--t-sm); line-height: 1.35; color: var(--testo-tenue); }
+.g-segno { display: grid; place-items: center; color: var(--premi-testo); }
+.g-segno ::deep .icona-svg { width: 24px; height: 24px; }
+.fatta .g-segno { color: var(--bene); }
+
+.g-voce-corpo { padding: 2px 16px 18px; }
+.g-voce-corpo > p { margin: 0 0 var(--s3); }
+.g-voce-corpo .campo { margin-bottom: var(--s4); }
+.g-coppia { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--s3); }
+.g-voce-corpo .g-coppia .campo,
+.g-coppia .quanto { margin: 0; }
+
+.g-domanda { min-width: 0; margin: var(--s4) 0 0; padding: 14px 16px; border: 0; border-radius: var(--raggio-m); background: var(--scheda-2); scroll-margin: 16px; }
+/* Il legend a tutta riga, perché stia dentro il riquadro e non sul suo bordo. */
+.g-domanda legend { float: left; width: 100%; margin-bottom: var(--s2); padding: 0; font-weight: 600; }
+.g-domanda .scelte-riga { clear: both; display: grid; grid-template-columns: 1fr 1fr; margin: 0; }
+.g-domanda .scelte-riga .btn { min-height: var(--tocco); padding-inline: 6px; font-size: var(--t-sm); }
+.g-domanda .spiega { margin: var(--s2) 0 0; }
+.g-domanda.chiede { box-shadow: inset 0 0 0 2px var(--premi); }
+.g-domanda .btn.link,
+.g-voce-corpo > .btn.link { min-height: var(--tocco); padding-inline: 0; }
+
+body.con-tastiera .g-coppia .campo { margin-bottom: 0; }
+body.con-tastiera .g-domanda { margin-top: var(--s2); padding: 8px 12px; }
+body.con-tastiera .g-domanda legend { margin-bottom: 4px; }
+body.con-tastiera .g-domanda:not(.chiede) .spiega { display: none; }
+body.con-tastiera .g-voce-corpo { padding-bottom: 10px; }

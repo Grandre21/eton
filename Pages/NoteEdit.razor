@@ -729,7 +729,7 @@ else
 
     private async Task Elimina()
     {
-        occupato = true; errore = null;
+        occupato = true; errore = avviso = null;
         try
         {
             if (await Repository.EliminaAsync(Id!.Value))
@@ -745,6 +745,7 @@ else
             // Spiegazione() testualmente perché apre affermando che la nota è di qualcun altro, e
             // qui è una delle due ipotesi, non un fatto.
             errore = "Non è stato possibile eliminare la nota: può cancellarla solo chi l'ha scritta, o chi possiede lo spazio. Può anche darsi che qualcun altro l'abbia già eliminata: ricarica la pagina per vedere com'è adesso.";
+            PortaAllEsito();
         }
         catch (Exception ex)
         {
@@ -754,6 +755,7 @@ else
             // DOPO una cancellazione riuscita, e la promessa sarebbe falsa in un caso raggiungibile.
             Diagnostica.ErroreGestito($"[Note] Eliminazione non riuscita: {ex.Message}");
             errore = "Non è stato possibile eliminare: il database ha rifiutato la cancellazione, oppure non è stato raggiunto. Ricarica la pagina per vedere se la nota c'è ancora.";
+            PortaAllEsito();
         }
         finally
         {
