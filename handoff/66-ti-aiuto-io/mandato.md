@@ -24,6 +24,8 @@ COSA DEVE ESSERE VERO:
    dopo «Segna la prima spesa» in fondo all'intervista il fuoco resta sul body: va su «Quanto», come da «Segna una spesa» della Home (visto due
    volte nel browser, sempre riproducibile, la 65 non ne ha trovato la causa); dopo «Lascia perdere questa voce» il fuoco va su «+ Altro» in
    fondo, non sulla voce lasciata.
+   Dalla prova della 67 (`handoff/prova-67/esito.md`): nei movimenti di una carta la nota «per dopo, non ancora contato» manda «· tu» da solo a
+   capo (390 e 1280); in «Spese» a 390 «Vedi le carte» resta da solo fra il saldo e la riga «per dopo».
 7. Lo stipendio detto nell'intervista resta raggiungibile dove la 65 lo ha messo (terzo passo): le due procedure gli si aggiungono, non lo tolgono.
 
 PERIMETRO: componenti nuovi, `Shared/Navigazione*`, i punti d'ingresso in `Pages/Home*`, `Pages/Spese*`, `Pages/Budget*`, `Shared/PannelloTrasferimento.razor`,

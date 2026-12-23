@@ -409,7 +409,7 @@ centro di controllo di gestione»
 | **63-puoi-ancora-spendere** | Home con la cifra, i limiti, cosa deve uscire; spesa in due gesti; «Arriva su X · Cambia» per le entrate | side session, worktree suo, insieme alla 64 | 60, 61, 62 | FATTO — unita in main (2552e6c, ritocchi d48568a), provata nel browser, pubblicata (f68902a); verifica: mcp__synapse__test → test: 0 failed, 1227 passed, 0 skipped |
 | **64-obiettivi-da-parte** | schermate di quanto serve ed entro quando per ciò che si mette da parte | side session, worktree suo, insieme alla 63 | 60, 61, 62 | FATTO — unita in main (9d733d8, ritocchi d1a48d9 ed e3f5466), provata nel browser, pubblicata (f68902a); verifica: mcp__synapse__test → test: 0 failed, 1222 passed, 0 skipped |
 | **65-intervista** | benvenuto, tre domande salvate una per una, «Ecco da dove parti», cornice delle procedure | side session, worktree suo | 63, 64 | FATTO — unita in main (d75d686, correzioni 749928e), provata nel browser, non pubblicata; verifica: grep -n "Prova A, 390" G:/Sviluppo/Eton/handoff/prova-65/esito.md → 10:- Prova A, 390 px, Colori: 65.12, 65.33-65.36 e percorso intero 65.1-65.11, 16 su 16. (difetti lievi alla 66) |
-| **67-saldo-di-oggi** (23/12) | in «Carte» e «Spese» il saldo di una carta è quello di oggi, i movimenti futuri in una riga sotto | side session, worktree suo, insieme alle correzioni della 65 | 65 | FATTO — 2fdff9c, unita in main (7ffdb48), non pubblicata; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 1319 passed, 0 skipped (mai vista in un browser: passi 67.1-67.12, li prova il coordinatore) |
+| **67-saldo-di-oggi** (23/12) | in «Carte» e «Spese» il saldo di una carta è quello di oggi, i movimenti futuri in una riga sotto | side session, worktree suo, insieme alle correzioni della 65 | 65 | FATTO — 2fdff9c, unita in main (7ffdb48), provata nel browser, non pubblicata; verifica: mcp__synapse__test root=G:\Sviluppo\Eton → test: 0 failed, 1319 passed, 0 skipped (prova: `handoff/prova-67/esito.md`; difetti lievi alla 66) |
 | **66-ti-aiuto-io** | tre procedure guidate e il loro ingresso | side session | 65, 67 | PIANIFICATA |
 | **analisi semplicità** (notte 21/12) | analisi dell'area spese, carte nel profilo: proposta, non implementazione | coordinatore, tech-advisor | — | PARZIALE — `handoff/analisi-2026-12-21/semplicita.md`: parere sul codice, non provato con persone; quattro scelte aspettano l'utente |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
@@ -485,9 +485,9 @@ dall'utente il 2026-12-23, da main; poi unione, prova nel browser, pubblicazione
 Confermato in produzione: 2026-12-23 utente (chat), alla domanda «Home, Spese e Carte si aprono con i tuoi dati?»: «Sì, tutto bene». Gli script
 della 62 sono quindi a posto. La risposta riguarda le pagine: le voci `da ratificare` restano aperte, e la prova dal telefono non è ancora riferita.
 controllo contesto 2026-12-23 14:38: nulla
-**ADESSO (2026-12-23 14:38)**: 65 e 67 unite in main (7ffdb48, 1319 test verdi), NON pubblicate. 65 provata (`handoff/prova-65/esito.md`); prova
-della 67 in corso (`handoff/prova-67/brief.md`, 390 e 1280 px, app di prova su 285675f). Poi, un solo
-sì dell'utente per pubblicare; app di prova e Supabase locale spenti; «puoi» all'altro coordinatore per Qwen, poi a quello di Synapse; infine la 66,
+**ADESSO (2026-12-23 14:49)**: 65 e 67 unite in main (7ffdb48, 1319 test verdi) e provate nel browser (`handoff/prova-65/esito.md`,
+`handoff/prova-67/esito.md`), nessun difetto serio, NON pubblicate: aspetta un solo sì dell'utente. App di prova e Supabase locale spenti.
+Turni del PC: prima la suite del coordinatore di Synapse, poi «puoi» a quello della configurazione per Qwen; infine la 66,
 che tocca gli stessi file dell'intervista e per questo parte dopo le correzioni. Chiarito all'utente: l'entrata su Hype segnata prima della
 pubblicazione va collegata a mano alla carta («Arriva su»), manca la sua conferma.
 **Prova nel browser di 63 e 64 conclusa (2026-12-23)**: tutti i passi e le correzioni verdi, nessun difetto serio (`handoff/prova-63-64/esito.md`);
