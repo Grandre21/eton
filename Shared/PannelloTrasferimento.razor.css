@@ -1,4 +1,2 @@
-/* «Qualcosa di nuovo» a tutta larghezza, su una riga sola: .tessera > span di app.css è una griglia, che metterebbe il «+» sopra le parole. */
-.nuova { grid-column: 1 / -1; }
-
-.nuova > span { display: flex; justify-content: center; align-items: center; }
+/* «Qualcosa di nuovo» a tutta larghezza, sotto le tessere. */
+.nuova { grid-column: 1 / -1; width: 100%; }

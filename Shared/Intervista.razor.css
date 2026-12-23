@@ -17,6 +17,8 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 
 .g-voci { display: grid; gap: var(--s2); margin: 0; padding: 0; list-style: none; }
 
+.scelte-grandi { display: grid; gap: var(--s2); }
+
 body.con-tastiera .g-gia,
 body.con-tastiera .velato { display: none; }
 body.con-tastiera .g-nomi { margin: 0 0 var(--s3); }

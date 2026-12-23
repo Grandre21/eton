@@ -43,7 +43,10 @@
             @if (mostrato.Annullabile)
             {
                 <div class="avviso-azioni">
-                    <button type="button" @onclick="Correggi" disabled="@mostrato.Occupato">Correggi</button>
+                    @if (mostrato.Annullamento is null)
+                    {
+                        <button type="button" @onclick="Correggi" disabled="@mostrato.Occupato">Correggi</button>
+                    }
                     <button type="button" @onclick="Annulla" disabled="@mostrato.Occupato">Annulla</button>
                 </div>
             }
@@ -86,12 +89,15 @@
         public Guid? Spesa { get; set; }
         public Guid? Regola { get; set; }
         public Guid? Trasferimento { get; set; }
+        /// <summary>Per ciò che non è una spesa né una regola: toglie il salvataggio e avvisa le pagine; falso se non ci riesce.
+        /// Con questo c'è «Annulla» e non «Correggi».</summary>
+        public Func<Task<bool>>? Annullamento { get; set; }
         public Domanda? Domanda { get; set; }
         public string? Errore { get; set; }
         public bool Occupato { get; set; }
         public string Pagina { get; set; } = "";
         public long MostratoA { get; set; }
-        public bool Annullabile => Spesa is not null || Regola is not null;
+        public bool Annullabile => Spesa is not null || Regola is not null || Annullamento is not null;
         public string Indirizzo => Regola is { } regola ? $"expenses/recurring/{regola}" : $"expenses/{Spesa}";
     }
 
@@ -108,7 +114,10 @@
     {
         Navigation.LocationChanged += SuNavigazione;
         Spazi.Cambiato += SuCambioSpazio;
+        Stato.DaMostrare += SuDaMostrare;
     }
+
+    private void SuDaMostrare(Avviso nuovo) => _ = InvokeAsync(() => Mostra(nuovo));
 
     private bool DiAltroSpazio(Avviso a) => Spazi.Attivo?.Id != a.Esito.SpazioId;
 
@@ -128,7 +137,7 @@
         puntatoreSopra = fuocoDentro = false;
         Conta(nuovo, 10000);
         StateHasChanged();
-        if (nuovo.Spesa is not null) _ = CompletaRestaAsync(nuovo);
+        if (nuovo.Spesa is not null || nuovo.Annullamento is not null) _ = CompletaRestaAsync(nuovo);
     }
 
     // Un avviso con una scrittura in corso non si stacca: lo chiude la scrittura, se riesce (Concludi).
@@ -233,7 +242,7 @@
 
     private void Correggi()
     {
-        if (avviso is not { Annullabile: true, Occupato: false } a || Sordo(a)) return;
+        if (avviso is not { Annullabile: true, Annullamento: null, Occupato: false } a || Sordo(a)) return;
         var dove = a.Indirizzo;
         Chiudi();
         Navigation.NavigateTo(dove);
@@ -303,6 +312,20 @@
         var riuscito = false;
         try
         {
+            if (a.Annullamento is { } indietro)
+            {
+                if (!await indietro())
+                {
+                    a.Errore = NonAnnullato;
+                    return;
+                }
+                riuscito = true;
+                a.Annullamento = null;
+                a.Testo = _ => "Annullato: quello che avevi scritto è ancora lì.";
+                fuocoDentro = false;
+                rendiFuoco = true;
+                return;
+            }
             if (a.Trasferimento is { } trasferimento)
             {
                 if (!await Carte.AnnullaTrasferimentoAsync(trasferimento) && await TrasferimentoEsisteAsync(a.Esito.SpazioId, trasferimento))
@@ -347,5 +370,6 @@
         conto?.Cancel();
         Navigation.LocationChanged -= SuNavigazione;
         Spazi.Cambiato -= SuCambioSpazio;
+        Stato.DaMostrare -= SuDaMostrare;
     }
 }

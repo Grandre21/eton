@@ -51,32 +51,11 @@
                         <span>@PagataCon.Etichetta(v)</span>
                     </label>
                 }
-                @if (MadreDelNuovo is not null)
-                {
-                    <label class="tessera nuova" @key="Nuovo">
-                        <input type="radio" name="@($"{idTitolo}-verso")" checked="@(verso == Nuovo)" @onchange="() => verso = Nuovo" />
-                        <span><span aria-hidden="true">+</span> Qualcosa di nuovo</span>
-                    </label>
-                }
+                <button type="button" class="btn nuova" aria-haspopup="dialog" @onclick="QualcosaDiNuovo"><span aria-hidden="true">+</span> Qualcosa di nuovo</button>
             </fieldset>
             @if (verso == "")
             {
                 <p class="spiega">Scegli dove metterli.</p>
-            }
-
-            @if (verso == Nuovo)
-            {
-                <label class="campo">
-                    <span class="etichetta-campo">Per che cosa metti da parte?</span>
-                    <input type="text" maxlength="40" autocomplete="off" placeholder="Vacanze, regali…" @bind="nome" @bind:event="oninput"
-                           aria-invalid="@(Omonima is null ? null : "true")" aria-describedby="@(Omonima is null ? null : idErroreNome)" />
-                </label>
-                @if (Omonima is { } omonima)
-                {
-                    <p class="errore-campo" id="@idErroreNome">Hai già @CalcoliCarte.ConIndeterminativo(omonima.Kind) con questo nome: scegline uno diverso.</p>
-                }
-                <CampiObiettivo @bind-Importo="obiettivo" @bind-Entro="entro" />
-                <p class="spiega">Nasce come salvadanaio dentro «@MadreDelNuovo?.Nome». Qui lo segni soltanto: in banca i soldi li sposti tu.</p>
             }
 
             @if (data is null)
@@ -133,19 +112,13 @@
 
     /// <summary>L'origine preselezionata; null = da fuori.</summary>
     [Parameter] public Guid? Da { get; set; }
-
-    /// <summary>Le carte dello spazio, per accorgersi di un nome già usato per un salvadanaio nuovo (v. <see cref="CalcoliCarte.CartaColNome"/>).
-    /// Non si chiama <c>Carte</c>: è già il repository iniettato.</summary>
-    [Parameter] public IReadOnlyList<Card> CarteDelloSpazio { get; set; } = [];
-
-    /// <summary>Chi sta guardando: l'autore di un salvadanaio nuovo. Null se non si sa ancora.</summary>
-    [Parameter] public Guid? MioId { get; set; }
     [Parameter] public ElementReference? Invocante { get; set; }
     [Parameter] public EventCallback OnChiudi { get; set; }
     [Parameter] public EventCallback OnSalvato { get; set; }
 
+    [CascadingParameter] public TiAiuto Aiuto { get; set; } = default!;
+
     private readonly string idTitolo = "pannello-trasferimento-" + Guid.NewGuid().ToString("N")[..8];
-    private readonly string idErroreNome = "errore-nome-trasferimento-" + Guid.NewGuid().ToString("N")[..8];
 
     // Una stringa e non un Guid?: il select lega testo, "" in «Prendili da» è «Da fuori». Si converte in Salva.
     private string da = "";
@@ -155,12 +128,6 @@
     // DateTime? e non DateTime, per lo stesso motivo di Shared/PannelloSpesa.razor: il campo vuoto del browser non deve diventare 0001-01-01.
     private DateTime? data = DateTime.Today;
     private string nota = "";
-
-    // Il valore di verso per «Qualcosa di nuovo»: il salvadanaio non c'è ancora.
-    private const string Nuovo = "nuovo";
-    private string nome = "";
-    private string obiettivo = "";
-    private DateTime? entro;
 
     private bool occupato;
     private string? errore;
@@ -176,12 +143,7 @@
         : null;
 
     private bool DataRagionevole => data is { } d && d.Year >= 2000 && d.Year <= DateTime.Today.Year + 1;
-    private bool ModuloValido => Denaro.Prova(importo, out _) && DataRagionevole && verso != "" && (da == "" || da != verso) && (verso != Nuovo || NuovoValido);
-
-    private VoceCarta? MadreDelNuovo => CalcoliCarte.MadrePerNuovo(Voci, Guid.TryParse(da, out var origine) ? origine : null);
-    private Card? Omonima => CalcoliCarte.CartaColNome(nome, MioId, null, CarteDelloSpazio);
-    private bool NuovoValido => CalcoliCarte.NomeValido(nome) && Omonima is null
-        && CalcoliObiettivo.ErroreImporto(obiettivo, entro) is null && MadreDelNuovo is not null;
+    private bool ModuloValido => Denaro.Prova(importo, out _) && DataRagionevole && verso != "" && (da == "" || da != verso);
 
     // I campi si ricaricano solo al passaggio da chiuso ad aperto.
     protected override void OnParametersSet()
@@ -195,9 +157,6 @@
         importo = "";
         data = DateTime.Today;
         nota = "";
-        nome = "";
-        obiettivo = "";
-        entro = null;
         mettiFuoco = true;
     }
 
@@ -216,7 +175,8 @@
             await campoImporto.FocusAsync();
         }
 
-        if (eraAperto && !Aperto && Invocante is { } invocante)
+        // Se al suo posto si è aperto «Ti aiuto io», il fuoco lo rende quel foglio.
+        if (eraAperto && !Aperto && !Aiuto.Aperto && Invocante is { } invocante)
         {
             // L'invocante può non esserci più (la pagina è cambiata): il fuoco resta dov'è, e non è un errore da mostrare.
             try
@@ -242,6 +202,13 @@
         if (!occupato) await OnChiudi.InvokeAsync();
     }
 
+    // Il salvadanaio nuovo nasce in «Ti aiuto io», con la cifra e la carta già scritte qui.
+    private async Task QualcosaDiNuovo()
+    {
+        await OnChiudi.InvokeAsync();
+        Aiuto.Apri(Invocante, Procedura.Parte, importo, Guid.TryParse(da, out var origine) ? origine : null);
+    }
+
     // occupato è ripristinato in un finally, altrimenti un'eccezione lascerebbe i campi disabilitati per sempre.
     // Il database non è mai mostrato grezzo: il testo dell'eccezione va in console, all'utente una frase.
     private async Task Salva()
@@ -257,8 +224,6 @@
                 errore = "La sessione non è più valida: esci e rientra.";
                 return;
             }
-
-            if (verso == Nuovo && !await CreaIlNuovo(autore)) return;
 
             var aCarta = Guid.Parse(verso);
             Guid? daCarta = Guid.TryParse(da, out var origine) ? origine : null;
@@ -289,35 +254,5 @@
             // Il fieldset disabilitato toglie il fuoco al campo che lo aveva: dopo un errore si rimette sul primo campo.
             if (Aperto && !chiuso) mettiFuoco = true;
         }
-    }
-
-    // Crea il salvadanaio di «Qualcosa di nuovo» e ne scrive l'obiettivo; false se il salvadanaio c'è ma l'obiettivo no.
-    private async Task<bool> CreaIlNuovo(Guid autore)
-    {
-        // Uno spostamento prima del saldo iniziale non conterebbe: il salvadanaio parte dal giorno scelto, mai dopo oggi.
-        var inizio = data!.Value.Date > DateTime.Today ? DateTime.Today : data.Value;
-        var nuova = await Carte.CreaAsync(SpazioId, autore, CalcoliCarte.NomeDaSalvare(nome), 0, inizio, tipo: TipoCarta.Risparmio, madre: MadreDelNuovo!.Chiave);
-        // Da qui è uno spostamento normale: se qualcosa fallisce, il secondo tentativo non crea un doppione.
-        verso = nuova.Id.ToString();
-
-        var salvato = true;
-        if (CalcoliObiettivo.Leggi(obiettivo) is { } cifra)
-        {
-            try
-            {
-                salvato = await Carte.AggiornaObiettivoAsync(nuova.Id, cifra, entro);
-            }
-            catch (Exception ex)
-            {
-                Diagnostica.ErroreGestito($"[Carte] Obiettivo non salvato: {ex.Message}");
-                salvato = false;
-            }
-        }
-
-        await OnSalvato.InvokeAsync();
-        if (!salvato)
-            errore = "Il salvadanaio c'è, ma quanto ti serve non è stato salvato: lo aggiungi da «Modifica». I soldi non sono ancora segnati: per segnarli premi di nuovo il pulsante.";
-
-        return salvato;
     }
 }

@@ -135,11 +135,17 @@
         case "giu":
             <path d="M6 9l6 6 6-6" />
             break;
+
+        // «Spendere meno» in «Ti aiuto io» (Shared/FoglioAiuto.razor).
+        case "misura":
+            <path d="M4 17a8 8 0 1 1 16 0" />
+            <path d="M12 17l4-5" />
+            break;
     }
 </svg>
 
 @code {
-    /// <summary>Nome dell'icona: casa, note, collezioni, gruppo, persona, spese, voto, commento, avviso, avanti, indietro, budget, scambio, salvadanaio, investimento, ingranaggio, spunta, altro, bolletta, telefono, ripeti, piu, giu.</summary>
+    /// <summary>Nome dell'icona: casa, note, collezioni, gruppo, persona, spese, voto, commento, avviso, avanti, indietro, budget, scambio, salvadanaio, investimento, ingranaggio, spunta, altro, bolletta, telefono, ripeti, piu, giu, misura.</summary>
     /// <remarks>
     /// Una stringa e non un enum: le icone si citano solo dal markup, dove un enum andrebbe
     /// comunque scritto per esteso, e un nome sconosciuto qui non rompe niente — lo switch non

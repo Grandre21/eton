@@ -36,6 +36,11 @@ public sealed class SegnaSpesa
     /// <summary>La pagina ha finito di rileggere dopo una spesa e i suoi pulsanti sono di nuovo accesi: il pannello rende il fuoco.</summary>
     public event Action? FuocoDaRendere;
 
+    /// <summary>Ascoltato dall'avviso in basso, per chi salva fuori dal pannello.</summary>
+    public event Action<AvvisoSegna.Avviso>? DaMostrare;
+
+    public void Mostra(AvvisoSegna.Avviso avviso) => DaMostrare?.Invoke(avviso);
+
     public void Apri(ElementReference? invocante, string? categoria = null, Guid? fondo = null, Guid? carta = null)
     {
         if (Aperto) return;
@@ -222,7 +227,8 @@ public enum FormaSpesa { UnaVolta, Ricorrente, ARate }
 /// </summary>
 public sealed record EsitoSegna(Guid SpazioId, Expense? Creata, string Tipo, string Titolo, string Dettaglio)
 {
-    /// <summary>È stato tolto ciò che si era appena segnato: le pagine rileggono e non mostrano un avviso loro.</summary>
+    /// <summary>È stato tolto ciò che si era appena segnato, o è stato scritto altro (<see cref="DaRileggere"/>): le pagine
+    /// rileggono e non mostrano un avviso loro.</summary>
     public bool Annullamento { get; init; }
 
     /// <summary>È nata una regola fra le ricorrenti (piano o ricorrente), non una spesa: Creata è null.</summary>
@@ -230,6 +236,10 @@ public sealed record EsitoSegna(Guid SpazioId, Expense? Creata, string Tipo, str
 
     public static EsitoSegna Annullata(Guid spazioId, string tipo)
         => new(spazioId, null, tipo, "Annullato", "Tutto come prima") { Annullamento = true };
+
+    /// <summary>Scritto o tolto qualcosa che non è una spesa: un limite, un salvadanaio.</summary>
+    public static EsitoSegna DaRileggere(Guid spazioId)
+        => new(spazioId, null, TipoMovimento.Spesa, "", "") { Annullamento = true };
 
     public static EsitoSegna Singola(Guid spazioId, Expense creata, string? pagataCon = null)
         => new(spazioId, creata, creata.Kind, "Segnata", $"{creata.Description} · {Denaro.Testo(creata.Amount)} €{Con(pagataCon, " ")}");

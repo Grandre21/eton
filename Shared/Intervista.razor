@@ -3,11 +3,13 @@
 @using Logica = Eton.Services.Intervista
 @inject RicordoIntervista Ricordo
 @inject IArchivioIntervista Archivio
+@inject IArchivioProcedure ArchivioGuide
 @inject AuthStateService AuthState
 @inject IJSRuntime JS
 
 @* L'intervista iniziale: quanto c'è, cosa esce ogni mese, lo stipendio. Ciò che è completo si salva subito, ciò che è a metà
-   resta nel ricordo su questo dispositivo. Lo schermo è di Shared/CorniceGuidata.razor. *@
+   resta nel ricordo su questo dispositivo. Lo schermo è di Shared/CorniceGuidata.razor.
+   Al terzo passo si può aprire, nella stessa finestra, una procedura di «Ti aiuto io». *@
 @{
     var righe = Pronta ? Righe() : new List<QuelloCheHoCapito.Riga>();
 }
@@ -16,11 +18,16 @@
                 Frase="@Frase" Disegno="@Disegno" Centrata="Pronta && passo == PassoIntervista.Ciao" Occupato="occupato"
                 TestoAvanti="@TestoAvanti" TestoSalta="@TestoSalta"
                 MostraIndietro="Pronta && torna is null && passo != PassoIntervista.Ciao"
-                MostraSalta="Pronta && torna is null && passo != PassoIntervista.Aiuto"
+                MostraSalta="Pronta && torna is null"
                 MostraBasta="torna is null && passo is PassoIntervista.Soldi or PassoIntervista.Mese && righe.Count > 0"
                 OnAvanti="Avanti" OnIndietro="Indietro" OnSalta="Salta" OnBasta="Basta" OnChiudi="() => Chiudi()"
-                OnIndietroTelefono="IndietroTelefono" Errore="@errore?.Frase">
-    @if (Pronta)
+                OnIndietroTelefono="IndietroTelefono" Errore="@(guida is null ? errore?.Frase : guida.Errore?.Frase)">
+    @if (guida is { } g)
+    {
+        <PassoProcedura Guida="g" OnAvanza="Avanti" OnCambia="n => Naviga(() => g.VaiAAsync(n))" Fuoco="FuocoSu"
+                        OnScriviConto="() => VaiA(PassoIntervista.Soldi)" OnScritto="() => { }" />
+    }
+    else if (Pronta)
     {
         @if (passo == PassoIntervista.Soldi)
         {
@@ -101,6 +108,16 @@
             {
                 <button type="button" class="btn" data-campo="altro" @onclick="NuovaVoce"><Icona Nome="piu" />Altro</button>
             }
+            else if (torna is null)
+            {
+                <div class="scelte-grandi">
+                    <SceltaGrande Icona="misura" Titolo="Spendere meno in qualcosa" Sotto="Scegli tu il massimo al mese."
+                                  OnClick="() => ApriProcedura(Procedura.Meno)" />
+                    <SceltaGrande Icona="salvadanaio" Titolo="Mettere da parte per qualcosa" Sotto="Un viaggio, un imprevisto, un regalo."
+                                  OnClick="() => ApriProcedura(Procedura.Parte)" />
+                    <SceltaGrande Icona="spunta" Titolo="Per ora basta così" Sotto="Vediamo da dove parti." OnClick="Avanti" />
+                </div>
+            }
         }
 
         @if (passo == PassoIntervista.Fine)
@@ -148,6 +165,7 @@
     [Parameter] public EventCallback OnChiusa { get; set; }
 
     [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
+    [CascadingParameter] public TiAiuto Aiuto { get; set; } = default!;
 
     private CorniceGuidata? cornice;
     private ElementReference? invocante;
@@ -167,6 +185,10 @@
     private PassoIntervista? ferma, torna;
     private VoceMensile? voceAperta;
 
+    // La procedura aperta dal terzo passo, e la frase di quella appena salvata.
+    private GuidaProcedura? guida;
+    private string? detto;
+
     private Task inCorso = Task.CompletedTask;
     private readonly HashSet<object> falliti = [];
 
@@ -184,22 +206,25 @@
         _ => $"{(int)passo} di 3",
     };
 
-    private string Titolo => leggendo ? "Un momento…" : dati is null ? "Non riesco a leggere i tuoi dati"
+    private string Titolo => guida is not null ? guida.Titolo
+        : leggendo ? "Un momento…" : dati is null ? "Non riesco a leggere i tuoi dati"
         : passo != PassoIntervista.Ciao ? Logica.Titolo(passo)
         : nome is null ? "Ciao!" : $"Ciao {nome}";
 
-    private string? Frase => leggendo ? null : dati is null ? guasto : passo switch
+    private string? Frase => guida is not null ? guida.Frase : leggendo ? null : dati is null ? guasto : passo switch
     {
         PassoIntervista.Ciao => "Tre domande, e saprai quanto puoi ancora spendere fino a fine mese. Rispondi a quello che vuoi: il resto lo salti.",
         PassoIntervista.Soldi => "Per cominciare ne basta uno. Quanto c'è adesso: va bene anche «più o meno», si corregge quando vuoi.",
         PassoIntervista.Mese => "Tocca quelle che hai: le tolgo da quello che puoi spendere e le segno io, mese per mese.",
-        PassoIntervista.Aiuto => "Se vuoi. Altrimenti vediamo da dove parti.",
+        // In correzione non ci sono scelte sotto lo stipendio.
+        PassoIntervista.Aiuto => torna is not null ? "Se vuoi. Altrimenti vediamo da dove parti."
+            : detto ?? "Se vuoi, scegline una. Le ritrovi quando ti servono in «Ti aiuto io».",
         _ => Carte().Count > 0
             ? "È già tutto nella Home. Ogni voce si corregge quando vuoi, da qui o dalla sua pagina."
             : Righe().Count > 0 ? "Quello che hai scritto è salvato." : null,
     };
 
-    private string? Disegno => !Pronta ? null : passo switch
+    private string? Disegno => guida is not null ? guida.Disegno : !Pronta ? null : passo switch
     {
         PassoIntervista.Ciao => "saluto",
         PassoIntervista.Soldi => "conto",
@@ -207,15 +232,17 @@
         _ => null,
     };
 
-    private string? TestoAvanti => leggendo ? null : dati is null ? "Riprova" : torna is not null ? "Conferma" : passo switch
+    // Al terzo passo si va avanti dalle scelte, non dal piede.
+    private string? TestoAvanti => guida is not null ? guida.SenzaConto ? null : guida.TestoAvanti
+        : leggendo ? null : dati is null ? "Riprova" : torna is not null ? "Conferma" : passo switch
     {
         PassoIntervista.Ciao => "Cominciamo",
-        PassoIntervista.Aiuto => "Vediamo da dove parti",
+        PassoIntervista.Aiuto => null,
         PassoIntervista.Fine => "Segna la prima spesa",
         _ => "Avanti",
     };
 
-    private string TestoSalta => passo switch
+    private string TestoSalta => guida?.TestoSalta ?? passo switch
     {
         PassoIntervista.Ciao => "Guardo prima in giro",
         PassoIntervista.Fine => "Vai alla Home",
@@ -240,6 +267,7 @@
     private async Task Carica()
     {
         inScrittura = null;
+        (guida, detto) = (null, null);
         var giro = ++apertura;
         leggendo = true;
         errore = null;
@@ -291,6 +319,7 @@
         apertura++;
         var chiusura = cornice?.ChiudiAsync() ?? Task.CompletedTask;
         aperta = false;
+        (guida, detto) = (null, null);
         await chiusura;
         StateHasChanged();
         await OnChiusa.InvokeAsync();
@@ -343,6 +372,7 @@
 
         passo = nuovo;
         (voceAperta, chiede, errore) = (null, false, null);
+        (guida, detto) = (null, null);
         if (torna is null)
         {
             if (nuovo != PassoIntervista.Fine) ferma = null;
@@ -376,8 +406,56 @@
         return Task.CompletedTask;
     });
 
+    private Task ApriProcedura(Procedura quale) => Naviga(async () =>
+    {
+        (detto, errore) = (null, null);
+        var giro = apertura;
+        try
+        {
+            var nuova = new GuidaProcedura(quale, Aiuto.Bozze(utente!, SpazioId), ArchivioGuide, SpazioId, Autore!.Value);
+            await nuova.LeggiAsync();
+            if (giro == apertura) guida = nuova;
+        }
+        catch (Exception ex)
+        {
+            if (giro != apertura) return;
+            errore = new("Non riesco a leggere i tuoi dati: riprova fra un momento.");
+            Diagnostica.ErroreGestito($"[Intervista] Lettura fallita: {ex.Message}");
+        }
+    });
+
+    // Il primario e, con una procedura aperta, anche una tessera o una pillola toccata.
     private async Task Avanti()
     {
+        if (guida is { } g)
+        {
+            await Naviga(async () =>
+            {
+                var giro = apertura;
+                var esito = await g.AvantiAsync(Oggi);
+                if (esito is null)
+                {
+                    if (giro == apertura && g.Errore?.Campo is { } campo) cornice?.Fuoco($"[data-campo={campo}]");
+                    return;
+                }
+
+                if (giro == apertura) (guida, detto) = (null, esito.Detto);
+                try
+                {
+                    var letti = await Archivio.LeggiAsync(SpazioId);
+                    if (giro == apertura) dati = letti;
+                }
+                catch (Exception ex)
+                {
+                    // È già salvato: restano i dati di prima.
+                    Diagnostica.ErroreGestito($"[Intervista] Lettura fallita: {ex.Message}");
+                }
+
+                await OnSalvato.InvokeAsync();
+            });
+            return;
+        }
+
         if (dati is null)
         {
             await Carica();
@@ -406,11 +484,18 @@
         });
     }
 
-    private Task Indietro() => Naviga(() =>
+    private Task Indietro() => Naviga(async () =>
     {
-        if (torna is not null) TornaIndietro();
+        if (guida is { } g)
+        {
+            var giro = apertura;
+            // Tolto l'errore di prima, quello che c'è dopo dice che non è riuscita a tornare indietro: si resta.
+            g.Scritto();
+            var tornata = await g.IndietroAsync();
+            if (giro == apertura && !tornata && g.Errore is null) guida = null;
+        }
+        else if (torna is not null) TornaIndietro();
         else Vai(passo == PassoIntervista.Fine ? ferma ?? PassoIntervista.Aiuto : passo - 1);
-        return Task.CompletedTask;
     });
 
     private async Task<bool> IndietroTelefono()
@@ -426,7 +511,15 @@
         return true;
     }
 
-    private Task Salta() => passo is PassoIntervista.Ciao or PassoIntervista.Fine
+    private Task Salta() => guida is { } g
+        // Si lascia la procedura senza scrivere: la bozza resta.
+        ? Naviga(async () =>
+        {
+            var giro = apertura;
+            await g.VaiAAsync(1);
+            if (giro == apertura && g.Errore is null) guida = null;
+        })
+        : passo is PassoIntervista.Ciao or PassoIntervista.Fine
         ? Chiudi()
         : Naviga(() =>
         {
@@ -524,6 +617,14 @@
         cornice?.Fuoco(manca.Campo == "nome" && c.Scelto.Length > 0 ? "[data-campo=nome][aria-pressed=true]" : $"[data-campo={manca.Campo}]");
         return false;
     }
+
+    // Chi chiede il fuoco ridisegna solo sé stesso: la cornice si ridisegna qui, dopo il suo giro, quando il campo c'è.
+    private void FuocoSu(string selettore) => _ = InvokeAsync(async () =>
+    {
+        await Task.Yield();
+        cornice?.Fuoco(selettore);
+        StateHasChanged();
+    });
 
     // In fila, così «Avanti» li aspetta tutti.
     private void Accoda(object cosa) => inCorso = Dopo(inCorso, cosa);

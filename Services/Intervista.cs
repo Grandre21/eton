@@ -49,6 +49,8 @@ public sealed class StatoIntervista
     public bool Iniziata { get; set; }
     public bool Finita { get; set; }
     public bool InvitoChiuso { get; set; }
+    /// <summary>Quando è stata chiusa la proposta di controllare il saldo.</summary>
+    public DateTime? SaldoChiusoIl { get; set; }
     public ContoScritto Conto { get; set; } = new();
     // Solo uscite.
     public List<VoceMensile> Voci { get; set; } = [];

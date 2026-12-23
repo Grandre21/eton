@@ -1,0 +1,291 @@
+@implements IDisposable
+@inject AuthStateService AuthState
+@inject SpaceStateService Spazi
+@inject RicordoIntervista Ricordo
+@inject IArchivioProcedure Archivio
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+@* «Ti aiuto io»: l'elenco delle voci in un foglio come gli altri (Shared/PannelloTrasferimento.razor) e, scelta una procedura,
+   le sue domande in Shared/CorniceGuidata.razor. Non si chiama «Pannello»: PannelliTests pretende altro da quei file. *@
+<div class="velo-pannello @(InElenco ? "aperto" : null)" @onclick="Chiudi"></div>
+<aside class="pannello-spesa @(InElenco ? "aperto" : null)" role="dialog" aria-modal="true"
+       aria-labelledby="aiuto-titolo" inert="@(!InElenco)" @onkeydown="Tasto">
+    <div class="maniglia" aria-hidden="true"></div>
+    <div class="pannello-testa">
+        <div>
+            <h2 id="aiuto-titolo" tabindex="-1" @ref="titoloElenco">Ti aiuto io</h2>
+            <p class="pannello-etichetta">Una domanda alla volta</p>
+        </div>
+        <button type="button" class="btn chiudi-x" aria-label="Chiudi" @onclick="Chiudi"><span aria-hidden="true">×</span></button>
+    </div>
+    <div class="pannello-corpo">
+        <div class="scelte-grandi">
+            @if (intervista is not { Finita: true })
+            {
+                <SceltaGrande Icona="spunta"
+                              Titolo="@(intervista is not null && Services.Intervista.HaScritto(intervista) ? "Riprendiamo da dove eri" : "Partiamo insieme")"
+                              Sotto="Le tre domande dell'inizio." OnClick="() => ApriIntervista(null)" />
+            }
+            <SceltaGrande Icona="spese" Titolo="Il saldo non torna, o non segno da un po'"
+                          Sotto="Scrivi la cifra che leggi in banca, e si ricomincia da lì."
+                          Href="expenses/budgets?allinea=true" OnClick="Chiudi" />
+            <SceltaGrande Icona="misura" Titolo="Voglio spendere meno in qualcosa" Sotto="Scegli tu il massimo al mese."
+                          OnClick="() => Aiuto.Scegli(Procedura.Meno)" />
+            <SceltaGrande Icona="salvadanaio" Titolo="Voglio mettere da parte per qualcosa" Sotto="Un viaggio, un imprevisto, un regalo."
+                          OnClick="() => Aiuto.Scegli(Procedura.Parte)" />
+        </div>
+        @if (intervista is { Finita: true })
+        {
+            <button type="button" class="btn link rivedi" @onclick="() => ApriIntervista(PassoIntervista.Soldi)">Rivedi le domande dell'inizio</button>
+        }
+    </div>
+</aside>
+
+<CorniceGuidata @ref="cornice" Aperta="InProcedura" NomeAvanzamento="@(guida is null ? "Eton" : $"{guida.Numero} di {guida.Totale}")"
+                Passo="@(guida?.Numero ?? 0)" Passi="@(guida?.Totale ?? 0)" Titolo="@Titolo" Frase="@Frase" Disegno="@(guida?.Disegno)"
+                Occupato="occupato" TestoAvanti="@TestoAvanti" MostraIndietro="guida is not null" OnAvanti="Avanti"
+                OnIndietro="Indietro" OnChiudi="Chiudi" OnIndietroTelefono="IndietroTelefono" Errore="@(guida?.Errore?.Frase)">
+    @if (guida is not null)
+    {
+        <PassoProcedura Guida="guida" OnAvanza="Avanti" OnCambia="Cambia" Fuoco="FuocoSu"
+                        OnScriviConto="() => ApriIntervista(PassoIntervista.Soldi)" OnScritto="() => { }" />
+    }
+</CorniceGuidata>
+
+@code {
+    [CascadingParameter] public TiAiuto Aiuto { get; set; } = default!;
+    [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
+
+    private CorniceGuidata? cornice;
+    private ElementReference titoloElenco;
+    private StatoIntervista? intervista;
+    private GuidaProcedura? guida;
+    private string? guasto;
+    private bool leggendo, occupato, mettiFuoco;
+    private Guid spazioId;
+    // Cambia a ogni apertura, scelta e chiusura: una risposta superata non tocca più niente.
+    private int apertura;
+
+    private bool InElenco => Aiuto.Aperto && Aiuto.Quale is null;
+    private bool InProcedura => Aiuto.Aperto && Aiuto.Quale is not null;
+
+    private string Titolo => leggendo ? "Un momento…" : guida?.Titolo ?? "Non riesco a leggere i tuoi dati";
+    private string? Frase => leggendo ? null : guida is null ? guasto : guida.Frase;
+    // Senza un conto il passo ha il suo pulsante, e non c'è niente da mandare avanti.
+    private string? TestoAvanti => leggendo ? null : guida is null ? "Riprova" : guida.SenzaConto ? null : guida.TestoAvanti;
+
+    protected override void OnInitialized()
+    {
+        Aiuto.Cambiato += SuCambiato;
+        Spazi.Cambiato += SuCambioSpazio;
+        Navigation.LocationChanged += SuNavigazione;
+    }
+
+    private void SuCambiato() => _ = InvokeAsync(async () =>
+    {
+        var giro = ++apertura;
+        (guida, guasto, leggendo, occupato, mettiFuoco) = (null, null, false, false, false);
+        if (!Aiuto.Aperto)
+        {
+            StateHasChanged();
+            return;
+        }
+
+        if (Spazi.Attivo?.Id is not { } spazio)
+        {
+            Aiuto.Chiudi();
+            return;
+        }
+
+        spazioId = spazio;
+        if (Aiuto.Quale is not null)
+        {
+            await Carica();
+            return;
+        }
+
+        var letto = Ricordo.Per(await AuthState.GetUserIdAsync(), spazio);
+        if (giro != apertura) return;
+        (intervista, mettiFuoco) = (letto, true);
+        StateHasChanged();
+    });
+
+    private async Task Carica()
+    {
+        if (Aiuto.Quale is not { } quale) return;
+        var (giro, spazio) = (apertura, spazioId);
+        (leggendo, guasto) = (true, null);
+        StateHasChanged();
+        try
+        {
+            var utente = await AuthState.GetUserIdAsync();
+            if (Guid.TryParse(utente, out var autore))
+            {
+                var nuova = new GuidaProcedura(quale, Aiuto.Bozze(utente, spazio), Archivio, spazio, autore);
+                await nuova.LeggiAsync();
+                if (giro != apertura) return;
+                guida = nuova;
+            }
+            else
+            {
+                guasto = "La sessione non è più valida: esci e rientra.";
+            }
+        }
+        catch (Exception ex)
+        {
+            if (giro != apertura) return;
+            guasto = "Riprova fra un momento.";
+            Diagnostica.ErroreGestito($"[TiAiuto] Lettura fallita: {ex.Message}");
+        }
+
+        if (giro != apertura) return;
+        leggendo = false;
+        StateHasChanged();
+    }
+
+    // Il primario, e una tessera o una pillola toccata.
+    private async Task Avanti()
+    {
+        if (occupato || leggendo) return;
+        if (guida is not { } g)
+        {
+            await Carica();
+            return;
+        }
+
+        var (giro, spazio) = (apertura, spazioId);
+        occupato = true;
+        var esito = await g.AvantiAsync(DateTime.Today);
+        if (giro != apertura) return;
+        occupato = false;
+
+        // Salvato o no, ciò che riguarda uno spazio lasciato non si mostra.
+        var lasciato = Spazi.Attivo?.Id != spazio;
+        if (esito is null && !lasciato)
+        {
+            if (g.Errore?.Campo is { } campo) cornice?.Fuoco($"[data-campo={campo}]");
+            return;
+        }
+
+        await Chiudi();
+        if (esito is null || lasciato) return;
+
+        Pannello.Annuncia(EsitoSegna.DaRileggere(spazio));
+        // Il fuoco è già tornato a chi ha aperto il foglio: a pagina riletta andrebbe a chi aveva aperto il pannello della spesa.
+        Pannello.ScordaFuoco();
+        Pannello.Mostra(new AvvisoSegna.Avviso
+        {
+            Esito = EsitoSegna.DaRileggere(spazio),
+            Testo = esito.Conferma,
+            Annullamento = async () =>
+            {
+                if (!await esito.Annulla()) return false;
+                Pannello.Annuncia(EsitoSegna.DaRileggere(spazio));
+                return true;
+            },
+        });
+    }
+
+    private async Task Cambia(int passo)
+    {
+        if (occupato || guida is not { } g) return;
+        var giro = apertura;
+        occupato = true;
+        await g.VaiAAsync(passo);
+        if (giro == apertura) occupato = false;
+    }
+
+    private async Task Indietro()
+    {
+        if (occupato) return;
+        if (guida is { } g)
+        {
+            var giro = apertura;
+            // Tolto l'errore di prima, quello che c'è dopo dice che non è riuscita a tornare indietro: si resta.
+            g.Scritto();
+            occupato = true;
+            var tornata = await g.IndietroAsync();
+            if (giro != apertura) return;
+            occupato = false;
+            if (tornata || g.Errore is not null) return;
+        }
+
+        await Chiudi();
+    }
+
+    private async Task<bool> IndietroTelefono()
+    {
+        await Indietro();
+        StateHasChanged();
+        return Aiuto.Aperto;
+    }
+
+    // Chi chiede il fuoco ridisegna solo sé stesso, e la cornice lo mette al proprio disegno: qui la si ridisegna dopo il
+    // giro di chi l'ha chiesto, quando il campo c'è.
+    private void FuocoSu(string selettore) => _ = InvokeAsync(async () =>
+    {
+        await Task.Yield();
+        cornice?.Fuoco(selettore);
+        StateHasChanged();
+    });
+
+    private async Task Chiudi()
+    {
+        if (occupato || !Aiuto.Aperto) return;
+        // La finestra prima: finché è aperta il resto non prende il fuoco.
+        var chiusura = cornice?.ChiudiAsync() ?? Task.CompletedTask;
+        Aiuto.Chiudi();
+        await chiusura;
+        // Riaperto nel frattempo: il fuoco è suo.
+        if (Aiuto.Aperto) return;
+
+        if (Aiuto.Invocante is { } invocante)
+        {
+            try
+            {
+                await invocante.FocusAsync();
+                return;
+            }
+            catch (Exception ex) when (ex is JSException or InvalidOperationException)
+            {
+            }
+        }
+
+        await PannelloSpesa.FuocoAlSegnaAsync(JS);
+    }
+
+    private async Task ApriIntervista(PassoIntervista? passo)
+    {
+        // La finestra consuma prima la sua voce di cronologia: solo dopo si può aprirne un'altra o cambiare pagina.
+        await (cornice?.ChiudiAsync() ?? Task.CompletedTask);
+        Aiuto.ApriIntervista(passo);
+        // Nessuno l'ha presa: la Home la prende montandosi.
+        if (Aiuto.InSospeso) Navigation.NavigateTo("");
+    }
+
+    private Task Tasto(KeyboardEventArgs e) => e.Key == "Escape" ? Chiudi() : Task.CompletedTask;
+
+    // Chiudi non fa niente mentre salva: un errore finirebbe in un foglio chiuso.
+    private void SuNavigazione(object? mittente, LocationChangedEventArgs e) => _ = InvokeAsync(Chiudi);
+
+    // Scatta anche a ogni ridisegno dell'elenco: conta solo un altro spazio.
+    private void SuCambioSpazio() => _ = InvokeAsync(() => Aiuto.Aperto && Spazi.Attivo?.Id != spazioId ? Chiudi() : Task.CompletedTask);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!mettiFuoco || !InElenco) return;
+        mettiFuoco = false;
+        await titoloElenco.FocusAsync();
+    }
+
+    public void Dispose()
+    {
+        Aiuto.Cambiato -= SuCambiato;
+        Spazi.Cambiato -= SuCambioSpazio;
+        Navigation.LocationChanged -= SuNavigazione;
+        apertura++;
+        // Se ne va con chi esce dall'app: non deve ritrovarsi aperto chi entra dopo.
+        Aiuto.Chiudi();
+    }
+}

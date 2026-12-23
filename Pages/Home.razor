@@ -88,14 +88,15 @@ else
                 @* Fuori dai rami qui sopra: l'intervista deve restare aperta anche quando la cifra compare. Senza cifra il
                    suo pulsante è quello del riquadro. *@
                 <InvitoIntervista @key="Spazi.Attivo.Id" @ref="invito" SpazioId="@Spazi.Attivo.Id" Spendibile="spendibile"
-                                  CifraLetta="@(dati is not null && erroreCifra is null)" OnSalvato="RileggiSpese" OnInvito="p => proposta = p" />
+                                  CifraLetta="@(dati is not null && erroreCifra is null)" OnSalvato="RileggiSpese" OnInvito="p => proposta = p"
+                                  Giorni="giorniAllineamento" Carte="dati?.Carte" />
 
                 @if (spendibile is not null || limiti is { Count: > 0 } || partonoDopo > 0)
                 {
                     <section class="scheda limiti" aria-labelledby="home-limiti">
                         <div class="capo-riga">
                             <h2 id="home-limiti">I tuoi limiti</h2>
-                            <a class="btn link" href="expenses/budgets/new">Aggiungi un limite</a>
+                            <button type="button" class="btn link" aria-haspopup="dialog" @ref="aggiungiLimite" @onclick="() => Aiuto.Apri(aggiungiLimite, Procedura.Meno)">Aggiungi un limite</button>
                         </div>
 
                         @if (limiti is null)
@@ -456,6 +457,8 @@ else
     // Il pulsante di TastoSegna: riceve indietro il fuoco.
     private ElementReference segna;
 
+    private ElementReference aggiungiLimite;
+
     private Guid? mioId;
     private Expense? spesaDelDettaglio;
     private Guid? fuocoSuRiga;
@@ -498,6 +501,8 @@ else
     // Il pannello «Segna una spesa» è uno solo e sta nel layout (Shared/PannelloSpesa.razor): qui si
     // apre e si ascolta l'esito.
     [CascadingParameter] public SegnaSpesa Pannello { get; set; } = default!;
+
+    [CascadingParameter] public TiAiuto Aiuto { get; set; } = default!;
 
     protected override async Task OnInitializedAsync()
     {

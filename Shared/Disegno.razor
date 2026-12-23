@@ -91,10 +91,19 @@
             <rect class="d-c" x="134" y="58" width="40" height="52" rx="12" />
             <path class="d-l" d="M104 58l4 8 9 1-7 6 2 9-8-4-8 4 2-9-7-6 9-1z" />
             break;
+
+        case "parte":
+            <ellipse class="d-e" cx="104" cy="72" rx="52" ry="36" />
+            <path class="d-e" d="M76 98h16v16H76zM116 98h16v16h-16zM146 58h20v26h-20zM124 40l22-12v26z" />
+            <path class="d-l" d="M92 48h24" />
+            <circle class="d-g" cx="136" cy="62" r="4" />
+            <circle class="d-a" cx="104" cy="20" r="14" />
+            <path class="d-l" d="M52 70c-10 2-12-10-4-12" />
+            break;
     }
 </svg>
 
 @code {
-    /// <summary>Nome del disegno: saluto, conto, mese, limite, spesa, nota, collezione.</summary>
+    /// <summary>Nome del disegno: saluto, conto, mese, limite, spesa, nota, collezione, parte.</summary>
     [Parameter, EditorRequired] public string Nome { get; set; } = "";
 }
