@@ -12,6 +12,12 @@ COSA DEVE ESSERE VERO:
 4. Il riepilogo dice che cosa cambia nella cifra della Home, o che non cambia; all'ultimo passo «Salta» dice che cosa si perde. Niente
    scritture doppie. Chiudere a metà non scrive niente di incompleto.
 5. La proposta da sé (30 giorni senza controllare il saldo) è una alla volta e si chiude.
+6. Commit a sé, difetti lievi della prova del 23/12 (`handoff/prova-63-64/esito.md`, «Difetti della passata generale», 1-8): «Impostazioni delle
+   spese» copre il bordo del «?» (390); pulsante di «Sposta soldi» 15 px a destra dei campi (1280); «Carte» di «Fondi» sulla riga sotto; «Riprova»
+   dopo un cambio di spazio senza rete ricarica anche membri, note e collezioni; con la tastiera aperta almeno la prima fila di categorie si vede
+   senza scorrere; «I tuoi limiti» in Luce secondo la guida; una bozza riaperta si riconosce; tondi da 44 px in «Come ci arrivo». Ciò che si
+   rivela più grande di un ritocco si lascia e si scrive nel resoconto. Per questo sono tuoi anche i file di quei punti.
+7. Lo stipendio detto nell'intervista resta raggiungibile dove la 65 lo ha messo (terzo passo): le due procedure gli si aggiungono, non lo tolgono.
 
 PERIMETRO: componenti nuovi, `Shared/Navigazione*`, i punti d'ingresso in `Pages/Home*`, `Pages/Spese*`, `Pages/Budget*`, `Shared/PannelloTrasferimento.razor`,
 il passo dell'intervista, `Eton.Tests/`, `handoff/66-ti-aiuto-io/`.
