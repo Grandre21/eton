@@ -187,7 +187,7 @@ public class PrimiPassiTests
     {
         var vuoto = PrimiPassi.Riepilogo(new DatiPrimiPassi([], [], []), Oggi);
 
-        Assert.Equal(new[] { "Carta", "Ogni mese", "Budget" }, vuoto.Select(v => v.Nome));
+        Assert.Equal(new[] { "Carta", "Ogni mese", "Limiti" }, vuoto.Select(v => v.Nome));
         Assert.All(vuoto, v => Assert.Equal("per ora niente", v.Testo));
 
         var pieno = PrimiPassi.Riepilogo(new DatiPrimiPassi(
