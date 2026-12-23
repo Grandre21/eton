@@ -76,7 +76,7 @@ else
 
         <label class="campo">
             <span class="etichetta-campo">Nome</span>
-            <input class="titolo-grande" type="text" placeholder="Nome della collezione" maxlength="100" enterkeyhint="done"
+            <input class="titolo-grande" type="text" placeholder="Nome della collezione" maxlength="100" enterkeyhint="next"
                    @bind="nome" @bind:event="oninput" disabled="@(occupato || !PuoIntervenire)" />
         </label>
 
@@ -85,7 +85,7 @@ else
         <fieldset class="scelta-categoria">
             <legend class="etichetta-campo">Icona</legend>
 
-            <input class="icona-input" type="text" placeholder="📋" maxlength="16" aria-label="Icona" enterkeyhint="done"
+            <input class="icona-input" type="text" placeholder="📋" maxlength="16" aria-label="Icona" enterkeyhint="@(campi.Count > 0 ? "next" : "done")"
                    @bind="icona" @bind:event="oninput" disabled="@(occupato || !PuoIntervenire)" />
 
             @foreach (var emoji in SchemaCampi.TavolozzaIcone)
@@ -146,7 +146,8 @@ else
             {
                 var posizione = campi.IndexOf(campo) + 1;
                 <li class="riga-campo" @key="campo">
-                    <input type="text" maxlength="60" placeholder="Nome del campo" aria-label="@($"Nome del campo {posizione}")" enterkeyhint="done"
+                    <input type="text" maxlength="60" placeholder="Nome del campo" aria-label="@($"Nome del campo {posizione}")"
+                           enterkeyhint="@(campo is { Type: "select", Options.Count: > 0 } || campo != campi[^1] ? "next" : "done")"
                            @bind="campo.Label" @bind:event="oninput" disabled="@(occupato || !PuoIntervenire)" />
 
                     <select @bind="campo.Type" @bind:after="() => AlCambioTipo(campo)"
@@ -166,7 +167,7 @@ else
                             {
                                 var indice = i;
                                 <div class="campo">
-                                    <input type="text" maxlength="60" enterkeyhint="done"
+                                    <input type="text" maxlength="60" enterkeyhint="@(indice < opzioni.Count - 1 || campo != campi[^1] ? "next" : "done")"
                                            aria-label="@($"Opzione {indice + 1} del campo {SchemaCampi.NomeCampo(campo, posizione)}")"
                                            @bind="opzioni[indice]" @bind:event="oninput" disabled="@(occupato || !PuoIntervenire)" />
                                     <button class="btn rosso piccolo" @onclick="() => TogliOpzione(campo, indice)" disabled="@(occupato || !PuoIntervenire)">Togli</button>
@@ -353,7 +354,7 @@ else
 
     private bool Nuova => Id is null;
 
-    private string TitoloSchermata => string.IsNullOrWhiteSpace(nome) ? "Collezione" : nome;
+    private string TitoloSchermata => !string.IsNullOrWhiteSpace(nome) ? nome : Nuova ? "Nuova collezione" : "Collezione";
 
     // La regola è comune a quattro entità (note, collezioni, elementi di collezione, spese): v.
     // Services/Permessi.cs per il perché di ogni scelta. Nuova per prima, ed è essenziale: su

@@ -37,9 +37,9 @@ else
                     @foreach (var s in Spazi.Elenco)
                     {
                         <li class="spazio-voce" @key="s.Id">
-                            <a class="apri" href="spaces/@s.Id">
+                            <a class="apri" href="spaces/@s.Id" @ref="collegamenti[s.Id]">
                                 <span class="nome">@s.Name</span>
-                                <span class="meta">@(s.IsPersonal ? "personale, solo tu" : s.OwnerId == mioId ? "condiviso, l'hai creato tu" : "condiviso")</span>
+                                <span class="meta">@(s.IsPersonal ? "personale, solo tu" : s.OwnerId == mioId ? "l'hai creato tu, puoi invitare altri" : "condiviso")</span>
                             </a>
                             @if (s.Id == Spazi.Attivo?.Id)
                             {
@@ -48,7 +48,7 @@ else
                             else
                             {
                                 <button type="button" class="btn compatto" aria-label="@($"Passa a questo: {s.Name}")"
-                                        @onclick="() => Spazi.Imposta(s.Id)" disabled="@occupato">Passa a questo</button>
+                                        @onclick="() => Passa(s.Id)" disabled="@occupato">Passa a questo</button>
                             }
                             @if (!s.IsPersonal && s.OwnerId == mioId)
                             {
@@ -101,6 +101,14 @@ else
     private string nuovoNome = "";
     private string codice = "";
     private Guid? mioId;
+    private readonly Dictionary<Guid, ElementReference> collegamenti = new();
+
+    // «Passa a questo» sparisce al tocco: il fuoco va al collegamento della stessa riga.
+    private async Task Passa(Guid id)
+    {
+        Spazi.Imposta(id);
+        await collegamenti[id].FocusAsync();
+    }
 
     // Lo spazio si cambia anche dal selettore del layout: senza, «lo vedi ora» resterebbe sulla riga di prima.
     private void Ridisegna() => _ = InvokeAsync(StateHasChanged);

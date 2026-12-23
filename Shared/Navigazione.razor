@@ -22,7 +22,7 @@
             @Collegamento(voce)
         }
         <button type="button" class="voce @(AltroAcceso ? "attiva" : "")" aria-current="@(AltroAcceso ? "true" : null)"
-                popovertarget="altro-voci">
+                popovertarget="altro-voci" @ref="altro">
             <span class="icona"><Icona Nome="altro" /></span>
             <span class="etichetta">Altro</span>
         </button>
@@ -85,6 +85,7 @@
 
     // Quante volte si è toccato dentro il foglio di «Altro»: è la sua chiave.
     private int aperture;
+    private ElementReference altro;
 
     private bool AltroAcceso => EAttiva("spaces") || EAttiva("profile") || EAttiva("privacy");
 
@@ -101,7 +102,10 @@
     // mailto non partirebbe.
     private async Task Chiudi()
     {
+        var prima = Navigation.Uri;
         await Task.Yield();
+        // Il foglio ricreato porterebbe via il fuoco; se la pagina cambia, il fuoco è del titolo.
+        if (Navigation.Uri == prima) await altro.FocusAsync();
         aperture++;
     }
 

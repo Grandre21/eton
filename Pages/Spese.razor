@@ -15,10 +15,8 @@
         @* Da 900px il pannello si apre da qui; sotto, dal tasto fisso del layout (v. Layout/MainLayout.razor). *@
         @if (Spazi.Attivo is not null)
         {
-            <div class="testa-azioni">
-                <button type="button" class="btn primario compatto segna-largo" @ref="pulsanteSegna" @onclick="() => Pannello.Apri(pulsanteSegna)"><span aria-hidden="true">+</span> Segna una spesa</button>
-                <a class="btn compatto" href="expenses/settings"><Icona Nome="ingranaggio" /> Impostazioni</a>
-            </div>
+            <button type="button" class="btn primario compatto segna-largo" @ref="pulsanteSegna" @onclick="() => Pannello.Apri(pulsanteSegna)"><span aria-hidden="true">+</span> Segna una spesa</button>
+            <a class="btn compatto" href="expenses/settings"><Icona Nome="ingranaggio" /> Impostazioni</a>
         }
     </Azione>
     <Aiuto>

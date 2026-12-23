@@ -1,8 +1,9 @@
 /* La tabella sta in un riquadro: righe alterne, nessun filetto, e la cella attiva è l'unico contorno acceso.
    Le regole su .dato, .errore-campo e .solo-lettori sono globali e qui non si ridefiniscono. */
 
-/* Nessun overflow: farebbe del riquadro un contenitore di scorrimento e la testata non resterebbe più
-   attaccata in alto. Una tabella più larga dello spazio allarga il riquadro con sé. */
+/* Da 1100px nessun overflow: farebbe del riquadro un contenitore di scorrimento e la testata non resterebbe
+   più attaccata in alto; una tabella più larga dello spazio allarga il riquadro con sé. Sotto (in fondo al
+   file) scorre il riquadro, non la pagina, e la testata non si attacca. */
 .tabella-box {
     width: fit-content;
     min-width: 100%;
@@ -160,4 +161,10 @@ p.griglia-avviso {
 .griglia-nota {
     margin-inline-start: var(--s2);
     color: var(--testo-tenue);
+}
+
+@media (max-width: 1099.98px) {
+    .tabella-box { width: auto; overflow-x: auto; }
+    .griglia th,
+    .griglia td { padding-inline: 6px; }
 }

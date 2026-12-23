@@ -233,7 +233,8 @@ else
            comunque a chiedersi il motivo, e qui la risposta non starebbe da nessuna parte. *@
         @if (PuoIntervenire)
         {
-            <ConfermaAzione Chiave="@Id" Occupato="@occupato" OnConferma="Elimina" />
+            <ConfermaAzione Chiave="@Id" Occupato="@occupato" OnConferma="Elimina"
+                            Perdita="@($"Eliminando {(Tipo == TipoMovimento.Entrata ? "questa entrata" : "questa spesa")} la togli per tutti quelli dello spazio. Non si può annullare.")" />
         }
     </div>
 }

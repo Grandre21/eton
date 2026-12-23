@@ -10,7 +10,7 @@
     <section class="scheda blocco-limiti">
         <div class="capo-riga">
             <h2>I tuoi limiti</h2>
-            <a class="btn compatto" href="expenses/budgets/new">Nuovo limite</a>
+            <a class="btn compatto" href="expenses/budgets/new?da=movimenti">Nuovo limite</a>
         </div>
 
         @if (!caricato)
@@ -115,7 +115,7 @@
                                                 <button type="button" class="btn compatto primario" @ref="pulsantiSegna[s.Budget.Id]" @onclick="() => SegnaDalLimite(s.Budget.Id, categoria)">Segna una spesa</button>
                                             }
                                             <a class="btn compatto" href="@CalcoliBudget.IndirizzoSpeseDelMese(anno, mese, categoria)">Vedi tutte</a>
-                                            <a class="btn compatto" href="expenses/budgets/@s.Budget.Id">Cambia questo limite</a>
+                                            <a class="btn compatto" href="expenses/budgets/@s.Budget.Id?da=movimenti">Cambia questo limite</a>
                                         </div>
                                     </ChildContent>
                                 </Richiudibile>
@@ -130,7 +130,7 @@
                             @foreach (var b in PartonoDopo)
                             {
                                 <li>
-                                    <a class="riga riga-spesa" href="expenses/budgets/@b.Id">
+                                    <a class="riga riga-spesa" href="expenses/budgets/@b.Id?da=movimenti">
                                         <span class="descrizione">@b.Category@(string.IsNullOrEmpty(b.Description) ? "" : " · " + b.Description)</span>
                                         <span class="meta">@(CalcoliBudget.TestoCarta(b, carte) is { } con ? con + " · " : null)@CalcoliBudget.TestoPeriodo(b.StartsOn, b.EndsOn)</span>
                                         <span class="importo dato">@Denaro.Testo(b.Amount)&#160;€</span>

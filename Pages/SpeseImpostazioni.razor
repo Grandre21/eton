@@ -7,7 +7,7 @@
 
 <PageTitle>@Intestazione — Eton</PageTitle>
 
-<TestataPagina Titolo="@Intestazione">
+<TestataPagina Titolo="@Intestazione" Indietro="@(Limiti ? "expenses/settings" : "expenses")" IndietroTesto="@(Limiti ? "Impostazioni delle spese" : "Movimenti")">
     <Aiuto>
         @if (Limiti)
         {
@@ -23,10 +23,6 @@
 
 @if (!Limiti)
 {
-    <div class="azioni">
-        <a class="btn compatto" href="expenses"><Icona Nome="indietro" /> Movimenti</a>
-    </div>
-
     <ul class="elenco-imp">
         @Riga("expenses/budgets", "spese", "Carte", "Conti, carte, salvadanai e investimenti")
         @Riga("expenses/settings/limits", "budget", "Limiti", "Il massimo al mese per una cosa, come il bar")
@@ -37,10 +33,6 @@
 }
 else
 {
-    <div class="azioni">
-        <a class="btn compatto" href="expenses/settings"><Icona Nome="indietro" /> Impostazioni delle spese</a>
-    </div>
-
     @if (!caricato)
     {
         <Scheletro Righe="4" />

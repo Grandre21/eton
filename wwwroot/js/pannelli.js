@@ -1,12 +1,17 @@
 // Senza questo modulo i pannelli funzionano ancora col mouse, ma Tab può portare il fuoco sulla pagina
 // dietro il pannello aperto. Il pannello della spesa sta nel layout e rende inerte il resto; gli altri
 // stanno dentro la pagina, quindi non si può rendere inerte il contenitore: il fuoco lo tiene questo file.
+// Lo stesso giro di Tab vale per il foglio «Altro» della barra finché è aperto.
 // In più, completa lo scorrimento del fuoco dentro il corpo dei pannelli (v. in fondo).
 // E porta in vista l'esito che nasce sotto il campo in cui si scrive o si sceglie (v. in fondo).
 // Impedisce che un Invio tenuto premuto scatti da solo il pulsante su cui passa il fuoco dopo un salvataggio (v. in fondo).
 // Nessuno stato per pannello: gli ascoltatori sono unici su document, non c'è niente da smontare.
 
 const aperto = () => document.querySelector(".pannello-spesa.aperto");
+// Dove i popover non esistono, querySelector lancia su :popover-open.
+const conPopover = CSS.supports("selector(:popover-open)");
+// Da 900px il CSS nasconde le voci da telefono e il foglio resta aperto senza vedersi: lì non trattiene il Tab.
+const foglio = () => conPopover ? [...document.querySelectorAll(".altro-voci:popover-open")].find((e) => e.checkVisibility()) ?? null : null;
 const campi = (pannello) =>
     [...pannello.querySelectorAll("a[href], button, input, select, textarea, summary, [tabindex]")]
         .filter((e) => e.tabIndex >= 0 && !e.matches(":disabled") && e.checkVisibility());
@@ -36,16 +41,17 @@ function rientraDalFondo(pannello) {
 // Il keydown e non solo focusin: un Tab verso la pagina dietro la farebbe scorrere prima del focusin.
 document.addEventListener("keydown", (e) => {
     if (e.key === "Tab") indietro = e.shiftKey;
-    const pannello = aperto();
-    if (!pannello) return;
-    const dentro = pannello.contains(e.target);
-    if (e.key === "Escape" && !dentro) {
+    const spesa = aperto();
+    if (e.key === "Escape" && spesa && !spesa.contains(e.target)) {
         // Il fuoco è caduto su body (p.es. dopo un clic su una parte vuota): l'Escape va dato al pannello.
         // Il secondo evento ha come target il pannello, quindi non si ripete.
-        pannello.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        spesa.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
         return;
     }
     if (e.key !== "Tab" || e.defaultPrevented) return;
+    const pannello = spesa ?? foglio();
+    if (!pannello) return;
+    const dentro = pannello.contains(e.target);
     // Nella data il Tab passa fra giorno, mese e anno; all'uscita rimedia focusin.
     if (dentro && e.target.matches("input[type=date]")) return;
     const verso = indietro ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;

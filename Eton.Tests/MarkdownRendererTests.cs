@@ -36,6 +36,19 @@ public class MarkdownRendererTests
     public void Il_testo_semplice_perde_la_formattazione()
         => Assert.DoesNotContain("**", _rendi.InTestoSemplice("un **titolo** e del testo"));
 
+    [Fact]
+    public void Il_testo_semplice_perde_i_segni_delle_caselle()
+    {
+        var semplice = _rendi.InTestoSemplice("- [ ] prima\n- [x] seconda");
+        Assert.DoesNotContain("[", semplice);
+        Assert.Contains("prima", semplice);
+        Assert.Contains("seconda", semplice);
+    }
+
+    [Fact]
+    public void Il_testo_semplice_tiene_le_parentesi_in_mezzo_alla_riga()
+        => Assert.Equal("testo con [x] in mezzo", _rendi.InTestoSemplice("testo con [x] in mezzo").Trim());
+
     // ---------- sicurezza: HTML grezzo ----------
     // Queste sono le prove che contano: in uno spazio condiviso la nota la scrive qualcun altro.
 

@@ -248,7 +248,7 @@ else
 
     private bool Nuova => Id is null;
 
-    private string TitoloSchermata => string.IsNullOrWhiteSpace(titolo) ? "Nota" : titolo;
+    private string TitoloSchermata => !string.IsNullOrWhiteSpace(titolo) ? titolo : Nuova ? "Nuova nota" : "Nota";
 
     // Il pulsante Salva resta spento finché non c'è niente da salvare: su una nota lunga evita il
     // salvataggio a vuoto, che incrementerebbe comunque la versione e farebbe scattare un
