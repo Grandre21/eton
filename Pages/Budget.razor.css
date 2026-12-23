@@ -58,3 +58,6 @@
 .fuori { background: var(--sfondo); box-shadow: 0 0 10px 10px var(--sfondo); border-radius: 8px; }
 
 .azioni-carte { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s4); }
+
+/* Il «Segna una spesa» del corpo, solo sotto 900px (.solo-stretto). */
+.segna-corpo { margin-bottom: var(--s4); }
