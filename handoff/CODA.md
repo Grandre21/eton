@@ -19,7 +19,8 @@ scrivono insieme, a file disgiunti, ognuna nel suo worktree (la 59 nella cartell
 3. chiusa: prova nel browser (`handoff/prova-59-62/`), correzioni, prima pubblicazione di 59-62 (a7e3293, 2026-12-23);
 4. 63 (Home, spesa in due gesti, «Arriva su» per le entrate) e 64 (obiettivi) chiuse, unite in main e provate nel browser e pubblicate (f68902a, 2026-12-23);
 5. 65 (intervista) unita in main, in prova nel browser dal 2026-12-23; poi 66 («Ti aiuto io», mandato pronto).
-Prossima pubblicazione: 65 e 66, dopo la loro prova nel browser.
+6. 67 (saldo di oggi in «Carte»), insieme alle correzioni della 65, a file disgiunti; prima della 66.
+Prossima pubblicazione: 65 e 67, dopo la loro prova nel browser; poi la 66.
 
 Quota: 2026-12-21 utente (chat): «non preoccuparti della quota, procedi pure».
 

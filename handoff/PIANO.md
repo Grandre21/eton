@@ -47,6 +47,8 @@ centro di controllo di gestione»
 
 - 2026-12-23 utente (chat), alla domanda «Il codice di Eton può essere mandato ad Antigravity per la prova?»: «Sì, può andare». Vale per la prova in
   ombra dei revisori del coordinatore della configurazione, su diff e brief; mai configurazioni locali, chiavi o account. Non apre correzioni qui.
+- 2026-12-23 utente (chat), alla domanda «Faccio mostrare in «Carte» il saldo di oggi?»: «Sì, saldo di oggi». Unità 67, prima della 66: il saldo
+  mostrava anche i movimenti con data futura, diverso da «Hai adesso» e da «Controlla il saldo».
 - 2026-12-23 `da ratificare` (unità 65): dieci scelte dell'intervista, in `handoff/65-intervista/resoconto.md` («DA RATIFICARE»); le più visibili:
   si apre da sola una volta sola e solo su uno spazio vuoto, lo stipendio sta nel terzo passo, l'indietro del telefono torna alla domanda prima.
 - 2026-12-23 `da ratificare` (unità 63): «No, non ancora» segna il pagamento di questo mese a fine mese, così la cifra lo toglie subito; «Correggi» apre
@@ -403,7 +405,8 @@ centro di controllo di gestione»
 | **63-puoi-ancora-spendere** | Home con la cifra, i limiti, cosa deve uscire; spesa in due gesti; «Arriva su X · Cambia» per le entrate | side session, worktree suo, insieme alla 64 | 60, 61, 62 | FATTO — unita in main (2552e6c, ritocchi d48568a), provata nel browser, pubblicata (f68902a); verifica: mcp__synapse__test → test: 0 failed, 1227 passed, 0 skipped |
 | **64-obiettivi-da-parte** | schermate di quanto serve ed entro quando per ciò che si mette da parte | side session, worktree suo, insieme alla 63 | 60, 61, 62 | FATTO — unita in main (9d733d8, ritocchi d1a48d9 ed e3f5466), provata nel browser, pubblicata (f68902a); verifica: mcp__synapse__test → test: 0 failed, 1222 passed, 0 skipped |
 | **65-intervista** | benvenuto, tre domande salvate una per una, «Ecco da dove parti», cornice delle procedure | side session, worktree suo | 63, 64 | PARZIALE — codice unito in main (d75d686); manca la prova nel browser, che sta facendo il coordinatore (`handoff/prova-65/brief.md`); ramo `SYS/amazing-cerf-3d3e14` |
-| **66-ti-aiuto-io** | tre procedure guidate e il loro ingresso | side session | 65 | PIANIFICATA |
+| **67-saldo-di-oggi** (23/12) | in «Carte» e «Spese» il saldo di una carta è quello di oggi, i movimenti futuri in una riga sotto | side session, worktree suo, insieme alle correzioni della 65 | 65 | IN CORSO |
+| **66-ti-aiuto-io** | tre procedure guidate e il loro ingresso | side session | 65, 67 | PIANIFICATA |
 | **analisi semplicità** (notte 21/12) | analisi dell'area spese, carte nel profilo: proposta, non implementazione | coordinatore, tech-advisor | — | PARZIALE — `handoff/analisi-2026-12-21/semplicita.md`: parere sul codice, non provato con persone; quattro scelte aspettano l'utente |
 | **backup** | backup pianificato con ripristino provato | utente | `doc-checker` sul servizio | ASPETTA L'UTENTE — se serve un servizio o uno strumento esterno è una sua scelta (consenso voce 01 punto 7) |
 | **trasloco** | repository privato e Cloudflare Pages | utente | goal grafico | PIANIFICATA — al rilascio (voce B), account esterni dell'utente |
