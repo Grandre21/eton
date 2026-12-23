@@ -12,6 +12,12 @@ COSA DEVE ESSERE VERO:
 3. «Sposta soldi» offre «Qualcosa di nuovo», che crea al volo ciò per cui si mette da parte. La frase dice che in banca il gesto lo fa la persona.
 4. I calcoli e la scrittura sono quelli della 62, non una seconda copia. La scrittura di un obiettivo, e soprattutto il toglierlo, non è mai stata
    provata su un database: mettila fra i passi per il browser.
+5. Rilievi del giudizio sull'aspetto del 23/12, dalla guida, nella pagina «Carte»:
+   a. Un solo pulsante principale per schermata (guida §4): «Segna una spesa» e «Sposta soldi» dentro le schede diventano secondari (oggi sei pieni insieme).
+   b. Da 1100px le schede delle carte distano 24px, non 16 (guida §2).
+   c. «In <spazio>» sotto il titolo vuole la striscia di sfondo che ha già `.riepilogo-nota` (guida §2).
+   Il tasto fisso «+ Segna spesa» lo toglie la 63: non contarci e non toccarlo.
+6. Da capire e scrivere nel resoconto: «Altro» della carta dei buoni pasto non ha «Controlla il saldo» né «Spostamento automatico». Se non c'è un motivo, aggiungili.
 
 PERIMETRO: `Pages/Budget*`, `Shared/PannelloCarta.razor`, `PannelloPassaggio.razor`, `PannelloTrasferimento.razor`, `SchedaCarta*`, componenti nuovi in file
 propri, `Services/` delle carte, `Eton.Tests/`, `handoff/64-obiettivi-da-parte/`. Non `Pages/Home*`, `PannelloSpesa`, `SegnaSpesa`, `SpesaEdit`,
